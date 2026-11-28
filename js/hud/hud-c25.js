@@ -136,13 +136,13 @@ window.HudC25 = (function () {
   const dash = (pat, f) => { c.save(); c.setLineDash(pat); f(); c.restore(); };
   const lab = (str, x, y, o) => text(str, x, y, Object.assign({ size: LABEL, col: GREY, a: NORMAL }, o));
   const mic = (str, x, y, o) => text(str, x, y, Object.assign({ size: LBL(), col: GREY, a: 0.85 }, o));
-  const head = (str, x, y, o) => lab(str, x, y, Object.assign({ col: CREAM, a: 0.7, size: LBL() }, o));
+  const head = (str, x, y, o) => lab(str, x, y, Object.assign({ col: GREY, a: 0.7, size: LBL() }, o));
   const num = (str, x, y, o) => glow((o && o.col) || GOLD, () => text(str, x, y, Object.assign({ size: VALUE, col: GOLD, a: BRIGHT }, o)));
-  const big = (str, x, y, col) => glow(col || CREAM, () => text(str, x, y, { size: HERO, col: col || CREAM, a: 1 }));
+  const big = (str, x, y, col) => glow(col || C_MID, () => text(str, x, y, { size: HERO, col: col || C_MID, a: 1 }));
   const rad = d => d * PI / 180;
   const pol = (cx, cy, r, d) => [cx + Math.cos(rad(d)) * r, cy + Math.sin(rad(d)) * r];
   const rv = (nm, v, x, y, al) => { const wn = W_(nm, LBL()), wv = W_(v, 10), x0 = al === "right" ? x - wn - 4 - wv : x;
-    mic(nm, x0, y, { a: 0.8 }); text(v, x0 + wn + 4, y, { size: 10, col: CREAM, a: BRIGHT }); };
+    mic(nm, x0, y, { a: 0.8 }); text(v, x0 + wn + 4, y, { size: 10, col: C_TOP, a: BRIGHT }); };
   const stat_ = f => { if (ph === "s") f(); };   // static linework only
   const dyn = f => { if (ph === "d" && lay === "s") f(); };     // values and lamps, the slow canvas (~20 Hz)
   const dynF = f => { if (ph === "d" && lay === "f") f(); };    // moving parts (sweep, traces, red edge), the fast canvas every frame
@@ -181,7 +181,7 @@ window.HudC25 = (function () {
     } else if (lay === "f") {
       if (o.loc) {   // SKETCH v19c: the locator tape: ± bracket round the nearest beacon, filled diamond on it, hollow diamond on the second
         const dm = (xc, fill) => { const yc2 = y(xc) - 5.0; c.beginPath(); c.moveTo(xc, yc2 - 3.0); c.lineTo(xc + 3.0, yc2); c.lineTo(xc, yc2 + 3.0); c.lineTo(xc - 3.0, yc2); c.closePath();   // SKETCH v69e: half-size 3.0, centre 0.5 px lower   SKETCH v69f: closePath restored
-          if (fill) { c.fillStyle = rgba(CREAM, BRIGHT); c.fill(); }   // SKETCH v73a: the locked contact is CREAM
+          if (fill) { c.fillStyle = rgba(C_TOP, BRIGHT); c.fill(); }   // SKETCH v73a: the locked contact is C_TOP
            c.strokeStyle = rgba(o.loc[1], BRIGHT); c.lineWidth = HAIR; c.stroke(); };
         const xa = X(o.win[0]), xb = X(o.win[1]); 
         glow(o.loc[0], () => line(xa, y(xa), xb, y(xb), o.loc[0], BRIGHT, STRONG));
@@ -190,7 +190,7 @@ window.HudC25 = (function () {
       glow(ec, () => line(X(ab[0]), y(X(ab[0])), X(ab[1]), y(X(ab[1])), ec, BRIGHT, STRONG));
       if (o.pip != null) { const xp = X(o.pip), yp = y(xp); line(xp, yp - 1, xp, yp - 5, GREY, 0.7, STRONG); }
       const xm = X(o.mark), ym = y(xm);
-      glow(CREAM, () => poly([[xm - 4, ym - 6], [xm, ym - 1.5], [xm + 4, ym - 6]], CREAM, BRIGHT, STRONG));
+      glow(C_TOP, () => poly([[xm - 4, ym - 6], [xm, ym - 1.5], [xm + 4, ym - 6]], C_TOP, BRIGHT, STRONG));
     }
     return y;
   }
@@ -198,7 +198,7 @@ window.HudC25 = (function () {
   function rd(parts, x, yc, off, align, vc) {
     const ws = parts.map(p => W_(p[0], LBL())), tw = ws.reduce((a, b) => a + b, 0) + 4 * (parts.length - 1);
     let px = align === "right" ? x - tw : x; const yb = Math.round(yc(x) + off - 9);
-    parts.forEach((p, i) => { p[1] === "n" ? text(p[0], px, yb, { size: 10, col: vc || CREAM, a: BRIGHT }) : mic(p[0], px, yb, { a: 0.8 }); px += ws[i] + 4; });
+    parts.forEach((p, i) => { p[1] === "n" ? text(p[0], px, yb, { size: 10, col: vc || C_TOP, a: BRIGHT }) : mic(p[0], px, yb, { a: 0.8 }); px += ws[i] + 4; });
   }
   /* lamp: st 0 dark, 1 lit, 2 burst (ring + rays), 3 burst + red core */
   function lamp(x, y, str, st, shape, lc, tc) {
@@ -275,7 +275,7 @@ window.HudC25 = (function () {
       /* SKETCH v70a: the speed history as a quiet cabin-style trace, 30-118 x 790-806: a 15-sample running mean on the history's own range, 2.0 dot at the newest point, base line 806.5, 7 ticks, hangers at 819 */
       const sh = LF.speed || [], sn = sh.length, T0 = 790, T1 = 806; line(30, 806.5, 118, 806.5, C_MID, 0.3, 1); for (let i = 0; i < 7; i++) line(30 + i * 88 / 6, 807, 30 + i * 88 / 6, 806 + (i % 3 ? 2.5 : 4), C_MID, i % 3 ? 0.2 : 0.45, 1);   /* SKETCH v72b: the cabin trace's ticks: major 4 / minor 2.5, alpha 0.45 / 0.2 */
       if (sn > 1) { const sm = sh.map((v, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - 14); j <= i; j++) { a += sh[j]; k++; } return a / k; }), mn = Math.min(...sm), mx = Math.max(...sm), mean = sm.reduce((a, b) => a + b, 0) / sm.length, flat = mx - mn < 0.02, lo = flat ? mean - 0.01 : mn, hi = flat ? mean + 0.01 : Math.max(mx, lo + 0.02); c.strokeStyle = rgba(C_MID, 0.8); c.lineWidth = 1; c.beginPath();
-        let ex = 0, ey = 0, yl = 1e9, yh = -1e9; sm.forEach((v, i) => { const x = 30 + i * 88 / (sn - 1), y = T1 - (v - lo) / (hi - lo) * (T1 - T0); i ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; yl = Math.min(yl, y); yh = Math.max(yh, y); }); c.stroke(); dot(ex, ey, 2.0, CREAM, 0.9); }
+        let ex = 0, ey = 0, yl = 1e9, yh = -1e9; sm.forEach((v, i) => { const x = 30 + i * 88 / (sn - 1), y = T1 - (v - lo) / (hi - lo) * (T1 - T0); i ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; yl = Math.min(yl, y); yh = Math.max(yh, y); }); c.stroke(); dot(ex, ey, 2.0, C_TOP, 0.9); }
       text("9 s", 30, 820, { size: LBL(), col: GREY, a: 0.8, align: "left" }); text("top 100", 118, 820, { size: LBL(), col: GREY, a: 0.8, align: "right" }); });
     stat_(() => poly([[376 + SH, yT(376 + SH)], [480, yT(480)], [486, yT(480) + 6], [486, RAIL]], "240,236,222", 0.6, STRONG));   // SKETCH v34: white like the slope edge, only the slope carries red   // SKETCH v9: red, same as the slope   // SKETCH v8: no left tick, a 6 px chamfer, the drop runs on into the slope   // SKETCH v7: cap C, the nose piece over the bar ids, ends in the v6 corner
     /* signal strength rail, bearing tape */
@@ -286,7 +286,7 @@ window.HudC25 = (function () {
     /* SKETCH v66a: compass piece 130-396, own end feet */ edge(CL, CR, ycL, { col: C_HULL, tick: C_HULL, loc: [C_HULL_GLOW, C_HULL_GLOW], off: -6, n: 24, maj: 6, mid: 3, win: [Math.max(0, brgM - WD / 360), Math.min(1, brgM + WD / 360)], mark: brgM, pip: b1 == null ? null : b1 / 360 });
     stat_(() => { const yR = x => ycL(x) - 13, yC = x => ycL(x) - 6;   // SKETCH v66a: the v65 join is gone, three separate pieces; was: one stepped top outline: the speed rail (high level) ends at 206, a 45 degree riser steps down to the compass level at 214, the compass line runs on through the tape to the nose cap at 410, no gaps
       });
-    dyn(() => { { const xs = 24 + 96 * strM, ys = ycL(xs) - 0; /* SKETCH v66a: rail 24-120 */ line(xs, ys + 1, xs, ys + 5, CREAM, BRIGHT, STRONG); /* SKETCH v67a: the pointer hangs under the line (above it was out of the box) */ }
+    dyn(() => { { const xs = 24 + 96 * strM, ys = ycL(xs) - 0; /* SKETCH v66a: rail 24-120 */ line(xs, ys + 1, xs, ys + 5, C_TOP, BRIGHT, STRONG); /* SKETCH v67a: the pointer hangs under the line (above it was out of the box) */ }
       ext.str = [24 + 96 * spM - 4, 24 + 96 * spM + 4, 24, 120]; ext.brg = [CL + CW * brgM - 4, CL + CW * brgM + 4, CL, CR];
       const px = (x0, x1, m, off, dn) => { const x = x0 + (x1 - x0) * m, y = ycL(x) + off; return dn ? { l: x - 4, r: x + 4, t: y + 1.5, b: y + 6 } : { l: x - 4, r: x + 4, t: y - 6, b: y - 1.5 }; };   // SKETCH v67a: dn = the pointer hangs under its line
       if (blk === 1) { lbD.push(Object.assign({ s: "strptr" }, px(24, 120, spM, 0, true)), Object.assign({ s: "brgptr" }, px(CL, CR, brgM, -6)));
@@ -355,13 +355,13 @@ window.HudC25 = (function () {
       const lv = i => i === PK ? LF.str : 2.2 + 2.4 * LF.spectrum[(i * 7) % 32] + 10 * Math.exp(-Math.pow((i - PK) / 1.1, 2)) + 2.6 * Math.exp(-Math.pow((i - 12) / 1.0, 2));
       let pk;
       for (let i = 0; i < n; i++) { const x = Math.round(x0 + i * st) + 0.5, yb = wbY(x) - 3, v = lv(i), h = Math.min(v * k, yb - TOPY), up = v > FLR;
-        if (i === PK) { glow(CREAM, () => line(x, yb, x, yb - h, CREAM, BRIGHT, STRONG)); pk = [x, yb - h]; }
+        if (i === PK) { glow(C_TOP, () => line(x, yb, x, yb - h, C_TOP, BRIGHT, STRONG)); pk = [x, yb - h]; }
         else line(x, yb, x, yb - h, GOLD, up ? 0.75 : 0.3, up ? STRONG : HAIR); }
       const xe = x0 + (n - 1) * st;
       dash([1, 3], () => line(x0 - 2, wbY(x0 - 2) - 3 - FLR * k, xe + 2, wbY(xe + 2) - 3 - FLR * k, GREY, 0.6));
       line(xe + 2, wbY(xe + 2) - 3 - FLR * k, xe + 5, wbY(xe + 5) - 3 - FLR * k, GREY, 0.6);   // hair leader from the floor line to its label
       mic("floor", xe + 6, wbY(xe + 6) - FLR * k, { a: 0.8 });
-      glow(CREAM, () => poly([[pk[0] - 4, pk[1] - 9], [pk[0], pk[1] - 4.5], [pk[0] + 4, pk[1] - 9]], CREAM, BRIGHT, STRONG)); shape("chev:peak", pk[0] - 4, pk[1] - 9, pk[0] + 4, pk[1] - 4.5);
+      glow(C_TOP, () => poly([[pk[0] - 4, pk[1] - 9], [pk[0], pk[1] - 4.5], [pk[0] + 4, pk[1] - 9]], C_TOP, BRIGHT, STRONG)); shape("chev:peak", pk[0] - 4, pk[1] - 9, pk[0] + 4, pk[1] - 4.5);
       rv("peak", String(LF.str), pk[0] + 8, pk[1] - 3, "left");
       /* the dial's small readings: lobe width and the second source, beside its contact count */
       rv("width", LF.width, 152, 948, "left");
@@ -382,14 +382,14 @@ window.HudC25 = (function () {
       const bars = LF.bars || [], pks = LF.peaks || [], n = bars.length || 1, pitch = (SM.x1 - SM.x0) / n, bw = Math.max(3, pitch - 3);
       let pk = 0; bars.forEach((v, i) => { if (v > bars[pk]) pk = i; });
       const vm = Math.max(0.02, ...bars, ...pks), hh = (v, i) => Math.min(1, v / vm) * SM.hmax;   // SKETCH v21c: the tallest bin or hold fills the monitor up to the 'str' label, the rest scale with it
-      bars.forEach((v, i) => { const x = SM.x0 + i * pitch + (pitch - bw) / 2, h = Math.max(1, hh(v, i)); c.fillStyle = rgba(CREAM, 0.5); const bs = SM.base; c.fillRect(x, bs - h, bw, h);
-        const ph_ = hh(Math.max(v, pks[i] || 0), i), pyk = Math.max(884, bs - ph_ - 2); /* SKETCH v70a: no tick above 896 (3 px under the env label, bottom 893; the spec said 895, which leaves 2.2) */ line(x, pyk, x + bw, pyk, CREAM, 0.85, 1); });
+      bars.forEach((v, i) => { const x = SM.x0 + i * pitch + (pitch - bw) / 2, h = Math.max(1, hh(v, i)); c.fillStyle = rgba(C_TOP, 0.5); const bs = SM.base; c.fillRect(x, bs - h, bw, h);
+        const ph_ = hh(Math.max(v, pks[i] || 0), i), pyk = Math.max(884, bs - ph_ - 2); /* SKETCH v70a: no tick above 896 (3 px under the env label, bottom 893; the spec said 895, which leaves 2.2) */ line(x, pyk, x + bw, pyk, C_TOP, 0.85, 1); });
       const px = SM.x0 + pk * pitch + pitch / 2, pt_ = hh(Math.max(bars[pk] || 0, pks[pk] || 0), pk), sv = "str " + LF.str, sw = W_(sv, 11);
-      const sy = SM.base - Math.max(0, Math.min(1, LF.str / 100)) * SM.hmax; line(SM.x0 + 1, sy, SM.x1 - 1, sy, CREAM, 0.85, 1); rd([["str", "m"], [String(LF.str), "n"]], 24, () => 855, 0, "left", C_TOP); head("sound", 124 - W_("sound", LBL()), 846, { a: 0.85, col: GREY });   // SKETCH v70a: head row: "str N" left, "sound" right, baseline 858; the old "str N" over the chart is gone   // SKETCH v45: str is the sound monitor's peak strength: a thin white level line at str/100 of hmax from the base, "str N" at its right end
+      const sy = SM.base - Math.max(0, Math.min(1, LF.str / 100)) * SM.hmax; line(SM.x0 + 1, sy, SM.x1 - 1, sy, C_TOP, 0.85, 1); rd([["str", "m"], [String(LF.str), "n"]], 24, () => 855, 0, "left", C_TOP); head("sound", 124 - W_("sound", LBL()), 846, { a: 0.85, col: GREY });   // SKETCH v70a: head row: "str N" left, "sound" right, baseline 858; the old "str N" over the chart is gone   // SKETCH v45: str is the sound monitor's peak strength: a thin white level line at str/100 of hmax from the base, "str N" at its right end
       const nb = !!LF.blips[0], vc = LF.voice || "void";
       mic("voice", SM.x0, 858, { align: "left" }); text(vc, SM.x0 + W_("voice ", LBL()), 858, { size: LBL(), col: nb ? C_HULL_GLOW : C_TOP, a: nb ? 0.95 : BRIGHT, align: "left" });   // SKETCH v73b: "voice" is a grey label, its word the accent
       if (LF.envName) text("env " + LF.envName, 29, 879, { size: 9 /* SKETCH v72a2 */, col: GREY, a: 0.8, align: "left" });   // SKETCH v70a: inside the frame's top-left corner (was 867, outside)   // SKETCH v66c: env under voice
-      const hs = LF.strH || [], hn = hs.length; if (hn > 1) { c.strokeStyle = rgba(CREAM, 0.7); c.lineWidth = 1; c.beginPath();
+      const hs = LF.strH || [], hn = hs.length; if (hn > 1) { c.strokeStyle = rgba(C_TOP, 0.7); c.lineWidth = 1; c.beginPath();
         hs.forEach((v, i) => { const x = SM.x0 + i * (SM.x1 - SM.x0) / (hn - 1), y = SM.hy1 - Math.max(0, Math.min(1, v / 100)) * (SM.hy1 - SM.hy0); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
     });
     /* SKETCH v24a: the half-disc. Centre = the ship on the foot line, radius HR = the outer range ring. x = east-west offset (east right), height = the north offset (LF blips are [east, south], so height = -b[1]); contacts south of the ship sit on the base with a small tick down. Sweep covers 180 deg (-PI = west, 0 = east) */
@@ -408,7 +408,7 @@ window.HudC25 = (function () {
         done.push(p); });
       return (LF._lay = out);
     };
-    const cpos = (b, i) => cposAll()[i];
+    const cpos = (b, i) => cposAll()[i]; LF._cp = cposAll; const rk = b => { const r = Math.min(1, Math.hypot(b[0], b[1])); return r > 0.94 ? QUIET / BRIGHT + (1 - QUIET / BRIGHT) * (1 - r) / 0.06 : 1; };   // hc-p4: _cp lets the rim texts read the drawn blips; rk fades a blip into the rim (1 at r 0.94, QUIET/BRIGHT at 1.0)
     dynF(() => {
       const sw = LF.sweep, TAU = 2 * PI, PUR = C_HULL_GLOW, b0 = LF.blips[0], f0 = -PI, f1 = 0;
       const sa = -PI / 2 + (PI / 2) * Math.sin(sw), dir = Math.cos(sw) >= 0 ? 1 : -1;   // the scan sweeps back and forth across the half-disc
@@ -422,10 +422,10 @@ window.HudC25 = (function () {
         if (ag < 0.5) { const k = 3.2 + 2.6 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(i ? GREY : PUR, 0.5 * (1 - ag / 0.5)); c.lineWidth = 1; c.stroke(); }   // SKETCH v68a: the flare is the diamond's own outline 2 px larger, fading (no circle)
         if (p.below) line(x, y, x, y + 4, i ? GREY : PUR, 0.8, 1);
         if (i) { }   // the 2nd is drawn as a hollow diamond by the content block
-        else { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.fillStyle = rgba(CREAM, Math.min(1, 0.5 + 0.5 * fade)); c.fill(); } });
+        else { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.fillStyle = rgba(C_TOP, Math.min(1, 0.5 + 0.5 * fade) * rk(b)); c.fill(); } });
       if (LF.dz && LF.dz.radar) LF.dz.radar.forEach((r, j) => { const st = Math.floor(LF.sigT * r.pat[0] * 2), w = r.a * (0.15 + 0.85 * r.s), n = r.s > 0.5 ? 2 : 1;   // faint ghosts that hop at the pattern's rate
         for (let q = 0; q < n; q++) { const h = Math.sin(st * 12.9898 + q * 78.233 + j * 37.7) * 43758.5453, u = h - Math.floor(h), h2 = Math.sin(st * 4.1414 + q * 19.19 + j) * 24634.63, v = h2 - Math.floor(h2), rr = 8 + (HR - 14) * u, an = -PI + v * PI;
-          dot(CX + Math.cos(an) * rr * LRX / HR, CY + Math.sin(an) * rr * LRY / HR, 1.6, CREAM, Math.min(0.6, 0.1 + 0.5 * w) * (0.6 + 0.4 * Math.sin(LF.sigT * r.pat[0] * 6))); } });
+          dot(CX + Math.cos(an) * rr * LRX / HR, CY + Math.sin(an) * rr * LRY / HR, 1.6, C_TOP, Math.min(0.6, 0.1 + 0.5 * w) * (0.6 + 0.4 * Math.sin(LF.sigT * r.pat[0] * 6))); } });
     });
     dyn(() => {   // range arcs (half circles) at nice distances, the outer one the smallest nice value that holds the nearest source; the 9 px labels sit on the base, right-aligned just inside each arc's east end
       const b0 = LF.blips[0], ru = b0 ? Math.hypot(b0[0], b0[1]) : 0, dm = parseFloat(String(String(LF.near).split(" ")[1] || "").replace(/,/g, "")), mpu = ru > 0.05 && dm > 0 ? dm / ru : 22000;
@@ -447,16 +447,16 @@ window.HudC25 = (function () {
       const sw = LF.sweep, sa = -PI / 2 + (PI / 2) * Math.sin(sw);
       const all = LF.blips.map((b, i) => ({ b, id: (LF.bid || [])[i], i })).concat((LF.more || []).map((m, j) => ({ b: m.b, id: m.id, i: 2 + j })));
       all.forEach(m => { const p = cpos(m.b, m.i), x = p.x, y = p.y, r = Math.min(0.94, Math.hypot(m.b[0], m.b[1])), ag = Math.abs(sa - p.ang), fade = Math.exp(-ag * 0.9), near = 1 - 0.6 * r;
-        if (m.i === 1) { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(PUR, 0.5 + 0.5 * fade); c.lineWidth = 1; c.stroke(); if (p.below) line(x, y + k, x, y + k + 4, PUR, 0.8, 1); }   // the 2nd is a hollow diamond, as on the tape
-        else if (m.i > 1) { if (ag < 0.5) { const k = 1.2 + 2 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(GREY, 0.4 * (1 - ag / 0.5)); c.lineWidth = 1; c.stroke(); } dot(x, y, 1.2 + 2 * near, GREY, near * (0.25 + 0.65 * fade)); if (p.below) line(x, y, x, y + 4, GREY, 0.6, 1); }
+        if (m.i === 1) { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(PUR, (0.5 + 0.5 * fade) * rk(m.b)); c.lineWidth = 1; c.stroke(); if (p.below) line(x, y + k, x, y + k + 4, PUR, 0.8, 1); }   // the 2nd is a hollow diamond, as on the tape
+        else if (m.i > 1) { if (ag < 0.5) { const k = 1.2 + 2 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(GREY, 0.4 * (1 - ag / 0.5)); c.lineWidth = 1; c.stroke(); } dot(x, y, 1.2 + 2 * near, GREY, near * (0.25 + 0.65 * fade) * rk(m.b)); if (p.below) line(x, y, x, y + 4, GREY, 0.6, 1); }
       });
       (LF.sites || []).forEach(s => { const x = CX + Math.max(-0.94, Math.min(0.94, s.d)) * HR, y = CY - 4;   // a site is one-dimensional (east or west), so it sits on the base at its x; met = hollow, unvisited = filled
         /* SKETCH v67b: sites are small diamonds, on the shape's width */
         const xs = CX + Math.max(-0.94, Math.min(0.94, s.d)) * LRX, k = 3.2; c.beginPath(); c.moveTo(xs, y - k); c.lineTo(xs + k, y); c.lineTo(xs, y + k); c.lineTo(xs - k, y); c.closePath();
-        if (s.met) { c.strokeStyle = rgba(C_HULL_GLOW, 0.9); c.lineWidth = 1; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, 0.9); c.fill(); } });
+        if (s.met) { c.strokeStyle = rgba(C_HULL_GLOW, 0.9 * rk([s.d, 0])); c.lineWidth = 1; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, 0.9 * rk([s.d, 0])); c.fill(); } });
       if (b0 && nearDm > 0) { const p0 = cpos(b0, 0), cc = nearDm.toLocaleString("en-US") + " m", tl = 394 - W_(cc, 11) /* SKETCH v69c: the value alone */;   // SKETCH v67b: the leader from the locked contact to the near text (right of the shape, 396 right edge, mid-height 833)
         { const kx = tl - 3.5, ky = 837 - 2.9;   // SKETCH v69e: no leader at all: a key diamond (half-size 3.0) 3.5 px left of the value (the locked contact's fill) is the only link to the filled diamond
-          c.beginPath(); c.moveTo(kx, ky - 3.0); c.lineTo(kx + 3.0, ky); c.lineTo(kx, ky + 3.0); c.lineTo(kx - 3.0, ky); c.closePath(); c.fillStyle = rgba(CREAM, BRIGHT); c.fill();   // same colour and alpha as the locked contact's fill on the tape (o.loc[1], BRIGHT)
+          c.beginPath(); c.moveTo(kx, ky - 3.0); c.lineTo(kx + 3.0, ky); c.lineTo(kx, ky + 3.0); c.lineTo(kx - 3.0, ky); c.closePath(); c.fillStyle = rgba(C_TOP, BRIGHT); c.fill();   // same colour and alpha as the locked contact's fill on the tape (o.loc[1], BRIGHT)
           LF.leader = null;
           } } else LF.leader = null;
       /* SKETCH v68a: the unread-pull chevron at E is deleted */
@@ -477,7 +477,7 @@ window.HudC25 = (function () {
       for (let x = SX0; x <= SX1; x += 4) { let v = 0; all.forEach((b, i) => { const p = cpos(b, i); if (p) v += (1 - 0.6 * Math.min(1, Math.hypot(b[0], b[1]))) * Math.exp(-Math.pow((x - (CX + Math.cos(p.ang) * LRX)) / 14, 2)); });
         const y = SY1 - Math.min(1, v / LIM) * (SY1 - YL); amp.push([x, y]); if (!pk || y < pk[1]) pk = [x, y]; }   // SKETCH v68b: the trace spans the strip's height, the peak reaches the lim line
       poly(amp, C_HULL, 0.8, 1);
-      if (pk && pk[1] < SY1 - 0.5) dot(pk[0], pk[1], 2, CREAM, 1);
+      if (pk && pk[1] < SY1 - 0.5) dot(pk[0], pk[1], 2, C_TOP, 1);
     });
     paintDrift();
     paintOutside();
@@ -512,7 +512,7 @@ window.HudC25 = (function () {
         if (v === null) { text(mt, 124, y, { size: 11, col: C_MID, a: BRIGHT, align: "right" }); return; }
         line(91, y + 2.5, 91, y + 6.5, C_MID, 0.45);   // SKETCH v72b: the zero mark is a major
         const x = 91 + Math.max(-1, Math.min(1, v)) * 32.5;
-        glow(C_MID, () => line(x, y + 2.5, x, y + 6.5, CREAM, BRIGHT, STRONG));
+        glow(C_MID, () => line(x, y + 2.5, x, y + 6.5, C_TOP, BRIGHT, STRONG));
         text(sgn(v), 124, y, { size: 11, col: C_MID, a: BRIGHT, align: "right" }); });
       const sg = v => (v >= 0 ? "+" : "\u2212") + (Math.abs(v) >= 9.995 ? "9.9+" : Math.abs(v).toFixed(2));
       if (blk === 1 && LF.rep) LF.rep.drift = { raw: 0, hits: 0 };   // SKETCH v3: no readout hole, the clip cuts nothing (raw 0, hits 0)
@@ -529,6 +529,29 @@ window.HudC25 = (function () {
   const nsSeed = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973; return h; };
   const BAR_AMB = "46,50,84", BAR_AMB_T = "70,76,120";   // the ambient bars' blue-purple (fill, outline): the two sails take it too
   function paintSig() {   /* SKETCH v1: force bars off the slope, dotted threshold curve, two sail gauges */
+    const rimGeo = () => {   // hc-p4: the rim marks (dynF) and their texts (dyn) share this: positions, the lift, and the drop within 4 px of a drawn blip
+      const R = LF.rim, g = { sig: null, site: null, drop: [] }; if (!R) return g;
+      const lay = LF._cp ? LF._cp() : [], near4 = (tx, ty, w) => lay.some(p => Math.hypot(Math.max(tx - p.x, p.x - (tx + w), 0), Math.max(ty - LBL() - p.y, p.y - ty, 0)) < 4);   // the text box (baseline ty) to a blip centre
+      if (R.sig) { const q = R.sig, sd = q.dir === "east" ? 1 : -1, el = Math.max(12, Math.min(78, 12 + 66 * (1 - q.oy))) * PI / 180;
+        g.sig = { n: q.n, x: CX + sd * Math.cos(el) * LRX, y: CY - Math.sin(el) * LRY, tx: CX + sd * Math.cos(el) * LRX * 0.8, ty: CY - Math.sin(el) * LRY * 0.8, el: el * 180 / PI, sd, label: q.label }; }
+      if (R.site) { const t = R.site, sd = t.east ? 1 : -1; g.site = { x: CX + sd * LRX, y: CY - 4, met: t.met, tx: t.east ? 386.5 : 138.5, text: Math.round(t.dm / 1000) + "k m", east: t.east, sd }; }
+      if (g.sig && g.site && g.sig.sd === g.site.sd && g.sig.el < 19) g.sig.ty = 899;
+      if (g.sig) { const w = W_(g.sig.label, LBL()), by = g.sig.ty + 3; if (near4(g.sig.tx - w / 2, by, w)) { g.drop.push("sig:" + g.sig.label); g.sig.hide = true; } }
+      if (g.site) { const w = W_(g.site.text, LBL()); if (near4(g.site.east ? g.site.tx - w : g.site.tx, 916, w)) { g.drop.push("site:" + g.site.text); g.site.hide = true; } }
+      return g;
+    };
+    dynF(() => {   // beyond-range rim marks (hc-p4): the nearest unread signal and the nearest gated site, each at or past radar range
+      const G = rimGeo(), dia = (x, y, k, hol) => { c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath();
+        if (hol) { c.strokeStyle = rgba(C_HULL_GLOW, QUIET); c.lineWidth = 1; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, QUIET); c.fill(); } };
+      if (G.sig) { const g = G.sig;
+        if (g.n === 0) dia(g.x, g.y, 4.3, false); else if (g.n === 1) dia(g.x, g.y, 4.3, true); else { c.beginPath(); c.arc(g.x, g.y, 2.1, 0, 2 * PI); c.fillStyle = rgba(C_HULL_GLOW, QUIET); c.fill(); } }
+      if (G.site) dia(G.site.x, G.site.y, 3.2, G.site.met);
+    });
+    dyn(() => {   // the rim texts; one dropped for overlap is listed in report()
+      const G = rimGeo(); if (LF.rep) LF.rep.rimDrop = G.drop;
+      if (G.sig && !G.sig.hide) text(G.sig.label, G.sig.tx, G.sig.ty + 3, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: "center" });
+      if (G.site && !G.site.hide) text(G.site.text, G.site.tx, 916, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: G.site.east ? "right" : "left" });
+    });
     dynF(() => {
       ext.dial = NS_DIAL;
       const P = C_TOP, SL = LS.concat([[HB0, FL]]), fs = LBL(), T = 0.6, N = 8, GAP = 4;
@@ -639,6 +662,8 @@ window.HudC25 = (function () {
           if (place(r0, j)) break;
           let q = ri + 1; while (used.has(q)) q++;
           if (q < rowsL.length && place(rowsL[q], j)) used.add(q); } });
+      LF.plT = Math.min(...bars.filter(b => b.xl < b.xr - 1).map(b => b.t), ...lbl.filter(o => o.r > 398 && o.l < 491).map(o => o.t));   // hc3, hc5: the top of the plates actually drawn, bars and their id labels (Infinity if none), read by the field record
+      if (blk === 1 && LF.rep) LF.rep.plT = isFinite(LF.plT) ? Math.round(LF.plT) : null;
       if (blk === 1 && LF.rep) LF.rep.bars = { dotY, sT, sB, rows: bars.map(b => ({ kd: b.kd, t: b.t, b: b.b, xl: b.xl, xr: b.xr, hid: b.xl >= b.xr - 1, L: b.L, con: b.con, lit: b.lit })), lab: lbl[0] || null, ids: lbl, sails: SB };
       /* SKETCH v10: cap info under cap C, following its slope: row 1 a 10-segment resonance meter (tiny label above its left end, the big value at its right end), row 2 the strongest contact's id and a live pulse trace from its pat; no boxes */
       { const g0 = lr[0], nr = [], yc = x => yT(x), X0 = 376 + SH, VS = 11, LS9 = 11, wv = W_(RES.toFixed(2), VS), X1 = 478 - wv - 5, n = 10, gp = 1, sw = (X1 - X0 - gp * (n - 1)) / n, fill = Math.min(1, Math.max(0, RES)) * n;
@@ -656,30 +681,37 @@ window.HudC25 = (function () {
         const tb = bars[0], tr = rowsL[0], p = g0 ? g0.pat : null, per = p ? Math.max(0.2, p[0]) : 1;   // the pulse trace rides inside the top (strongest contact's) bar
         if (blk === 1 && LF.rep) LF.rep.nose = nr; }
     });
+    /* the field record (hc3): chaos over unfrm, the last 30 s in the plate column, label left, live number right, one trace each scrolling toward the nose */
+    { const x0 = 402, x1 = 487, yB = 925, yP = LF.plT == null ? yB : LF.plT - 2, h = Math.floor((yB - 832) / 2), ok = LF.rec && h >= 12 && yP > 842;   // fixed box at the calm foot (D40); hc5: a row draws whole or not at all, only while its bottom is above the plates' top (yP), and none when the plates reach the box top
+      const rowOk = i => ok && (yP >= yB || 830 + i * (h + 2) + h <= yP);
+      dynF(() => { if (ok) [LF.rec.c, LF.rec.u].forEach((buf, i) => { if (!rowOk(i)) return; const top = 830 + i * (h + 2), bot = top + h, bh = bot - (top + 12), n = buf.length; let ex = 0, ey = 0;
+        text(i ? "unfrm" : "chaos", x0, top + 9, { size: LBL(), col: GREY, a: 0.78 }); text(((i ? LF.rec.uv : LF.rec.cv) || 0).toFixed(2), x1, top + 9, { size: LBL(), col: REDT, a: NORMAL, align: "right" });   // hc5: the texts ride the fast pass, which knows this frame's plates (the slow pass runs before them)
+        c.strokeStyle = rgba(REDT, NORMAL); c.lineWidth = 1; c.beginPath();
+        buf.forEach((v, k) => { const x = x0 + k * 83 / (n - 1), y = bot - Math.max(0, Math.min(1, v)) * bh; k ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; }); c.stroke(); dot(ex, ey, 2.0, REDT, BRIGHT); }); }); }
   }
   function paintOutside() {
     
     const GOLD = C_TOP;
-    const yF = FL + 1, LY = 987, lv = (k, v, cx) => { mic(k, cx, LY, { align: "center" }); text(v, cx, LY + 13, { size: 10, col: CREAM, a: BRIGHT, align: "center" }); };
+    const yF = FL + 1, LY = 987, lv = (k, v, cx) => { mic(k, cx, LY, { align: "center" }); text(v, cx, LY + 13, { size: 10, col: C_TOP, a: BRIGHT, align: "center" }); };
     stat_(() => lab("outside", 572 - (ts > s + 1e-6 ? 12 : 0), LY, { a: 0.7, size: LBL() }));
     { const cx = 642, cy = 965.5, ri = 2, ro = 6;
       stat_(() => { [270 - 60, 270 + 60, 90].forEach(m => { c.beginPath(); c.arc(cx, cy, ro, rad(m - 30), rad(m + 30)); c.arc(cx, cy, ri, rad(m + 30), rad(m - 30), true); c.closePath();
           c.strokeStyle = rgba(GOLD, NORMAL); c.lineWidth = HAIR; c.lineJoin = "round"; c.stroke(); }); arc(cx, cy, 6.8, 0, 2 * PI, GOLD, 0.12, 1, [1, 2]); });
-      dyn(() => { dot(cx, cy, 1.2, CREAM, 0.9); arc(cx, cy, 9, rad(-90), rad(-90 + Math.min(1, Math.max(0, +LF.dose) / 0.1) * 360), CREAM, 0.85, 1); lv("rad", LF.dz && LF.dz.rad ? LF.dose.slice(0, -1) + (((+LF.dose.slice(-1) + Math.round(LF.dz.rad * 6)) % 10) + 10) % 10 : LF.dose, cx); }); }
+      dyn(() => { dot(cx, cy, 1.2, C_TOP, 0.9); arc(cx, cy, 9, rad(-90), rad(-90 + Math.min(1, Math.max(0, +LF.dose) / 0.1) * 360), C_TOP, 0.85, 1); lv("rad", LF.dz && LF.dz.rad ? LF.dose.slice(0, -1) + (((+LF.dose.slice(-1) + Math.round(LF.dz.rad * 6)) % 10) + 10) % 10 : LF.dose, cx); }); }
     { const cx = 698, cy = 968.5, r = 5.5, a = Math.max(-8, Math.min(8, Math.min(8, Math.abs(+LF.g) * 13) * (+LF.g < 0 ? 1 : -1) + (LF.dz ? LF.dz.g * 3.5 : 0)));
       stat_(() => { line(cx + 0.5, yF, cx + 0.5, cy - r - 2, GOLD, 0.3); arc(cx, cy, r, 0, 2 * PI, GOLD, 0.3); arc(cx, cy, r + 2, 0, 2 * PI, GOLD, 0.12, 1, [1, 2]); });
       dynF(() => {
         glow(GOLD, () => arc(cx, cy, r + 2, rad(-90), rad(-90 + LF.gFlip * 360), GOLD, NORMAL, STRONG));
-        glow(CREAM, () => { line(cx + 0.5, cy, cx + 0.5, cy - a, CREAM, 1, STRONG); poly([[cx - 3, cy - a + 3], [cx + 0.5, cy - a - 1], [cx + 4, cy - a + 3]], CREAM, 1, HAIR); });
+        glow(C_TOP, () => { line(cx + 0.5, cy, cx + 0.5, cy - a, C_TOP, 1, STRONG); poly([[cx - 3, cy - a + 3], [cx + 0.5, cy - a - 1], [cx + 4, cy - a + 3]], C_TOP, 1, HAIR); });
         dash([1, 2], () => { line(cx + 0.5, cy, cx + 0.5, cy + a, GOLD, QUIET); poly([[cx - 3, cy + a - 3], [cx + 0.5, cy + a + 1], [cx + 4, cy + a - 3]], GOLD, QUIET); });
         ext.g = [cx - 4, cx + 4, cy - a - 1, cy + a + 1];
-        dot(cx, cy, 1.6, CREAM, 0.9); lv("g", LF.g, cx); }); }
+        dot(cx, cy, 1.6, C_TOP, 0.9); lv("g", LF.g, cx); }); }
     { const cx = 752, y0 = 971, y1 = 959, n = 8, Hh = y0 - y1, f = (LF.hullTv + 100) / 200, lit = Math.round(f * n);
       stat_(() => line(cx + 0.5, yF, cx + 0.5, y1 - 1, GOLD, 0.3));
       dyn(() => {
         for (let i = 0; i < n; i++) { const y = Math.round(y0 - i * Hh / (n - 1)) + 0.5; line(cx - 3, y, cx + 4, y, GOLD, i < lit ? (i === lit - 1 ? BRIGHT : 0.65) : 0.12); }
         const yz = Math.round(y0 - Hh / 2) + 0.5; line(cx - 8, yz, cx - 4, yz, GOLD, 0.6); mic("0", cx - 10, yz + 3, { align: "right", a: 0.7 });
-        const ym = y0 - f * Hh; poly([[cx + 11, ym - 3], [cx + 7, ym], [cx + 11, ym + 3]], CREAM, BRIGHT, HAIR);
+        const ym = y0 - f * Hh; poly([[cx + 11, ym - 3], [cx + 7, ym], [cx + 11, ym + 3]], C_TOP, BRIGHT, HAIR);
         lv("ext", LF.hullT, cx); });
     }
   }
@@ -698,15 +730,15 @@ window.HudC25 = (function () {
     edge(1604, 1870, ycR, { off: -6, n: 24, maj: 4, mid: 2, v: Math.min(1, RF.bus / 6), mark: Math.min(1, RF.bus / 6) });
     const tc = v => (v - 10) / 20;
     edge(1880, 1976, ycR, { col: C_TOP, n: 20, maj: 10, mid: 5, v: tc(RF.cabin), mark: tc(RF.cabin) });
-    stat_(() => { const xa = 1880 + 96 * tc(18), xb = 1880 + 96 * tc(24); dash([1, 2], () => line(xa, ycR(xa) + 9, xb, ycR(xb) + 9, CREAM, 0.6)); });
+    stat_(() => { const xa = 1880 + 96 * tc(18), xb = 1880 + 96 * tc(24); dash([1, 2], () => line(xa, ycR(xa) + 9, xb, ycR(xb) + 9, C_TOP, 0.6)); });
     dyn(() => {
-      rd([[RF.volt.toFixed(1), "n"], ["V", "m"]], 1516, ycR, ts > s + 1e-6 ? -2 : 0, "left");
-      rd([["bus", "m"], [RF.bus.toFixed(1), "n"], ["kW", "m"]], 1606, ycR, -6, "left");
-      rd([["cabin", "m"], [RF.cabin.toFixed(1) + "\u00b0", "n"]], 1976, ycR, 0, "right");
+      rd([[RF.volt.toFixed(1), "n"], ["V", "m"]], 1516, ycR, ts > s + 1e-6 ? -2 : 0, "left", C_MID);
+      rd([["bus", "m"], [RF.bus.toFixed(1), "n"], ["kW", "m"]], 1606, ycR, -6, "left", C_MID);
+      rd([["cabin", "m"], [RF.cabin.toFixed(1) + "\u00b0", "n"]], 1976, ycR, 0, "right", C_TOP);
     });
     /* cells */
     dyn(() => { const lo = Math.min.apply(null, RF.cells), y = x => ycR(x) + 4;
-      RF.cells.forEach((v, i) => { const xa = 1516 + i * 10, xb = xa + 7, Hh = 11, weak = v === lo, col = weak ? CREAM : GOLD;
+      RF.cells.forEach((v, i) => { const xa = 1516 + i * 10, xb = xa + 7, Hh = 11, weak = v === lo, col = weak ? C_TOP : GOLD;
         poly([[xa + 0.5, y(xa) + Hh], [xa + 0.5, y(xa)], [xb + 0.5, y(xb)], [xb + 0.5, y(xb) + Hh], [xa + 0.5, y(xa) + Hh]], col, weak ? 0.8 : 0.55);
         const f = (v - 3.3) / 0.4, ly = (xa + xb) / 2, yy = y(ly) + Hh - 1 - f * (Hh - 3);
         c.fillStyle = rgba(col, weak ? 0.3 : 0.18); c.fillRect(xa + 1.5, yy, xb - xa - 2, y(ly) + Hh - yy - 0.5);
@@ -735,42 +767,42 @@ window.HudC25 = (function () {
       stat_(() => { line(xa, yB + 0.5, xb, yB + 0.5, C_TOP, 0.3);
         for (let i = 0; i <= 6; i++) { const x = Math.round(xa + (xb - xa) * i / 6) + 0.5; line(x, yB + 1, x, yB + (i % 3 ? 2.5 : 4), C_TOP, i % 3 ? 0.2 : 0.45); }
         dash([1, 2], () => line(xa, Math.round(Y(21)) + 0.5, xb, Math.round(Y(21)) + 0.5, C_TOP, 0.35));
-        line(xb + 1, Math.round(Y(21)) + 0.5, xb + 5, Math.round(Y(21)) + 0.5, CREAM, 0.9); mic("30m", xa - (ts > s + 1e-6 ? 6 : 0), yB + 13, { a: 0.7 }); });
+        line(xb + 1, Math.round(Y(21)) + 0.5, xb + 5, Math.round(Y(21)) + 0.5, C_TOP, 0.9); mic("30m", xa - (ts > s + 1e-6 ? 6 : 0), yB + 13, { a: 0.7 }); });
       dynF(() => { const raw = RF.cabTrace, n = raw.length - 1, pts = raw.map((v, i) => { let a = 0, m = 0; for (let j = Math.max(0, i - 7); j <= Math.min(n, i + 7); j++) { a += raw[j]; m++; } return a / m; });   /* 15-sample mean: the 30 s samples read as a slow wave, not a zigzag */
         glow(C_TOP, () => poly(pts.map((v, i) => [xa + (xb - xa) * i / n, Y(v)]), C_TOP, NORMAL, 1));
-        dot(xb, Y(pts[n]), 1.6, CREAM, 1); mic("set " + RF.cabSet.toFixed(1), xb + (ts > s + 1e-6 ? 6 : 0), yB + 13, { align: "right", a: 0.7 }); }); }
+        dot(xb, Y(pts[n]), 1.6, C_TOP, 1); mic("set " + RF.cabSet.toFixed(1), xb + (ts > s + 1e-6 ? 6 : 0), yB + 13, { align: "right", a: 0.7 }); }); }
     /* fuel on the slope */
     dyn(() => {
       poly(sub(RS, RT * (1 - RF.fuel), RT).concat([[x0f, FL + 0.5]]), GOLD, BRIGHT, STRONG);
-      const t = tickAt(RS, -1, RF.fuel, 9, CREAM, BRIGHT), x = t[0], y = t[1], nx = t[2], ny = t[3], px = x + nx * 13, py = y + ny * 13;
-      poly([[px + nx * 6 - ny * 4, py + ny * 6 + nx * 4], [px, py], [px + nx * 6 + ny * 4, py + ny * 6 - nx * 4]], CREAM, BRIGHT, STRONG); dot(x, y, 2.5, CREAM, 1);
-      const lx = x + nx * 21, ly0 = Math.round(y + ny * 21) + 0.5; line(lx, ly0, lx + 9, ly0, CREAM, 0.9);
+      const t = tickAt(RS, -1, RF.fuel, 9, C_TOP, BRIGHT), x = t[0], y = t[1], nx = t[2], ny = t[3], px = x + nx * 13, py = y + ny * 13;
+      poly([[px + nx * 6 - ny * 4, py + ny * 6 + nx * 4], [px, py], [px + nx * 6 + ny * 4, py + ny * 6 - nx * 4]], C_TOP, BRIGHT, STRONG); dot(x, y, 2.5, C_TOP, 1);
+      const lx = x + nx * 21, ly0 = Math.round(y + ny * 21) + 0.5; line(lx, ly0, lx + 9, ly0, C_TOP, 0.9);
       /* the number stack stays where the sketch puts it (the sample's 72 %), below the cells, whatever the fuel */
       const q72 = at(RS, RT * (1 - 0.72)), ly = Math.round(q72[1] - q72[2] * 21) + 0.5;
       const fx = 1536;
       big(Math.round(RF.fuel * 100) + " %", fx - (ts > s + 1e-6 ? 30 : 6), ly + 8);   // the number steps left off the ship's tail point (more where the text has grown); the rest of the stack stays
-      const t0 = RF.left.split(" ")[0]; lab("fuel", fx, ly + 24); text(t0, fx, ly + 37, { size: 10, col: CREAM, a: BRIGHT }); if (RF.left.indexOf(" ") > 0) { const gr = ts > s + 1e-6; mic("left", gr ? fx : fx + W_(t0, 10) + 4, gr ? ly + 48 : ly + 37, { a: 0.8 }); }   // grown text: "left" drops to its own line so the countdown stays clear of the ship
+      const t0 = RF.left.split(" ")[0]; lab("fuel", fx, ly + 24); text(t0, fx, ly + 37, { size: 10, col: C_MID, a: BRIGHT }); if (RF.left.indexOf(" ") > 0) { const gr = ts > s + 1e-6; mic("left", gr ? fx : fx + W_(t0, 10) + 4, gr ? ly + 48 : ly + 37, { a: 0.8 }); }   // grown text: "left" drops to its own line so the countdown stays clear of the ship
     });
     /* thrust heat on the right floor */
     { const x0 = x0f, x1 = XR, w = x0 - x1, yT = FL, Hh = 6;
       stat_(() => { line(x1, yT + Hh + 0.5, x0, yT + Hh + 0.5, GOLD, 0.3);
         for (let i = 0; i <= 10; i++) { const x = Math.round(x0 - w * i / 10) + 0.5, maj = i % 5 === 0; line(x, yT + Hh + 1, x, yT + Hh + (maj ? 3 : 2), GOLD, maj ? 0.5 : 0.25); }
       });
-      dyn(() => { mic("hot " + Math.round(RF.hot * 100), x1 + (ts > s + 1e-6 ? -9 : 16), 984, { col: CREAM, a: BRIGHT });
+      dyn(() => { mic("hot " + Math.round(RF.hot * 100), x1 + (ts > s + 1e-6 ? -9 : 16), 984, { col: C_MID, a: BRIGHT });
         const xt = x0 - w * RF.thrust, xh = x0 - w * RF.hot;
         for (let x = x0 - 2; x > x1 + 1; x -= 3) { const on = x > xt, hot = x <= xh;
-          const f = () => line(x - 0.5, yT + Hh, x - 2.5, yT + 1, on ? GOLD : hot ? CREAM : GOLD, on ? (x - xt < 4 ? 1 : 0.8) : hot ? 0.3 : 0.12);
+          const f = () => line(x - 0.5, yT + Hh, x - 2.5, yT + 1, on ? GOLD : hot ? C_TOP : GOLD, on ? (x - xt < 4 ? 1 : 0.8) : hot ? 0.3 : 0.12);
           on ? glow(GOLD, f) : f(); }
-        dash([1, 2], () => line(x1, yT + Hh + 5.5, xh, yT + Hh + 5.5, CREAM, 0.6));
+        dash([1, 2], () => line(x1, yT + Hh + 5.5, xh, yT + Hh + 5.5, C_TOP, 0.6));
         shape("heat bar", xt, yT - 1, x0, yT + Hh + 6); shape("heat hot", x1, yT + Hh + 4.5, xh, yT + Hh + 6.5);   // the filled bar and the hot dash count against text in report().textHits
-        glow(CREAM, () => line(Math.round(xt) + 0.5, yT - 1, Math.round(xt) + 0.5, yT + Hh + 2, CREAM, 1, STRONG));
-        line(Math.round(xh) + 0.5, yT - 1, Math.round(xh) + 0.5, yT + Hh + 3, CREAM, 0.9);
-        const tv = Math.round(RF.thrust * 100) + " %"; text(tv, x0 - (ts > s + 1e-6 ? 1 : 10), 984, { size: 12, col: CREAM, a: 1, align: "right" });
+        glow(C_TOP, () => line(Math.round(xt) + 0.5, yT - 1, Math.round(xt) + 0.5, yT + Hh + 2, C_TOP, 1, STRONG));
+        line(Math.round(xh) + 0.5, yT - 1, Math.round(xh) + 0.5, yT + Hh + 3, C_TOP, 0.9);
+        const tv = Math.round(RF.thrust * 100) + " %"; text(tv, x0 - (ts > s + 1e-6 ? 1 : 10), 984, { size: 12, col: C_MID, a: 1, align: "right" });
         if (ts > s + 1e-6) lab("thrust heat", x0 - 1, 946, { align: "right" });   // grown text: the label sits above the bar (the fill and the hot dash run under it), off the row the readings share
         else lab("thrust heat", x0 - 10 - W_(tv, 12) - 8, 984, { align: "right" }); }); }
     paintShip();
     paintLife();
-    dyn(() => RF.lampsR.forEach((l, i) => lamp(1440 + (i % 7) * 56, i < 7 ? 975 : 989, l[0], l[1], "o", l[0] === "lsp" ? C_TOP : /^(ring|seal|fin t|fin b|jnt)$/.test(l[0]) ? C_HULL : C_MID)));
+    dyn(() => RF.lampsR.forEach((l, i) => { const own = l[0] === "lsp" ? C_TOP : /^(ring|seal|fin t|fin b|jnt)$/.test(l[0]) ? C_HULL : C_MID; lamp(1440 + (i % 7) * 56, i < 7 ? 975 : 989, l[0], l[1], "o", own, l[1] > 0 ? own : undefined); }));
   }
 
   /* ship side view + hull stress strip (right wing, upper) */
@@ -792,32 +824,32 @@ window.HudC25 = (function () {
     const rg = (x, y) => [X + (x - 640) * L / 590, Yo + (y - 330) * L / 590];   // the collar ring's corners (big ship, L 590 at 640,330)
     stat_(() => {
       head("ship", 1546, 926); mic("hull", 1546, 939, { a: 0.8 });
-      poly([[1546 + W_("ship", 10) + 6, 922.5], [1592, 922.5], [lx - 2, ly - 1]], CREAM, 0.75, HAIR); dot(lx - 2, ly - 1, 1.8, CREAM, BRIGHT);
+      poly([[1546 + W_("ship", 10) + 6, 922.5], [1592, 922.5], [lx - 2, ly - 1]], C_TOP, 0.75, HAIR); dot(lx - 2, ly - 1, 1.8, C_TOP, BRIGHT);
       c.drawImage(bp.canvas, cx, cy, bp.w, bp.h);
       mic("fin", FIN[0], FIN[1], { a: 0.8 });
       shape("ship", xs0, YT, xs1, yb);
     });
     dyn(() => {
-      text(String(RF.hullInt),1546 + W_("hull", LBL()) + 5, 939, { size: 10, col: CREAM, a: BRIGHT });
-      text(String(RF.fin), FIN[0] + W_("fin", LBL()) + 4, FIN[1], { size: 10, col: CREAM, a: BRIGHT });
+      text(String(RF.hullInt),1546 + W_("hull", LBL()) + 5, 939, { size: 10, col: C_HULL, a: BRIGHT });
+      text(String(RF.fin), FIN[0] + W_("fin", LBL()) + 4, FIN[1], { size: 10, col: C_HULL, a: BRIGHT });
     });
     /* hull stress along the length, same x as the ship: 0 at B0, the limit (1.0) at B1 */
     const B0 = 963, B1 = 938, ys = v => B0 - (B0 - B1) * v;
     stat_(() => {
       line(xs0, B0 + 0.5, xs1, B0 + 0.5, C_HULL, 0.25);
-      dash([3, 3], () => line(xs0, B1 + 0.5, xs1, B1 + 0.5, CREAM, 0.5));
-      line(xs1 + 0.5, B1 - 3, xs1 + 0.5, B1 + 4, CREAM, 0.5);   // end tick: the limit line's label hangs on it
+      dash([3, 3], () => line(xs0, B1 + 0.5, xs1, B1 + 0.5, C_TOP, 0.5));
+      line(xs1 + 0.5, B1 - 3, xs1 + 0.5, B1 + 4, C_TOP, 0.5);   // end tick: the limit line's label hangs on it
       mic("lim", xs0 + 3, B1 - 5, { a: 0.75 });
       head("hull stress", xs0 - 16, B0 - 4, { align: "right", a: 0.85 });
-      glow(CREAM, () => { poly([rg(868, 198), rg(920, 208)], CREAM, BRIGHT, STRONG);
-        poly([rg(868, 446), rg(920, 436)], CREAM, BRIGHT, STRONG); });
-      ticks.forEach(([x, yy]) => { glow(CREAM, () => line(x - 0.5, yy - 3.5, x - 0.5, yy + 4.5, CREAM, BRIGHT, STRONG)); });
+      glow(C_TOP, () => { poly([rg(868, 198), rg(920, 208)], C_TOP, BRIGHT, STRONG);
+        poly([rg(868, 446), rg(920, 436)], C_TOP, BRIGHT, STRONG); });
+      ticks.forEach(([x, yy]) => { glow(C_TOP, () => line(x - 0.5, yy - 3.5, x - 0.5, yy + 4.5, C_TOP, BRIGHT, STRONG)); });
     });
     dyn(() => {
       const pts = RF.stress.map((v, i) => [xs0 + (xs1 - xs0) * i / (RF.stress.length - 1), ys(v)]), pk = RF.stress.indexOf(Math.max.apply(null, RF.stress)), kx = pts[pk][0], ky = pts[pk][1];
       glow(C_HULL, () => poly(pts, C_HULL, NORMAL, HAIR));
-      dash([1, 3], () => line(kx + 0.5, yb + 3, kx + 0.5, ky - 4, CREAM, 0.55));
-      glow(CREAM, () => dot(kx, ky, 2, CREAM, 1)); num(Math.round(RF.stress[pk] * 100) + " %", kx + 6, B1 - 5, { size: 11, col: C_HULL }); });
+      dash([1, 3], () => line(kx + 0.5, yb + 3, kx + 0.5, ky - 4, C_TOP, 0.55));
+      glow(C_TOP, () => dot(kx, ky, 2, C_TOP, 1)); num(Math.round(RF.stress[pk] * 100) + " %", kx + 6, B1 - 5, { size: 11, col: C_HULL }); });
   }
 
   /* life corner: one air-mix bar per crew (each = 100 % of that crew's air), then the paired temp / p / rh scales */
@@ -826,8 +858,8 @@ window.HudC25 = (function () {
     const SY = [956, 976, 996], SL = [["temp", 500], ["p", 10000], ["rh", 100]];
     stat_(() => {
       head("life", SX0, 858, { a: 0.85 });
-      SL.forEach((l, i) => { mic(l[0], SX0 - 4, SY[i], { align: "right" }); line(SX0, SY[i] + 4.5, BX1, SY[i] + 4.5, CREAM, 0.3);
-        line(BX1 - 0.5, SY[i] + 2.5, BX1 - 0.5, SY[i] + 6.5, CREAM, 0.3); });
+      SL.forEach((l, i) => { mic(l[0], SX0 - 4, SY[i], { align: "right" }); line(SX0, SY[i] + 4.5, BX1, SY[i] + 4.5, C_TOP, 0.3);
+        line(BX1 - 0.5, SY[i] + 2.5, BX1 - 0.5, SY[i] + 6.5, C_TOP, 0.3); });
     });
     const tick = (i, v, col, txt, right) => { const u = Math.max(0, Math.min(1, v / SL[i][1])), x = Math.round(SX0 + (BX1 - SX0 - 1) * u) + 0.5, y = SY[i];
       glow(col, () => line(x, y + 2.5, x, y + 6.5, col, BRIGHT, STRONG));
@@ -845,8 +877,8 @@ window.HudC25 = (function () {
       text("human", BX0 + 4, y0 + 9, { size: NS, col: C_TOP, a: 0.85, ls: 0 });
       text("n2 78", BX0 + 4, y0 + 19, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
       text("co2 " + (RF.co2n / 1e4).toFixed(2), BX1, y0 - 6, { size: NS, col: C_TOP, a: BRIGHT, align: "right", ls: 0 });
-      text("o2", (xo + xt) / 2, y0 + 9, { size: NS, col: CREAM, a: 1, align: "center", ls: 0 });
-      text(Math.round(RF.o2n) + "", (xo + xt) / 2, y0 + 19, { size: NV, col: CREAM, a: 1, align: "center", ls: 0 });
+      text("o2", (xo + xt) / 2, y0 + 9, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });
+      text(Math.round(RF.o2n) + "", (xo + xt) / 2, y0 + 19, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
       /* lower: co2 | h2so4 | trace */
       const co = 96 + dz(RF.co2L, 96, 0.5), hs = 3.2 + dz(RF.h2so4, 3.2, 0.08), xh = BX0 + pc(co), xe = BX0 + pc(co + hs), y1 = BY[1];
       box(BX0, y1, xh - BX0, C_HULL, 0.2); box(xh, y1, xe - xh, C_HULL, 0.8); box(xe, y1, BX1 - xe, C_HULL, 0.3);
@@ -856,7 +888,7 @@ window.HudC25 = (function () {
       text("co2 " + Math.round(RF.co2L), BX0 + 4, y1 + 18, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
       text("h2so4 " + RF.h2so4.toFixed(1), BX1, y1 - 6, { size: NS, col: C_HULL, a: BRIGHT, align: "right", ls: 0 });
       /* the safe band under the breathed segment: o2 19.5 to 23.5, h2so4 2.0 to 4.5 */
-      [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(Math.min(BX1 - 1, b[1] + pc(v))) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, CREAM, 0.8); }));
+      [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(Math.min(BX1 - 1, b[1] + pc(v))) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
       tick(0, RF.cabin, C_TOP, String(Math.round(RF.cabin))); tick(0, RF.tL, C_HULL, String(Math.round(RF.tL)), 1);
       tick(1, RF.kpaN, C_TOP, String(Math.round(RF.kpaN))); tick(1, RF.kpaL, C_HULL, String(Math.round(RF.kpaL)), 1);
       tick(2, RF.rhN, C_TOP, String(Math.round(RF.rhN))); tick(2, RF.rhL, C_HULL, String(Math.round(RF.rhL)), 1);
@@ -998,6 +1030,7 @@ window.HudC25 = (function () {
   const sigPool = [0, 1, 2, 3, 4, 5].map(() => ({ id: "", cls: "", inst: "", s: 0, a: 0, on: false, used: false, slot: -1, pat: [0, 0, 0] }));   // 3 live + fading
   const holdLat = { v: 0, t: -9 }, holdVert = { v: 0, t: -9 };
   const speedBuf = new Array(90).fill(0.03); let speedT = 0;
+  const recC = new Array(300).fill(0), recU = new Array(300).fill(0); let recT = 0, recInit = false;   // hc3: field record, one value per 0.1 s (30 s): chaos with the ship's sensor noise, unfrm
   const strBuf = new Array(50).fill(0); let strT = 0;   // SKETCH v21b: str history, one value per 0.1 s (5 s)
   /* the left wing each frame, live from HudModels; spectrum and width come from the signal model */
   function leftNow(env) {
@@ -1014,6 +1047,14 @@ window.HudC25 = (function () {
     o.bid = [ct.nearest, ct.second].filter(Boolean).map(x => String(x.mark.id));   // SKETCH v23b: the ids of the first two, every other mark in range, and the sites in range
     o.more = marks.filter(m => Math.abs(m.cam - B.camX) < HM.RANGE && (!ct.nearest || m !== ct.nearest.mark) && (!ct.second || m !== ct.second.mark)).sort((p, q) => Math.abs(p.cam - B.camX) - Math.abs(q.cam - B.camX)).map(m => { const a = HM.blipAngle(m, B.camX), r = Math.abs(m.cam - B.camX) / HM.RANGE; return { b: [Math.cos(a) * r, Math.sin(a) * r], id: String(m.id), oy: m.oy }; });
     o.sites = (window.BridgeSites ? BridgeSites.SITES : []).filter(t => (!t.gate || (window.depthAlpha && depthAlpha(t.gate) > 0.5)) && Math.abs(t.x - B.camX) < HM.RANGE).map(t => { let h = 2166136261; for (let i = 0; i < t.id.length; i++) h = Math.imul(h ^ t.id.charCodeAt(i), 16777619) >>> 0; return { d: (t.x - B.camX) / HM.RANGE, met: sigMet.has("sg-" + String(h % 10000).padStart(4, "0")) }; });
+    o.rec = { cv: e.chaos, uv: e.future, c: recC, u: recU };   // hc3: the field record, live values and the two 30 s buffers
+    { const nu0 = nearestUnread(), rm = { sig: null, site: null };   // hc2-b: crude rim marks, each only at or past radar range
+      if (nu0 && Math.abs(nu0.mark.cam - B.camX) >= HM.RANGE) rm.sig = { dir: nu0.dir, oy: nu0.mark.oy, label: nu0.label, n: o.contacts };
+      let bs = null, bd = Infinity;
+      (window.BridgeSites ? BridgeSites.SITES : []).forEach(t => { const dd = Math.abs(t.x - B.camX); if (t.x == null || !(!t.gate || (window.depthAlpha && depthAlpha(t.gate) > 0.5)) || dd < HM.RANGE || dd >= bd) return; bd = dd; bs = t; });
+      if (bs) { let h = 2166136261; for (let i = 0; i < bs.id.length; i++) h = Math.imul(h ^ bs.id.charCodeAt(i), 16777619) >>> 0;
+        rm.site = { d: bd, dm: bd * mpu, east: bs.x > B.camX, met: sigMet.has("sg-" + String(h % 10000).padStart(4, "0")) }; }
+      o.rim = rm; }
     o.brg = ct.nearest ? ct.nearest.bearing : 0;
     o.near = ct.nearest ? (ct.nearest.mark.cam > B.camX ? "e " : "w ") + Math.round(ct.nearest.dist * mpu).toLocaleString("en-US") : "none";
     o.sweep = (now * 1.3) % (2 * PI);
@@ -1030,6 +1071,8 @@ window.HudC25 = (function () {
     { const ev = [["nomic", e.nomic], ["jitter", e.jitter], ["frozen", e.frozen], ["sway", e.sway], ["chaos", e.chaos], ["echo", e.echo]].reduce((b, x) => (x[1] || 0) > (b[1] || 0) ? x : b, ["", 0]); o.envName = ev[1] > 0.05 ? ev[0] : ""; }
     if (now - strT >= 0.1) { strT = now; strBuf.push(o.str); strBuf.shift(); }
     o.strH = strBuf;
+    if (!recInit) { recInit = true; recT = now; recC.fill(Math.max(0, Math.min(1, e.chaos + e.jitter * e.n1))); recU.fill(e.future); }
+    else if (now - recT >= 0.1) { recT = now; recC.push(Math.max(0, Math.min(1, e.chaos + e.jitter * e.n1))); recC.shift(); recU.push(e.future); recU.shift(); }
     /* direction-finding spread from strength (D28); no contact, no spread */
     o.width = ct.nearest ? "±" + Math.round(Math.max(2, Math.min(45, 60 / Math.sqrt(Math.max(o.str, 1))))) + "°" : "—";
     o.resNow = e.res || 0;
@@ -1082,7 +1125,8 @@ window.HudC25 = (function () {
         z.radar = dzRadar.length ? dzRadar : null;
         for (let i = 0; i < DZK.length; i++) z[DZK[i]] = Math.max(-1, Math.min(1, z[DZK[i]])); o.dz = z; } }
     o.rep = { str: o.str, brg: brgInt(o.brg), contacts: ct.n, second: ct.second ? Math.round(ct.second.bearing) : null, speed: st.speedN, resNow: o.resNow, dose: sys ? sys.dose : null,
-      g: e.g || 0, gFlip: o.gFlip, ext: sys ? o.hullTv : null, lat: dr.lat, vert: dr.vert, cone: [dr.min, dr.max], lamps: ls };
+      g: e.g || 0, gFlip: o.gFlip, ext: sys ? o.hullTv : null, lat: dr.lat, vert: dr.vert, cone: [dr.min, dr.max], lamps: ls,
+      rec: [Math.max(...recC) - Math.min(...recC), Math.max(...recU) - Math.min(...recU)] };
     return o;
   }
   /* ======================= RIGHT WING DATA ======================= */
@@ -1326,6 +1370,7 @@ window.HudC25 = (function () {
     if (ydr && ydr.hits > 0) { overlaps++; bad.push("drift:hits"); }
     const sl = lbD.find(b => b.s === "/100"), bl = lbD.find(b => b.s === "brg");
     const railGap = sl && bl ? +(bl.l - sl.r).toFixed(1) : null;
+    ((LF && LF.rep && LF.rep.rimDrop) || []).forEach(s => bad.push("rim:dropped " + s));   // hc-p4: a rim text dropped within 4 px of a blip (not an overlap)
     return { overlaps, outside, strAbove, brgBelow, needle: nd ? { inner: nd.inner, len: nd.len } : null, drift: ydr || null, lobe: lobe || null, railGap, labels: bx.length, all: bx.map(a => ({ s: a.s, l: a.l, r: a.r, t: a.t, b: a.b })) /* SKETCH v69e: for check_v69 */, bad: bad.slice(0, 8) };
   }
   /* the right wing's text boxes: pairs touching (1 px pad); boxes past the 2000 x 1009 frame, or the bus split row's labels past the rail end */
