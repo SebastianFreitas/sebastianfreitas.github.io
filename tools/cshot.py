@@ -2,6 +2,7 @@
 usage: py -3 tools/cshot.py <scene> <round> --beat <id> [--t a,b] [--fps 12] [--at t1,t2,..]
          [--also beat:t ...] [--crop x0,y0,x1,y1] [--closeup x0,y0,x1,y1] [--cols 4] [--cell 480]
          [--size 1920x1080] [--eval "<js>"] [--dump "<js expr>"] [--clip] [--root <checkout>]
+         [--grid (with --t a,b)] [--against <round>]
 Times are seconds from the start of --beat and may run on into the beats after it
 (--t a,b at --fps; --at explicit; neither: the whole beat). Every time is checked before the first
 frame; a time at the very end is shot 0.05 s before it. A cell's label is the time shot, then the
@@ -10,10 +11,16 @@ Writes snapshots/cshot/<scene>/r<round>/ (the round's old files are replaced): f
 sheet.png, closeup.png (--closeup), data.json (--dump: [{t, at, value}], at = the time reached),
 clip.webm (--clip, ffmpeg VP9, every frame 1/fps long). --also beat:t adds a frame of another beat
 as an extra cell (frames/f_<beat>_<t*60>.png). --root serves another checkout.
+--grid (needs --t a,b; refuses --at and --fps): a tick is 1/12 s on the --beat clock; for each tick starting in
+[a,b) two frames are shot at 0.5 and 0.9 of it and the differing pixels counted (a pair whose real page times fall
+in different ticks is "straddle", not counted); prints GRID lines, data.json
+gets the per-tick counts and real times, the sheet shows only the moving ticks (none moving: no sheet).
+--against <round>: each frame is compared with the same-named file in that round's frames/ (read before
+this round replaces its files); prints AGAINST lines.
 Exits 1 on a console error, an unknown beat, a bad time or a time past the end of the cutscene."""
-import sys, json, time, shutil, subprocess, importlib.util
+import sys, json, math, time, shutil, subprocess, importlib.util
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageChops
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("snap", ROOT / "tools" / "snap.py")
 snap = importlib.util.module_from_spec(spec); spec.loader.exec_module(snap)
@@ -22,7 +29,7 @@ from playwright.sync_api import sync_playwright
 argv = sys.argv[1:]
 if "--help" in argv or "-h" in argv or len(argv) < 2:
     print(__doc__); sys.exit(0)
-FLAGS = {"--clip"}
+FLAGS = {"--clip", "--grid"}
 def opts(name):
     return [argv[i + 1] for i, a in enumerate(argv) if a == name and i + 1 < len(argv)]
 def opt(name, default=None):
@@ -59,6 +66,12 @@ elif opt("--t") is not None:
     if len(ab) != 2: die("--t takes two times: a,b")
     ab = num(ab[0], "--t"), num(ab[1], "--t")
     if ab[1] < ab[0]: die(f"--t {ab[0]:g},{ab[1]:g}: the second time is before the first")
+grid, against = "--grid" in argv, opt("--against")
+if grid:
+    if at is not None: die("--grid takes --t a,b, not --at")
+    if "--fps" in argv: die("--grid shoots two frames per 1/12 s tick, not --fps")
+    if ab is None: die("--grid needs --t a,b")
+    ticks = [n for n in range(math.ceil(ab[0] * 12 - 1e-9), math.ceil(ab[1] * 12 - 1e-9))]   # tick n = [n/12, (n+1)/12)
 out = ROOT / "snapshots" / "cshot" / scene / f"r{rnd}"
 WHERE = "Gen.BEATS[Gen.beat].id + ' ' + Gen.local.toFixed(2) + 's'"
 
@@ -93,23 +106,31 @@ def shoot(page, t, name):
     page._at += (ms + 17) / 1000
     f = out / "frames" / name
     page.screenshot(path=str(f), animations="disabled", caret="hide")
+    real.append(page.evaluate(f"Gen.secs('{beat}')"))   # the --beat clock, running on past the beat's end (Gen.local restarts)
     return f, page.evaluate(WHERE)
 
 t0 = time.time()
 frames, extra, data = [], [], []     # (label, path)
+real = []                            # Gen.local after each shoot(), unrounded
 httpd, base = snap.nav.start_server()
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch(args=snap.CHROME)
         page, durs = load(browser, base, beat)
         dur, end = span(durs, beat)
-        if at is not None: times = at
+        if grid: times = [(n + q) / 12 for n in ticks for q in (0.5, 0.9)]
+        elif at is not None: times = at
         else:
             a, b = ab or (0, max(0, dur - 0.05))                      # whole beat: stop inside it
             times = [a + k / fps for k in range(int((b - a) * fps + 1e-9) + 1)]   # never past b
         times = check(beat, end, times)                  # every time is checked before any stepping
         also = [(b, check(b, span(durs, b)[1], [t])[0]) for b, t in also]
         if ev: page.evaluate(ev)
+        olds = {}                                        # the older round, read before this one replaces its files
+        if against is not None:
+            for nm in [f"f_{round(t * 60):04d}.png" for t in times] + [f"f_{b}_{round(t * 60):04d}.png" for b, t in also]:
+                of = ROOT / "snapshots" / "cshot" / scene / f"r{against}" / "frames" / nm
+                if of.exists(): olds[nm] = Image.open(of).convert("RGB")
         for old in ("sheet.png", "closeup.png", "data.json", "clip.webm"): (out / old).unlink(missing_ok=True)
         shutil.rmtree(out / "frames", ignore_errors=True)
         (out / "frames").mkdir(parents=True)
@@ -129,10 +150,33 @@ finally:
 if errs:
     die("console errors:\n" + "\n".join(str(e) for e in errs))
 
+def diffpx(a, b):
+    """Pixels that differ between two images (exact, any channel)."""
+    if a.size != b.size: return a.size[0] * a.size[1]
+    d = ImageChops.difference(a, b); r, g, bl = d.split()
+    return a.size[0] * a.size[1] - ImageChops.lighter(ImageChops.lighter(r, g), bl).histogram()[0]
+shown = frames
+if grid:
+    rt = [(real[2 * i], real[2 * i + 1]) for i in range(len(ticks))]      # where the page really was for each pair
+    straddle = [math.floor(r0 * 12) != math.floor(r1 * 12) for r0, r1 in rt]
+    px = [(n, 0 if straddle[i] else diffpx(Image.open(frames[2 * i][1]).convert("RGB"), Image.open(frames[2 * i + 1][1]).convert("RGB"))) for i, n in enumerate(ticks)]
+    moving = [(n, c) for n, c in px if c]
+    print(f"GRID: {len(px)} ticks, {len(moving)} with motion inside, {sum(straddle)} straddled")
+    for i, (n, c) in enumerate(px):
+        if c: print(f"t={n / 12:.4f} px={c} real={rt[i][0]:.4f},{rt[i][1]:.4f}")
+        elif straddle[i]: print(f"t={n / 12:.4f} straddle real={rt[i][0]:.4f},{rt[i][1]:.4f}")
+    shown = [fr for i, (n, c) in enumerate(px) if c for fr in frames[2 * i:2 * i + 2]]
+if against is not None:
+    res = [(f.name, diffpx(Image.open(f).convert("RGB"), olds[f.name])) for _, f in frames + extra if f.name in olds]
+    miss = [f.name for _, f in frames + extra if f.name not in olds]
+    print(f"AGAINST r{against}: {len(res)} compared, {sum(1 for _, c in res if c)} differ")
+    for nm, c in res:
+        if c: print(f"{nm} px={c}")
+    for nm in miss: print(f"{nm} missing in r{against}")
 written = []
 def sheet(box_, name):
     cells = []
-    for label, f in frames + extra:
+    for label, f in shown + extra:
         im = Image.open(f).convert("RGB")
         if box_: im = im.crop(box_)
         cells.append((label, im.resize((cell, max(1, round(im.height * cell / im.width))), Image.LANCZOS)))
@@ -142,10 +186,12 @@ def sheet(box_, name):
         x, y = (k % cols) * cell, (k // cols) * th
         sh.paste(im, (x, y + 14)); d.text((x + 3, y + 1), label, fill=(255, 220, 120))
     sh.save(out / name); written.append(out / name)
-sheet(crop, "sheet.png")
-if closeup: sheet(closeup, "closeup.png")
-if dump:
-    (out / "data.json").write_text(json.dumps(data), encoding="utf-8"); written.append(out / "data.json")
+if shown or extra:
+    sheet(crop, "sheet.png")
+    if closeup: sheet(closeup, "closeup.png")
+if dump or grid:
+    payload = {"ticks": [{"t": round(n / 12, 4), "px": "straddle" if straddle[i] else c, "real": [round(rt[i][0], 4), round(rt[i][1], 4)]} for i, (n, c) in enumerate(px)], **({"dump": data} if dump else {})} if grid else data
+    (out / "data.json").write_text(json.dumps(payload), encoding="utf-8"); written.append(out / "data.json")
 if "--clip" in argv:
     ff = shutil.which("ffmpeg")
     if not ff:

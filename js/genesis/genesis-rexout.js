@@ -13,7 +13,8 @@ window.GenRexOut = (function () {
   const VK = 1.21;   // the void Rex's drawn height over the orange womb Rex's in the shed beat
   const VBODY = 1.338;   // the void body drawn at k = 1 is 911 px where the orange Rex is 681 px at the same h, so o.k = VK / VBODY
   const VKF = VK / VBODY;
-  function vsit(h, o) {   // how far the foot line sits above the void Rex's lowest stone point in pose o (what rexAnchors' melt.y was for the orange one): ay = floor - vsit puts his lowest stone on the floor
+  function vsit(h, o, fast) {   // how far the foot line sits above the void Rex's lowest stone point in pose o (what rexAnchors' melt.y was for the orange one): ay = floor - vsit puts his lowest stone on the floor
+    if (fast) return -GenVoidForms.rexVoidPolys(o, 0, true).low * h * (o.k || VKF) / 1000;   // fast: no seams or reach in o (the walk's pose), so the stones' lowest point is all there is
     let lo = 1e9; GenVoidForms.rexVoidPolys(o).polys.forEach(l => { if (!l[2]) l[1].forEach(p => { lo = Math.min(lo, p[1]); }); });
     return -lo * h * (o.k || VKF) / 1000;
   }
@@ -321,8 +322,9 @@ window.GenRexOut = (function () {
     for (let e = only ? 1 : 0; e < 2; e++) {
       cutClip(ctx, e === 1, !!only);
       if (tf) tf(ctx);
-      if (sc) { OBO.path = TP; OBO.face = face; OBO.glow = glow; GenDuo.drawObrok1(ctx, 0, 0, sc, OBO); }
+      if (sc && IMP !== 1) { OBO.path = TP; OBO.face = face; OBO.glow = glow; GenDuo.drawObrok1(ctx, 0, 0, sc, OBO); }
       if (tfR) tfR(ctx);
+      if (IMP === 2) { ctx.restore(); continue; }   // the impact frame's Obrokxus layer: no Rex
       if (o.k) {   // the void Rex: venom is red seams on his joins (his own venom times venomA), cool a flat tint of his stones
         o.tint = o.cool > 0 ? ["#59606a", 0.6 * o.cool] : undefined;
         const v0 = o.venom; o.venom = v0 * (o.venomA === undefined ? 1 : o.venomA);
@@ -337,10 +339,10 @@ window.GenRexOut = (function () {
   function body(ctx, o, gx, gy, h, glow, bite, gait, hd) {   // Rex in pose options o with his near fist at (gx, gy), Obrokxus gripped in it (bite: coiled round the wrist, legs running with gait; hd how high his head is held, 0.1 is down on the hand)
     const V = !!o.k;   // the void Rex: anchors and drawing from GenVoidForms, poison as red seams on his joins, no orange fingers
     if (V) GenVoidForms.rexVoidAnchors(0, 0, h, o, ANC); else GenDuo.rexAnchors(0, 0, h, o, ANC);
-    const x = gx - ANC.grip.x, y = gy - ANC.grip.y, t = G.reduced ? 0 : G.t, sc = OBS * h;
+    const x = gx - ANC.grip.x, y = gy - ANC.grip.y, t = G.reduced ? 0 : G.t - TFZ - (shake() ? shake().h : 0), sc = OBS * h;
     if (o.fist > 0) { o.warm = glow; o.warmX = gx; o.warmY = gy; } else o.warm = 0;
-    if (V) { o.tint = undefined; GenVoidForms.drawRexVoid(ctx, x, y, h, o); } else GenDuo.drawRex(ctx, x, y, h, o);
-    if (o.fist > 0) {
+    if (IMP !== 2) { if (V) { o.tint = undefined; GenVoidForms.drawRexVoid(ctx, x, y, h, o); } else GenDuo.drawRex(ctx, x, y, h, o); }
+    if (o.fist > 0 && IMP !== 1) {
       if (bite) {
         for (let i = 0; i < 16; i++) {
           const v = (i / 15 - 0.5) * 2, a = Math.abs(v);
@@ -362,7 +364,7 @@ window.GenRexOut = (function () {
         }
       } else GenDuo.drawObrok1(ctx, gx, gy, sc, { pose: "held", face: -1, glow, t, rimK: RIM });
       if (!V) GenDuo.drawRexFingers(ctx, x, y, h, o);
-    }
+    } else if (o.fist > 0 && !V && IMP === 1) GenDuo.drawRexFingers(ctx, x, y, h, o);
   }
   const DV = { pose: "dive", face: -1, fist: 0 };
   function obPath(hx, hy, sc, mode, wig) {   // Obrokxus's spine, tail tip first, the head at (hx, hy): mode 0 peeking out west, tail inside; 1 running west, head turned back
@@ -515,7 +517,44 @@ window.GenRexOut = (function () {
   const RVC = { pose: "dive", face: -1, fist: 0, mix: 0, venom: 0, warm: 0, k: VKF, g0: 1 / VK, chg: CHG }, RBL = { h: -1, fs: 0 };   // the change's own options (the flight's, never touched); the rubble's floor for one size
   const VGP = { k: VKF, pose: "grip", fist: 1, face: -1 }, VCR = { k: VKF, pose: "crouch", face: -1, fist: 1, raise: 0 }, VCL = { k: VKF, pose: "clutch", face: -1 };   // the void Rex from the grab on: the landing, hold and recoil; the crouch he lands in; the clutch the duel opens in
   RVK.chg = CHG;
-  const sn12 = t => Math.floor(t * 12 + 1e-6) / 12;
+  const tick = t => Math.floor(t * 12 + 1e-6);   // the 1/12 s grid: tick n covers [n/12, (n+1)/12)
+  const sn12 = t => tick(t) / 12;
+  const SRC0 = 0, SRC = [0, 0, 2, 2, 4, 4, 6, 6, 8, 8, 10, 10, 12, 12, 14, 14, 16, 16, 19, 19, 20, 20, 22, 23, 24, 24, 26, 26, 28, 28, 30, 31, 32, 33, 34, 35, 36, 36, 37, 37, 39, 39, 41, 41, 44, 44, 45, 45, 47, 47, 49, 49, 52, 52, 53, 53, 55, 55, 57, 57, 60, 60, 61, 61, 63, 63, 65, 67, 67, 68, 68, 70, 70, 72, 72, 75, 76, 77, 77, 79, 79, 81, 81, 83, 83, 85, 85, 87, 88,   // ticks 0 to 88 (s 0 to 7.4): holds and snaps on the code's own event times (slit's peek held in twos, each stall and spasm at its onset then its peak held 2, the slip and 6 ticks of flight on ones, twos after)
+    89, 89, 91, 91, 93, 93, 95, 97, 98, 100, 100, 101, 103, 104, 104, 106, 107, 108, 108, 108, 109, 110, 110, 113, 113, 115, 115, 117, 117, 119, 119, 121, 121, 121, 124, 124, 126, 126, 128, 128,   // ticks 89 to 128: stretch on twos, darts 95/100 on ones then held, wind-up coil 108 held 3, lunge 109-110, recover and ready sway on twos
+    129, 130, 131, 132, 133, 134, 134, 138, 139, 140, 142, 144, 146, 147, 148, 148, 150, 152, 153, 153, 153, 156, 159, 159, 159, 160, 161, 163, 163, 163, 164, 165, 166, 166, 168, 171, 171, 171, 172, 172, 173, 173, 174, 174, 175, 175, 176, 176,   // the retimed stretch (output ticks 129 to 176, s 10.75 to 14.75): the source tick each output tick draws
+    177, 177, 179, 179, 181, 182, 183, 183, 183, 186, 187, 188, 188, 190, 191, 191, 193, 193, 195, 197, 198, 198, 200, 200, 200, 202, 203, 203, 205, 205, 207, 207, 209, 209, 211, 211, 213, 213, 215, 215, 217, 217, 219, 219, 221, 222,   // ticks 177 to 222 (s 14.75 to 18.583): held grip on twos, bite on ones, the hit drawing 183 held 3, spasms at onset and peak, venom full held 3, recoil and let-go on ones, hover, cracks and turn on twos
+    223, 223, 225, 225, 227, 227, 229, 230, 231, 232, 233, 234, 234, 236, 237, 238, 239, 240, 241, 241, 243, 243, 245, 245, 247, 247, 249, 249, 251, 252, 253, 254, 254, 256, 257, 257, 257, 260, 260, 261, 261, 262, 262, 263, 263, 264, 264, 265, 265, 266, 266, 267, 267,
+    268, 268, 269, 269, 270, 270, 270, 271, 271, 272, 272, 273, 274, 274, 275, 275, 276, 276, 276, 277, 277, 278, 278, 279, 280, 280, 281, 281, 282, 282, 282, 283, 283, 284, 284, 285,
+    286, 286, 287, 288, 288, 288, 289, 289, 290, 291, 292, 293, 294, 294, 295, 295, 296, 296, 296, 297, 297, 298, 299, 300, 301, 301, 302, 303, 303, 303, 304, 304, 305, 306, 307, 308,
+    309, 310, 310, 311, 311, 311, 312, 313, 314, 315, 316, 317,   // the slow giant: rise and turn 260 to 275 (16 ticks), then 7 steps of 12 ticks from 276, plants held 3 on 280, 292, 304, 315, 328, 339, 351
+    318, 318, 320, 320, 320, 323, 323, 325, 326, 326, 326, 329, 329, 329, 332, 333];   // ticks 223 to 375 (s 18.583 to 31.33, the duel, 153 ticks): kneel on twos, his flee on ones, the arm out on ones then pulses on twos, grab on ones, the pin 257 held 3, the slow rise and turn, each walk step 12 ticks with its foot plant on its own tick, the fold's knee 320 held 3 (output 362), the ball on threes (365), the settle (369)
+  const DROP0 = Math.round((TL + DUEL) * 12);   // the first drop tick (376)
+  SRC.push.apply(SRC, [376, 377, 378, 379, 380, 381, 382,   // drop (output ticks 376 to 447, 6 s), source tick 376 + k: the thrash on ones (k 0 to 6)
+    383, 383, 385, 385, 387, 387, 388, 388, 390, 390, 391, 391,   // cooling, each twitch cell (k 9, 12, 15) on its own pair
+    393, 393, 393,   // the melt starts (k 17) held 3
+    395, 395, 397, 397, 399, 399, 401, 401, 403, 403,   // the heat on twos to k 27
+    405, 405, 405, 408, 408, 411, 411, 414, 414,   // the flow on twos and threes
+    416, 416, 416,   // the lurch (k 40) held 3
+    419, 419, 422, 422, 424, 424, 426, 426,
+    428, 428, 428,   // the lurch (k 52) held 3
+    431, 431, 433, 433, 435, 435, 437, 437, 439, 439,
+    441, 441, 441, 443, 443, 445, 447]);   // the ramp formed (k 65) held 3, then on twos to k 71 on the last drop tick (447), so land picks up at k 72 with no jump
+  const LAND0 = DROP0 + 72;   // the first land tick (448)
+  SRC.push.apply(SRC, [448, 448, 450, 450, 452, 452, 454, 454, 456, 456, 458, 458, 460, 460, 462, 462, 464, 464, 466, 466, 468, 468, 470, 470, 472,   // land (output ticks 448 to 531, 7 s), source tick 448 + k: the ramp spreads and the floor clip lowers on twos (k 0 to 24)
+    473, 473, 473,   // the spread done (k 25) held 3
+    474, 474, 476, 476, 478, 478,   // the cool begins, glint and strata sink on twos to k 30
+    479, 479, 479,   // the first crack (k 31) held 3
+    480, 480, 480, 483, 483, 483, 486, 486, 486, 489, 489, 489, 492, 492, 492, 495, 495, 495, 498, 498, 498, 501, 501, 501, 504, 504, 504, 507, 507, 507, 510, 510, 510,   // cooling and cracks on threes (k 32 to 62)
+    513, 513, 513, 513,   // the cool done (k 65) held 4
+    514, 514, 514, 514, 522, 522, 522, 522, 531, 531]);   // only the womb still moves, on fours; the last tick is k 83 (the land's end state)
+  function landT(n) { return n >= LAND0 && n < SRC.length ? (SRC[n] - LAND0) / 12 : null; }   // land seconds on the table at output tick n
+  let PT = 0;   // the plume's clock: the output tick before the stretch (so the vapour rises on every tick, also while a drawing is held), the source time inside it
+  function src(s) { const n = tick(s) - SRC0; return n >= 0 && n < SRC.length ? SRC[n] / 12 : s; }   // the scene time the stretch draws at (the held poses and snaps); s itself outside it
+  let IMP = 0;   // an impact-frame pass is drawing: 1 Rex, his chips and the rubble only, 2 Obrokxus only (no tear)
+  let IMPH = 0;   // the impact half this frame shows: 0 none, 1 first half of the tick, 2 second
+  const IMPV = [null, null];   // the two offscreen layers (Rex, Obrokxus), made once
+  let TFZ = 0;   // how long the tail wave has stood still: the hit-stops (output ticks 151 to 153, 156 to 158 and 183 to 185)
+  const hitStop = s => { const n = tick(s); return (Math.min(Math.max(n - 151, 0), 2) + Math.min(Math.max(n - 156, 0), 2) + Math.min(Math.max(n - 183, 0), 2)) / 12; };   // on the tick: body() already holds the wave's clock at the tick's start, so each stop cancels the two ticks that repeat its first (the wave holds on 151 to 153 and 156 to 158, with the body)
   function flyHand(t, o, raw) {   // where his holding hand is at time t of the flight (barge to grab), on 1/12 s steps (raw: on the true clock)
     const q = raw ? t : sn12(t), u = clamp((q - BS.barge + 1 / 6) / (0.3 + 1 / 6), 0, 1), f = clamp((q - BS.barge - 0.3) / (BS.grab - BS.barge - 0.3), 0, 1);   // the first leg runs to where the second starts, never stopping between (it leaves at 0.4 of its start speed)
     o.x = f > 0 ? mix(BC.tx - 0.7 * BC.h, PL.grabX * BC.W, f) : mix(BC.tx - 0.05 * BC.h, BC.tx - 0.7 * BC.h, u * (1.6 - 0.6 * u)); o.y = mix(BC.cy, BC.YG, f) + 0.09 * BC.H * Math.sin(Math.PI * f); return o;
@@ -554,7 +593,7 @@ window.GenRexOut = (function () {
       p.cf = 1 - clamp((s - tS) / 0.35, 0, 1);   // the chips' size: 1 while purple, to 0 over 0.35 s from the part's change to red (tS)
       p.x = ax + 0.5 * dx; p.y = ay + 0.5 * dy; p.ang = Math.atan2(dy, dx); p.len = Math.hypot(dx, dy); p.w0 = obOW((k + 1) / 15) * sc; p.w1 = obOW(k / 15) * sc;
     }
-    ERO.u = Math.max(0.8, 0.01 * sc); ERO.t = s;
+    ERO.u = Math.max(0.8, 0.01 * sc); ERO.t = PT;
   }
   const RXP = [], RXE = { base: "#c9581f", dark: "#8a3512", edge: "#1c0f0b" }, RXO = { u: 1, t: 0, seed: 11, old: RXE, neu: RXE };   // Rex's erode: his 12 bones, his orange stone set, no change to a second colour
   for (let i = 0; i < 12; i++) RXP.push({ x: 0, y: 0, ang: 0, len: 0, w0: 0, w1: 0, lv: 0, rd: 0, cf: 1, tl: 1 });
@@ -625,7 +664,9 @@ window.GenRexOut = (function () {
     const y = TP[k * 2 + 1] + r * (TP[k * 2 + 3] - TP[k * 2 + 1]), f = Math.max(0.3, (1 - r) * lipW(TP[k * 2], tx, sc) + r * lipW(TP[k * 2 + 2], tx, sc)), off = gate * (y - cy) / f;   // f: how much of a move of the points shows at the crossing, so the crossing lands on cy
     for (let i = 0; i < 16; i++) TP[i * 2 + 1] -= off * lipW(TP[i * 2], tx, sc);
   }
-  function burst(ctx, s) {
+  function burst(ctx, sOut) {
+    const s = src(sOut);   // inside the stretch everything below reads the source time
+    PT = tick(sOut) < 129 ? sn12(sOut) : s;
     const H = G.H, W = G.W, red = G.reduced, g = wombG(), tx = tearX(g);
     const h = Math.min(2 * g.ry, 0.86 * H);
     if (red) { bigTear(ctx, g, tx, 1, 0, g.cy); const L = landing(g); VGP.venom = 0.25; VGP.crack = 0; VGP.mix = 0; VGP.pose = "grip"; VGP.pose2 = undefined; VGP.raise = 1; VGP.fist = s >= BURST ? 0 : 1; const A = GenVoidForms.rexVoidAnchors(L.x, L.y + vsit(h, RC) - vsit(h, VGP), h, VGP, ANC); body(ctx, VGP, A.grip.x, A.grip.y, h, 0.2, false);
@@ -635,21 +676,21 @@ window.GenRexOut = (function () {
         OB1.path = TP; OB1.face = 1; OB1.glow = 0.2; OB1.rimK = RIM; OB1.gait = undefined; GenDuo.drawObrok1(ctx, 0, 0, sc, OB1);
       }
       return; }
-    const open = Math.floor(smooth(clamp((s - BS.peek + 0.1) / 0.1, 0, 1)) * 12) / 12;   // the wall is whole until 1.30 s; the slit opens in 0.1 s and is fully open when his head first shows (the camera still starts closing at CUT_AT)
+    const open = tick(s) >= 16 ? 1 : 0;   // the wall is whole through tick 15; the slit is fully open from tick 16, one drawing (the camera still starts closing at CUT_AT)
     const pass = Math.min(clamp((s - BS.barge) / 0.4, 0, 1), clamp((BS.grab + 0.8 - s) / 0.8, 0, 1));   // open as wide as he is tall while he passes, eased back within 0.8 s
-    const sb = Math.floor(s * 12 + 1e-6) / 12, byB = s < BS.barge ? g.cy : s < BS.grab ? mix(g.cy, 0.42 * H, (sb - BS.barge) / (BS.grab - BS.barge)) : mix(0.42 * H, 330 / 900 * H, clamp((sb - BS.grab) / 0.8, 0, 1));   // follows the hand up, then eases back with the bulge to where the duel holds the tear
-    CRK = s < BS.barge ? 0 : clamp((Math.floor(s * 12 + 1e-6) / 12 - BS.barge + 1 / 6) / 0.3, 0, 1);   // closed as in the try until the barge; Rex is already 2/12 s into his arrival on the cut frame and rips it to the full cut within 0.15 s
-    bigTear(ctx, g, tx, open, pass, byB, undefined);                         // and swells round him while Rex passes through
+    const sb = sn12(s), byB = s < BS.barge ? g.cy : s < BS.grab ? mix(g.cy, 0.42 * H, (sb - BS.barge) / (BS.grab - BS.barge)) : mix(0.42 * H, 330 / 900 * H, clamp((sb - BS.grab) / 0.8, 0, 1));   // follows the hand up, then eases back with the bulge to where the duel holds the tear
+    CRK = s < BS.barge ? 0 : clamp((sn12(s) - BS.barge + 1 / 6) / 0.3, 0, 1);   // closed as in the try until the barge; Rex is already 2/12 s into his arrival on the cut frame and rips it to the full cut within 0.15 s
+    if (!IMP) bigTear(ctx, g, tx, open, pass, byB, undefined);                      // and swells round him while Rex passes through
     CRK = 1;
     if (s < BS.peek) return;
     OB1.path = TP; OB1.face = -1;
-    shk(s, BS.slip, 0.3); shk(s, BS.barge, 1.4, 0.35); shk(s, BS.grab, 0.6); shk(s, BS.land, 0.9); shk(s, BS.bite, 0.5); shk(s, BS.recoil, 0.9);
-    const sq = Math.floor(s * 12 + 1e-6) / 12, sc = OBS * h, cy = g.cy, st = Math.floor(sq * 12) % 3;
-    OB1.rimK = s < BS.barge ? RIM * clamp((1.3 - (G.zoom || 1)) / 0.15, 0, 1) : RIM;   // no rim while the camera is close, faded in as it pulls back
-    const glow = s < BS.set ? 1 : clamp(1 - 0.8 * ((G.zoom || 1) - 1) / Math.max(0.001, clamp(1.7 * H / h, 1, 1.8) - 1), 0.2, 1);   // as the duel's, so the two match
+    shk(s, BS.barge, 1.4, 0.35); shk(s, BS.grab, 0.6); shk(s, BS.land, 0.9); shk(s, BS.bite, 0.5); shk(s, BS.recoil, 0.9);
+    const sq = sn12(s), sc = OBS * h, cy = g.cy, st = tick(sq) % 3;
+    OB1.rimK = s < BS.barge ? RIM * clamp((1.3 - (G.zoomDraw || G.zoom || 1)) / 0.15, 0, 1) : RIM;   // no rim while the camera is close, faded in as it pulls back
+    const glow = s < BS.set ? 1 : clamp(1 - 0.8 * ((G.zoomDraw || G.zoom || 1) - 1) / Math.max(0.001, clamp(1.7 * H / h, 1, 1.8) - 1), 0.2, 1);   // as the duel's, so the two match
     const M0 = tx + 0.05 * sc, M1 = 0.25 * W, M2 = PL.grabX * W, YG = 0.42 * H;   // where his middle is when he slips out, when Rex barges, when Rex's hand closes; the height of the hand at the grab
     BC.M0 = M0; BC.M1 = M1; BC.M2 = M2; BC.YG = YG; BC.cy = cy; BC.H = H; BC.W = W; BC.sq = sq; BC.sc = sc; BC.tx = tx; BC.h = h;
-    if (s >= BS.chg1) {   // the shed stone lies behind both fighters (the part east of the cut only inside the tear until the grab)
+    if (s >= BS.chg1 && IMP !== 2) {   // the shed stone lies behind both fighters (the part east of the cut only inside the tear until the grab)
       if (s < BS.grab) for (let e = 0; e < 2; e++) { cutClip(ctx, e === 1, false); rubble(ctx, 1 + (sq - BS.chg1) / CHG.dur); ctx.restore(); }
       else rubble(ctx, 1 + (sq - BS.chg1) / CHG.dur);
     }
@@ -701,17 +742,9 @@ window.GenRexOut = (function () {
       const ero = sq < BS.chg1 + 0.6;   // past chg1 only the chips are drawn, shrinking away (the last bone lets go at about 10.25 s)
       if (ero) rexErode(sq, h, tx, gx, gy, s < BS.chg0);
       if (s < BS.chg0) {
-        const m = mix(1, RVC.g0, bm), kb = smooth(clamp((s - (BS.chg0 - 0.2)) / 0.2, 0, 1)); ctx.save(); ctx.globalAlpha = 1 - kb * kb; ctx.translate(gx, gy); ctx.scale(m, m); ctx.translate(-gx, -gy);   // over the last 0.2 s the change fades in on top of the stone (rod arm to plated body, no pop)
+        const m = mix(1, RVC.g0, bm); ctx.save(); ctx.translate(gx, gy); ctx.scale(m, m); ctx.translate(-gx, -gy);   // the stone is drawn whole until chg0, where the change body takes over on one tick (no cross-fade)
         rexAtCut(ctx, gx - GenDuo.rexAnchors(0, 0, h, RV, ANC).grip.x, gy - ANC.grip.y, h, RV, 0, 1, glow, false, ero ? RXT : undefined); if (ero) GenVoidForms.drawVoidErode(ctx, RXP, RXO);
         ctx.restore();
-        if (kb > 0) {
-          CHG.key = 0; CHG.ground = rubbleFloor(L);
-          for (let e = 0; e < 2; e++) {
-            cutClip(ctx, e === 1, false);
-            ctx.globalAlpha = kb; const p = chgAt(0); GenVoidForms.drawRexChange(ctx, p[0], p[1], h, RVC, 0);
-            ctx.restore();
-          }
-        }
         return;
       }
       CHG.key = 0;   // this frame's anchors are the flight's, not the rubble's
@@ -736,7 +769,6 @@ window.GenRexOut = (function () {
       RVK.pose = "dive"; RVK.pose2 = "crouch"; RVK.mix = a; RVK.fist = 1; RVK.venom = 0; RVK.raise = 0;
       const ap = 0.6 * clamp((s - BS.grab) / (BS.land - BS.grab), 0, 1) + 0.4 * a;   // the place eases less than the pose, so the fall stays under 0.04 h a frame
       const gx = mix(M2, T.x, ap), gy = mix(YG, T.y, ap) + 0.012 * H * (1 - a);   // lowered a few px so his top stays inside the frame in the first moments after the grab
-      if (s < BS.grab + 0.2) { ctx.fillStyle = "rgba(245,138,52,0.35)"; ctx.beginPath(); ctx.arc(gx, gy, 0.09 * h, 0, 6.2832); ctx.fill(); }   // his glow flares
       SQM.a = 1; SQM.p = sq * 9;
       body(ctx, RVK, gx, gy, h, glow, true, sq - PH - OSL, 0.4);
       return;
@@ -748,15 +780,15 @@ window.GenRexOut = (function () {
       SQM.a = 1; SQM.p = sq * 9;
       body(ctx, VGP, T.x, T.y, h, glow, true, sq - PH - OSL, 0.4);
       const a = s - BS.land;
-      for (let i = 0; i < 7; i++) {
-        const q = Math.floor(a * 12) / 12, r = (0.014 + 0.005 * (i % 3)) * h, x = ax + (0.05 + 0.1 * i * Math.min(q, 0.5)) * h, y = Fs - (0.02 + 0.04 * (i % 3)) * h * Math.min(q, 0.6);
+      for (let i = 0; i < 7 && IMP !== 2; i++) {
+        const q = tick(a) / 12, r = (0.014 + 0.005 * (i % 3)) * h, x = ax + (0.05 + 0.1 * i * Math.min(q, 0.5)) * h, y = Fs - (0.02 + 0.04 * (i % 3)) * h * Math.min(q, 0.6);
         ctx.save(); ctx.translate(x, y); ctx.rotate(i + q * 3);
         ctx.fillStyle = i % 2 ? "#b4461e" : "#7a5a4a"; ctx.fillRect(-r, -r * 0.7, 2 * r, 1.4 * r);
         ctx.restore();
       }
       return;
     }
-    const sg = (Math.floor(sq * 12) % 2) * 2 - 1;
+    const sg = (tick(sq) % 2) * 2 - 1;
     VGP.pose = "grip"; VGP.raise = 0; VGP.pose2 = "pry"; VGP.mix = 0;
     const HG = fistAt(VGP, OX); BC.gx = HG.x; BC.gy = HG.y;   // the held fist
     if (s < BS.recoil) {   // planted, one elbow bend, the fist before the chest; the arm trembles, the fingers flinch open; from the bite the free hand rises to pry
@@ -795,7 +827,7 @@ window.GenRexOut = (function () {
 
   /* ---- duel: Obrokxus poisons him and flees flying, Rex recoils, leaps, catches him, crashes, and drags himself back to the cut ---- */
   /* stagger (to wind), wind-up (to leap), leap (to catch), catch (hit-stop to hit, then pulled in to carry), crash (to fall), drag into the cut (to seat), collapsed */
-  const TM = { open: 0.8, recoil: 1.2, step1: 1.0, step2: 1.6, brace: 3.1, wind: 3.3, leap: 40 / 12, catch: 3.7, hit: 3.7, carry: 3.8333, fall: 4.0, pin: 34 / 12, Q0: 31 / 12, coil: 35 / 12, lie: 5.05, drag: 5.85, seat: 8.85, wide0: 0.8, wide1: 2.0, gate0: 8.25, flee: 0.9, reach: 1.15, grab: 2.45, pull: 2.65 };   // r32: pin: the fist is hauled in and pins him on the floor; Q0 to coil: Rex drops into the coil (held five steps to leap, the wind-up; the pounce itself is eight fast steps); leap: the pounce; fall: he lands on the fist
+  const TM = { open: 0.8, recoil: 1.2, step1: 1.0, step2: 1.6, brace: 3.1, wind: 3.3, leap: 40 / 12, catch: 3.7, hit: 3.7, carry: 3.8333, fall: 4.0, pin: 34 / 12, Q0: 31 / 12, coil: 35 / 12, lie: 5.05, drag: 5.85, seat: 8.85, wide0: 0.8, wide1: 2.0, gate0: 11.75, flee: 0.9, reach: 1.15, grab: 2.45, pull: 2.65 };   // r32: pin: the fist is hauled in and pins him on the floor; Q0 to coil: Rex drops into the coil (held five steps to leap, the wind-up; the pounce itself is eight fast steps); leap: the pounce; fall: he lands on the fist
   // flee: Obrokxus leaves west; reach: the near arm grows west in three heaves; grab: it holds out off screen; pull: it comes back in two steps with him coiled in the hand; brace: he kneels braced until here (the pull's end) and then crouches; wind: crouched; leap: he leaves the floor; catch: both arms close on Obrokxus; carry: the crash begins; fall: he lies on him; lie: the drag starts; seat: the drag ends
   const HOVER = { x: 0.1, y: 0.4 }, CATCH = { x: 0.1, y: 0.4 };   // where Obrokxus circles to and where Rex catches him (W, H fractions); duel sets CATCH from the leap each frame
   const DC = { k: VKF, pose: "crawl", face: 1, fist: 1, venom: 1, crack: 1, cool: 0, venomA: 1 };
@@ -817,9 +849,9 @@ window.GenRexOut = (function () {
   function duel(ctx, d) {
     const W = G.W, H = G.H, red = G.reduced, g = wombG(), tx = tearX(g);
     const L = landing(g), h = L.h, z1 = cam().z1;
-    const glow0 = red ? 0.2 : clamp(1 - 0.8 * ((G.zoom || 1) - 1) / Math.max(0.001, z1 - 1), 0.2, 1);   // near 1 wide, about 0.2 close
-    bigTear(ctx, g, tx, 1, red ? 0 : Math.min(clamp((d - TM.fall) / 0.4, 0, 1), clamp((TM.seat + 0.4 - d) / 0.4, 0, 1)), mix(330 / 900 * H, 0.8 * H, clamp((d - TM.carry) / (TM.fall - TM.carry), 0, 1)), undefined);   // the cut opens as wide as his chest at the floor while he is dragged in, eased back as he settles
-    if (!red) rubble(ctx, 1e3);
+    const glow0 = red ? 0.2 : clamp(1 - 0.8 * ((G.zoomDraw || G.zoom || 1) - 1) / Math.max(0.001, z1 - 1), 0.2, 1);   // near 1 wide, about 0.2 close
+    if (!IMP) bigTear(ctx, g, tx, 1, red ? 0 : Math.min(clamp((d - TM.fall) / 0.4, 0, 1), clamp((TM.seat + 0.4 - d) / 0.4, 0, 1)), mix(330 / 900 * H, 0.8 * H, clamp((d - TM.carry) / (TM.fall - TM.carry), 0, 1)), undefined);   // the cut opens as wide as his chest at the floor while he is dragged in, eased back as he settles
+    if (!red && IMP !== 2) rubble(ctx, 1e3);
     const q = red ? TM.seat + 2.6 : hold(d), sc = OBS * h, tk = red ? 0 : G.t;
     if (!red) for (const t of [TM.open, TM.step1, TM.step2]) if (d >= t && d - t < 0.25) G.shake = Math.max(G.shake, 0.35);   // each step lands with a jolt
     if (!red && d >= TM.pin && d < TM.pin + 0.25) G.shake = Math.max(G.shake, 0.7);                                            // the pin: the fist comes down
@@ -893,14 +925,24 @@ window.GenRexOut = (function () {
                 const wa = an("wHug", p2, wt, "waist"), fa = an("wHug", p2, wt, c < 2 ? back : front), dx = fa.x - wa.x, dy = fa.y - wa.y;
                 if (c === 2) Xp = wax + wa.x + dx * cs - dy * sn;   // the front foot lands: ax holds, its ankle is the new plant
                 else wax = Xp - wa.x - (dx * cs - dy * sn);
-                out.push({ p2, wt, t, ax: wax, ay: Fs - sit(DU) + dy * (1 - cs) - dx * sn, hx: wax + wa.x, c });
+                out.push({ p2, wt, t, ax: wax, ay: Fs - vsit(h, DU, 1) + dy * (1 - cs) - dx * sn, hx: wax + wa.x, c });
               }
             }
             return out;
           };
           let lo = 0, hi = 1.5;
-          for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (sim(m)[49].hx < tl) lo = m; else hi = m; }
-          DL.u = (lo + hi) / 2; DL.walk = sim(DL.u);
+          const wl = W + "," + H + "," + h + "," + hip0;
+          let ok = false;
+          {   // Newton (hip within 1e-6 px of the cut), warm from the last stride while the cut drifts with the womb, cold from 0.75; bisection only if it fails
+            const warm = DL.wl === wl && DL.sl > 0; let u = warm ? DL.u : 0.75, w = sim(u), f = w[49].hx - tl;
+            if (!warm) DL.sl = (sim(u + 1e-4)[49].hx - w[49].hx) / 1e-4;
+            for (let n = 0; n < 12 && Math.abs(f) > 1e-6 && DL.sl > 0; n++) { const un = u - f / DL.sl, wn = sim(un), fn = wn[49].hx - tl; if (un !== u && fn !== f) DL.sl = (fn - f) / (un - u); u = un; w = wn; f = fn; }
+            if (Math.abs(f) <= 1e-6 && DL.sl > 0 && u >= 0 && u <= 1.5) { DL.u = u; DL.walk = w; DL.wl = wl; ok = true; }
+          }
+          if (!ok) {
+            for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (sim(m)[49].hx < tl) lo = m; else hi = m; }
+            DL.u = (lo + hi) / 2; DL.walk = sim(DL.u); DL.wl = wl; DL.sl = (sim(DL.u + 1e-4)[49].hx - DL.walk[49].hx) / 1e-4;
+          }
         }
         const cw = DL.walk[clamp(kq, 45, 94) - 45];
         DU.pose = "wHug"; DU.pose2 = cw.p2; DU.mix = cw.wt; DU.face = 1; dirf = 1; th = cw.t; DU.fist = 1;
@@ -983,7 +1025,7 @@ window.GenRexOut = (function () {
         FP.x = mix(hd.x - 0.5 * sc, -1.5 * sc, u); FP.y = mix(hd.y, 0.55 * H, u) - 0.08 * H * Math.sin(Math.PI * u) + 0.02 * H * Math.sin(Math.PI * u) * Math.sin(u * 15);
         spine(FP.x, FP.y, dir, sc);
         OB1.path = TP; OB1.face = dir; OB1.glow = glow0; OB1.rimK = RIM; OB1.gait = q;
-        GenDuo.drawObrok1(ctx, 0, 0, sc, OB1);
+        if (IMP !== 1) GenDuo.drawObrok1(ctx, 0, 0, sc, OB1);
       }
     } else {                                                     // caught, pulled to the chest, then under it: only his tail shows, lashing twice, then still; he travels with the chest
       const c = q >= TM.fall + 8 / 12 - 1e-6 ? 1 : 0, pk = Math.round(q * 12), la = q >= TM.fall && pk - 48 < 8 ? (pk - 48 === 2 || pk - 48 === 6 ? 1 : 0) : c ? 0 : q >= TM.pin ? (pk % 2 ? 1.5 : 0.5) : 0;   // the tail jerks up on each tightest squeeze; pinned under the fist it thrashes, high and low on alternate steps
@@ -1012,17 +1054,27 @@ window.GenRexOut = (function () {
     SE.x = cx; SE.y = L.y - 0.05 * sc - 0.1 * G.H; return SE;
   }
   /* zoom and its focus for genesis.js, burst/shed (one timeline) and duel */
-  function cam() {
+  function cam(unstepped) {   // unstepped: the camera as before the stretch's stepping, for the aim the lagging zoom follows
     const s = G.secs("burst");
+    const n = tick(s);
     if (s >= BS.barge && s <= BS.grab && !G.reduced) G.zoom = 1;   // the hard cut: the lagging zoom is exactly 1 from the barge on
+    if (!unstepped && !G.reduced && n >= SRC0 && n < SRC0 + SRC.length) {   // the stretch: the camera is locked, cut or stepped on the output ticks, never filtered
+      if (n < 134) return emCam((n < 129 ? SRC[n - SRC0] : n) / 12, n < 12 ? 1 : n === 12 ? 1.5 : n === 13 ? 2.1 : n < 43 ? 2.6 : n === 43 ? 2.8 : 3.0);   // sampled once per tick, at the drawing's own time before the barge (a held drawing holds the frame too: a pan on ones under a body on twos strobes); the zoom is the stepped one
+      if (n >= Math.round(TL * 12)) return duelCam(n / 12);   // the duel: the camera too steps on the output tick
+      if (n < 154) return camAt(0);   // locked wide (the drawn zoom is G.zoomDraw, the target; G.zoom runs on as before)
+      return tlCam(s, Math.min(1, (n - 153) / 3));   // the pull-back in three steps, landing on tick 156
+    }
     if (s < TL) return s <= BS.grab ? (s < CUT_AT || s >= BS.barge || G.reduced ? camAt(0) : emCam(s)) : tlCam(s);   // wide on the tear up to the grab, then the pull-back to the frame the void Rex needs
+    return duelCam(s);
+  }
+  function duelCam(s) {
     const d = s - TL, c = camAt(s - SHED);
     if (d >= 1 || !(c.z1 > 1)) return c;
     const z = 1 + (tlCam(1e3).z - 1) * (1 - Math.floor(smooth(clamp(d, 0, 1)) * 12) / 12);   // the duel's opening: the void Rex is taller than the womb's, so no close frame; the zoom starts where shed's pull-back ended (pivot the frame's middle) and eases to 1 in the same steps
     return { z, z0: c.z0, z1: c.z1, fx: G.W / 2, fy: G.H / 2, gx: c.gx, gy: c.gy };
   }
   const EF = { x: 0, y: 0 };
-  function emCam(s) {   // the emergence: push in on the tear from the cut's opening, follow Obrokxus (continuous clock) out and west, hold close for the change, pull back to 1x by BS.pull
+  function emCam(s, zs) {   // zs: the stepped zoom on the output tick (the stretch); without it the smooth one   // the emergence: push in on the tear from the cut's opening, follow Obrokxus (continuous clock) out and west, hold close for the change, pull back to 1x by BS.pull
     const c0 = camAt(0), g = wombG(), W = G.W, H = G.H;
     if (!(g.ry > 0 && W > 0 && H > 0)) return c0;
     const sc = OBS * Math.min(2 * g.ry, 0.86 * H), tx = tearX(g), M0 = tx + 0.05 * sc, M1 = 0.25 * W;
@@ -1037,11 +1089,11 @@ window.GenRexOut = (function () {
     const zAt = t => t < BS.peek ? mix(1, 2.6, smooth(clamp((t - CUT_AT) / (BS.peek - CUT_AT), 0, 1)))
       : t < BS.ob0 ? mix(2.6, 3.0, smooth(clamp((t - BS.slip) / (BS.ob0 - BS.slip), 0, 1)))
       : 3.0;   // the zoom wanted on screen: held close until BS.hold (the finished red form is held close), then eased back to exactly 1 by pull
-    const z = zAt(s), zd = z;
-    G.zoom = z;   // genesis.js eases G.zoom towards the target at rate 3, which lags the pull-back by about a second: the emergence sets it, so the frame is the one described here
+    G.zoom = zAt(s);
+    const z = zs || G.zoom, zd = z;   // genesis.js eases G.zoom towards the target at rate 3, which lags the pull-back by about a second: the emergence sets it, so the frame is the one described here
     if (!(z > 1.0001)) return { z, z0: c0.z0, z1: c0.z1, fx: W / 2, fy: H / 2, gx: c0.gx, gy: c0.gy };
     /* the world point at the frame's centre: his, easing to the frame's middle as the zoom eases to 1; clamped so the visible world stays in the frame (the centre, not the pivot) */
-    const ze = zAt(Math.min(s, BS.hold)), kb = 1;   // the pull-back eases the centre home in time, not through the zoom: the centre at the hold times kb
+    const ze = zs || zAt(Math.min(s, BS.hold)), kb = 1;   // the pull-back eases the centre home in time, not through the zoom: the centre at the hold times kb
     const a = smooth(clamp((s - CUT_AT) / 0.6, 0, 1)), mx = 0.5 * W * (1 - 1 / ze), my = 0.5 * H * (1 - 1 / ze);
     const soft = (v, lim) => { const k = 80, b = Math.max(0, lim - k), m = Math.abs(v); return m <= b ? v : Math.sign(v) * (b + (lim - b) * (1 - Math.exp(-(m - b) / Math.max(1, lim - b)))); };   // a knee of 80 px before the limit: same slope where it starts, never past the limit
     const dx = kb * soft(a * (EF.x - W / 2), mx), dy = kb * soft(a * (EF.y - H / 2), my);
@@ -1050,13 +1102,13 @@ window.GenRexOut = (function () {
     return { z, z0: c0.z0, z1: c0.z1, fx: W / 2 + (px - W / 2) / f, fy: H / 2 + (py - H / 2) / f, gx: c0.gx, gy: c0.gy };
   }
   let VTOP = null;
-  function tlCam(s) {   // after the grab: the zoom eases by set to the one that keeps the void Rex's top 0.04 H inside the frame (never below 1), the pivot from the tear to the frame's middle, then holds
+  function tlCam(s, uo) {  // after the grab: the zoom eases by set to the one that keeps the void Rex's top 0.04 H inside the frame (never below 1), the pivot from the tear to the frame's middle, then holds
     const g = wombG(), W = G.W, H = G.H, c0 = camAt(BURST);
     if (!(g.ry > 0 && W > 0 && H > 0)) return c0;
     if (!VTOP) VTOP = Math.max.apply(null, GenVoidForms.rexVoidPolys({ pose: "clutch", face: -1, raise: 1 }).polys.map(l => Math.max.apply(null, l[1].map(p => p[1]))));
     const L = landing(g), yt = L.y - VTOP * L.h * VK / VBODY / 1000, dy = H / 2 - yt;
     const zs = clamp(dy > 0 ? 0.46 * H / dy : c0.z, 1, c0.z);
-    const u = G.reduced ? 1 : smooth(clamp((s - BS.grab) / (BS.set - BS.grab), 0, 1)), z = mix(1, zs, u), f = clamp((z - c0.z0) / Math.max(0.001, c0.z1 - c0.z0), 0, 1);
+    const u = uo != null ? uo : G.reduced ? 1 : smooth(clamp((s - BS.grab) / (BS.set - BS.grab), 0, 1)), z = mix(1, zs, u), f = clamp((z - c0.z0) / Math.max(0.001, c0.z1 - c0.z0), 0, 1);
     const px = mix(tearX(g), W / 2, u), py = mix(g.cy, H / 2, u), fo = Math.max(f, 0.001);
     return { z, z0: c0.z0, z1: c0.z1, fx: W / 2 + (px - W / 2) / fo, fy: H / 2 + (py - H / 2) / fo, gx: c0.gx, gy: c0.gy };
   }
@@ -1077,12 +1129,12 @@ window.GenRexOut = (function () {
     const px = clamp((0.5 * W - z1 * gr.x) / (1 - z1), 0, W), py = clamp((0.5 * H - z1 * gr.y) / (1 - z1), 0, H);
     let fx = px, fy = py;
     if (s < BURST && z1 > 1.001) {   // the peek and the pull-back pivot on the tear (genesis.js blends the pivot as W/2 + f (fx - W/2), f from the eased zoom)
-      const fz = clamp(((G.zoom || 1) - z0) / (z1 - z0), 0, 1);
+      const fz = clamp(((G.zoomDraw || G.zoom || 1) - z0) / (z1 - z0), 0, 1);
       if (fz > 0.05) { fx = 0.5 * W + (tearX(g) - 0.5 * W) / fz; fy = 0.5 * H + (g.cy - 0.5 * H) / fz; }
     }
     const zz = mix(z0, z1, k) + zg;
     if (s >= BURST && d >= TM.gate0 && zz > 1) {   // the push-in on the gate pivots on the east edge at the hole's height (genesis.js blends the pivot as W/2 + f (fx - W/2), f = (z - z0) / (z1 - z0)), so the body keeps its east cut and only grows west
-      const zd = G.zoom > 1 ? G.zoom : zz;   // in the gate push-in and the drop genesis.js's blend uses the eased G.zoom, which lags the target: take f from it (in both, so the cut between them does not move the pivot), or the pivot slips east of W and the ground leaves a gap at the east edge
+      const zd = G.zoomDraw ? zz : G.zoom > 1 ? G.zoom : zz;   // the stepped stretch draws G.zoomDraw (this zz), so f comes from it and the pivot holds inside the tick; in the gate push-in and the drop genesis.js's blend uses the eased G.zoom, which lags the target: take f from it (in both, so the cut between them does not move the pivot), or the pivot slips east of W and the ground leaves a gap at the east edge
       const f = clamp((zd - z0) / Math.max(0.001, z1 - z0), 0, 1);
       if (f > 0) { fx = 0.5 * W + 0.5 * W / f; fy = 0.5 * H + (g.cy - 0.5 * H) / f; }
     }
@@ -1091,11 +1143,55 @@ window.GenRexOut = (function () {
 
   function draw(ctx) {
     const s = G.secs("burst"), W = G.W, H = G.H, red = G.reduced;
+    IMPH = 0;   // before any return: a jump out of an impact frame must not leave the field up
     if (s <= 0) return;
-    if (s >= TL + DUEL) { drop(ctx, s - TL - DUEL); return; }   // drop, then the land and after: he stays in the hole
-    if (s < TL) { burst(ctx, s); return; }   // burst and shed: one timeline
-    duel(ctx, s - TL);
+    if (s >= TL + DUEL) { const n = tick(s) - SRC0; drop(ctx, n < SRC.length ? (SRC[n] - DROP0) / 12 : s - TL - DUEL); return; }   // drop (on the table: the drawing's own time), then the land and after: he stays in the hole
+    TFZ = s < (SRC0 + SRC.length) / 12 ? hitStop(s) : 0;   // the wave's own clock rejoins the true one at the stretch's end
+    if (s < TL) { burst(ctx, s); impactLayers(ctx, s); return; }   // burst and shed: one timeline
+    duel(ctx, src(s) - TL); impactLayers(ctx, s);   // the duel on the table too: the drawing's own time
   }
 
-  return { draw, cam, cutPath, cutGeom };
+  /* the impact frames (output ticks 151, the grab, 156, the landing, 183, the bite, and 257, the pin): the real figures at this tick, same camera and shake, drawn again into two offscreen layers (Rex with his chips and rubble, Obrokxus) and filled flat; impact() lays them over a flat field after everything else */
+  function impactLayers(ctx, s) {
+    const au = shake(), n = tick(s);
+    if (!au || (n !== 151 && n !== 156 && n !== 183 && n !== 257)) return;
+    IMPH = au.h < 1 / 24 ? 1 : 2;
+    const cv = ctx.canvas, m = ctx.getTransform();
+    for (let i = 0; i < 2; i++) {
+      if (!IMPV[i]) IMPV[i] = document.createElement("canvas");
+      const c = IMPV[i];
+      if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
+      const o = c.getContext("2d");
+      o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, c.width, c.height); o.setTransform(m);
+      try {   // a throw in the pass must not leave IMP set (every later frame would skip the tear, rubble or Obrokxus)
+        IMP = i + 1; if (s < TL) burst(o, s); else duel(o, src(s) - TL); IMP = 0;
+        o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = "source-in";
+        o.fillStyle = i ? "#e2303c" : IMPH === 1 ? "#090a0e" : "#4d6f58";   // Obrokxus red; Rex black on the moss, BARK_LIT on the black
+        o.fillRect(0, 0, c.width, c.height);
+      } finally { IMP = 0; o.restore(); }
+    }
+  }
+  function impact(ctx) {   // genesis.js calls it last in the scene, at the base transform: the flat field over the whole canvas, then the two silhouettes
+    if (!IMPH) return false;
+    ctx.save();
+    ctx.fillStyle = IMPH === 1 ? "#7c8a3e" : "#090a0e";
+    ctx.fillRect(-20, -20, G.W + 40, G.H + 40);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(IMPV[0], 0, 0); ctx.drawImage(IMPV[1], 0, 0);
+    ctx.restore();
+    return true;   // genesis.js drops the overlay's scrim while it shows
+  }
+
+  const SHX = { 30: 14, 31: -9, 32: 5, 33: -2, 134: -14, 135: 9, 136: -5, 137: 2, 154: 14, 155: -9, 253: 5, 254: -2, 260: 14, 261: -9, 262: 5, 263: -2 }, SHY = { 232: 5, 233: -2, 235: 5, 236: -2, 242: 5, 243: -2, 280: 4, 281: -2, 292: 4, 293: -2, 304: 4, 305: -2, 315: 4, 316: -2, 328: 4, 329: -2, 339: 4, 340: -2, 351: 4, 352: -2, 362: 9, 363: -5, 364: 2, 369: 14, 370: -9, 371: 5, 372: -2, 159: 14, 160: -9, 161: 5, 162: -2, 186: 14, 187: -9, 188: 5, 189: -2 };   // the authored shake, px at 1080 high, by output tick
+  function shake() {   // null outside the stretch (genesis.js keeps its random shake there); inside, the authored offset
+    const n = tick(G.secs("burst"));
+    if (G.reduced || n < SRC0 || n >= SRC0 + SRC.length) return null;
+    const k = G.H / 1080;
+    return { x: (SHX[n] || 0) * k, y: (SHY[n] || 0) * k, h: G.secs("burst") - n / 12 };   // h: how far into the tick (never a wrapped remainder at an edge)
+  }
+
+  function landNow() { return G.reduced ? null : landT(tick(G.secs("burst"))); }   // genesis.js: the land's own clock on the table (null off it)
+
+  return { draw, cam, cutPath, cutGeom, src, shake, impact, landNow };
 })();

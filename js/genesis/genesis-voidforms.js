@@ -299,7 +299,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     SEAMGR.forEach((g, P) => seamFill(P, g));
   }
   // sw: the seam's width in table units (default 7: 5.4 px on a 774 px tall figure)
-  function rexVoidPolys(o, sw) {
+  function rexVoidPolys(o, sw, liftOnly) {
     o = o || {}; sw = sw || 7;
     const cr = o.crack > 0 ? Math.min(1, o.crack) : 0;   // o.crack 0..1: the seams split open (0 at the sting, 1 at 1.2 s after the front reaches 1)
     const nv = o.venom > 0 ? o.venom : 0, nvf = nv > 0 ? seamFront(nv) : 0;   // nvf: the front's place, held a moment at each pool
@@ -328,6 +328,10 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     const PT = { near: { M: MS, L: ML, G: AL, H: AD, F: FL, E: FS }, far: { M: mixHex(MS, INK, 0.4), L: mixHex(ML, MS, 0.45), G: mixHex(AL, INK, 0.4), H: mixHex(AD, INK, 0.4), F: mixHex(FL, INK, 0.4), E: mixHex(FS, INK, 0.4) } };
     const out = [], alit = {}; let lo = 1e9, rig = 1e9;
     Object.keys(J).forEach((b) => jp(b).forEach((p) => { rig = Math.min(rig, p[1]); }));
+    if (liftOnly) {   // just the lift: the same stones' lowest point as the loop below, no polys
+      REXC.ORDER.forEach((name) => { const tf = T[name], tk = name === "farShoulder" ? [TK[0] * tuck, TK[1] * tuck] : [0, 0]; REXC.P[name][1].forEach((l) => { if (l[0] === "m" || l[0] === "g" || l[0] === "h") return; l[1].forEach((p) => { lo = Math.min(lo, tf.f([p[0] + tk[0], p[1] + tk[1]])[1]); }); }); });
+      const lf = Math.max(0, Math.min(0, rig + 15) - lo); return { lift: lf, low: lo + lf };   // low: the lowest non-hanging point after the lift (no seams, reach or tint in the pose)
+    }
     if (nv > 0 && SEAMF !== REXC) seamsBuild();
     REXC.ORDER.forEach((name) => {
       const pt = REXC.P[name], tf = T[name], lit = 0.6 * Math.cos(tf.ang) - 0.8 * Math.sin(tf.ang) > 0, tn = RTONE[pt[0] ? "far" : "near"], pp = PT[pt[0] ? "far" : "near"];
@@ -453,7 +457,8 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
   // where GenDuo.rexAnchors' points land on the void Rex drawn by drawRexVoid(ctx, x, y, h, o): same arguments and keys; out (the extra argument) is filled and returned
   function rexVoidAnchors(x, y, h, o, out) {
     o = o || {}; out = out || {};
-    const f = o.face === -1 ? -1 : 1, s = h * (o.k || K) / 1000, lift = rexVoidPolys(o).lift, rg = rexRig(o), A = rg.A;
+    const f = o.face === -1 ? -1 : 1, s = h * (o.k || K) / 1000, rg = rexRig(o), A = rg.A;
+    const lift = rexVoidPolys(o, 0, true).lift;   // the stones' lowest point only, no polys built
     ["footB", "footF"].forEach((n) => { A[n] = { x: rg.J[n][0] - LEAN * rg.J[n][1], y: rg.J[n][1] }; });   // the ankle: index 0 of each foot row
     Object.keys(A).forEach((n) => { const u = rexUnit(A[n].x, A[n].y), q = out[n] || (out[n] = { x: 0, y: 0 }); q.x = x - f * u[0] * s; q.y = y - (u[1] + lift) * s; });
     return out;

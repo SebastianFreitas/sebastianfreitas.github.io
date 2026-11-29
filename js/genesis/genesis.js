@@ -59,6 +59,7 @@ window.Genesis = (function () {
     return hitG;
   }
   let broke = false;
+  let impOn = false;   // the overlay carries .flat: an impact frame is showing
   let warming = false;   // warm() draws on a throwaway canvas: no caption, no bar
   function paintCopy(immediate) {
     const b = BEATS[G.beat];
@@ -327,7 +328,7 @@ window.Genesis = (function () {
   /* paints beat b (or runs work in it) at size z; true when it ran through */
   function warmBeat(z, b, work) {
     if (G.active) return false;
-    const keep = { active: G.active, beat: G.beat, local: G.local, W: G.W, H: G.H, cam: G.cam, camTarget: G.camTarget, zoom: G.zoom, paused: G.paused };
+    const keep = { active: G.active, beat: G.beat, local: G.local, W: G.W, H: G.H, cam: G.cam, camTarget: G.camTarget, zoom: G.zoom, zoomDraw: G.zoomDraw, paused: G.paused };
     const cv = document.createElement("canvas");
     cv.width = Math.round(z.W * z.dpr);
     cv.height = Math.round(z.H * z.dpr);
@@ -338,7 +339,7 @@ window.Genesis = (function () {
     warming = true;
     try {
       G.active = true;
-      G.cam = 0; G.camTarget = 0; G.zoom = 1;
+      G.cam = 0; G.camTarget = 0; G.zoom = 1; G.zoomDraw = 0;
       G.W = z.W; G.H = z.H;
       go(idxOf(b));
       if (work) work(); else draw(ctx, { W: G.W, H: G.H });
@@ -348,7 +349,7 @@ window.Genesis = (function () {
     } finally {
       G.active = keep.active;
       G.beat = keep.beat; G.local = keep.local; G.W = keep.W; G.H = keep.H;
-      G.cam = keep.cam; G.camTarget = keep.camTarget; G.zoom = keep.zoom; G.paused = keep.paused;
+      G.cam = keep.cam; G.camTarget = keep.camTarget; G.zoom = keep.zoom; G.zoomDraw = keep.zoomDraw; G.paused = keep.paused;
       if (G.sparks) G.sparks.length = Math.min(G.sparks.length, nSparks);
       if (G.rings) G.rings.length = Math.min(G.rings.length, nRings);
       if (window.GenArmies) GenArmies.reset();
@@ -445,6 +446,7 @@ window.Genesis = (function () {
     if (sp && i === sp.b) G.local = Math.min(G.local, Math.max(0, sp.t1 - G.BEAT_START[i] - 0.05));
     resetFX();
     G.shake = 0;
+    G.zoomDraw = G.beat >= idxOf("burst") && G.beat <= idxOf("land") && window.GenRexOut && !G.reduced && GenRexOut.shake() ? GenRexOut.cam().z : 0;   // as step() does, so a paused seek draws the right zoom
     const aim = camAim();
     G.cam = aim.target;
     G.camTarget = aim.target;
@@ -595,7 +597,7 @@ window.Genesis = (function () {
       : G.beat >= iBr && G.beat < G.idxOf("trade") ? Math.max(1, oldZ)
       : G.beat === G.idxOf("trade") ? Math.max(1, oldZ, mix(zk[0], zk[1], smooth(G.local / Math.max(0.001, cur ? cur.dur : 1))))
       : G.beat === G.idxOf("enter") ? ENTER_ZOOM[enterStep()]
-      : (G.beat >= G.idxOf("burst") && G.beat <= G.idxOf("drop")) && window.GenRexOut ? GenRexOut.cam().z  // the 1x frame (the whole womb), then in on the fist; drop pulls back from there
+      : (G.beat >= G.idxOf("burst") && G.beat <= G.idxOf("drop")) && window.GenRexOut ? GenRexOut.cam(true).z  // the 1x frame (the whole womb), then in on the fist; drop pulls back from there
       : Math.max(1, mix(zk[0], zk[1], smooth(G.local / Math.max(0.001, cur ? cur.dur : 1))));   // never below 1: a pulled-back frame shows dark strips beside the sea and bridge
     return { target, rate: camRate, zoom };
   }
@@ -631,6 +633,7 @@ window.Genesis = (function () {
       }
     }
 
+    G.zoomDraw = G.beat >= G.idxOf("burst") && G.beat <= G.idxOf("land") && window.GenRexOut && !G.reduced && GenRexOut.shake() ? GenRexOut.cam().z : 0;   // the Rex stretch draws the stepped camera; the old lagging G.zoom runs on unseen, so the stretch's end picks it up (read before the aim: cam() resets G.zoom in the cut, as the aim's call did)
     const aim = camAim();
     G.camTarget = aim.target;
     G.zoomTarget = aim.zoom;
@@ -679,14 +682,17 @@ window.Genesis = (function () {
     let hitShake = 0;
     if (tb >= 0.5 && tb < 1.0) { const k = 1 - (tb - 0.5) / 0.5; hitShake = 5.2 * k * k; }
     const shk = G.reduced ? 0 : G.shake + hitShake;
-    const sxh = G.shakeRX * shk * 12;
-    const syh = G.shakeRY * shk * 9;
+    let sxh = G.shakeRX * shk * 12;
+    let syh = G.shakeRY * shk * 9;
+    const au = G.beat >= idxOf("burst") && G.beat <= idxOf("land") && window.GenRexOut ? GenRexOut.shake() : null;
+    const gtRaw = G.t;
+    if (au) { sxh = au.x; syh = au.y; G.t -= au.h; }   // the background layers read the clock held at the tick (restored before Rex draws)   // the Rex stretch: no random shake, the authored offset
     ctx.save();
     ctx.translate(sxh, syh);
-    const z = G.zoom || 1;
+    const z = G.zoomDraw || G.zoom || 1;
     if (z !== 1) {
       let zx = G.W * 0.5, zy = G.H * 0.5;
-      if ((G.beat >= G.idxOf("burst") && G.beat <= G.idxOf("drop")) && window.GenRexOut) {   // zoom in about the fist as it comes
+      if ((G.beat >= G.idxOf("burst") && G.beat <= G.idxOf("land")) && window.GenRexOut) {   // zoom in about the fist as it comes
         const c = GenRexOut.cam(), f = clamp((z - c.z0) / Math.max(0.001, c.z1 - c.z0), 0, 1);
         zx = mix(zx, c.fx, f); zy = mix(zy, c.fy, f);
       }
@@ -763,7 +769,7 @@ window.Genesis = (function () {
       GenVoid.drawSpan(ctx, uDrawn);
       GenElem.draw(ctx);        // wave one: dust, air, wind, sound, colour, light (under the old ones, so the figures hide it)
       GenElem.drawAirDrift(ctx);   // the glass and the three stars: background, under every old one
-      if (window.GenCeiling) GenCeiling.draw(ctx, G.W, G.H, GenElem.seaRise(G.W, G.H), G.reduced ? 0 : G.t);   // the ceiling mass, grown on the sea's clock
+      if (window.GenCeiling) GenCeiling.draw(ctx, G.W, G.H, GenElem.seaRise(G.W, G.H), G.reduced ? 0 : gtRaw);   // the raw clock, also inside the Rex stretch: a held clock can step back by a float's width, which restarts the ceiling's gust clock for good   // the ceiling mass, grown on the sea's clock
       /* the fight opens on a calm, plain womb: from burst through drop the shards, chips, travellers, inside layer, veins, cry and motes are off
          (eased out over the last second of corrupt, back in over the first 1.5 s of land) */
       const iBurst = idxOf("burst"), iDrop = idxOf("drop");
@@ -782,9 +788,12 @@ window.Genesis = (function () {
 
       const pain = 0.4 + uRoot * 0.2 + uSwarm * 1.15 * (1 - uWomb) + uWomb * 0.12;
       const approaching = clamp((G.cam - (ROOT_U - 0.95)) / 0.55, 0, 1);
-      const fleshVis = approaching * (1 - uLand * 0.28);
+      const uLandG = G.beat === idxOf("land") && window.GenRexOut && GenRexOut.landNow() != null ? smooth(GenRexOut.landNow() / G.BEATS[idxOf("land")].dur) : uLand;   // the land's clock on the table
+      const fleshVis = approaching * (1 - uLandG * 0.28);
       const shedD = G.BEATS[idxOf("shed")].dur, sB0 = G.secs("burst"), sB = sB0 >= G.BEATS[idxOf("burst")].dur ? Math.max(G.BEATS[idxOf("burst")].dur, sB0 - shedD) : sB0;   // the shed beat holds the fight's clock
-      const tD = clamp((sB - 9.15) / 21.75, 0, 1);   // 0.6 s after burst barge (8.55), reaching 1 at the end of land as before (it was 3.4 s over 27.6 s on the old, longer timeline)
+      const sT = G.beat >= idxOf("burst") && G.beat <= idxOf("land") && window.GenRexOut && GenRexOut.shake() ? Math.floor(sB * 12 + 1e-6) / 12 : sB;   // inside the Rex stretch the clock reads the output tick
+      const dX = sT - G.BEATS[idxOf("burst")].dur, dLen = G.BEATS[idxOf("duel")].dur, sE = sT - (dLen - 9.25) * clamp((dX - 3) / (dLen - 3), 0, 1);   // the duel runs longer than its old 9.25 s: from 3 s into it the womb's clock closes up the extra, so drop and land deflate at the same beat times as before
+      const tD = clamp((sE - 9.15) / 21.75, 0, 1);   // 0.6 s after burst barge (8.55), reaching 1 at the end of land as before (it was 3.4 s over 27.6 s on the old, longer timeline)
       G.wombDeflate = smooth(Math.pow(tD, 1.6));   // slow at first, most of the height goes in drop and land
       const geom = GenFlesh.fleshGeom(uWomb);
       const sealAmt = clamp(uWomb * 1.2, 0, 1) * (G.beat < idxOf("land") ? 1 : 0);
@@ -805,6 +814,7 @@ window.Genesis = (function () {
       gated(() => GenRockTitans.drawDebris(ctx, tTrade));   // deck and float chips of the titans' burst, behind the front old ones
       if (G.beat < idxOf("burst")) GenOld.drawOldOnes(ctx, { emerge: tTrade, walk: march, cling, still, watch, flesh, look: flesh ? flesh.cx - flesh.rx : sx(0) });
 
+      G.t = gtRaw;
       if (window.GenRexOut) GenRexOut.draw(ctx);   // burst, duel and drop: Rex and Obrokxus out of the womb, in front of it
 
       L =lightsAt(uBirth, uFight, uLand, flesh);
@@ -813,13 +823,15 @@ window.Genesis = (function () {
       if (uFight > 0.82 && uLand < 0.2) G.shake = Math.max(G.shake, 0.55 + (1 - L.yAmt) * 0.45);
       if (uBirth > 0.35 && uBirth < 0.95) G.shake = Math.max(G.shake, 0.32);
 
-      const landRise = smooth(clamp(uLand / 0.9, 0, 1));
+      const landTq = G.beat === idxOf("land") && window.GenRexOut ? GenRexOut.landNow() : null;   // the land's clock on the 12 per second table (null off it)
+      const landRise = smooth(clamp((landTq != null ? smooth(landTq / G.BEATS[idxOf("land")].dur) : uLand) / 0.9, 0, 1));
       /* inside Rex the depths paint opaque rock over everything below
          1.69 screen heights, so the land fill can stop just under that */
       const depthsOn = (G.beat === iDeep || G.beat === iSlip) && dive >= 0.001;
       const hasCut = window.GenRexOut && GenRexOut.cutGeom;
       drawRexLand(ctx, landRise, sx(G.ROOT_U - 0.42), G.H * 0.86, depthsOn ? G.H * 1.72 : null,
-        hasCut ? GenRexOut.cutGeom(LAND_CUT) : null, hasCut ? GenRexOut.cutPath : null);
+        hasCut ? GenRexOut.cutGeom(LAND_CUT) : null, hasCut ? GenRexOut.cutPath : null, landTq);
+      if (au) G.t = gtRaw - au.h;   // the Rex stretch: the sea reads the held clock too
       GenElem.drawSea(ctx);   // the sea bed, over the matter, flesh and land, under the gods
       drawGodsBirth(ctx, flesh);
       if (window.GenDepths) GenDepths.drawDepths(ctx, dive, diveY);
@@ -895,6 +907,9 @@ window.Genesis = (function () {
     }
 
     ctx.restore();
+
+    const imp = !!(window.GenRexOut && G.beat >= idxOf("burst") && G.beat <= idxOf("drop") && GenRexOut.impact(ctx));   // the Rex stretch's two impact frames: flat field and flat figures over everything above
+    if (overlay && !warming && imp !== impOn) { impOn = imp; overlay.classList.toggle("flat", imp); }   // the overlay's soft dark scrim (bridge.css .genesis) would show on the flat field: off for those frames
 
     if (G.beat === idxOf("trade") && !G.reduced && !warming) GenTitanFight.warp(ctx, G.secs("trade"), sx(0), (0.64 - 0.3) * G.H, G.W, G.H);   // the end of reality warps: the painted scene breaks up round the hit point, before the fades; the caption and controls are not on this canvas
 

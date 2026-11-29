@@ -131,14 +131,14 @@ window.GenRex = (function () {
     return out;
   })();
 
-  function drawRexLand(ctx, rise, originX, originY, floorY, cg, cutPath) {
+  function drawRexLand(ctx, rise, originX, originY, floorY, cg, cutPath, tq) {   // tq: the land's seconds on the 12 per second table (Rex's land), else the smooth clock
     const tL = since("land");
     if (G.linear("land") <= 0) return;
     if (cg) { originX = cg.footX; originY = cg.footY; }
-    const cool = smooth(clamp((since("land") - 0.22) / 0.65, 0, 1));
+    const lin = tq != null ? clamp(tq / G.BEATS[idxOf("land")].dur, 0, 1) : G.linear("land");   // the early spread runs on the beat's own clock, not eased: it starts moving at once
+    const cool = smooth(clamp(((tq != null ? smooth(lin) : since("land")) - 0.22) / 0.65, 0, 1));
     /* it starts at the fallen body (originX, originY) and spreads left and right along the bottom
        to a low top edge (~0.89 H, ~0.85 H under the womb), then goes on into the ridges below */
-    const lin = G.linear("land");   // the early spread runs on the beat's own clock, not eased: it starts moving at once
     const spread = G.reduced ? 1 : smooth(clamp(lin / 0.3, 0, 1));
     const grow = smooth(clamp((rise - 0.3) / 0.7, 0, 1));
     const plat = (px, bi) => G.H * mix(0.89, 0.85, smooth(clamp((px / G.W - 0.55) / 0.15, 0, 1))) - (2 - bi) * 0.012 * G.H;

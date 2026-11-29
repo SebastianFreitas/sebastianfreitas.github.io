@@ -849,6 +849,7 @@
   const ANX = new Float64Array(2), ANR = new Float64Array(2), ANV = new Uint8Array(2);   // the pieces the first two slicks ride on
   const SLK = [], SLP = 14, SLX = new Float64Array(SLP), SLY = new Float64Array(SLP);
   let SLRIM = "", SLTAR = "";
+  let SLT = 0;   // the sea clock at the last draw of the slicks
   function drawSlicks(ctx, W, H, camOff, t) {
     if (!SLK.length) {
       const r = mulberry(7731);
@@ -869,11 +870,14 @@
     // the first two slicks ride on a piece (the one nearest the middle, then the next), eased so a change of piece slides
     let near = -1;
     for (let m = 0; m < OBN; m++) if (OBX[m] > 0 && OBX[m] < W && (near < 0 || Math.abs(OBX[m] - W * 0.5) < Math.abs(OBX[near] - W * 0.5))) near = m;
+    const dT = t - SLT; SLT = t;
+    const ke = !(G.idxOf && G.beat >= G.idxOf("burst") && G.beat <= G.idxOf("drop")) ? 0.08   // every beat but the Rex fight: 8% a frame, as ever
+      : Math.abs(dT) < 1e-6 ? 0 : 1 - Math.pow(0.92, Math.max(1, Math.round(dT * 60)));   // the Rex fight (the sea's clock is held at the 1/12 s tick there): the ease moves only when the clock does, by the frames that step stands for, so a slick never glides inside a tick
     for (let i = 0; i < 2; i++) {
       if (near < 0) { ANV[i] = 0; continue; }
       const m = (near + i) % OBN;
       if (!ANV[i]) { ANX[i] = OBX[m]; ANR[i] = OBR[m]; ANV[i] = 1; }
-      else { ANX[i] += (OBX[m] - ANX[i]) * 0.08; ANR[i] += (OBR[m] - ANR[i]) * 0.08; }
+      else { ANX[i] += (OBX[m] - ANX[i]) * ke; ANR[i] += (OBR[m] - ANR[i]) * ke; }
     }
     for (let tier = 0; tier < 2; tier++) {
       for (let pass = 0; pass < 2; pass++) {

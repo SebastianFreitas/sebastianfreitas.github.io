@@ -503,6 +503,7 @@ html.bar-peek .topbar { transform: none; pointer-events: auto; z-index: 99; tran
   cursor: default;
   background: radial-gradient(ellipse 70% 55% at 50% 48%, rgba(8,11,13,0.22) 0%, transparent 70%);
 }
+.genesis.flat { background: none; }   /* a Rex impact frame: the scrim would show as a soft blotch on the flat field */
 .genesis[hidden] { display: none; }
 
 /* black veil the segment plays fade through; absent (hidden) when idle */

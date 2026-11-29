@@ -60,7 +60,7 @@ window.Gen = (function () {
       line: "The womb tore. Obrokxus, born of a corrupted universe, came out first, and the void changed him." },
     { id: "shed", dur: 7.1, capAt: 2.05, capEnd: 5.15, tag: "XVII · The void",
       line: "Rex Immotus leapt out after him. The void burned him in the air as it had burned Obrokxus. His stone cracked and fell away, and what caught Obrokxus was taller and no longer the same." },
-    { id: "duel", dur: 9.25, tag: "XVIII · The fight",
+    { id: "duel", dur: 12.75, tag: "XVIII · The fight",
       line: "They fought in the open, body and soul against the chaos of the void." },
     { id: "drop", dur: 6.0, tag: "XIX · The fall",
       line: "Rex dragged himself back to the wound he had torn and died there, with Obrokxus crushed beneath him." },
