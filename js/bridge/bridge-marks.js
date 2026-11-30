@@ -90,14 +90,14 @@
     // a short gold hairline pointing toward the beacon, closed by an end tick
     const d = right ? 1 : -1;
     ctx.globalAlpha = (hot ? 1 : 0.42) * env;
-    ctx.strokeStyle = "rgb(245,208,107)";
+    ctx.strokeStyle = "rgb(240,190,80)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x - d * 5, y); ctx.lineTo(x + d * 4, y);
     ctx.moveTo(x + d * 4, y - 3); ctx.lineTo(x + d * 4, y + 3);
     ctx.stroke();
     ctx.globalAlpha = (hot ? 1 : 0.6) * env;
-    ctx.fillStyle = hot ? "rgb(245,208,107)" : "rgb(238,230,208)";
+    ctx.fillStyle = hot ? "rgb(240,190,80)" : "rgb(220,230,238)";
     ctx.font = '500 9px "IBM Plex Mono", monospace';
     ctx.letterSpacing = "0.6px";
     ctx.textBaseline = "middle";
@@ -115,7 +115,7 @@
     const k = (m.cue < CUE_PULSE ? 0.35 : 0.2) * Math.min(1, m.cue * 4);
     ctx.save();
     ctx.globalAlpha = k;
-    ctx.strokeStyle = "rgb(245,208,107)";
+    ctx.strokeStyle = "rgb(240,190,80)";
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 5]);
     ctx.lineDashOffset = -Math.min(m.cue, CUE_PULSE) * 14;   // dashes crawl outward, then hold once the cue settles
@@ -155,7 +155,7 @@
         const a = markScreen(m.fly.from);
         ctx.save();
         ctx.globalAlpha = 0.35 * m.vis;
-        ctx.strokeStyle = "rgb(245,208,107)";
+        ctx.strokeStyle = "rgb(240,190,80)";
         ctx.lineWidth = 1;
         ctx.setLineDash([3, 5]);
         ctx.beginPath();

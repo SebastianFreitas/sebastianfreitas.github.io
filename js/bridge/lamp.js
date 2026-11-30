@@ -20,12 +20,48 @@ window.Beacon = (function () {
   const CORE = "255,245,220";
   const HIT  = 34;   // px radius for clicking one                 // px radius for a canvas hit test
 
-  /* ---------- the bridge's mark: the HUD's gold line-work ----
-     1 px hairlines, end ticks, a small white core; no glow blobs.
-     Weights, alphas and the mono font follow js/hud/hud-c25.js. */
-  const CREAM = "238,230,208";
-  const DASH = [3, 5], NODASH = [];
-  const TAU = Math.PI * 2;
+  /* ---------- the bridge's mark: plain gold line-work --------
+     One diamond, open at the corners; every state is the same lines.
+     Gold and label white follow js/hud/hud-c25.js. */
+  const BG = "240,190,80";
+  const WHITE = "220,230,238";
+  const NODASH = [];
+
+  // a diamond of radius R turned by rot; closed, or four sides each stopping `gap` short of the corners
+  function diamond(ctx, x, y, R, rot, gap) {
+    ctx.beginPath();
+    const side = R * Math.SQRT2;
+    for (let i = 0; i < 4; i++) {
+      const a0 = rot + i * Math.PI / 2 - Math.PI / 2, a1 = a0 + Math.PI / 2;
+      const x0 = x + Math.cos(a0) * R, y0 = y + Math.sin(a0) * R;
+      const x1 = x + Math.cos(a1) * R, y1 = y + Math.sin(a1) * R;
+      if (gap > 0) {
+        const f = gap / side, dx = x1 - x0, dy = y1 - y0;
+        ctx.moveTo(x0 + dx * f, y0 + dy * f); ctx.lineTo(x1 - dx * f, y1 - dy * f);
+      } else {
+        if (!i) ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+      }
+    }
+    if (!(gap > 0)) ctx.closePath();
+    ctx.stroke();
+  }
+
+  // a scene beacon's frame: a square turned by rot, closed, or as four corner brackets (gap > 0)
+  function square(ctx, x, y, R, rot, gap) {
+    if (!(gap > 0)) { diamond(ctx, x, y, R, rot + Math.PI / 4, 0); return; }
+    ctx.beginPath();
+    const arm = R * 0.42;
+    for (let i = 0; i < 4; i++) {
+      const a = rot + Math.PI / 4 + i * Math.PI / 2;
+      const cx = x + Math.cos(a) * R, cy = y + Math.sin(a) * R;
+      const b0 = a + Math.PI * 0.75, b1 = a - Math.PI * 0.75;   // along the two sides meeting at this corner
+      ctx.moveTo(cx + Math.cos(b0) * arm, cy + Math.sin(b0) * arm);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(b1) * arm, cy + Math.sin(b1) * arm);
+    }
+    ctx.stroke();
+  }
 
   function tick(ctx, x, y, a, r0, r1) {
     const c = Math.cos(a), s = Math.sin(a);
@@ -34,118 +70,89 @@ window.Beacon = (function () {
 
   function drawHud(ctx, x, y, o, A, t, blink) {
     const active = !!o.active, hover = !!o.hover, claimed = !!o.claimed;
+    const still = !!(window.Bridge && Bridge.reduced);
     const k = (o.k || 1) * (hover ? 1.35 : 1) * (active ? 1.2 : 1);
-    // one size for every beacon; a scene beacon is told apart by its turning pips
-    const R = 16 * k, g = 0.5;   // g: half-gap angle from vertical
-    const hot = hover || active;
-    const ring = claimed ? CREAM : GOLD;
-    const aRing = claimed ? (hot ? 1 : 0.85) : 1;
-    const tickCol = claimed ? CREAM : (hover ? CORE : GOLD);
-    const aTick = aRing;
-    ctx.lineWidth = 1;
-    ctx.lineCap = "butt";
-    ctx.fillStyle = `rgba(4,6,10,${0.5 * A})`;   // a dark plate behind the whole beacon
-    ctx.beginPath(); ctx.arc(x, y, R + 6, 0, TAU); ctx.fill();
+    // untouched: big, bright, pinging; claimed: smaller, still, quieter but never faint
+    const R = (claimed ? 12 : 16) * k;
+    const phase = Number.isFinite(o.phase) ? o.phase : 0;
+    ctx.lineCap = "butt"; ctx.lineJoin = "miter";
+    // a scene beacon is a turning square of corner brackets with a play mark; the rest are still diamonds
+    const sc = !!o.cutscene, rot = sc && !claimed && !still ? t * 0.5 : 0;
+    const frame = (r, gap) => sc ? square(ctx, x, y, r * 1.1, rot, gap) : diamond(ctx, x, y, r, 0, gap);
 
-    // the frame: two arcs ( ), gaps top and bottom, each end closed by a tick;
-    // active closes to a full circle; plus the N / E / S / W ticks outside the ring
-    const frame = () => {
-      ctx.beginPath();
-      if (active) {
-        ctx.arc(x, y, R, 0, TAU);
-      } else {
-        ctx.arc(x, y, R, -Math.PI / 2 + g, Math.PI / 2 - g);
-        ctx.moveTo(x + Math.cos(Math.PI / 2 + g) * R, y + Math.sin(Math.PI / 2 + g) * R);
-        ctx.arc(x, y, R, Math.PI / 2 + g, 1.5 * Math.PI - g);
-        for (let i = 0; i < 4; i++)   // the four arc ends: -90°+g, 90°-g, 90°+g, 270°-g
-          tick(ctx, x, y, -Math.PI / 2 + Math.PI * ((i + 1) >> 1) + (i % 2 ? -g : g), R - 3, R + 3);
+    // ping: a second diamond grows off the first, then rests
+    if (!claimed && !active && !still) {
+      const period = hover ? 1 : 2;   // two pings 0.35 s apart, then a rest
+      for (const lag of [0, 0.35]) {
+        const ph = (((t + phase - lag) % period) + period) % period;
+        const dur = period * 0.6;   // each ping ends before the next starts
+        if (ph >= dur) continue;
+        const p = ph / dur;
+        ctx.strokeStyle = `rgba(${BG},${(lag ? 0.6 : 1) * (1 - p) * A})`;
+        ctx.lineWidth = 2 - p;
+        frame(R + 34 * k * (1 - (1 - p) * (1 - p)), 0);
       }
-      for (let i = 0; i < 4; i++) tick(ctx, x, y, i * Math.PI / 2, R + 4, R + 10);
-    };
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.strokeStyle = `rgba(${ring},${(claimed ? 0.08 : 0.14) * A})`;   // cheap halo
-    ctx.lineWidth = 9; frame(); ctx.stroke();
-    ctx.strokeStyle = `rgba(4,6,10,${0.8 * A})`;   // dark under-stroke for contrast
-    ctx.lineWidth = 6; frame(); ctx.stroke();
-    ctx.strokeStyle = `rgba(${ring},${aRing * A})`;
-    ctx.lineWidth = 2.75; frame(); ctx.stroke();
-    ctx.strokeStyle = `rgba(${tickCol},${aTick * A})`;
-    ctx.beginPath();
-    for (let i = 0; i < 4; i++) tick(ctx, x, y, i * Math.PI / 2, R + 4, R + 10);
-    ctx.stroke();
-    ctx.strokeStyle = `rgba(${ring},${(claimed ? 0.4 : 0.55) * A})`;   // inner ring
-    ctx.lineWidth = 1.25;
-    ctx.beginPath(); ctx.arc(x, y, R - 5, 0, TAU); ctx.stroke();
-
-    // a scene beacon: four gold diamonds turning round it
-    if (o.cutscene) {
-      const spin = window.Bridge && Bridge.reduced ? 0 : t * 0.6, d = 4.5, pr = R + 15;
-      ctx.fillStyle = `rgba(${GOLD},${(claimed ? 0.8 : 1) * A})`;
-      ctx.strokeStyle = `rgba(4,6,10,${0.8 * A})`; ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const a = spin + Math.PI / 4 + i * Math.PI / 2;
-        const px = x + Math.cos(a) * pr, py = y + Math.sin(a) * pr;
-        ctx.moveTo(px + d, py); ctx.lineTo(px, py + d); ctx.lineTo(px - d, py); ctx.lineTo(px, py - d); ctx.closePath();
-      }
-      ctx.stroke(); ctx.fill();
     }
-    ctx.lineWidth = 1.5;
 
-    // active: a thin outer ring of dashes, turning slowly (still under reduced motion)
+    // the base diamond: open at the corners, closed when active
+    const aBase = claimed ? 0.65 : 0.9 + 0.1 * (still ? 1 : blink);
+    ctx.strokeStyle = `rgba(${BG},${aBase * A})`;
+    ctx.lineWidth = claimed ? 1.5 : (hover ? 3 : 2.5);
+    frame(R, active ? 0 : 3);
+
+
+    // active: an outer diamond of dashes, crawling round
     if (active) {
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = `rgba(${GOLD},${0.85 * A})`;
-      ctx.setLineDash(DASH);
-      ctx.lineDashOffset = window.Bridge && Bridge.reduced ? 0 : -t * 5;
-      ctx.beginPath(); ctx.arc(x, y, R + 22, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = `rgba(${BG},${0.85 * A})`;
+      ctx.setLineDash([4, 4]);
+      ctx.lineDashOffset = still ? 0 : -t * 8;
+      frame(R + 10 * k, 0);
       ctx.setLineDash(NODASH); ctx.lineDashOffset = 0;
     }
 
-    // the core: only it pulses
-    if (claimed) {
-      ctx.strokeStyle = `rgba(${CORE},${0.85 * A})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(x, y, 3, 0, TAU); ctx.stroke();
+    // the centre plus
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = `rgba(${BG},${(claimed ? 0.65 : 1) * A})`;
+    ctx.beginPath();
+    if (sc) {   // a play mark: an open triangle pointing right
+      ctx.lineJoin = "round";
+      ctx.moveTo(x - 3.5 * k, y - 5 * k); ctx.lineTo(x + 5 * k, y); ctx.lineTo(x - 3.5 * k, y + 5 * k); ctx.closePath();
     } else {
-      const ca = active ? 1 : 0.75 + 0.25 * blink;
-      ctx.fillStyle = `rgba(${CORE},${0.35 * ca * A})`;
-      ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.fill();
-      ctx.fillStyle = `rgba(${CORE},${ca * A})`;
-      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, TAU); ctx.fill();
+      ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y);
+      ctx.moveTo(x, y - 3); ctx.lineTo(x, y + 3);
     }
+    ctx.stroke();
+    ctx.lineJoin = "miter";
 
-    // its name, on a short gold lead from the frame
+    // its name, on a short gold lead from the bottom corner
     if (o.label && (hover || !claimed)) {
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = `rgba(${GOLD},${0.9 * A})`;
-      ctx.beginPath(); ctx.moveTo(x, y + R + 12); ctx.lineTo(x, y + R + 18); ctx.stroke();
-      const txt = o.label.toUpperCase();
-      ctx.font = `700 12px "IBM Plex Mono", monospace`;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = `rgba(${BG},${A})`;
+      const ly = y + (sc ? R * 1.6 : R);   // clear of the turning square's corners
+      ctx.beginPath(); ctx.moveTo(x, ly + 4); ctx.lineTo(x, ly + 10); ctx.stroke();
+      ctx.font = `600 11px "IBM Plex Mono", monospace`;
       ctx.letterSpacing = "1px";
       ctx.textAlign = "center"; ctx.textBaseline = "top";
-      const pw = ctx.measureText(txt).width + 20, px0 = x - pw / 2, py0 = y + R + 18;
-      ctx.fillStyle = `rgba(4,6,10,${0.72 * A})`;
-      ctx.fillRect(px0, py0, pw, 17);
-      ctx.fillStyle = `rgba(${GOLD},${A})`;
-      ctx.fillRect(px0, py0, 2, 17);
-      ctx.fillStyle = `rgba(${CREAM},${(hover ? 1 : 0.95) * A})`;
-      ctx.fillText(txt, x, py0 + 2.5);
-      ctx.lineJoin = "miter"; ctx.lineCap = "butt";
+      ctx.fillStyle = `rgba(${WHITE},${(hover ? 1 : 0.85) * A})`;
+      ctx.fillText(o.label.toUpperCase(), x, ly + 13);
       ctx.letterSpacing = "0px";
       ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
     }
 
-    // the moment it's taken: eight gold ticks leaving, fading
+    // the moment it's taken: eight ticks leaving and a diamond growing, fading
     if (o.pop > 0.001) {
       const p = 1 - o.pop, r0 = R + 4 + p * 46 * k;
-      ctx.strokeStyle = `rgba(${GOLD},${o.pop * 0.9})`;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = `rgba(${BG},${o.pop * 0.9})`;
       ctx.beginPath();
       for (let i = 0; i < 8; i++) tick(ctx, x, y, i * Math.PI / 4 + Math.PI / 8, r0, r0 + 6);
       ctx.stroke();
+      frame(R + 40 * k * p, 0);
     }
     ctx.lineCap = "butt"; ctx.lineJoin = "miter"; ctx.lineWidth = 1;
   }
+
 
   /* ---------- canvas ----------------------------------------
      opts: { t, k, alpha, active, hover, claimed, xp, phase }
