@@ -239,8 +239,8 @@
       const stage = src.cloneNode(true);
       stage.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
       /* the copy restarts CSS animations and transitions: freeze it at the look the gate had (text opacity, bar fill) */
-      const live = src.querySelectorAll(".gate-eyebrow, .gate-title");
-      stage.querySelectorAll(".gate-eyebrow, .gate-title").forEach((el, i) => {
+      const live = src.querySelectorAll(".gate-eyebrow, .gate-role, .gate-title");
+      stage.querySelectorAll(".gate-eyebrow, .gate-role, .gate-title").forEach((el, i) => {
         el.style.transition = "none";
         el.style.opacity = getComputedStyle(live[i]).opacity;
       });
