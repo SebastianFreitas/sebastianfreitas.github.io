@@ -838,12 +838,11 @@ window.HudC25 = (function () {
     if (bp.tanks) dyn(() => {
       const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, tt = performance.now() / 1000;
       ["mid", "hull", "top", "nose"].forEach(part => {
-        const tk = bp.tanks[part]; if (!tk) return;
-        const dm0 = RF.ship ? RF.ship.parts[part] || 0 : 0, ph = hits.filter(h => h.part === part), h0 = ph.reduce((a, h) => !a || h.t < a.t ? h : a, null);
-        const hold = !!h0 && h0.t < 2 && h0.fixed < 1, dm = Math.min(1, hold ? dm0 / (1 - h0.fixed) : dm0), ig = 1 - dm;   // the repair waits 2 s: the hit's full damage holds until then
-        const age = h0 ? h0.t : 9, ping = !rm && age < 0.25 ? age / 0.25 : -1, rep = !hold && ph.some(h => h.fixed > 0.03) && dm > 0.001;
+        const tk = bp.tanks[part]; if (!tk || !isFinite(tk.x0)) return;
+        const dm = Math.min(1, RF.ship ? RF.ship.parts[part] || 0 : 0), ph = hits.filter(h => h.part === part), h0 = ph.reduce((a, h) => !a || h.t < a.t ? h : a, null), ig = 1 - dm;   // the model holds the repair for 2 s itself
+        const age = h0 ? h0.t : 9, ping = !rm && age < 0.25 ? age / 0.25 : -1, rep = ph.some(h => h.fixed > 0.03) && dm > 0.001;
+        const hx = h0 ? Math.max(cx + tk.x0 + 2, Math.min(cx + tk.x1 - 2, xs0 + (xs1 - xs0) * h0.u)) : cx + (tk.x0 + tk.x1) / 2, hy = h0 ? Math.max(cy + tk.y0 + 2, Math.min(cy + tk.y1 - 2, Yo + bp.top + (bp.bottom - bp.top) * h0.v)) : cy + (tk.y0 + tk.y1) / 2;
         if (dm > 0.001) {
-          const hx = h0 ? Math.max(cx + tk.x0 + 2, Math.min(cx + tk.x1 - 2, xs0 + (xs1 - xs0) * h0.u)) : cx + (tk.x0 + tk.x1) / 2, hy = h0 ? Math.max(cy + tk.y0 + 2, Math.min(cy + tk.y1 - 2, Yo + bp.top + (bp.bottom - bp.top) * h0.v)) : cy + (tk.y0 + tk.y1) / 2;
           const far = Math.hypot(Math.max(hx - cx - tk.x0, cx + tk.x1 - hx), Math.max(hy - cy - tk.y0, cy + tk.y1 - hy)) + 2, g = rm || age >= 0.4 ? 1 : age / 0.4;   // far: the hit point to the part's farthest corner
           const r = Math.max(14, far * 0.5, far * 1.25 * Math.min(1, dm / 0.5)) * (0.4 + 0.6 * g), crit = ig < 0.5;
           const a = (0.42 + 0.2 * Math.min(1, dm)) * g + (crit && !rm ? 0.08 * Math.sin(tt * 3.1416) : 0);
@@ -858,7 +857,7 @@ window.HudC25 = (function () {
             sg.globalCompositeOperation = "source-in"; sg.fillStyle = `rgb(${REDT})`; sg.fillRect(0, 0, sk.width, sk.height); sg.globalCompositeOperation = "source-over";
             c.save(); c.globalAlpha = 0.8; c.drawImage(sk, cx, cy, bp.w, bp.h); c.restore(); }
         }
-        if (ping >= 0 && h0) { c.strokeStyle = rgba(C_TOP, 0.9 * (1 - ping)); c.lineWidth = 2; c.beginPath(); c.arc(xs0 + (xs1 - xs0) * h0.u, Yo + bp.top + (bp.bottom - bp.top) * h0.v, 2 + 16 * ping, 0, 6.2832); c.stroke(); }
+        if (ping >= 0 && h0) { c.strokeStyle = rgba(C_TOP, 0.9 * (1 - ping)); c.lineWidth = 2; c.beginPath(); c.arc(hx, hy, 2 + 16 * ping, 0, 6.2832); c.stroke(); }
       });
     });
     if (hits.length && bp.parts) dyn(() => {

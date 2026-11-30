@@ -37,7 +37,8 @@
     for (const b of breaches) sh.parts[b.hit.part] = Math.max(sh.parts[b.hit.part], (1 - b.integrity) * (1 - b.hit.fixed));
   }
 
-  function takeDamage(label, sev, part) {
+  const PART_NAME = { mid: "engine", top: "top", hull: "hull", nose: "nose" };
+  function takeDamage(label, sev, part, reading) {
     const taken = breaches.map(b => b.sec);
     const free = [];
     for (let i = 1; i <= 8; i++) if (taken.indexOf(i) < 0 && (!part || SEC_PART[i] === part)) free.push(i);
@@ -47,7 +48,8 @@
     const integrity = Math.max(0.18, Math.min(0.88, 1 - sev * rnd(0.5, 1.1)));
     const dur = 14 + sev * 22 + rnd(0, 8);
 
-    B.log.push(`hull sector ${sec} · ${label} · integrity ${Math.round(integrity * 100)}%`, "err");
+    B.log.push(`${reading ? PART_NAME[part] : "hull"} sector ${sec} · ${label} · integrity ${Math.round(integrity * 100)}%`, "err");
+    if (reading) B.log.push(reading, "err");
     B.log.push(pickOne(DC_RESP)(sec), "rep");
 
     if (window.Instruments && Instruments.impact) Instruments.impact(sec, 0.4 + sev * 3.2);
@@ -65,18 +67,22 @@
   /* a site's field stresses one part: heat the engine, wear and density the lower hull, radiation and chaos the sensing side, g and shear the nose.
      One hit per crossing of the threshold inside a site, one per part per 6 s, never past MAX_BREACH */
   const SITE_HIT = {
-    mid: ["engine bay scorch", e => e.heat], hull: ["lower plating wear", e => Math.max(e.wear, (e.rho - 1) / 1.2)],
-    top: ["sensor deck burn", e => Math.max(e.rad, e.chaos * 0.9)], nose: ["nose shear crack", e => Math.max(e.gAnom, e.jitter * 1.4)],
+    mid: ["engine bay scorch", e => e.heat, v => `heat ${Math.round(v * 100)}% · bay past rated · nothing is burning`],
+    hull: ["lower plating wear", e => Math.max(e.wear, (e.rho - 1) / 1.2), v => `wear ${Math.round(Math.min(1, v) * 100)}% · plating thinning · no contact made`],
+    top: ["sensor deck burn", e => Math.max(e.rad, e.chaos * 0.9), v => `dose ${Math.round(v * 100)}% · deck over limit · shielding reads intact`],
+    nose: ["nose shear crack", e => Math.max(e.gAnom, e.jitter * 1.4), v => `shear ${Math.round(v * 100)}% · prow flexing · nothing pushes it`],
   };
   const siteArmed = { mid: true, hull: true, top: true, nose: true }, siteCool = { mid: 0, hull: 0, top: 0, nose: 0 };
+  let siteGap = 0;   // shared: no site hit on any part until it runs out, so a burst reads as separate hits
   B.siteHits = function (e, dt) {
+    if (siteGap > 0) siteGap -= dt;
     for (const p in SITE_HIT) {
       const v = SITE_HIT[p][1](e);
       if (siteCool[p] > 0) siteCool[p] -= dt;
       if (v < 0.45) siteArmed[p] = true;
-      if (!siteArmed[p] || v < 0.6 || e.w < 0.4 || siteCool[p] > 0 || breaches.length >= MAX_BREACH) continue;
+      if (!siteArmed[p] || v < 0.6 || e.w < 0.4 || siteCool[p] > 0 || siteGap > 0 || breaches.length >= MAX_BREACH) continue;
       siteCool[p] = 6;
-      if (takeDamage(SITE_HIT[p][0], 0.3 + 0.5 * Math.min(1, v), p)) siteArmed[p] = false;
+      if (takeDamage(SITE_HIT[p][0], 0.3 + 0.5 * Math.min(1, v), p, SITE_HIT[p][2](v))) { siteArmed[p] = false; siteGap = rnd(1.5, 3); }
     }
   };
 
@@ -88,7 +94,7 @@
       const b = breaches[i];
       b.t += dt;
       const prog = Math.min(1, b.t / b.dur);
-      b.hit.t = b.t; b.hit.fixed = prog;
+      b.hit.t = b.t; b.hit.fixed = Math.min(1, Math.max(0, (b.t - 2) / (b.dur - 2)));   // the weld waits 2 s
       if (prog >= 1) {
         breaches.splice(i, 1);
         const sh = shipEnv(), hi = sh ? sh.hits.indexOf(b.hit) : -1; if (hi >= 0) sh.hits.splice(hi, 1);
