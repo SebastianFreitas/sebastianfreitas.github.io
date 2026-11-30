@@ -71,7 +71,14 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
   VPOSE.wPass = {"chest":[0.0533,-0.8154,0.0359,-0.7067,0.0184,-0.5979],"waist":[0.0194,-0.5978,0.0091,-0.5285,-0.0032,-0.4594],"collar":[0.0588,-0.839,0.0563,-0.8242,0.0547,-0.8092],"capB":[-0.0727,-0.8216,-0.0832,-0.7885,-0.0933,-0.7594],"capF":[0.1767,-0.7934,0.1751,-0.7584,0.1743,-0.7223],"upB":[-0.0836,-0.8137,-0.1476,-0.6827,-0.2092,-0.5564],"upF":[0.185,-0.7865,0.2558,-0.6591,0.3266,-0.5317],"foreB":[-0.2092,-0.5564,-0.3212,-0.4284,-0.4287,-0.304],"foreF":[0.3266,-0.5317,0.4058,-0.6991,0.485,-0.8665],"legB":[-0.089,-0.49,0.117,-0.3485,-0.0045,-0.13],"footB":[-0.0375,-0.106,0.0025,-0.106,0.0675,-0.105],"legF":[0.074,-0.49,0.1891,-0.2681,0.0675,-0.05],"footF":[0.0125,-0.026,0.0575,-0.026,0.1375,-0.025]};
   VPOSE.wBuckle = {"chest":[0.0533,-0.6454,0.0359,-0.5367,0.0184,-0.4279],"waist":[0.0194,-0.4278,0.0091,-0.3585,-0.0032,-0.2894],"collar":[0.0588,-0.669,0.0563,-0.6542,0.0547,-0.6392],"capB":[-0.0727,-0.6516,-0.0832,-0.6185,-0.0933,-0.5894],"capF":[0.1767,-0.6234,0.1751,-0.5884,0.1743,-0.5523],"upB":[-0.0836,-0.6437,-0.1476,-0.5127,-0.2092,-0.3864],"upF":[0.185,-0.6165,0.2558,-0.4891,0.3266,-0.3617],"foreB":[-0.2092,-0.3864,-0.3212,-0.2584,-0.4287,-0.134],"foreF":[0.3266,-0.3617,0.4058,-0.5291,0.485,-0.6965],"legB":[-0.089,-0.32,-0.009,-0.0833,-0.2588,-0.0763],"footB":[-0.2986,-0.0672,-0.2619,-0.0515,-0.2025,-0.025],"legF":[0.074,-0.32,0.3223,-0.2912,0.2575,-0.05],"footF":[0.2025,-0.026,0.2475,-0.026,0.3275,-0.025]};
   // the upright ball: crouched on his own planted feet, torso within 15 degrees of vertical, bowed forward a little; both arms wrapped in front of the chest round the fist (0.13, -0.42) that holds Obrokxus
-    VPOSE.vBall = Object.assign({}, VPOSE.wBuckle, {"chest":[0.06,-0.56,0.05,-0.47,0.04,-0.38],"waist":[0.04,-0.38,0.02,-0.33,-0.003,-0.289],"collar":[0.0655,-0.5836,0.064,-0.5688,0.0624,-0.5538],"capB":[-0.066,-0.5666,-0.0765,-0.5335,-0.0866,-0.5044],"capF":[0.1834,-0.5384,0.1818,-0.5034,0.181,-0.4673],"upB":[-0.077,-0.558,-0.128,-0.4245,-0.179,-0.291],"foreB":[-0.179,-0.291,-0.0245,-0.3555,0.13,-0.42],"upF":[0.192,-0.531,0.171,-0.388,0.15,-0.245],"foreF":[0.15,-0.245,0.14,-0.3325,0.13,-0.42]});
+    VPOSE.vBall = Object.assign({}, VPOSE.wBuckle, {"waist":[0.0685,-0.2415,0.0302,-0.2032,-0.003,-0.17],"chest":[0.2056,-0.2847,0.1205,-0.3157,0.0685,-0.2415],"collar":[0.2298,-0.2834,0.215,-0.2823,0.1999,-0.2812],"capB":[0.0796,-0.2913,0.0691,-0.2582,0.059,-0.2291],"capF":[0.329,-0.2631,0.3274,-0.2281,0.3266,-0.192],"upB":[0.0686,-0.2827,-0.0571,-0.2147,0.05,-0.12],"foreB":[0.05,-0.12,0.1872,-0.0242,0.21,-0.19],"upF":[0.3376,-0.2557,0.1931,-0.2543,0.2,-0.11],"foreF":[0.2,-0.11,0.1273,-0.1597,0.21,-0.19],"legF":[0.074,-0.2,0.309,-0.285,0.2575,-0.05],"legB":[-0.089,-0.2,0.1488,-0.2772,0.0,-0.0763],"footB":[-0.0398,-0.0672,-0.0031,-0.0515,0.0563,-0.025]});
+  // the breakdown between the kneel and the ball, held 2 cells: every key half way from wBuckle to vBall (hips half down, torso half bowed, near forearm half round), except the back arm and back leg, drawn by hand.
+  // The stones are rigid (xf only turns and moves them), so a half-way back arm points its long forearm stone under the floor and the lift raises the whole body. Here the elbow goes back and a little down from the half-way shoulder
+  // and the forearm points forward and down, its hand under the hip and off the floor; the back knee comes forward and the back foot slides half way in along the floor.
+  VPOSE.vTuck = {};
+  Object.keys(VPOSE.vBall).forEach((n) => { const a = VPOSE.wBuckle[n], b = VPOSE.vBall[n]; VPOSE.vTuck[n] = a.map((v, i) => Math.round((v + (b[i] - v) * 0.5) * 10000) / 10000); });
+  Object.assign(VPOSE.vTuck, { upB: [-0.0075, -0.4632, -0.1425, -0.4132, -0.2775, -0.3632], foreB: [-0.2775, -0.3632, -0.1825, -0.2282, -0.0875, -0.0932],
+    legB: [-0.089, -0.26, 0.117, -0.119, -0.129, -0.0763], footB: [-0.1692, -0.0672, -0.1325, -0.0515, -0.0731, -0.025] });
   VPOSE.wKneel = {"chest":[0.0333,-0.6054,0.0159,-0.4967,-0.0016,-0.3879],"waist":[-0.0006,-0.3878,-0.0109,-0.3185,-0.0232,-0.2494],"collar":[0.0388,-0.629,0.0363,-0.6142,0.0347,-0.5992],"capB":[-0.0927,-0.6116,-0.1032,-0.5785,-0.1133,-0.5494],"capF":[0.1567,-0.5834,0.1551,-0.5484,0.1543,-0.5123],"upB":[-0.1036,-0.6037,-0.1676,-0.4727,-0.2292,-0.3464],"upF":[0.165,-0.5765,0.2358,-0.4491,0.3066,-0.3217],"foreB":[-0.2292,-0.3464,-0.3412,-0.2184,-0.4487,-0.094],"foreF":[0.3066,-0.3217,0.3858,-0.4891,0.465,-0.6565],"legB":[-0.109,-0.28,-0.109,-0.03,-0.3589,-0.0212],"legF":[0.054,-0.28,0.3042,-0.28,0.3042,-0.0298],"footB":[-0.3919,0.0028,-0.3519,0.0028,-0.2869,0.0038],"footF":[0.2492,-0.0058,0.2942,-0.0058,0.3742,-0.0048]};
   const VLEGS = (p) => Object.assign({}, p, { legB: p.legF, legF: p.legB, footB: p.footF, footF: p.footB });
   ["wContact", "wDown", "wPass", "wBuckle"].forEach((n) => { VPOSE[n + "S"] = VLEGS(VPOSE[n]); });
@@ -125,184 +132,48 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     return { J, A };
   }
   // the polygons of void Rex in pose o, in table units with the lift applied: { lift, polys: [[colour, pts], ...], alit: { part: 0|1 } }
-  // the poison's seams (o.venom 0..1): thin flat red lines authored as joins between slabs, creeping from the bitten hand (handF) toward the body, in table order. A join is [top slab, slab under it, venom where it starts, venom span]; its seam is the stretch of the top slab's own outline that lies over the slab under it and under no slab drawn later, worked out once from the resting figure and kept as points on the top slab's outline [edge index, fraction to the next vertex], so it turns with the slab in every pose
-  const SEAMJ = [["nearFore", null, 0, 0.08], ["nearFore", "nearUpper", 0.02, 0.1], ["nearShoulder", "nearUpper", 0.15, 0.15], ["nearShoulder", "chest", 0.28, 0.15], ["chest", "belly", 0.42, 0.15], ["chest", "farShoulder", 0.5, 0.12], ["farShoulder", "farUpper", 0.58, 0.1], ["farFore", "farUpper", 0.64, 0.1],
-    ["belly", "nearThigh", 0.7, 0.1], ["belly", "farThigh", 0.72, 0.1], ["nearShin", "nearThigh", 0.78, 0.1], ["farShin", "farThigh", 0.8, 0.1], ["nearFoot", "nearShin", 0.88, 0.1], ["farFoot", "farShin", 0.9, 0.1]];
-  // the cracks: a slab's own ridge between its faces (its A polygon's inner edge, by vertex index) [part, venom where it starts, span, vertices]
-  const SEAMK = [["nearFore", 0.04, 0.08, [1, 2, 3, 4]], ["nearUpper", 0.14, 0.08, [1, 2, 3]], ["nearShoulder", 0.22, 0.08, [3, 4, 5]], ["chest", 0.36, 0.08, [4, 5, 6]]];
-  const SEAMHAND = [[6, 0], [3, 0]];   // the hand-to-forearm join has no slab under it: a line across the forearm's lower end, nearFore's vertex 6 to vertex 3
-  const SEAMC = mixHex("#e8544e", "#12161c", 0.1), SEAMFC = "#e8544e", SEAMFW = 22, SEAMN = 12;   // SEAMFC: the front, his red unmixed (brighter than the steady seam) and 1.5 times as wide, SEAMFW its length in table units   // SEAMN: samples per outline edge when the joins are worked out
-  // seep and pool: SEAMZ the joints where the front pauses (wrist, elbow, shoulder, neck/chest, hip: their join's start level), SEAMW the pause in venom units (0.08 s of the 1.45 s run), SEAMG the time a pool takes to grow (0.25 s)
-  const SEAMZ = [0, 0.02, 0.15, 0.28, 0.7], SEAMW = 0.055, SEAMG = 0.17, SEAMK0 = 1 - SEAMZ.length * SEAMW;
-  const SEAMST = (() => { const c = mixHex(SEAMC, "#000000", 0.65); return mixHex(c, "#3a2a6a", 0.25); })();   // the stain under the veins: SEAMC darkened to 35% with its blue pushed up (a dark wine purple), mixed into the stone at 0.7 where drawn
-  const SEAMDK =mixHex(SEAMC, "#000000", 0.4);   // the cracks on the face turned from the light: 60% of the brightness
-  const seamHash =(a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
-  const seamProf = (seed, d) => { const c = d / 16, i = Math.floor(c), u = c - i, a = 0.6 + 1.2 * seamHash(seed, i), b = 0.6 + 1.2 * seamHash(seed, i + 1); return a + (b - a) * u; };   // the seam's width over its own length, 0.6 to 1.8 times sw, the same every frame
-  const seamFront = (v) => { for (let i = 0; i < SEAMZ.length; i++) { const t0 = SEAMZ[i] * SEAMK0 + SEAMW * i; if (v < t0) return (v - SEAMW * i) / SEAMK0; if (v < t0 + SEAMW) return SEAMZ[i]; } return Math.min(1, (v - SEAMW * SEAMZ.length) / SEAMK0); };   // the venom level to the front's place: it waits SEAMW at each pause joint
-  const seamArrive = (v0) => { let n = 0; SEAMZ.forEach((z) => { if (z < v0 - 1e-9) n++; }); return v0 * SEAMK0 + SEAMW * n; };
-  const inPoly = (v, x, y) => { let c = false; for (let i = 0, j = v.length - 1; i < v.length; j = i++) if ((v[i][1] > y) !== (v[j][1] > y) && x < (v[j][0] - v[i][0]) * (y - v[i][1]) / (v[j][1] - v[i][1]) + v[i][0]) c = !c; return c; };
-  const SEAMD = [[0, 0], [4.5, 0], [-4.5, 0], [0, 4.5], [0, -4.5], [3.2, 3.2], [-3.2, 3.2], [3.2, -3.2], [-3.2, -3.2]];   // a join sample counts only if a full line width (4.5) round it is still inside the stone under
-  let SEAMS = null, SEAMF = null;   // the joins worked out for the table SEAMF
-  function seamsBuild() {
-    const by = {}, Dn = (name) => REXC.P[name][1].find((l) => l[0] === "D")[1], hand = [-250, 100];
-    SEAMJ.forEach((jn) => {
-      const top = jn[0], un = jn[1], D = Dn(top), n = D.length, N = n * SEAMN, pt = (q) => { const a = D[q[0]], b = D[(q[0] + 1) % n]; return [a[0] + (b[0] - a[0]) * q[1], a[1] + (b[1] - a[1]) * q[1]]; };
-      const later = REXC.ORDER.slice(REXC.ORDER.indexOf(top) + 1).map(Dn), uD = un ? Dn(un) : null, runs = [];
-      if (!un) runs.push(SEAMHAND.map((q) => q.slice()));
-      else {
-        const ok = []; for (let k = 0; k < N; k++) { const p = pt([Math.floor(k / SEAMN), (k % SEAMN) / SEAMN]); ok.push(SEAMD.every((d) => inPoly(uD, p[0] + d[0], p[1] + d[1])) && !later.some((v) => inPoly(v, p[0], p[1]))); }
-        for (let s0 = 0; s0 < N; s0++) {
-          if (!ok[s0] || ok[(s0 + N - 1) % N]) continue;
-          const r = []; let e = s0, k = 0;
-          for (; k < N && ok[e % N]; k++, e++) { const m = e % N; r.push([Math.floor(m / SEAMN), (m % SEAMN) / SEAMN]); }
-          if (r.length > 1) runs.push(r.filter((q, i) => i === 0 || i === r.length - 1 || q[1] === 0));   // the samples between two vertices lie on one edge
-        }
-      }
-      const out = [];
-      runs.forEach((r) => {
-        if (Math.hypot(pt(r[0])[0] - hand[0], pt(r[0])[1] - hand[1]) > Math.hypot(pt(r[r.length - 1])[0] - hand[0], pt(r[r.length - 1])[1] - hand[1])) r.reverse();   // grows from the end nearer the hand
-        const L = [0]; for (let i = 1; i < r.length; i++) { const a = pt(r[i - 1]), b = pt(r[i]); L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-        if (L[L.length - 1] > 1) out.push({ pts: r, L });
-      });
-      (by[top] || (by[top] = [])).push({ D, un, v0: jn[2], span: jn[3], runs: out, faces: seamFaces(top, D) });
-    });
-    SEAMK.forEach((k) => {
-      const D = REXC.P[k[0]][1].find((l) => l[0] === "A")[1], r = k[3].map((i) => [i, 0]), L = [0];
-      if (Math.hypot(D[r[0][0]][0] - hand[0], D[r[0][0]][1] - hand[1]) > Math.hypot(D[r[r.length - 1][0]][0] - hand[0], D[r[r.length - 1][0]][1] - hand[1])) r.reverse();
-      for (let i = 1; i < r.length; i++) L.push(L[i - 1] + Math.hypot(D[r[i][0]][0] - D[r[i - 1][0]][0], D[r[i][0]][1] - D[r[i - 1][0]][1]));
-      (by[k[0]] || (by[k[0]] = [])).push({ D, v0: k[1], span: k[2], crack: true, runs: [{ pts: r, L }], faces: seamFaces(k[0], D) });
-    });
-    Object.keys(by).forEach((top) => by[top].slice().forEach((j) => {   // the veins cross the join: the stone under gets its own veins from the same seam points, grown on its faces and drawn with its pose (no seam, pool or stain)
-      if (j.un && !j.nb) (by[j.un] || (by[j.un] = [])).push(Object.assign({}, j, { nb: true, faces: seamFaces(j.un, Dn(j.un)), runs: j.runs.map((r) => ({ pts: r.pts, L: r.L })) }));
-    }));
-    [["farUpper", 0.58], ["farFore", 0.64]].forEach((q) => {   // the far arm's own visible outline gets a neighbour-style run (veins and stain, no seam or pool): its joins sit under the chest and the shoulder, so they left it a stub; timed with its nearest join
-      const name = q[0], D = Dn(name), n = D.length, N = n * SEAMN, pt = (s) => { const a = D[s[0]], b = D[(s[0] + 1) % n]; return [a[0] + (b[0] - a[0]) * s[1], a[1] + (b[1] - a[1]) * s[1]]; };
-      const later = REXC.ORDER.slice(REXC.ORDER.indexOf(name) + 1).map(Dn), ok = [], runs = [];
-      for (let k = 0; k < N; k++) { const p = pt([Math.floor(k / SEAMN), (k % SEAMN) / SEAMN]); ok.push(!later.some((v) => inPoly(v, p[0], p[1]))); }
-      for (let s0 = 0; s0 < N; s0++) {
-        if (!ok[s0] || ok[(s0 + N - 1) % N]) continue;
-        const r = []; for (let e = s0, k = 0; k < N && ok[e % N]; k++, e++) { const m = e % N; r.push([Math.floor(m / SEAMN), (m % SEAMN) / SEAMN]); }
-        if (r.length < 2) continue;
-        const rr = r.filter((s, i) => i === 0 || i === r.length - 1 || s[1] === 0);
-        if (Math.hypot(pt(rr[0])[0] - hand[0], pt(rr[0])[1] - hand[1]) > Math.hypot(pt(rr[rr.length - 1])[0] - hand[0], pt(rr[rr.length - 1])[1] - hand[1])) rr.reverse();
-        const L = [0]; for (let i = 1; i < rr.length; i++) { const a = pt(rr[i - 1]), b = pt(rr[i]); L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-        if (L[L.length - 1] > 1) runs.push({ pts: rr, L });
-      }
-      if (runs.length) (by[name] || (by[name] = [])).push({ D, v0: q[1], span: 0.1, nb: true, own: true, runs, faces: seamFaces(name, D) });
-    });
-    SEAMS = by; SEAMF = REXC; SEAMGR = null;
-  }
-  // the poison's veins on one run, in the stones' own (unposed) table space, worked out once: jagged walks (steps of 4 to 12, each turning up to 35 degrees, a slight pull away from the seam) that fork at 20 to 50 degrees every 15 to 30 units down to depth 3, clipped to the stone's faces and carried over a face edge into the next face; segs {x, y, dx, dy, len, d0 (the path length before it starts), st, w0, w1 (half widths, 1.6 at the seam down to 0.35 at the tips)}, st {f: the station's place along the run, dm: its longest path}
-  const CRTIP = 0.8;   // half the line width at a tip, table units
-  // a stone's faces as drawn: A (the front, lit when the stone faces the light) and Z (the side, lit when it turns away)
-  function seamFaces(name, D) {
-    const L = REXC.P[name][1], fs = ["A", "Z"].map((k) => { const l = L.find((q) => q[0] === k); return l && { k, poly: l[1] }; }).filter(Boolean);
-    if (!fs.length) fs.push({ k: "A", poly: D });
-    return fs;
-  }
-  const seamBB = (P) => { const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]); return Math.min(Math.max.apply(null, xs) - Math.min.apply(null, xs), Math.max.apply(null, ys) - Math.min.apply(null, ys)); };
-  const seamAt = (P, L, Lp) => { let k = 1; while (k < P.length - 1 && L[k] < Lp) k++; const u = Math.min(1, Math.max(0, (Lp - L[k - 1]) / (L[k] - L[k - 1] || 1))), dx = P[k][0] - P[k - 1][0], dy = P[k][1] - P[k - 1][1], l = Math.hypot(dx, dy) || 1; return [P[k - 1][0] + dx * u, P[k - 1][1] + dy * u, -dy / l, dx / l]; };   // the point at path length Lp on a run, and its unit normal
-  const seamAd = (a, b) => { let d = a - b; while (d > Math.PI) d -= 6.2832; while (d < -Math.PI) d += 6.2832; return d; };   // the angle from b to a, -pi..pi
-  function seamNet(j, r) {
-    const D = j.D, n = D.length, uD = j.un ? REXC.P[j.un][1].find((l) => l[0] === "D")[1] : null, in0 = (x, y) => inPoly(cf.poly, x, y);   // veins live on one face at a time (cf), clipped to it; the draw poses every vein with the stone's own transform
-    let cf = j.faces[0], gs = [seamGrid(cf.poly)];   // gs: the face's shared grid of segments: every run on the face builds into the same one
-    const setF = (f) => { cf = f; gs = [seamGrid(f.poly)]; };
-    const ins = (x, y) => in0(x, y) && in0(x + 2, y) && in0(x - 2, y) && in0(x, y + 2) && in0(x, y - 2);   // strictly inside, inset 2
-    const tw = Math.min(seamBB(D), uD ? seamBB(uD) : 1e9), P = r.pts.map((q) => { const a = D[q[0]], b = D[(q[0] + 1) % n]; return [a[0] + (b[0] - a[0]) * q[1], a[1] + (b[1] - a[1]) * q[1]]; });
-    const Lt = r.L[r.L.length - 1], seed = j.v0 * 1000 + Lt + 7, segs = [], st = []; let cnt = 0;
-    const rnd = () => seamHash(seed, cnt++);
-    const net = { segs, st, vein: null, lim: 1200 };
-    const far = j.own || j.D === REXC.P.farFore[1].find((l) => l[0] === "D")[1];   // the far arm's seam points lie on its faces' own edge: its roots start 3 units in
-    // one vein: plan its length, wr its half width at the root; forks off its middle; par the segment it grows from
-    const vein = (x, y, ang, plan, d0, si, bd, fc, par, wr, nrm) => {
-      const S = st[si], lin = []; for (let p = par, k = 0; p && k < 4; p = p.par, k++) lin.push(p);
-      let d = 0, nf = 8 + 8 * rnd(), last = null, made = false, cur = fc; setF(cur);
-      const wd = (e) => CRTIP + (wr - CRTIP) * Math.max(0, 1 - e / plan);
-      const clash = (dx, dy, e) => [0.5, 1].some((f) => { const px = x + dx * e * f, py = y + dy * e * f; return gs.some((g) => g.segs.some((s) => lin.indexOf(s) < 0 && Math.abs(dx * s.dx + dy * s.dy) > 0.94 && seamNear(px, py, s) < 2)); });   // nothing near-parallel within 2
-      while (d < plan - 1 && segs.length < net.lim && S.n < S.cap) {
-        if (Math.hypot(x - S.rx, y - S.ry) < 10 && gs[0].segs.filter((s) => Math.hypot(s.x - S.rx, s.y - S.ry) < 10).length >= 12) break;   // a root is not a hairball: 12 segments start within 10 units of it, the rest stop
-        const len = Math.min(4 + 8 * rnd(), plan - d); let got = null;
-        for (let tr = 0; tr < 3 && !got; tr++) {
-          const a2 = ang + (rnd() - 0.5) * (tr ? 2.4 : 1.22) + seamAd(nrm, ang) * 0.1, dx = Math.cos(a2), dy = Math.sin(a2);
-          let m = 0; for (let t = 1; t <= len; t++) { if (!ins(x + dx * t, y + dy * t)) break; m = t; }
-          let e = m, nf2 = null;
-          if (m < len) {   // stopped at the face's edge: it runs on to the edge and carries over into the next face at the same heading
-            let mm = m; while (mm < len && in0(x + dx * (mm + 0.5), y + dy * (mm + 0.5))) mm += 0.5;
-            const bx = x + dx * mm, by = y + dy * mm;
-            for (let q = 0; q < j.faces.length && !nf2; q++) { const f2 = j.faces[q]; if (f2 === cur) continue; setF(f2); if (ins(bx + dx * 4, by + dy * 4)) nf2 = f2; setF(cur); }
-            if (nf2) e = mm;
-          }
-          if (e < (nf2 ? 1 : 3) || clash(dx, dy, e)) continue;
-          got = { a2, dx, dy, e, nf2 };
-        }
-        if (!got) break;
-        const sg = { x, y, dx: got.dx, dy: got.dy, len: got.e, d0: d0 + d, st: si, w0: wd(d), w1: wd(d + got.e), nt: net, face: cur, par: last || par, ang: got.a2 };
-        segs.push(sg); S.n++; S.dm = Math.max(S.dm, d0 + d + got.e); made = true; last = sg;
-        for (let t = 0, seen = {}; t <= got.e + 1; t += 2) { const k = seamCk(x + got.dx * Math.min(t, got.e), y + got.dy * Math.min(t, got.e)); if (seen[k]) continue; seen[k] = 1; gs.forEach((g) => { (g.cells.get(k) || g.cells.set(k, []).get(k)).push(sg); }); }
-        gs.forEach((g) => g.segs.push(sg));
-        x += got.dx * got.e; y += got.dy * got.e; d += got.e; ang = got.a2;
-        if (got.nf2) { cur = got.nf2; setF(cur); }
-        if (d >= nf && bd < 3) {   // a fork at 20 to 50 degrees
-          nf += 8 + 8 * rnd();
-          const pl = Math.min((plan - d) * (0.6 + 0.3 * rnd()) + 6, 40), a3 = ang + (rnd() < 0.5 ? 1 : -1) * (0.35 + 0.52 * rnd());
-          if (pl >= 8) { vein(x, y, a3, pl, d0 + d, si, bd + 1, cur, last, Math.max(1.5, wd(d) * 0.8), nrm); setF(cur); }
-        }
-      }
-      if (last) last.w1 = CRTIP;
-      return made;
-    };
-    net.vein = vein;
-    const fs = []; for (let f = 0.02 + 0.03 * rnd(); f < 0.98; f += 0.01 + 0.01 * rnd()) fs.push(f);   // a station every 1 to 2%, on both sides
-    const cap = Math.max(4, Math.floor(1100 / (fs.length * 1.8)));
-    fs.forEach((f) => {
-      const c = seamAt(P, r.L, f * Lt), long = rnd() < 0.33;   // one in three reaches far across the face
-      [1, -1].forEach((sd) => {
-        const nrm = Math.atan2(c[3] * sd, c[2] * sd), fo = rnd() < 0.5 ? j.faces.slice() : j.faces.slice().reverse();
-        for (let q = 0; q < fo.length; q++) {
-          setF(fo[q]); if (!ins(c[0] + Math.cos(nrm) * 3, c[1] + Math.sin(nrm) * 3)) continue;
-          const si = st.length; st.push({ f, dm: 0, n: 0, cap: long ? cap * 2 : cap, rx: c[0], ry: c[1] });
-          const ex = far && !ins(c[0], c[1]) ? 3 : 0;
-          if (vein(c[0] + Math.cos(nrm) * ex, c[1] + Math.sin(nrm) * ex, nrm + (rnd() - 0.5) * 0.5, long ? tw * (0.7 + 0.4 * rnd()) : 10 + 22 * rnd(), 0, si, 0, fo[q], null, 4.0, nrm)) break;
-          st.pop();
-        }
-      });
-    });
-    return net;
-  }
-  const seamCk = (x, y) => Math.floor(x / 6) + "," + Math.floor(y / 6);   // the coverage grid's 6 x 6 cells
-  const seamNear = (px, py, s) => { const ex = s.dx * s.len, ey = s.dy * s.len, u = Math.min(1, Math.max(0, ((px - s.x) * ex + (py - s.y) * ey) / (s.len * s.len))); return Math.hypot(px - s.x - ex * u, py - s.y - ey * u); };
-  let SEAMGR = null;   // one coverage grid per stone polygon {cells: key -> segs, segs}
-  function seamGrid(P) { if (!SEAMGR) SEAMGR = new Map(); let g = SEAMGR.get(P); if (!g) SEAMGR.set(P, g = { cells: new Map(), segs: [] }); return g; }
-  // the fill pass: a 3 x 3 block of empty cells wholly inside the face gets a vein forking at 20 to 50 degrees off the nearest segment (up to 12 a face); it starts once its parent has grown past the branch point
-  function seamFill(P, g) {
-    const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.floor(Math.min.apply(null, xs) / 6), x1 = Math.floor(Math.max.apply(null, xs) / 6), y0 = Math.floor(Math.min.apply(null, ys) / 6), y1 = Math.floor(Math.max.apply(null, ys) / 6), bad = {};
-    const cellOk = (i, k) => !g.cells.has(i + "," + k) && [[0, 0], [6, 0], [0, 6], [6, 6], [3, 3]].every((d) => inPoly(P, i * 6 + d[0], k * 6 + d[1]));
-    let made = 0, tries = 0;
-    while (made < 25 && tries < 70) {
-      let blk = null;
-      for (let k = y0; k <= y1 - 2 && !blk; k++) for (let i = x0; i <= x1 - 2 && !blk; i++) { if (bad[i + "," + k]) continue; let ok = true; for (let a = 0; a < 3 && ok; a++) for (let b = 0; b < 3 && ok; b++) ok = cellOk(i + a, k + b); if (ok) blk = [i, k]; }
-      if (!blk) break;
-      tries++; bad[blk[0] + "," + blk[1]] = 1;
-      const cx = (blk[0] + 1.5) * 6, cy = (blk[1] + 1.5) * 6;
-      const cand = g.segs.slice().sort((a, b) => seamNear(cx, cy, a) - seamNear(cx, cy, b)).slice(0, 4);
-      for (let c = 0; c < cand.length; c++) {
-        const p = cand[c], ex = p.dx * p.len, ey = p.dy * p.len, u = Math.min(0.85, Math.max(0.15, ((cx - p.x) * ex + (cy - p.y) * ey) / (p.len * p.len))), qx = p.x + ex * u, qy = p.y + ey * u;
-        const df = seamAd(Math.atan2(cy - qy, cx - qx), p.ang), ang = p.ang + (df < 0 ? -1 : 1) * Math.min(0.87, Math.max(0.35, Math.abs(df)));
-        const S = p.nt.st[p.st]; S.cap += 6; p.nt.lim = 1300;
-        if (p.nt.vein(qx, qy, ang, Math.max(14, Math.hypot(cx - qx, cy - qy) + 8), p.d0 + u * p.len, p.st, 1, p.face, p, 2.2, ang)) { made++; break; }
-      }
+  // the poison (o.venom 0..1): an infection that takes whole stone plates, flat and hard-edged. An infected plate is a flat wine-black red (lit and shade faces kept),
+  // the stain enters each plate from the side the poison comes from along a jagged tooth line with a thin front-red band on it, and carries a few round blisters
+  // and (from venom 0.3) small chips. Part order: [from, to, level start, level end, cap]: the stain runs from the centre of `from` toward the centre of `to`.
+  const INFL = "#43174f", INFS = "#200a28", INFR = "#c45ae0", INFM = "#c9581f";
+  const INFW = 0.65 / 7, INFSTEP = (k) => 0.25 + k * INFW;   // the duel's seven footstep plants lift the level from 0.25 (arm and shoulder) to 0.9
+  const INFO = {
+    nearFore: ["nearFore", "nearUpper", 0, 0.1, 1], nearUpper: ["nearFore", "nearUpper", 0.1, 0.18, 1], nearShoulder: ["nearUpper", "nearShoulder", 0.18, 0.25, 1],
+    chest: ["nearShoulder", "chest", INFSTEP(0), INFSTEP(1), 1], belly: ["chest", "belly", INFSTEP(1), INFSTEP(2), 1],
+    nearThigh: ["belly", "nearThigh", INFSTEP(2), INFSTEP(2) + INFW / 3, 1], nearShin: ["nearThigh", "nearShin", INFSTEP(2) + INFW / 3, INFSTEP(2) + 2 * INFW / 3, 1], nearFoot: ["nearShin", "nearFoot", INFSTEP(2) + 2 * INFW / 3, INFSTEP(3), 1],
+    farShoulder: ["chest", "farShoulder", INFSTEP(3), INFSTEP(3) + INFW / 3, 1], farUpper: ["farShoulder", "farUpper", INFSTEP(3) + INFW / 3, INFSTEP(3) + 2 * INFW / 3, 1], farFore: ["farUpper", "farFore", INFSTEP(3) + 2 * INFW / 3, INFSTEP(4), 1],
+    farThigh: ["belly", "farThigh", INFSTEP(4), INFSTEP(5), 1], farShin: ["farThigh", "farShin", INFSTEP(5), INFSTEP(6), 1], farFoot: ["farShin", "farFoot", INFSTEP(6), INFSTEP(7), 1]
+  };
+  const infH = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const infIn = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  const infHP = (P, ux, uy, d) => {   // P cut to the side u.p <= d
+    const r = [];
+    P.forEach((p, i) => { const n = P[(i + 1) % P.length], a = p[0] * ux + p[1] * uy - d, b = n[0] * ux + n[1] * uy - d; if (a <= 0) r.push(p); if ((a <= 0) !== (b <= 0)) { const t = a / (a - b); r.push([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t]); } });
+    return r;
+  };
+  const infCl = (P, C) => {   // P cut to the convex polygon C
+    let r = P; const sg = C.reduce((s, p, i) => { const n = C[(i + 1) % C.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0) > 0 ? 1 : -1;
+    for (let e = 0; e < C.length && r.length; e++) {
+      const a = C[e], b = C[(e + 1) % C.length], side = (p) => sg * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])), o2 = [];
+      r.forEach((p, i) => { const n = r[(i + 1) % r.length], sp = side(p), sn = side(n); if (sp >= 0) o2.push(p); if ((sp >= 0) !== (sn >= 0)) { const t = sp / (sp - sn); o2.push([p[0] + (n[0] - p[0]) * t, p[1] + (n[1] - p[1]) * t]); } });
+      r = o2;
     }
-  }
-  function seamAll() {   // every run's net, then the fill pass on every face
-    SEAMGR = new Map();
-    [true, false].forEach((own) => Object.keys(SEAMS).forEach((top) => SEAMS[top].forEach((j) => { if (!!j.own === own) j.runs.forEach((r) => { r.net = seamNet(j, r); }); })));   // a far arm's own outline runs first: the veins the joins send over its faces would else crowd their roots out
-    SEAMGR.forEach((g, P) => seamFill(P, g));
-  }
-  // sw: the seam's width in table units (default 7: 5.4 px on a 774 px tall figure)
+    return r;
+  };
+  const infChunk = (DP, seed, bc) => {   // a rotten part's broken-off piece: one corner of the plate (the vertex picked by the seed) cut off by ONE straight line, a chip 0.16 to 0.26 of the two edges meeting there; hole(P) is what a layer keeps, piece the broken-off chip, face(t) the strip of thickness t along the cut, ends the cut's two ends
+    const n = DP.length, dist = (p) => Math.hypot(p[0] - bc[0], p[1] - bc[1]), rk = DP.map((p, i) => i).sort((a, b) => dist(DP[b]) - dist(DP[a]) || a - b);   // rk: the vertices from farthest out of the body in; seed % 3 takes the 1st, 2nd or 3rd, so a plate's chips take different corners
+    const iv = rk[seed % 3 % n], v = DP[iv], dp = 0.16 + 0.10 * infH(seed, 6), dn = 0.16 + 0.10 * infH(seed, 7), per = DP.reduce((s, p, j) => s + Math.hypot(DP[(j + 1) % n][0] - p[0], DP[(j + 1) % n][1] - p[1]), 0) / 4;
+    const walk = (dir, len) => { let a = v, j = iv; while (len > 0) { const b = DP[(j + dir + n) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l >= len) return [a[0] + (b[0] - a[0]) * len / (l || 1), a[1] + (b[1] - a[1]) * len / (l || 1)]; len -= l; a = b; j = (j + dir + n) % n; } return a; };   // the point len along the outline from the corner (a side is a quarter of the outline), so a corner of small rounding edges still gives a chip
+    const e1 = walk(-1, dp * per), e2 = walk(1, dn * per);
+    let ux = e1[1] - e2[1], uy = e2[0] - e1[0]; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    if ((v[0] - e1[0]) * ux + (v[1] - e1[1]) * uy < 0) { ux = -ux; uy = -uy; }   // u: the cut's normal, toward the corner (out)
+    const d = e1[0] * ux + e1[1] * uy, piece = infHP(DP, -ux, -uy, -d);
+    return { ux, uy, d, hole: (P) => { const r = infHP(P, ux, uy, d); return r.length > 2 ? [r] : []; }, piece: piece.length > 2 ? [piece] : [], ends: [e1, e2], face: (t) => { const r = infCl(DP, [e1, e2, [e2[0] + ux * (t || 0), e2[1] + uy * (t || 0)], [e1[0] + ux * (t || 0), e1[1] + uy * (t || 0)]]); return r.length > 2 ? [r] : []; } };
+  };
+  // sw: unused now (the seams are gone)
   function rexVoidPolys(o, sw, liftOnly) {
     o = o || {}; sw = sw || 7;
-    const cr = o.crack > 0 ? Math.min(1, o.crack) : 0;   // o.crack 0..1: the seams split open (0 at the sting, 1 at 1.2 s after the front reaches 1)
-    const nv = o.venom > 0 ? o.venom : 0, nvf = nv > 0 ? seamFront(nv) : 0;   // nvf: the front's place, held a moment at each pool
+    const nv = o.venom > 0 ? o.venom : 0;
     const rr = rexRig(o), J = rr.J, A = rr.A;
     const jp = (b) => [0, 1, 2].map((i) => rexUnit(J[b][i * 2], J[b][i * 2 + 1])), an = (n) => { const a = A[n]; return rexUnit(a.x, a.y); };
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -326,112 +197,104 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     const TK = REXC.TUCK || [0, 0], su = Math.min(1, Math.max(0, (Math.abs(Math.sin(chT.ang)) - 0.5) / 0.4)), tuck = su * su * (3 - 2 * su);
     const PL = REXC.PAL || {}, MS = PL.moss || MOSS_SHADE, ML = PL.mossLit || MOSS_LIT, AL = PL.algae || ALGAE, AD = PL.algaeDeep || ALGAE_DEEP, FL = PL.flower || FLOWER, FS = PL.flowerShade || FLOWER_SHADE; // plant tones: [near, far] pairs, far mixed as the stone's
     const PT = { near: { M: MS, L: ML, G: AL, H: AD, F: FL, E: FS }, far: { M: mixHex(MS, INK, 0.4), L: mixHex(ML, MS, 0.45), G: mixHex(AL, INK, 0.4), H: mixHex(AD, INK, 0.4), F: mixHex(FL, INK, 0.4), E: mixHex(FS, INK, 0.4) } };
-    const out = [], alit = {}; let lo = 1e9, rig = 1e9;
+    const out = [], alit = {}, chunkPolys = []; let lo = 1e9, rig = 1e9;
     Object.keys(J).forEach((b) => jp(b).forEach((p) => { rig = Math.min(rig, p[1]); }));
     if (liftOnly) {   // just the lift: the same stones' lowest point as the loop below, no polys
       REXC.ORDER.forEach((name) => { const tf = T[name], tk = name === "farShoulder" ? [TK[0] * tuck, TK[1] * tuck] : [0, 0]; REXC.P[name][1].forEach((l) => { if (l[0] === "m" || l[0] === "g" || l[0] === "h") return; l[1].forEach((p) => { lo = Math.min(lo, tf.f([p[0] + tk[0], p[1] + tk[1]])[1]); }); }); });
       const lf = Math.max(0, Math.min(0, rig + 15) - lo); return { lift: lf, low: lo + lf };   // low: the lowest non-hanging point after the lift (no seams, reach or tint in the pose)
     }
-    if (nv > 0 && SEAMF !== REXC) seamsBuild();
+    const bcen = (() => { const m = ["chest", "belly"].map((n) => { const d = REXC.P[n][1].find((l) => l[0] === "D")[1], c = d.reduce((s, p) => [s[0] + p[0] / d.length, s[1] + p[1] / d.length], [0, 0]); return T[n].f(c); }); return [(m[0][0] + m[1][0]) / 2, (m[0][1] + m[1][1]) / 2]; })();   // the body's centre (between chest and belly), for the chips' outward corner
     REXC.ORDER.forEach((name) => {
       const pt = REXC.P[name], tf = T[name], lit = 0.6 * Math.cos(tf.ang) - 0.8 * Math.sin(tf.ang) > 0, tn = RTONE[pt[0] ? "far" : "near"], pp = PT[pt[0] ? "far" : "near"];
       alit[name] = lit ? 1 : 0;
       const tk = name === "farShoulder" ? [TK[0] * tuck, TK[1] * tuck] : [0, 0];
+      const icol = (c0, far) => { let c = c0 === 1 ? INFL : INFS; if (far) c = mixHex(c, INK, 0.3); return o.seamMix > 0 ? mixHex(c, INFM, Math.min(0.92, o.seamMix)) : c; };
       if (name === "nearUpper" && RG) {   // reach: the void bone between the stones (one flat fill) and 2 to 4 extra plates cut from the forearm's look (its D, and the A / Z face by the same lit test), no poison on them
         const fa = T.nearFore.ang, lt = 0.6 * Math.cos(fa) - 0.8 * Math.sin(fa) > 0, dx = RG.b[0] - RG.a[0], dy = RG.b[1] - RG.a[1], X = Math.hypot(dx, dy), el = Math.hypot(RG.ew[0], RG.ew[1]) || 1, ux = RG.ew[0] / el, uy = RG.ew[1] / el;
         let vx = -uy, vy = ux; if (vx * -Math.cos(fa) + vy * -Math.sin(fa) < 0) { vx = -vx; vy = -vy; }   // v: the forearm's lit (left) side
         const tt = (c) => (o.tint && o.tint[1] ? mixHex(c, o.tint[0], o.tint[1]) : c), qd = (s0, s1, w0, w1) => [[RG.a[0] + ux * s0 + vx * w0, RG.a[1] + uy * s0 + vy * w0], [RG.a[0] + ux * s1 + vx * w0, RG.a[1] + uy * s1 + vy * w0], [RG.a[0] + ux * s1 + vx * w1, RG.a[1] + uy * s1 + vy * w1], [RG.a[0] + ux * s0 + vx * w1, RG.a[1] + uy * s0 + vy * w1]];
         const hw = 50, lp = el * 0.75, sm = lp * 0.07, pitch = lp + sm, n = Math.ceil(X / pitch);   // plates of 0.75 forearm length with a 7% void seam, counted from the forearm end; the one at the elbow end is cut at the joint, so it grows out of it as the gap widens
-        out.push([tt(mixHex(RTONE.near[1], INK, 0.5)), qd(-12, X + 12, -hw, hw)]);
+        const tk4 = nv >= 0.1, bsr = o.venAt ? o.venAt(0.1) : 99;   // the forearm is fully taken from level 0.1: the grown plates and the bone are painted as an infected nearFore plate (INFL lit / INFS shade, INFR blisters, chips from 0.3)
+        out.push([tk4 ? icol(0) : tt(mixHex(RTONE.near[1], INK, 0.5)), qd(-12, X + 12, -hw, hw)]);
         for (let i = 0; i < n; i++) {
           const a0 = Math.max(0, X - (i + 1) * pitch + sm), a1 = X - i * pitch;
           if (a1 - a0 < 1) continue;
-          out.push([tt(RTONE.near[1]), qd(a0, a1, -hw, hw)]);
-          if (lt) out.push([tt(RTONE.near[0]), qd(a0, a1, hw * 0.1, hw)]); else out.push([tt(RTONE.near[0]), qd(a0, a1, -hw, -hw * 0.4)]);
+          out.push([tk4 ? icol(0) : tt(RTONE.near[1]), qd(a0, a1, -hw, hw)]);
+          const f0 = lt ? hw * 0.1 : -hw, f1 = lt ? hw : -hw * 0.4;
+          out.push([tk4 ? icol(1) : tt(RTONE.near[0]), qd(a0, a1, f0, f1)]);
+          if (tk4) {
+            const sl = a1 - a0;
+            for (let k = 0; k < 2; k++) {
+              if (k > bsr) break;
+              const r = 5 + 4 * infH(i + k, 40), s = a0 + sl * (0.25 + 0.5 * infH(i * 2 + k, 11)), w = (-hw + 2 * hw * (0.2 + 0.6 * infH(i + k * 5, 23))), bc = [RG.a[0] + ux * s + vx * w, RG.a[1] + uy * s + vy * w];
+              if (sl > 2 * r + 6) out.push([o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR, [0, 1, 2, 3, 4, 5, 6, 7].map((m) => [bc[0] + Math.cos(m * 0.7854 + 0.4) * r, bc[1] + Math.sin(m * 0.7854 + 0.4) * r])]);
+            }
+            if (nv >= 0.3 && sl > 30) { const s = a0 + sl * 0.5, w = hw * (i % 2 ? 1 : -1), P = (ds, dw) => [RG.a[0] + ux * (s + ds) + vx * (w + dw), RG.a[1] + uy * (s + ds) + vy * (w + dw)], iw = i % 2 ? -1 : 1; out.push([INK, [P(-7, 0), P(5, 0), P(1, 9 * iw)]]); }
+          }
         }
       }
+      let inf = null;   // this part's infection: the stain direction u, the front f (along u), the tooth line's teeth
+      const io = nv > 0 ? INFO[name] : null, pl = io ? Math.min(1, Math.max(0, (nv - io[2]) / (io[3] - io[2]))) * io[4] : 0;
+      if (pl > 0) {
+        const cen = (n) => { const d = REXC.P[n][1].find((l) => l[0] === "D")[1]; let sx = 0, sy = 0; d.forEach((p) => { sx += p[0]; sy += p[1]; }); return T[n].f([sx / d.length + (n === "farShoulder" ? tk[0] : 0), sy / d.length + (n === "farShoulder" ? tk[1] : 0)]); };
+        const a0 = cen(io[0]), b0 = cen(io[1]), ul = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) || 1, ux = (b0[0] - a0[0]) / ul, uy = (b0[1] - a0[1]) / ul;
+        const D0 = REXC.P[name][1].find((l) => l[0] === "D")[1], DP = D0.map((p) => tf.f([p[0] + tk[0], p[1] + tk[1]]));
+        let s0 = 1e9, s1 = -1e9, w0 = 1e9, w1 = -1e9; DP.forEach((p) => { const s = p[0] * ux + p[1] * uy, w = -p[0] * uy + p[1] * ux; s0 = Math.min(s0, s); s1 = Math.max(s1, s); w0 = Math.min(w0, w); w1 = Math.max(w1, w); });
+        const amp = Math.max(6, 0.09 * (s1 - s0)), f = s0 + (s1 - s0 + amp * 2) * pl - amp, teeth = [], NT = 7;
+        if (pl < 1) for (let i = 0; i < NT; i++) {
+          const wa = w0 + (w1 - w0) * i / NT, wb = w0 + (w1 - w0) * (i + 1) / NT, wm = (wa + wb) / 2 + (infH(i, 3) - 0.5) * (wb - wa) * 0.5, h = amp * (0.35 + 0.9 * infH(i + 7, name.length)), d = f - amp;
+          const P = (s, w) => [s * ux - w * uy, s * uy + w * ux];
+          teeth.push({ o: [P(d, wa), P(d + h * 1.15, wm), P(d, wb)], i: [P(d - 1, wa + (wb - wa) * 0.12), P(d + h * 0.2, wm), P(d - 1, wb - (wb - wa) * 0.12)] });
+        }
+        inf = { ux, uy, f, d: f - amp, full: pl >= 1, teeth, DP, D0, s0, w0, w1 };
+      }
+      const cuts = inf && o.chunks ? o.chunks.filter((c) => c.part === name).map((c) => infChunk(inf.DP, c.seed, bcen)) : [];   // o.chunks [{ part, seed }]: pieces already broken off this part
       pt[1].forEach((l) => {
         const t = l[0], hang = t === "m" || t === "g" || t === "h", P0 = l[1];
         let q;
         if (hang) { const a = P0[0], z = P0[P0.length - 1], c = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], r = tf.f([c[0] + tk[0], c[1] + tk[1]]); q = P0.map((p) => [r[0] + p[0] - c[0], r[1] + p[1] - c[1]]); } // a strand hangs: its root rides the part, its shape stays as authored
         else { q = P0.map((p) => tf.f([p[0] + tk[0], p[1] + tk[1]])); q.forEach((p) => { lo = Math.min(lo, p[1]); }); }
-        let c = t === "D" ? tn[1] : t === "A" ? (lit ? tn[0] : null) : t === "Z" ? (lit ? null : tn[0]) : t === "S" ? (lit ? tn[1] : null) : t === "K" ? mixHex(tn[1], INK, 0.5) : t === "M" || t === "m" ? pp.M : t === "N" ? (lit ? pp.L : null) : t === "O" ? (lit ? null : pp.L) : t === "G" || t === "g" ? pp.G : t === "H" || t === "h" ? pp.H : t === "F" ? pp.F : t === "E" ? pp.E : INK;
+        const q0 = q, holed = (P) => cuts.reduce((ps, k) => [].concat.apply([], ps.map((p) => k.hole(p))), [P]);
+        holed(q).forEach((q, qi) => {   // the hole the piece left (the layer in convex strips along the jagged line)
+        if (q.length < 3) return;
+        let c =t === "D" ? tn[1] : t === "A" ? (lit ? tn[0] : null) : t === "Z" ? (lit ? null : tn[0]) : t === "S" ? (lit ? tn[1] : null) : t === "K" ? mixHex(tn[1], INK, 0.5) : t === "M" || t === "m" ? pp.M : t === "N" ? (lit ? pp.L : null) : t === "O" ? (lit ? null : pp.L) : t === "G" || t === "g" ? pp.G : t === "H" || t === "h" ? pp.H : t === "F" ? pp.F : t === "E" ? pp.E : INK;
         if (c && o.tint && "DAZSK".indexOf(t) >= 0) c = mixHex(c, o.tint[0], o.tint[1]); // o.tint [colour, amount]: the stones only, plants keep their own tones
         if (c) out.push(hang ? [c, q, 1] : [c, q]);
-      });
-      const sj = nv > 0 ? SEAMS[name] : undefined;   // the poison's seams on this part's outline: thin quads right after the part, so later parts cover them
-      if (sj) sj.forEach((j) => {
-        const g = Math.min(1, Math.max(0, (nvf - j.v0) / j.span)), D = j.D;
-        const sp = (q) => { const a = D[q[0]], b = D[(q[0] + 1) % D.length]; return tf.f([a[0] + (b[0] - a[0]) * q[1] + tk[0], a[1] + (b[1] - a[1]) * q[1] + tk[1]]); };
-        if (!j.crack && !j.nb && j.runs.length) {   // the pool at the join's start: an angular blot of 2 to 3 seam widths, grown over SEAMG after the front arrives, then held
-          const pa = Math.min(seamArrive(j.v0), 0.97), pg = Math.min(1, (nv - pa) / Math.min(SEAMG, 1 - pa));   // a late pool starts by 0.97 so it is full at venom 1
-          if (pg > 0) {
-            const c = sp(j.runs[0].pts[0]), sd = j.v0 * 1000 + 3.1, rot = seamHash(sd, 1) * 6.28, R = sw * 0.7 * pg, bl = [];
-            for (let i = 0; i < 5; i++) { const an2 = rot + i * 1.2566, rr2 = R * (0.5 + 0.8 * seamHash(sd, i + 2)); bl.push([c[0] + Math.cos(an2) * rr2, c[1] + Math.sin(an2) * rr2]); }
-            out.push([SEAMC, bl]);
-          }
+        if (c && inf && "DAZSKMNOmGgHhFE".indexOf(t) >= 0) {   // the stain over this face (moss, strands and the teal pieces too, rotted to the same two fills): the whole face once taken, else the part before the tooth line, then the teeth (front red with the stain inset)
+          const ic = icol(t === "A" || t === "Z" || "NOGgF".indexOf(t) >= 0 ? 1 : 0, pt[0]), ik = t === "K" ? mixHex(ic, INK, 0.5) : ic, fl = hang ? 1 : 0;
+          const mk = (col, pp2) => (fl ? [col, pp2, 1] : [col, pp2]);
+          const ps = inf.full ? q : infHP(q, inf.ux, inf.uy, inf.d);
+          if (ps.length > 2) out.push(mk(ik, ps));
+          if (!qi) inf.teeth.forEach((th) => { const a = infCl(q0, th.o), b = infCl(q0, th.i); if (a.length > 2) holed(a).forEach((x) => { if (x.length > 2) out.push(mk(o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR, x)); }); if (b.length > 2) holed(b).forEach((x) => { if (x.length > 2) out.push(mk(ik, x)); }); });   // the teeth from the whole face, once, then holed: a strip of a concave plate is not convex, clipping it again would bridge a band
         }
-        if (g <= 0) return;
-        {   // the stain: a ribbon along each run's whole grown length, half width 30 to 55% of the face width (smooth), its outline jagged by 15% every 4 to 7 units; clipped per face to the veins' face polygon (inset 1) and drawn in that face's pose, the face turned from the light 30% darker; it grows with the front
-          const uD = j.un ? REXC.P[j.un][1].find((l) => l[0] === "D")[1] : null, tw = Math.min(seamBB(D), uD ? seamBB(uD) : 1e9), s0 = j.v0 * 1000, base = mixHex(tn[1], SEAMST, 0.65);
-          const wv = (u) => { const i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f), a = seamHash(s0 + 8, i), b = seamHash(s0 + 8, i + 1); return 0.1 + 0.18 * (a + (b - a) * s); };   // r73: narrower (the full 0.3..0.55 read as a bandage)
-          j.faces.forEach((fc) => {
-            const inf = (x, y) => inPoly(fc.poly, x, y) && inPoly(fc.poly, x + 1, y) && inPoly(fc.poly, x - 1, y) && inPoly(fc.poly, x, y + 1) && inPoly(fc.poly, x, y - 1), sr = [], sh = [];
-            j.runs.forEach((r) => {
-              const Lt = r.L[r.L.length - 1], rch = Math.min(Lt, g * Lt), P = r.pts.map((q) => { const a = D[q[0]], b = D[(q[0] + 1) % D.length]; return [a[0] + (b[0] - a[0]) * q[1], a[1] + (b[1] - a[1]) * q[1]]; });
-              let fw = [], bk = [];
-              const flush = () => { const poly = fw.length > 1 ? fw.concat(bk.slice().reverse()) : []; if (poly.length > 3) { poly.forEach((p) => sr.push(p)); sr.push(poly[0]); sh.push(poly[0]); } fw = []; bk = []; };
-              for (let i = 0, Ls = 0; Ls < rch + 6; i++, Ls += 4 + 3 * seamHash(s0 + 5, i)) {
-                const Lc = Math.min(Ls, rch), c = seamAt(P, r.L, Lc), hw = tw * wv(Lc / 24);
-                const sd2 = [1, -1].map((sd) => { let off = hw * (1 + 0.3 * (seamHash(s0 + 6, i * 2 + (sd > 0 ? 0 : 1)) - 0.5)), x = 0, y = 0, ok = false; for (let t = 0; t < 7 && !ok; t++, off *= 0.7) { x = c[0] + c[2] * sd * off; y = c[1] + c[3] * sd * off; ok = inf(x, y); } return ok ? [x, y] : null; });
-                if (!sd2[0] && !sd2[1]) flush();
-                else { const a = sd2[0] || [c[0], c[1]], b = sd2[1] || [c[0], c[1]]; fw.push(tf.f([a[0] + tk[0], a[1] + tk[1]])); bk.push(tf.f([b[0] + tk[0], b[1] + tk[1]])); }
-                if (Ls >= rch) break;
-              }
-              flush();
-            });
-            if (sr.length) out.push([(fc.k === "A") === lit ? base : mixHex(base, "#000000", 0.3), sr.concat(sh.slice(0, -1).reverse())]);
-          });
-        }
-        const ring = [], homes = [], ringD = [], homesD = [];
-        j.runs.forEach((r) => {
-          const rch = g * r.L[r.L.length - 1], seed = j.v0 * 1000 + r.L[r.L.length - 1]; let a = sp(r.pts[0]);
-          for (let k = 1; !j.nb && k < r.pts.length && r.L[k - 1] < rch; k++) {
-            const b = sp(r.pts[k]), dx = b[0] - a[0], dy = b[1] - a[1], ln = Math.hypot(dx, dy) || 1, u = Math.min(1, (rch - r.L[k - 1]) / (r.L[k] - r.L[k - 1])), cp = Math.min(sw / 2, ln / 4) / ln;   // cp: the two ends of a run are pulled in by half the width, so the square cap stays inside the stone
-            const s0 = k === 1 ? cp : 0, s1 = k === r.pts.length - 1 && u >= 1 ? u - cp : u, sx = a[0] + dx * s0, sy = a[1] + dy * s0, ex = a[0] + dx * s1, ey = a[1] + dy * s1, nx = -dy / ln, ny = dx / ln;
-            const sl = r.L[k] - r.L[k - 1], sf = g < 1 ? Math.min(s1, Math.max(s0, (rch - SEAMFW - r.L[k - 1]) / sl)) : s1;   // sf: where the bright front begins on this edge (the last SEAMFW of the run's grown length), the steady red lies behind it
-            const hw = (s) => sw * 0.6 * seamProf(seed, r.L[k - 1] + s * sl) / 2;
-            const nj = Math.max(1, Math.round(ln / 7)), jo = []; for (let i = 0; i <= nj; i++) jo.push(i === 0 || i === nj ? 0 : (seamHash(seed, k * 53 + i) * 2 - 1) * 0.35 * sw);   // the seam is a jagged line: steps of about 7 units, each inner point shifted sideways by up to 0.35 sw (the same every frame), the edge's ends stay on the outline
-            const strip = (sa, sb, m) => {
-              const ss = [sa]; for (let i = 1; i < nj; i++) if (i / nj > sa && i / nj < sb) ss.push(i / nj); ss.push(sb);
-              const Lf = [], Rt = [];
-              ss.forEach((s) => { const f = s * nj, i = Math.min(nj - 1, Math.floor(f)), o = jo[i] + (jo[i + 1] - jo[i]) * (f - i), cx = a[0] + dx * s + nx * o, cy = a[1] + dy * s + ny * o, h = hw(s) * m; Lf.push([cx + nx * h, cy + ny * h]); Rt.push([cx - nx * h, cy - ny * h]); });
-              return Lf.concat(Rt.reverse());
-            };
-            if (sf > s0) out.push([SEAMC, strip(s0, sf, 1)]);
-            if (s1 > sf) out.push([SEAMFC, strip(sf, s1, 1.5)]);
-            if (!j.crack && ln > 20 && seamHash(seed, k * 5 + 1) < 0.6) {   // a small angular branch a short way into the slab, where the red has already passed
-              const bs = 0.3 + 0.4 * seamHash(seed, k * 5 + 2), sd2 = seamHash(seed, k * 5 + 3) > 0.5 ? 1 : -1, bl2 = 8 + 7 * seamHash(seed, k * 5 + 4), sk = (seamHash(seed, k * 5 + 5) - 0.5) * 10;
-              if (r.L[k - 1] + bs * sl < rch - SEAMFW) {
-                const px = a[0] + dx * bs, py = a[1] + dy * bs, tx = dx / ln, ty = dy / ln, ox = nx * sd2, oy = ny * sd2;
-                out.push([SEAMC, [[px - tx * 2.5, py - ty * 2.5], [px + tx * 2.5, py + ty * 2.5], [px + tx * (2 + sk * 0.5) + ox * bl2 * 0.5, py + ty * (2 + sk * 0.5) + oy * bl2 * 0.5], [px + tx * sk + ox * bl2, py + ty * sk + oy * bl2], [px - tx * 2 + ox * bl2 * 0.45, py - ty * 2 + oy * bl2 * 0.45]]]);
-              }
-            }
-            a = b;
-          }
-          if (cr > 0) {   // the crack network: each station's tree grows tip-first from its seam point once the front is past it
-            const net = r.net || (seamAll(), r.net), pg = net.st.map((s) => { const tau = (nvf - j.v0 - j.span * s.f) * 1.45 + Math.max(0, cr * 2.65 - 1.45); return tau > 0 ? (1 - Math.exp(-tau / 0.7)) * s.dm : 0; });
-            net.segs.forEach((s) => {
-              const gl = Math.min(s.len, pg[s.st] - s.d0); if (gl < 0.5) return;
-              const p0 = tf.f([s.x + tk[0], s.y + tk[1]]), p1 = tf.f([s.x + s.dx * gl + tk[0], s.y + s.dy * gl + tk[1]]), ex = p1[0] - p0[0], ey = p1[1] - p0[1], el = Math.hypot(ex, ey) || 1, nx = -ey / el, ny = ex / el, kf = (s.face.k === "A") === lit, w0 = s.w0 * (kf ? 1 : 0.8), w1 = (s.w0 + (s.w1 - s.w0) * gl / s.len) * (kf ? 1 : 0.8);   // the width tapers smoothly along the vein; the face turned from the light is a darker, thinner red
-              const q = [[p0[0] + nx * w0, p0[1] + ny * w0], [p1[0] + nx * w1, p1[1] + ny * w1], [p1[0] - nx * w1, p1[1] - ny * w1], [p0[0] - nx * w0, p0[1] - ny * w0]], rg = kf ? ring : ringD, hm = kf ? homes : homesD;
-              rg.push(q[0], q[1], q[2], q[3], q[0]); hm.push(q[0]);   // one ring of all quads per shade; the hops between them are walked back below, so they enclose nothing
-            });
-          }
         });
-        if (ring.length) out.push([SEAMC, ring.concat(homes.slice(0, -1).reverse())]);
-        if (ringD.length) out.push([SEAMDK, ringD.concat(homesD.slice(0, -1).reverse())]);
       });
+      cuts.forEach((k, ci) => {   // the hole shows what is behind (no band: a line along the cut read as wiring); the piece itself (lit or shade by the plate's test) for the falling debris
+        const oc = o.chunks.filter((c) => c.part === name)[ci];
+        chunkPolys.push({ part: name, seed: oc.seed, col: icol(lit ? 1 : 0, pt[0]), polys: k.piece, face: k.face(oc.face), fcol: INFR, ends: k.ends, ux: k.ux, uy: k.uy });
+      });
+      if (inf) {   // blisters (2 to 4 flat round beads in the front red) inside the stained part of the plate; chips (small dark notches in the edge) from the duel on
+        const nb = 2 + Math.floor(infH(name.length, 9) * 3), fr = o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR;
+        const bsn = !inf.full ? -1 : o.venAt ? o.venAt(io[3]) : 99;   // o.venAt(level): ticks since the part's level was reached (0 on the tick it is); the blisters pop one per tick from then
+        for (let i = 0, got = 0; i < 14 && got < nb; i++) {
+          const bx = inf.D0.reduce((m, p) => Math.min(m, p[0]), 1e9), bX = inf.D0.reduce((m, p) => Math.max(m, p[0]), -1e9), by = inf.D0.reduce((m, p) => Math.min(m, p[1]), 1e9), bY = inf.D0.reduce((m, p) => Math.max(m, p[1]), -1e9);
+          const x = bx + (bX - bx) * infH(i, name.length * 3), y = by + (bY - by) * infH(i + 20, name.length * 5), r = 5 + 4 * infH(i, 40), m = r + 5;
+          if (![[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].every((d) => infIn(inf.D0, x + d[0], y + d[1]))) continue;
+          const c = tf.f([x + tk[0], y + tk[1]]); if (inf.full ? false : c[0] * inf.ux + c[1] * inf.uy > inf.d - r) continue;
+          got++; if (cuts.some((k) => c[0] * k.ux + c[1] * k.uy > k.d - r)) continue; if (got - 1 <= bsn) out.push([fr, [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [c[0] + Math.cos(k * 0.7854 + 0.4) * r, c[1] + Math.sin(k * 0.7854 + 0.4) * r])]);
+        }
+        if (nv >= 0.3) for (let i = 0, n = inf.DP.length, got = 0; i < n && got < 2; i++) {
+          const a = inf.DP[i], b = inf.DP[(i + 1) % n], t0 = 0.3 + 0.4 * infH(i, name.length), ex = a[0] + (b[0] - a[0]) * t0, ey = a[1] + (b[1] - a[1]) * t0, el = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          if (el < 30 || infH(i + 50, name.length) < 0.4 || (inf.full ? false : ex * inf.ux + ey * inf.uy > inf.d - 10)) continue;
+          const tx = (b[0] - a[0]) / el, ty = (b[1] - a[1]) / el, c2 = [0.5 * (inf.DP.reduce((s, p) => s + p[0], 0) / n - ex), 0.5 * (inf.DP.reduce((s, p) => s + p[1], 0) / n - ey)], cl = Math.hypot(c2[0], c2[1]) || 1, k2 = 9 / cl * 0.5 * 2;
+          got++; out.push([INK, [[ex - tx * 7, ey - ty * 7], [ex + tx * 5, ey + ty * 5], [ex + c2[0] * k2 + tx, ey + c2[1] * k2 + ty]]]);
+        }
+        if (name === "nearFore") {   // the bite: a hard puncture star of seven points where the stain starts, at the hand end of the forearm
+          const hx = inf.s0, cx = (inf.w0 + inf.w1) / 2, P = (s, w) => [s * inf.ux - w * inf.uy, s * inf.uy + w * inf.ux], st = [];
+          for (let k = 0; k < 14; k++) { const an = k * Math.PI / 7 + 0.3, rr = k % 2 ? 6 : 17 + 4 * infH(k, 77); st.push(P(hx + 18 + Math.cos(an) * rr, cx + Math.sin(an) * rr)); }
+          out.push([fr, st]);
+        }
+      }
     });
     const lift = Math.max(0, Math.min(0, rig + 15) - lo);
     out.forEach((l) => {
@@ -443,8 +306,9 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
       }
     });
     for (let i = out.length - 1; i >= 0; i--) if (out[i][2] && out[i][1].length < 3) out.splice(i, 1);
-    if (o.seamMix > 0) { const sm = (c) => mixHex(c, "#c9581f", o.seamMix), m = { [SEAMC]: sm(SEAMC), [SEAMFC]: sm(SEAMFC), [SEAMDK]: sm(SEAMDK) }; out.forEach((q) => { if (m[q[0]]) q[0] = m[q[0]]; }); }   // o.seamMix 0..1: the seams' red goes to the land's molten orange (the duel never sets it)
-    return { lift, polys: out, alit };
+    const lf2 = (P) => P.map((p) => [p[0], p[1] + lift]);
+    chunkPolys.forEach((c) => { c.polys = c.polys.map(lf2); c.face = c.face.map(lf2); if (c.ends) c.ends = lf2(c.ends); });
+    return { lift, polys: out, alit, chunks: chunkPolys };
   }
 
   // x, y the foot line and h womb Rex's height in px (void Rex stands K times taller); o as for GenDuo.drawRex (pose, face, pose2, mix, raise); o.k the void Rex's height over womb Rex's (default K); shed is unused; returns the polygon count
