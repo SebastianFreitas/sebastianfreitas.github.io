@@ -4,10 +4,10 @@
    bottom corners, log + span line centred). Text keeps its anchor and grows with ts = max(s, 0.9).
    Static linework (ph 's') is cached per resize; values (ph 'd') are painted every draw. */
 window.HudC25 = (function () {
-  const GOLD = "245,208,107", CREAM = "228,221,198", GREY = "160,168,160", RED = "110,26,26", REDT = "196,74,68";
-  const C_HULL_BLUE = ["92,132,192", "128,164,216"], C_HULL_VIOLET = ["150,112,214", "186,160,236"];   // lower hull: a non-human crew. Pick one pair on the next line
-  const [C_HULL, C_HULL_GLOW] = ["108,116,188", "140,148,214"];   // muted blue-purple, between the two pairs above (owner, 2026-11-21: the violet was too bright)
-  const C_TOP = "205,214,224", C_MID = GOLD, C_NOSE = "158,52,48";   // HUD line colours that follow the hull's parts in js/ship/voidship-hull.js: cold white top (receptors), gold centre (engine), steel blue lower hull, oxblood nose
+  /* the wings draw in four RGB values only (owner, 2026-11-29); alpha varies freely, the RGB never */
+  const GOLD = "240,190,80", C_TOP = "220,230,238", C_HULL = "118,134,206", REDT = "220,64,56";   // gold: engine, movement, power; cold white: human, sensing kit, labels; navy of the ship's underpart (hue 228, sat .42, lifted to read on the HUD): non-human crew, lower hull, locator; red: nose
+  const C_MID = GOLD, C_HULL_GLOW = C_HULL, C_NOSE = REDT, RED = REDT, CREAM = C_TOP;   // the old names, now aliases of the four
+  const GREY = new String(C_TOP), GREY_A = 0.55;   // labels: cold white at low alpha (a String object so rgba can tell it from C_TOP and scale its alpha)
   const LABEL = 10, VALUE = 12, HERO = 24;   // the three text sizes (sketch px): label, value, hero
   const QUIET = 0.42, NORMAL = 0.75, BRIGHT = 0.95;   // the three alphas: quiet (structure), normal, bright (live values)
   const HAIR = 1, STRONG = 1.5;   // the two stroke widths
@@ -65,7 +65,7 @@ window.HudC25 = (function () {
   }
 
   /* ---------- drawing kit (sketch coordinates; the anchor transform scales them) ---------- */
-  const rgba = (col, a) => `rgba(${col},${a})`;
+  const rgba = (col, a) => `rgba(${col},${col === GREY ? a * GREY_A : a})`;
   function line(x1, y1, x2, y2, col, a, w) {
     c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR;
     c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
@@ -210,7 +210,7 @@ window.HudC25 = (function () {
     if (!on) { g(lc === C_HULL ? C_HULL_GLOW : lc || GOLD, shape === "d" ? 0.17 : 0.34, 1); tag({ a: shape === "d" ? 0.28 : 0.55 }); return; }   // SKETCH v50: the diamond grid: unlit about half as bright
     const col = red ? RED : lc || CREAM, hi = red ? REDT : lc || CREAM;
     c.save(); c.shadowColor = rgba(hi, 0.8); c.shadowBlur = 8 * s; g(hi, 1, STRONG); c.restore();
-    c.save(); c.shadowColor = rgba(hi, 0.7); c.shadowBlur = 6 * s; pth(); c.fillStyle = rgba(col, red ? 1 : shape === "d" ? 0.75 : 0.55); c.fill(); c.restore();
+    c.save(); c.shadowColor = rgba(hi, 0.7); c.shadowBlur = 6 * s; pth(); c.fillStyle = rgba(col, red ? 0.4 : shape === "d" ? 0.75 : 0.55); c.fill(); c.restore();
     dot(gx, gy, red ? 1.6 : 1.8, hi, 1);
     if (st >= 2) { const R1 = r + 2;
       c.save(); c.shadowColor = rgba(hi, 0.9); c.shadowBlur = 5 * s;
@@ -255,13 +255,13 @@ window.HudC25 = (function () {
     const FT = len(LS), uR = resN(LF.resNow), b0 = api._forceBrg != null ? api._forceBrg : LF.blips[0] ? brgOf(LF.blips[0]) : LF.brg, b1 = LF.blips[1] ? brgOf(LF.blips[1]) : null;
     let redEnd = null;
     dynF(() => {   // SKETCH v32: the slope edge is the resonance meter: white all the way, red over it from the top for res x its length
-      const E = footR(half(LS.concat([[HB0, FL]])), 1); poly(E, "240,236,222", 0.6, STRONG);
+      const E = footR(half(LS.concat([[HB0, FL]])), 1); poly(E, C_TOP, 0.6, STRONG);
       let rem = Math.min(1, Math.max(0, LF.resNow)) * len(E); const Er = E.slice().reverse(), R = [Er[0]];   // SKETCH v33: red rises from the foot
       const sT0 = at(LS, len(LS) * (1 - uR))[1] + 4, nR0 = Math.max(0, Math.floor((FL - sT0) / 15.5 + 1e-6)), PE0 = nR0 ? (FL - sT0) / nR0 : 13;   // SKETCH v48: one plate's height computed here (paintSig runs after this dyn, so LF.minPlate was unset)
       const yMin = LF.resNow > 0 ? FL - PE0 : 1e9;   // SKETCH v47: with a source the red is at least one plate tall (up to the lowest plate's top)
       for (let i = 1; i < Er.length && (rem > 0 || Er[i - 1][1] > yMin); i++) { const d = Math.hypot(Er[i][0] - Er[i - 1][0], Er[i][1] - Er[i - 1][1]), y0 = Er[i - 1][1], y1 = Er[i][1], uY = y0 <= yMin ? 0 : y1 <= yMin ? (y0 - yMin) / (y0 - y1) : 1, u = Math.min(1, Math.max(rem / d, uY)); R.push([Er[i - 1][0] + (Er[i][0] - Er[i - 1][0]) * u, Er[i - 1][1] + (Er[i][1] - Er[i - 1][1]) * u]); rem -= d; }
       if (R.length > 1) {   // SKETCH v40: the red reads at a glance: a soft glow, a 2.5 px brighter oxblood line, a white tick at the level
-        poly(R, "200,48,47", 0.16, 6.5); poly(R, "200,48,47", 1, 2.5); LF.redPoly = R;   // SKETCH v63: kept so paintSig can redraw the line over the plate ends
+        poly(R, REDT, 0.16, 6.5); poly(R, REDT, 1, 2.5); LF.redPoly = R;   // SKETCH v63: kept so paintSig can redraw the line over the plate ends
 
         const q = R[R.length - 1], o = R[R.length - 2], dl = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1;
         redEnd = [q[0], q[1], (q[1] - o[1]) / dl, -(q[0] - o[0]) / dl]; } else redEnd = null;   // SKETCH r53: the one measurement: the nose marker sits where the red ends (x, y, normal toward the text side)
@@ -277,7 +277,7 @@ window.HudC25 = (function () {
       if (sn > 1) { const sm = sh.map((v, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - 14); j <= i; j++) { a += sh[j]; k++; } return a / k; }), mn = Math.min(...sm), mx = Math.max(...sm), mean = sm.reduce((a, b) => a + b, 0) / sm.length, flat = mx - mn < 0.02, lo = flat ? mean - 0.01 : mn, hi = flat ? mean + 0.01 : Math.max(mx, lo + 0.02); c.strokeStyle = rgba(C_MID, 0.8); c.lineWidth = 1; c.beginPath();
         let ex = 0, ey = 0, yl = 1e9, yh = -1e9; sm.forEach((v, i) => { const x = 30 + i * 88 / (sn - 1), y = T1 - (v - lo) / (hi - lo) * (T1 - T0); i ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; yl = Math.min(yl, y); yh = Math.max(yh, y); }); c.stroke(); dot(ex, ey, 2.0, C_TOP, 0.9); }
       text("9 s", 30, 820, { size: LBL(), col: GREY, a: 0.8, align: "left" }); text("top 100", 118, 820, { size: LBL(), col: GREY, a: 0.8, align: "right" }); });
-    stat_(() => poly([[376 + SH, yT(376 + SH)], [480, yT(480)], [486, yT(480) + 6], [486, RAIL]], "240,236,222", 0.6, STRONG));   // SKETCH v34: white like the slope edge, only the slope carries red   // SKETCH v9: red, same as the slope   // SKETCH v8: no left tick, a 6 px chamfer, the drop runs on into the slope   // SKETCH v7: cap C, the nose piece over the bar ids, ends in the v6 corner
+    stat_(() => poly([[376 + SH, yT(376 + SH)], [480, yT(480)], [486, yT(480) + 6], [486, RAIL]], C_TOP, 0.6, STRONG));   // SKETCH v34: white like the slope edge, only the slope carries red   // SKETCH v9: red, same as the slope   // SKETCH v8: no left tick, a 6 px chamfer, the drop runs on into the slope   // SKETCH v7: cap C, the nose piece over the bar ids, ends in the v6 corner
     /* signal strength rail, bearing tape */
     /* the pointers run the full rail (95 = 95% along); the readings sit under the rail ends, clear of the pointer track */
     const dz = LF.dz, strD = dz ? dz.str * 8 : 0, strM = Math.max(0, Math.min(1, LF.str / 100)), strU = Math.max(0, Math.min(1, (LF.str + strD) / 100)), spM = Math.max(0, Math.min(1, LF.speedAt));   // the fill flickers, the pointer stays true
@@ -527,7 +527,6 @@ window.HudC25 = (function () {
   const NS_ALR = [[222, 858], [272, 858], [272, 918], [222, 918]], NS_GFX = [0, 0, 0, 0], NS_AL = [222, 272, 858, 918], NS_ST = [0, 0, 0, 0], NS_DIAL = [CX - LRX - 2, CX + LRX + 2, CY - LRY - 4, CY + 5];   // SKETCH v67b: the shape's box
   const nsH = (a, b, d) => { const h = Math.sin(a * 12.9898 + b * 78.233 + d * 37.719) * 43758.5453; return h - Math.floor(h); };
   const nsSeed = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973; return h; };
-  const BAR_AMB = "46,50,84", BAR_AMB_T = "70,76,120";   // the ambient bars' blue-purple (fill, outline): the two sails take it too
   function paintSig() {   /* SKETCH v1: force bars off the slope, dotted threshold curve, two sail gauges */
     const rimGeo = () => {   // hc-p4: the rim marks (dynF) and their texts (dyn) share this: positions, the lift, and the drop within 4 px of a drawn blip
       const R = LF.rim, g = { sig: null, site: null, drop: [] }; if (!R) return g;
@@ -591,21 +590,21 @@ window.HudC25 = (function () {
         let xl = Math.min(sx(yt + BH / 2) - XG - LB, sx(yt) - XG - 0.5, xr - 0.5);
         xl = Math.max(xl, XB + 10 + (con ? W_(lr[i].id, 9) : W_(aid(k), 9)));   // SKETCH v31: the id lane: the labels stay right of X_B + 6, so a bar never starts under its own label
         noseNB.concat([pkNB]).forEach(o => { if (o[2] < yb + 1 && o[3] > yt - 1 && o[0] < xr && o[1] + 3 > xl) xl = Math.max(xl, o[1] + 3); });   // stop 3 px short of any text box the bar would cross
-        const hid = xl >= xr - 1, fc = lit ? "205,214,224" : con ? C_HULL : BAR_AMB, tc = lit ? "236,242,248" : con ? C_HULL_GLOW : BAR_AMB_T;
+        const hid = xl >= xr - 1;
         const KNM = { "vael-11": "k", "kth-04": "u", "orr-02": "n" }, kindOf = (id, cl, k) => KNM[id] || (cl ? (/^(well|swell|hush|glint)$/.test(cl) ? "n" : /^(rift|shear|fault|flare|furnace)$/.test(cl) ? "k" : "u") : (h => h < 0.3 ? "n" : h < 0.7 ? "k" : "u")(nsH(k, 13, 2)));   // SKETCH r38: nomic / known incoherent / unknown incoherent (col-b variant B)
-        const RED = "110,26,26", BLU = C_HULL, BLT = C_HULL_GLOW, CRM = "239,230,204", ROL = "200,48,47" /* SKETCH v63b: plate outline = the slope's hard red (was 184,56,58) */, RFL = "163,40,42", RCO = "208,72,74", kd = kindOf(con ? lr[i].id : "", con ? lr[i].cls : "", k);
+        const BLU = C_HULL, CRM = C_TOP, ROL = REDT /* SKETCH v63b: plate outline = the slope's hard red */, RFL = REDT, kd = kindOf(con ? lr[i].id : "", con ? lr[i].cls : "", k);
         const drawBar = (kk, xs) => { kk = kk || kd; xs = xs == null ? xl : xs; const oo = oe(yt, yb), sr = oo[0][0];
-          const KC = { n: [ROL, RFL, CRM, 0.2, 0.8], k: [ROL, RFL, BLU, 0.2, 0.85], u: [ROL, RFL, "200,48,47", 0.2, 1] /* SKETCH v64: the slope's hard red (was pink 240,138,132) */ }[kk], fr2 = Math.max(0, Math.min(1, (L - MINL) / (LB - MINL))), cl = Math.max(3, Math.min(sr - xs - 2, fr2 * (sr - xs)));   // SKETCH r43: glass plate: dark tint, bright core from the slope end (length = the value), 1 px outline (dashed for unknown) shared between touching bars
+          const KC = { n: [ROL, RFL, CRM, 0.2, 0.8], k: [ROL, RFL, BLU, 0.2, 0.85], u: [ROL, RFL, REDT, 0.2, 1] /* SKETCH v64: the slope's hard red (was pink 240,138,132) */ }[kk], fr2 = Math.max(0, Math.min(1, (L - MINL) / (LB - MINL))), cl = Math.max(3, Math.min(sr - xs - 2, fr2 * (sr - xs)));   // SKETCH r43: glass plate: dark tint, bright core from the slope end (length = the value), 1 px outline (dashed for unknown) shared between touching bars
           band(yt, yb, rgba(KC[1], vis * KC[3]), xs); band(yt + 0.2 * BH, yb - 0.2 * BH, rgba(KC[2], vis * KC[4]), Math.max(xs + 1, sr - cl));
           c.save(); c.strokeStyle = rgba(KC[0], vis * 0.9); c.lineWidth = 1; if (kk === "u") c.setLineDash([3, 2]); c.beginPath(); c.moveTo(xs, yt); c.lineTo(sr, yt); oo.slice(1).forEach(p => c.lineTo(p[0], p[1])); c.lineTo(xs + CUT, yb); c.closePath(); c.stroke(); c.restore(); };
         const bar = { kd, s: "bar" + k, xl, xr: sx(yb) - XG, yt, h: BH, l: xl, r: sx(yb) - XG, t: yt, b: yb, L, lit, con }; bars.push(bar);
         rowsL.push({ kd, k, id: con ? lr[i].id : aid(k), xl, yt, con, lit, f, vis, hid, drawBar, bar, sl: sx(yt) - XG });
         if (con && vis > 0.5 && !(cand && cand.lit && !lit)) cand = { id: lr[i].id, f, xl, yt, lit }; }
-      if (LF.redPoly && nShow > 0) poly(LF.redPoly, "200,48,47", 1, 2.5);   // SKETCH v63: the plates now end on the red's centre line and paint after it: the red line on top so it reads continuous over them
+      if (LF.redPoly && nShow > 0) poly(LF.redPoly, REDT, 1, 2.5);   // SKETCH v63: the plates now end on the red's centre line and paint after it: the red line on top so it reads continuous over them
       /* sails: leech from a straight diagonal (g 0) to a full round (g 1) */
       const sail = (T0, M, B, g) => { const k = 0.5523 * g; c.beginPath(); c.moveTo(T0[0], T0[1]); c.lineTo(B[0], B[1]);
         c.bezierCurveTo(B[0] + k * (M[0] - T0[0]), B[1] + k * (M[1] - T0[1]), M[0] + k * (B[0] - T0[0]), M[1] + k * (B[1] - T0[1]), M[0], M[1]); c.closePath();
-        c.fillStyle = rgba(BAR_AMB, 0.9); c.fill(); c.strokeStyle = rgba(BAR_AMB_T, 1); c.lineWidth = 0.7; c.stroke(); };
+        c.fillStyle = rgba(C_HULL, 0.3); c.fill(); c.strokeStyle = rgba(C_HULL, 0.55); c.lineWidth = 0.7; c.stroke(); };
       const seg = (x, by, parts) => { let xx = x; parts.forEach(p => { text(p[0], xx, by, { size: fs, col: P, a: p[1] ? 1 : 0.6 }); xx += W_(p[0] + " ", fs); }); };
       /* SKETCH v3 items 8-9: v2's quarter-round sail, mast on V (40 tall), foot on H (56 long, toward the nose), leech convex toward the nose, fills as v2; texts right-aligned 6 px left of the mast (at the text's mid-height) */
       const SB = [], SPT = [];
@@ -652,7 +651,7 @@ window.HudC25 = (function () {
         const al = (r0.con ? BRIGHT : 0.85) , by = (f2 => r.yt + BH / 2 + 0.265 * f2);
         const w = W_(v.s, v.fs), yy = by(v.fs), eX = (yy + 0.22 * v.fs > 879 && yy - 0.75 * v.fs < 894) ? CX + HR + 1 /* SKETCH v63: E n moved 4 px left, so the clamp follows (ids stay in one column, 5 px clear) */ : XB + 7, tx = r.hid ? r.sl - 3 : Math.max(r.xl - 4, eX + w, 423 + w /* SKETCH v67a: a row whose bar starts left of the others keeps the id column (left edge 423), so its id is not refused */), bx = [tx - w, tx, yy - 0.75 * v.fs, yy + 0.22 * v.fs];   // SKETCH v34: per-row clamp: on rows level with the disc's "E n" label the id stays 3 px right of it
         if (r.hid || r.vis < 1 || obsL.concat(lbl).some(o => ovl(bx, o)) || nbHit(bx) || tx > r.sl - 3 || (!r.hid && r.bar.r - Math.max(r.xl, tx + 4) < MINL) || bx[0] < 423) return false;   // a row whose bar the slope already hides takes its label alone
-        const dr0 = () => { const kc = !r0.con ? "216,106,102" : r0.kd === "n" ? "239,230,204" : r0.kd === "k" ? C_HULL_GLOW : "208,72,74"; if (isC) { const vs = v.s.slice(r0.id.length + 1); text(vs, tx, by(v.fs), { size: v.fs, col: C_TOP, a: BRIGHT, align: "right" }); text(r0.id, tx - W_(" " + vs, v.fs), by(v.fs), { size: v.fs, col: kc, a: al, align: "right" }); } else text(v.s, tx, by(v.fs), { size: v.fs, col: kc, a: al, align: "right" }); };   // SKETCH r43: real contacts bright, ambient one dim step, the value white
+        const dr0 = () => { const kc = !r0.con ? REDT : r0.kd === "n" ? C_TOP : r0.kd === "k" ? C_HULL_GLOW : REDT; if (isC) { const vs = v.s.slice(r0.id.length + 1); text(vs, tx, by(v.fs), { size: v.fs, col: C_TOP, a: BRIGHT, align: "right" }); text(r0.id, tx - W_(" " + vs, v.fs), by(v.fs), { size: v.fs, col: kc, a: al, align: "right" }); } else text(v.s, tx, by(v.fs), { size: v.fs, col: kc, a: al, align: "right" }); };   // SKETCH r43: real contacts bright, ambient one dim step, the value white
         taken.add(j); nxt = j + 1; if (!r.hid) r.bar.xl = r.bar.l = Math.min(Math.max(r.xl, tx + 4), r.bar.r);   // a clamped label shortens its bar to start 4 px right of it
         if (!r.hid) r.drawBar(r0.kd, r.bar.xl); if (bright) glow(P, dr0); else dr0();
         lbl.push({ s: "id:" + r0.id, l: bx[0], r: bx[1], t: bx[2], b: bx[3], ok: true }); return true; };
@@ -669,11 +668,11 @@ window.HudC25 = (function () {
       { const g0 = lr[0], nr = [], yc = x => yT(x), X0 = 376 + SH, VS = 11, LS9 = 11, wv = W_(RES.toFixed(2), VS), X1 = 478 - wv - 5, n = 10, gp = 1, sw = (X1 - X0 - gp * (n - 1)) / n, fill = Math.min(1, Math.max(0, RES)) * n;
         const bx = (l, r, t, b) => nr.push({ l, r, t, b });
         const wb = LWB, vb = LVB;   // SKETCH v55: the one big lead number: the resonance at the right wing's "100 %" size, just inside the edge, "res" / "unread" under it as "fuel" / "full" are
-        text(RES.toFixed(2), LX0, vb, { size: HERO, col: "200,48,47" /* SKETCH v64: the slope's red */, a: BRIGHT }); bx(LX0, LX0 + wb, vb - 0.75 * HERO, vb + 1);   // SKETCH v63: the digits sit on vb (no descenders): box bottom vb + 1, so it ends above the ledge (vb + 3) and the unread row
+        text(RES.toFixed(2), LX0, vb, { size: HERO, col: REDT /* SKETCH v64: the slope's red */, a: BRIGHT }); bx(LX0, LX0 + wb, vb - 0.75 * HERO, vb + 1);   // SKETCH v63: the digits sit on vb (no descenders): box bottom vb + 1, so it ends above the ledge (vb + 3) and the unread row
         /* SKETCH v71a: seven unread cells under the nose cap, as the right wing's volts cells (lit = unread, up to 7), and the count above the cap where the right shows its volts */
         UC.forEach(([xa, xb, ty, by_], i) => { const y = x => yT(x) + 2.5, on = i < nU;
           poly([[xa + 0.5, y(xa) + 6], [xa + 0.5, y(xa)], [xb + 0.5, y(xb)], [xb + 0.5, y(xb) + 6], [xa + 0.5, y(xa) + 6]], on ? CREAM : C_NOSE, on ? BRIGHT : 0.55);   // SKETCH v73b: unlit cells are nose red
-          if (on) { c.fillStyle = rgba("200,48,47", 1); c.beginPath(); c.moveTo(xa + 1.5, y(xa + 1.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 5); c.lineTo(xa + 1.5, y(xa + 1.5) + 5); c.closePath(); c.fill(); } });   // the fill follows the sloped top
+          if (on) { c.fillStyle = rgba(REDT, 1); c.beginPath(); c.moveTo(xa + 1.5, y(xa + 1.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 5); c.lineTo(xa + 1.5, y(xa + 1.5) + 5); c.closePath(); c.fill(); } });   // the fill follows the sloped top
         bx(UCB.l, UCB.r, UCB.t, UCB.b);
         { const nt = String(nU), wn = W_(nt, 10), wu = W_("unread", LBL()), tw = wn + 4 + wu, yb = Math.round(yT(476) - 4), al = nU ? 1 : 0.5;
           text(nt, 474 - tw, yb, { size: 10, col: CREAM, a: BRIGHT * al }); mic("unread", 474 - tw + wn + 4, yb, { a: 0.8 * al });

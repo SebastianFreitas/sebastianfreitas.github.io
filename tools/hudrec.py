@@ -50,17 +50,15 @@ ARM = """() => { const R = window.__rec; R.live.clear(); R.stat.clear(); R.sc = 
 COLLECT = """() => { const R = window.__rec; R.arm = false;
   return { stat: [...R.stat.values()], live: [...R.live.values()], env: window.Bridge ? Object.assign({}, Bridge.env, { sig: (Bridge.env.sig || []).length }) : null, vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio }; }"""
 def palette(lines):
-    """The HUD palette read from js/hud/hud-c25.js, never typed here: the named colours, the ambient-bar pair, and the nose-only set."""
+    """The HUD palette read from js/hud/hud-c25.js, never typed here: the four colours (line 8), and the nose-only set (empty)."""
     src = (ROOT / "js" / "hud" / "hud-c25.js").read_text(encoding="utf-8").split("\n")
     txt = "\n".join(src[i - 1] for i in lines)
     val = lambda n: re.search(r"\b" + n + r'\s*=\s*"([\d,]+)"', txt).group(1)
-    names = ["GOLD", "GREY", "REDT", "RED", "C_TOP", "C_NOSE"]
+    names = ["GOLD", "C_TOP", "C_HULL", "REDT"]
     pal = {val(n) for n in names}
-    hull = re.search(r'\[C_HULL, C_HULL_GLOW\]\s*=\s*\["([\d,]+)",\s*"([\d,]+)"\]', txt)
-    pal |= set(hull.groups()) | {val("BAR_AMB"), val("BAR_AMB_T")}
-    nose = {val("CREAM"), "240,236,222", "239,230,204", "200,48,47", "216,106,102", "163,40,42", "208,72,74", "236,242,248"}
+    nose = set()   # the four-colour HUD has no nose-only extras
     return {c.replace(",", ", ") for c in pal}, {c.replace(",", ", ") for c in nose}
-PAL, NOSE = palette([7, 9, 10, 530])
+PAL, NOSE = palette([8])
 def rgb(col):
     m = re.match(r"#([0-9a-f]{6})$", col)
     if m: h = m.group(1); return ", ".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))

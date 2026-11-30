@@ -162,7 +162,9 @@ shares `Gen`:
 - `instruments.js`: `draw` ticks `t` (`now`), the sys model and `tickAlarms` (env rules) → `arbitrate` (one warning at a time); `alert` crit sets `HudModels.critUntil`; `registerTiles` holds the sys model's factory
 - `hud-models.js` left: `dist, contacts, blipAngle, bearingOf, strength, signal, resF, RES_LO, ce, sc, driftOf, leftLamps, live, sys`.
 - `hud-models.js` right: `busLoads, cabTAt, cells, cabTrace, stress, rightLamps, JOINT_U, RING_U, critUntil` (crit burst set by `Instruments.alert`).
-- `hud-c25.js` colours by hull part: `C_TOP` cold white (left wing, sensed outside), `C_MID` gold (engine, fuel, power), `C_HULL` muted blue-purple (lower hull, its non-human crew; human cabin and air are cold white), `C_NOSE` oxblood (nose resonance); right-wing readings use the last three.
+- `hud-c25.js` colours by hull part: four RGB values in total on both wings (line 8; alpha varies, the RGB never; owner 2026-11-29); `tools/hudrec.py` reads them from line 8
+- `hud-c25.js`: `GOLD` #F0BE50 engine, fuel, power (alias `C_MID`); `C_TOP` cold white #DCE6EE human side, sensing kit, labels (`GREY` = it at low alpha; `CREAM` alias)
+- `hud-c25.js`: `C_HULL` #7686CE navy of the ship's underpart (lower hull, non-human crew); `REDT` hot red #DC4038 nose resonance (aliases `C_NOSE`, `RED`)
 - `hud-c25.js`: span line (live: marks, `nearestUnread()`, you pin), left/right wings, log (`sampleData()` for now); static linework cached per resize; mounted by bridge-panel.js, painted from `drawInstruments`
 - `hud-c25.js` signature monitor: `paintSig` draws up to 3 `env.sig` rows (id, class, trace, `> inst`, strength) in C_HULL right of the resonance slope; fixed slots, fades.
 - `hud-c25.js` jitter: `leftNow` builds the drawn-only `dz` on the white instruments (drift, g, radar ghosts, str, rad); no per-frame allocation.
