@@ -31,6 +31,7 @@
   B.env = {};
   for (const k of FIELDS) B.env[k] = 0;
   Object.assign(B.env, { gAnom: 0, tag: "", site: "", siteName: "", w: 0, res: 0.04, sig: [], n1: 0, n2: 0, n3: 0, t: 0 });
+  B.env.ship = { parts: { nose: 0, mid: 0, top: 0, hull: 0 }, hits: [] };   // the ship diagram's damage (bridge-readout writes it): parts 0..1, hits [{part, u, v, t, fixed}]
   let gRef = 0, resS = 0.04;
   const nT = [0, 0, 0];
   let nClock = 0;
@@ -141,6 +142,7 @@
 
     resS = approach(resS, Math.max(0.04, smooth(e.w) * (0.6 + 0.4 * e.chaos)), 4, dt);
     e.res = clamp(resS + 0.05 * (e.n1 + e.n2 + e.n3) / 3 * 1.7, 0.02, 1);
+    if (B.siteHits) B.siteHits(e, dt);
   };
 
   window.envReport = () => Object.assign({}, B.env);

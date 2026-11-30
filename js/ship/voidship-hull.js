@@ -1768,8 +1768,12 @@ window.VoidshipHull = (function () {
     const ext = (pts) => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const p of pts) { a = Math.min(a, L * hx(p[0])); b = Math.max(b, L * hx(p[0])); c = Math.min(c, L * hy(p[1])); d = Math.max(d, L * hy(p[1])); } return [b - a, d - c]; };
     // too small to read at this size: lights, facets, thin strips
     const keep = (pts) => { const [a, b] = ext(pts); return Math.max(a, b) >= 8 * lw && Math.min(a, b) >= 3 * lw; };
+    const parts = {}, tanks = {};
     ['top', 'hull', 'mid', 'nose'].forEach((part) => {
       const polys = OPS.filter((it) => it[2] === part && keep(it[0])).map((it) => it[0]);
+      { const tp = new Path2D(); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;   // the part's interior (all its polygons) in canvas css px, for the HUD's damage fill clip
+        for (const q of polys) q.forEach((pt, i) => { const X = ox + L * hx(pt[0]), Y = oy + L * hy(pt[1]); i ? tp.lineTo(X, Y) : tp.moveTo(X, Y); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); if (i === q.length - 1) tp.closePath(); });
+        tanks[part] = { path: tp, x0, x1, y0, y1 }; }
       sg.clearRect(0, 0, w, h);
       sg.lineJoin = 'round'; sg.lineCap = 'round'; sg.lineWidth = 2 * lw; sg.strokeStyle = '#000'; sg.fillStyle = '#000';
       for (const p of polys) { path(sg, p); sg.stroke(); }
@@ -1784,13 +1788,14 @@ window.VoidshipHull = (function () {
       g.globalCompositeOperation = 'source-over';
       sg.globalCompositeOperation = 'source-in'; sg.fillStyle = cols[part]; sg.fillRect(0, 0, w, h); sg.globalCompositeOperation = 'source-over';
       g.drawImage(sc, 0, 0, sc.width, sc.height, 0, 0, w, h);
+      const [pcv, pcg] = mk(w * dpr, h * dpr); pcg.setTransform(1, 0, 0, 1, 0, 0); pcg.drawImage(sc, 0, 0); parts[part] = pcv;   // this part's own outline, for the HUD to recolour when it is hit
     });
     // the collar ring: the band's trapezoid on the big ship (L 590 at 640,330), cleared inside, then outlined
     const rp = [[868, 198], [920, 208], [920, 436], [868, 446]].map(([x, y]) => [ox + (x - 640) * L / 590, oy + (y - 330) * L / 590]);
     const ringPath = (c) => { c.beginPath(); rp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); };
     g.globalCompositeOperation = 'destination-out'; ringPath(g); g.fill(); g.globalCompositeOperation = 'source-over';
     g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = cols.hull; ringPath(g); g.stroke();
-    return (bpCache[key] = { canvas: cv, w, h, ox, oy, stern: anchors.stern * L, tip, top: pt, bottom: pb, ring: anchors.ring });
+    return (bpCache[key] = { canvas: cv, w, h, ox, oy, stern: anchors.stern * L, tip, top: pt, bottom: pb, ring: anchors.ring, parts, tanks });
   }
   return { drawRest, tintRing, dressRing, stats, sprite, anchors, blueprint };
 })();

@@ -213,6 +213,8 @@ does not — it is pure data, no dependency on `B`.
 - `bridge-env.js`: `B.env = {chaos, future, nomic, wear, jitter, sway, glare, rad, heat, contained, link, frozen, echo, g, rho, twin, gAnom, tag, site, siteName, w, n1, n2, n3, t, sig}`;
 - `bridge-env.js` `env.sig`: up to 3 fixed per-site signatures `{id "sg-nnnn", cls, s, pat [Hz, ratio, rough], inst}` (readings only; class from the site's strongest field);
 - `bridge-env.js`: `B.stepEnv(dt)` blends the world curves (`chaosAt`/`futureAt`) with every site whose gate node is revealed (`window.depthAlpha`) by distance weight, then eases;
+- `bridge-env.js` `B.env.ship {parts, hits}`: the ship diagram's damage, written by bridge-readout (`takeDamage(label, sev, part)`, `partSync`, `B.siteHits(e, dt)` called from `stepEnv`); read by hud-c25 (red part fill) and `report().ship`
+- `voidship-hull.js` `blueprint()` also returns `parts` (one outline canvas per part) for the HUD to recolour; and `tanks` (part -> {path: Path2D, x0, x1, y0, y1}) for the HUD damage patch (hit-point fill clipped to the path)
 - `bridge-env.js`: a site's `osc` may be one object or an array, each `{field, period, lo, hi, shape: "sine" | "square" | "pulse", duty?, phase?}`; debug `window.envReport`
 - `bridge-readout.js`: hull `takeDamage`/`runRepair`, `idleLine`, `checkRegion`, census `reportFiled`, `updateHUD`, `drawInstruments` (calls `B.stepEnv(dt)`, passes `env` to `Instruments.draw`); `VOICE_OF` maps the marks to voices; in gamedev the dominant site's id is the voice
 - `bridge-sites.js`: `SITES` (void setting, 18 entries, order matters — later entries override earlier ones) and `GD_SITES` (one per game, `r` 33000 so neighbours meet halfway, `tags` rotating and an `osc` list per game),

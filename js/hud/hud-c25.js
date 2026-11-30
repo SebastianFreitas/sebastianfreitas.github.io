@@ -815,10 +815,11 @@ window.HudC25 = (function () {
       const edge = x => { const g = bp.canvas.getContext("2d"), px = Math.max(0, Math.min(bp.canvas.width - 1, Math.round((x - cx) * bp.canvas.width / bp.w))), d = g.getImageData(px, 0, 1, bp.canvas.height).data;
         for (let r = bp.canvas.height - 1; r >= 0; r--) if (d[r * 4 + 3] > 40) return cy + r * bp.h / bp.canvas.height; return yb; };   // the lowest line of the drawing at column x
       const lx = xs0 + 4;
-      shipC = { k: dpr * s, bp, xs0, xs1, X, Yo, cx, cy, yb, lx, ly: edge(lx),
+      const sk = document.createElement("canvas"); sk.width = bp.canvas.width; sk.height = bp.canvas.height;   // scratch for one part's recoloured outline
+      shipC = { k: dpr * s, bp, sk, sg: sk.getContext("2d"), xs0, xs1, X, Yo, cx, cy, yb, lx, ly: edge(lx),
         ticks: [-0.64, -0.13, 0.43].map(u => { const x = Math.round(xs0 + fr(u) * (xs1 - xs0)) + 0.5; return [x, edge(x)]; }) };
     }
-    const { bp, xs0, xs1, X, Yo, cx, cy, yb, lx, ly, ticks } = shipC;
+    const { bp, sk, sg, xs0, xs1, X, Yo, cx, cy, yb, lx, ly, ticks } = shipC;
     const FIN = [1824, 814];   // the fin label
     const rg = (x, y) => [X + (x - 640) * L / 590, Yo + (y - 330) * L / 590];   // the collar ring's corners (big ship, L 590 at 640,330)
     stat_(() => {
@@ -831,6 +832,44 @@ window.HudC25 = (function () {
     dyn(() => {
       text(String(RF.hullInt),1546 + W_("hull", LBL()) + 5, 939, { size: 10, col: C_HULL, a: BRIGHT });
       text(String(RF.fin), FIN[0] + W_("fin", LBL()) + 4, FIN[1], { size: 10, col: C_HULL, a: BRIGHT });
+    });
+    /* site damage (env.ship): a damaged part fills red (clipped to its own path) as a soft patch spreading from the latest hit point, radius growing with damage until the whole part is red at 0.5; below 0.5 integrity the outline goes red too and the fill breathes. A hit pings a ring and grows the patch in over 0.4 s; the repair (after a 2 s hold) shrinks it back to the hit point under a navy rim. Reduced motion: still patches, no ping, grow-in, breathe or jolt */
+    const hits = RF.ship ? RF.ship.hits : [];
+    if (bp.tanks) dyn(() => {
+      const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, tt = performance.now() / 1000;
+      ["mid", "hull", "top", "nose"].forEach(part => {
+        const tk = bp.tanks[part]; if (!tk) return;
+        const dm0 = RF.ship ? RF.ship.parts[part] || 0 : 0, ph = hits.filter(h => h.part === part), h0 = ph.reduce((a, h) => !a || h.t < a.t ? h : a, null);
+        const hold = !!h0 && h0.t < 2 && h0.fixed < 1, dm = Math.min(1, hold ? dm0 / (1 - h0.fixed) : dm0), ig = 1 - dm;   // the repair waits 2 s: the hit's full damage holds until then
+        const age = h0 ? h0.t : 9, ping = !rm && age < 0.25 ? age / 0.25 : -1, rep = !hold && ph.some(h => h.fixed > 0.03) && dm > 0.001;
+        if (dm > 0.001) {
+          const hx = h0 ? Math.max(cx + tk.x0 + 2, Math.min(cx + tk.x1 - 2, xs0 + (xs1 - xs0) * h0.u)) : cx + (tk.x0 + tk.x1) / 2, hy = h0 ? Math.max(cy + tk.y0 + 2, Math.min(cy + tk.y1 - 2, Yo + bp.top + (bp.bottom - bp.top) * h0.v)) : cy + (tk.y0 + tk.y1) / 2;
+          const far = Math.hypot(Math.max(hx - cx - tk.x0, cx + tk.x1 - hx), Math.max(hy - cy - tk.y0, cy + tk.y1 - hy)) + 2, g = rm || age >= 0.4 ? 1 : age / 0.4;   // far: the hit point to the part's farthest corner
+          const r = Math.max(14, far * 0.5, far * 1.25 * Math.min(1, dm / 0.5)) * (0.4 + 0.6 * g), crit = ig < 0.5;
+          const a = (0.42 + 0.2 * Math.min(1, dm)) * g + (crit && !rm ? 0.08 * Math.sin(tt * 3.1416) : 0);
+          c.save(); c.translate(cx, cy); c.clip(tk.path);
+          if (part !== "mid" && bp.tanks.mid) { const m = bp.tanks.mid; if (!shipC.ex) { shipC.ex = new Path2D(); shipC.ex.rect(-1e4, -1e4, 2e4, 2e4); shipC.ex.rect(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0); } c.clip(shipC.ex, "evenodd"); }   // not over the engine drawn on top of it
+          c.translate(-cx, -cy);
+          const gr = c.createRadialGradient(hx, hy, 0, hx, hy, r); gr.addColorStop(0, rgba(REDT, a)); gr.addColorStop(0.75, rgba(REDT, a)); gr.addColorStop(1, rgba(REDT, 0));
+          c.fillStyle = gr; c.fillRect(hx - r, hy - r, 2 * r, 2 * r);
+          if (rep) { c.strokeStyle = rgba(C_HULL, 0.95); c.lineWidth = 1.5; c.beginPath(); c.arc(hx, hy, r * 0.9, 0, 6.2832); c.stroke(); }
+          c.restore();
+          if (crit) { sg.globalCompositeOperation = "source-over"; sg.clearRect(0, 0, sk.width, sk.height); sg.drawImage(bp.parts[part], 0, 0);
+            sg.globalCompositeOperation = "source-in"; sg.fillStyle = `rgb(${REDT})`; sg.fillRect(0, 0, sk.width, sk.height); sg.globalCompositeOperation = "source-over";
+            c.save(); c.globalAlpha = 0.8; c.drawImage(sk, cx, cy, bp.w, bp.h); c.restore(); }
+        }
+        if (ping >= 0 && h0) { c.strokeStyle = rgba(C_TOP, 0.9 * (1 - ping)); c.lineWidth = 2; c.beginPath(); c.arc(xs0 + (xs1 - xs0) * h0.u, Yo + bp.top + (bp.bottom - bp.top) * h0.v, 2 + 16 * ping, 0, 6.2832); c.stroke(); }
+      });
+    });
+    if (hits.length && bp.parts) dyn(() => {
+      const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const tint = (part, col) => { sg.globalCompositeOperation = "source-over"; sg.clearRect(0, 0, sk.width, sk.height); sg.drawImage(bp.parts[part], 0, 0);
+        sg.globalCompositeOperation = "source-in"; sg.fillStyle = `rgb(${col})`; sg.fillRect(0, 0, sk.width, sk.height); sg.globalCompositeOperation = "source-over"; };
+      hits.forEach(h => {
+        if (rm || h.t >= 0.3) return;
+        const jx = Math.round(h.t * 12) % 2 ? 1.5 : -1.5;   // the 1.5 px jolt: the part's outline in white, shaken
+        tint(h.part, C_TOP); c.save(); c.globalAlpha = BRIGHT; c.drawImage(sk, cx + jx, cy - 1, bp.w, bp.h); c.restore();
+      });
     });
     /* hull stress along the length, same x as the ship: 0 at B0, the limit (1.0) at B1 */
     const B0 = 963, B1 = 938, ys = v => B0 - (B0 - B1) * v;
@@ -1155,6 +1194,7 @@ window.HudC25 = (function () {
     if (st.burning && st.drain > 0) { const sec = Math.max(0, Math.round(st.fuel / st.drain)); o.left = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") + " left"; }
     else o.left = "full";
     o.hullInt = Math.round(sys.hullInt * 100);
+    o.ship = e.ship || null;
     o.fin = Math.round(100 - 15 * Math.min(1, Math.abs(st.jet || 0)));   // fin load: dips with the vertical RCS jet
     const heat = Math.max(0, Math.min(1, Math.max(th, st.speedN || 0)));
     o.thrust = heat; o.hot = 0.8;
@@ -1169,6 +1209,7 @@ window.HudC25 = (function () {
     const on = Math.floor(pnow * 1.1 * 2) % 2 === 0;
     o.lampsR = ls.map((x, i) => [LAMP_R[i], x >= 2 && !on ? 1 : x]);
     o.rep = { volts: o.volt, cells: o.cells.slice(), weakest: cl.weakest, bus: { life: bl.life, drv: bl.drv, thm: bl.thm, gnc: bl.gnc, kW: bl.kW }, cabT: sys.cabT, cabN: o.cabTrace.length,
+      ship: e.ship ? { parts: Object.assign({}, e.ship.parts), hits: e.ship.hits.length } : null,
       fuel: o.fuel, left: o.left, hullInt: o.hullInt, fin: o.fin, heat: heat * 100, p: sys.kpa, rh: sys.rh, o2: sys.o2, co2: sys.co2, joint: HM.stress(HM.JOINT_U, si), ring: HM.stress(HM.RING_U, si), stressMin: Math.min.apply(null, o.stress), stressMax: Math.max.apply(null, o.stress), lamps: ls };
     return o;
   }

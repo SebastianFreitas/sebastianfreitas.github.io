@@ -26,12 +26,24 @@
   let breaches = [], damageCool = 0, degradeAt = 0;
   const MAX_BREACH = 3;
 
-  function takeDamage(label, sev) {
+  /* the eight sectors lie on the four drawn parts (aft to fore); env.ship is what the HUD's ship diagram reads:
+     parts 0..1 damage per part, hits the live breaches (u along the ship, v down it, t age s, fixed 0..1 weld) */
+  const SEC_PART = [0, "mid", "mid", "hull", "hull", "top", "top", "nose", "nose"];
+  const HIT_AT = { mid: [0.12, 0.55], hull: [0.45, 0.86], top: [0.36, 0.14], nose: [0.93, 0.5] };
+  const shipEnv = () => B.env && B.env.ship;
+  function partSync() {
+    const sh = shipEnv(); if (!sh) return;
+    for (const p in sh.parts) sh.parts[p] = 0;
+    for (const b of breaches) sh.parts[b.hit.part] = Math.max(sh.parts[b.hit.part], (1 - b.integrity) * (1 - b.hit.fixed));
+  }
+
+  function takeDamage(label, sev, part) {
     const taken = breaches.map(b => b.sec);
     const free = [];
-    for (let i = 1; i <= 8; i++) if (taken.indexOf(i) < 0) free.push(i);
+    for (let i = 1; i <= 8; i++) if (taken.indexOf(i) < 0 && (!part || SEC_PART[i] === part)) free.push(i);
     if (!free.length) return false;
     const sec = pickOne(free);
+    part = SEC_PART[sec];
     const integrity = Math.max(0.18, Math.min(0.88, 1 - sev * rnd(0.5, 1.1)));
     const dur = 14 + sev * 22 + rnd(0, 8);
 
@@ -41,11 +53,32 @@
     if (window.Instruments && Instruments.impact) Instruments.impact(sec, 0.4 + sev * 3.2);
     if (window.Instruments && Instruments.setRepair) Instruments.setRepair(sec, true);
 
-    breaches.push({ sec, label, integrity, t: 0, dur, next: dur * 0.34 });
+    const hit = { part, u: HIT_AT[part][0] + rnd(-0.04, 0.04), v: HIT_AT[part][1] + rnd(-0.06, 0.06), t: 0, fixed: 0 };
+    if (shipEnv()) shipEnv().hits.push(hit);
+    breaches.push({ sec, label, integrity, t: 0, dur, next: dur * 0.34, hit });
+    partSync();
     damageCool = 18 + Math.random() * 16;
     return true;
   }
   B.takeDamage = takeDamage;
+
+  /* a site's field stresses one part: heat the engine, wear and density the lower hull, radiation and chaos the sensing side, g and shear the nose.
+     One hit per crossing of the threshold inside a site, one per part per 6 s, never past MAX_BREACH */
+  const SITE_HIT = {
+    mid: ["engine bay scorch", e => e.heat], hull: ["lower plating wear", e => Math.max(e.wear, (e.rho - 1) / 1.2)],
+    top: ["sensor deck burn", e => Math.max(e.rad, e.chaos * 0.9)], nose: ["nose shear crack", e => Math.max(e.gAnom, e.jitter * 1.4)],
+  };
+  const siteArmed = { mid: true, hull: true, top: true, nose: true }, siteCool = { mid: 0, hull: 0, top: 0, nose: 0 };
+  B.siteHits = function (e, dt) {
+    for (const p in SITE_HIT) {
+      const v = SITE_HIT[p][1](e);
+      if (siteCool[p] > 0) siteCool[p] -= dt;
+      if (v < 0.45) siteArmed[p] = true;
+      if (!siteArmed[p] || v < 0.6 || e.w < 0.4 || siteCool[p] > 0 || breaches.length >= MAX_BREACH) continue;
+      siteCool[p] = 6;
+      if (takeDamage(SITE_HIT[p][0], 0.3 + 0.5 * Math.min(1, v), p)) siteArmed[p] = false;
+    }
+  };
 
   function runRepair(dt) {
     if (damageCool > 0) damageCool -= dt;
@@ -55,8 +88,11 @@
       const b = breaches[i];
       b.t += dt;
       const prog = Math.min(1, b.t / b.dur);
+      b.hit.t = b.t; b.hit.fixed = prog;
       if (prog >= 1) {
         breaches.splice(i, 1);
+        const sh = shipEnv(), hi = sh ? sh.hits.indexOf(b.hit) : -1; if (hi >= 0) sh.hits.splice(hi, 1);
+        partSync();
         if (window.Instruments && Instruments.setRepair) Instruments.setRepair(b.sec, false);
         B.log.push(`sector ${b.sec} sealed · integrity ${rint(94, 99)}% · nominal`, "good");
         continue;
@@ -67,6 +103,7 @@
         B.log.push(pickOne(REPAIR_STEP)(b.sec, pct), "rep");
       }
     }
+    partSync();
 
     degradeAt += dt;
     if (degradeAt > 11 && breaches.length) {
