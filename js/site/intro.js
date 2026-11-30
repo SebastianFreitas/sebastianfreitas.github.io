@@ -26,7 +26,7 @@
      from wherever it is, planned from the expected step costs and re-planned as steps end, and a last ease to full.
      All of it runs on the compositor; JS only starts an animation at a step's end (one style read, no per-frame writes). */
   const EXPECT = [550, 10, 70, 50, 35];   // ms per gate step, in chain order: fonts, load, images, css-images, paint (review-part2, measured 2026-11-16)
-  const HOLD_MS = 250, LIVE_WAIT_MS = 300, MIN_MS = 800, EASE_MS = 300, GLIDE_AT = 0.88, GLIDE_TOP = 0.985, TAIL_MS = 12000;
+  const HOLD_MS = 250, LIVE_WAIT_MS = 300, MIN_MS = 800, READ_MS = 3000, EASE_MS = 300, GLIDE_AT = 0.88, GLIDE_TOP = 0.985, TAIL_MS = 12000;
   /* the minimum counts from the page's real first paint: first-paint, else first-contentful-paint (Firefox), else the gate's own
      first painted frame (null until it happens; never 0) */
   const paintEntry = performance.getEntriesByName("first-paint")[0] || performance.getEntriesByName("first-contentful-paint")[0];
@@ -293,7 +293,7 @@
     /* the steps are done but the gate is not ready to close until the minimum has passed: units may still run till then;
        the cap (8 s) is always past the minimum */
     (reduced ? Promise.resolve() : anchorReady).then(() => {
-      const wait = reduced ? 0 : Math.max(0, firstPaintAt + MIN_MS - performance.now());
+      const wait = reduced ? 0 : Math.max(0, Math.max(firstPaintAt, window.__gateTextAt || 0) + READ_MS -performance.now());
       return new Promise(res => setTimeout(res, wait));
     }).then(() => {
       if (gate.classList.contains("done")) return;
@@ -359,7 +359,8 @@
   document.dispatchEvent(new CustomEvent("site:preload"));
 
   /* the cap is an early exit like Escape: no ease, hold or wait, straight to the fade */
-  function armCap() {
+  /* the first arming counts from navigation (performance.now()), so a slow load that runs this file after 8 s releases at once */
+  function armCap(ms) {
     capTimer = setTimeout(() => {
       if (filling || gate.classList.contains("done")) return;
       /* a hidden tab paints no frames, so nobody has seen the gate: the cap starts again when the tab is shown */
@@ -367,15 +368,15 @@
         document.addEventListener("visibilitychange", function onVis() {
           if (document.hidden) return;
           document.removeEventListener("visibilitychange", onVis);
-          if (!filling && !gate.classList.contains("done")) armCap();
+          if (!filling && !gate.classList.contains("done")) armCap(WARM_CAP_MS);
         });
         return;
       }
       filling = true;
       pick({ bridge: true, scroll: "#bridge-hero", mode: "void" });
-    }, WARM_CAP_MS);
+    }, ms);
   }
-  armCap();
+  armCap(Math.max(0, WARM_CAP_MS - performance.now()));
   plan(0);
   chain = warmUp(n => { if (!filling) plan(n); });
   chain.done.then(warmDone);
