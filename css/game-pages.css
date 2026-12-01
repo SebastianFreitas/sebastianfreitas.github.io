@@ -603,3 +603,41 @@ body.page-game.page-case { background: linear-gradient(0deg, rgb(4 4 5) 0, rgb(4
 @media (min-width: 1200px) {   /* the same 2.5rem a side as the column, so the name sits on its left edge */
   .page-game footer.xp-foot { padding-inline: 2.5rem; }
 }
+
+/* ---- switcher: nav.gp-switch, fixed at the right edge, lists the other three games ----
+   Sits after </main> (toys read main.children), so it is not under G; tokens are redeclared. Under 1500 px a strip of 2.75rem code chips;
+   hover or focus slides the chip's title out to the left. Only the existing .go arrow is red. */
+.page-game .gp-switch {
+  --gp-label: #8f8878; --gp-lead: #f1ecd8; --gp-plate: rgb(4 4 5);
+  position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 2;
+  display: flex; flex-direction: column; align-items: flex-end;
+}
+.page-game .gp-switch .gp-sw-label { display: none; }
+.page-game .gp-switch .gp-sw-item {
+  display: flex; align-items: center; justify-content: flex-end; box-sizing: border-box; width: 2.5rem; height: 2.5rem; overflow: hidden; white-space: nowrap;
+  background: rgba(0, 0, 0, 0.88); border-left: 1px solid var(--line); border-top: 1px solid var(--line); text-decoration: none; color: var(--gp-lead);
+}
+.page-game .gp-switch .gp-sw-item:last-child { border-bottom: 1px solid var(--line); height: calc(2.5rem + 1px); }
+.page-game .gp-switch .gp-sw-item i { flex: none; width: 2.5rem; text-align: center; font: 500 12px/1 var(--type-mono); font-style: normal; letter-spacing: 0.1em; color: var(--gp-label); }
+.page-game .gp-switch .gp-sw-item b, .page-game .gp-switch .gp-sw-item .go { display: none; }
+.page-game .gp-switch .gp-sw-item:hover, .page-game .gp-switch .gp-sw-item:focus-visible { width: max-content; background: var(--type-tag-bg); color: var(--type-tag-ink); }
+.page-game .gp-switch .gp-sw-item:hover b, .page-game .gp-switch .gp-sw-item:focus-visible b {
+  display: block; order: -1; padding-left: 0.9rem; font-family: var(--type-head); font-weight: 700; font-size: 1rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: inherit;
+}
+.page-game .gp-switch .gp-sw-item:hover i, .page-game .gp-switch .gp-sw-item:focus-visible i { color: inherit; }
+@media (min-width: 1500px) {
+  .page-game .gp-switch { width: 13rem; background: var(--gp-plate); }
+  .page-game .gp-switch .gp-sw-label {
+    display: block; align-self: stretch; background: var(--gp-plate); padding: 0.9rem 1rem 0.7rem; border-left: 1px solid var(--line); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label);
+  }
+  .page-game .gp-switch .gp-sw-item { align-self: stretch; width: auto; height: auto; padding: 0.8rem 1rem 0.8rem 0; gap: 0; overflow: visible; background: var(--gp-plate); justify-content: flex-start; border-top: 0; }
+  .page-game .gp-switch .gp-sw-item:last-child { height: auto; border-top: 0; padding-bottom: calc(0.8rem + 1px); }
+  .page-game .gp-switch .gp-sw-item i { width: 2.75rem; box-sizing: border-box; text-align: left; padding-left: 1rem; }
+  .page-game .gp-switch .gp-sw-item b { display: block; order: 0; padding: 0; font-family: var(--type-head); font-weight: 700; font-size: 1rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: var(--type-cream); }
+  .page-game .gp-switch .gp-sw-item .go { display: inline-block; margin-left: auto; }
+  .page-game .gp-switch .gp-sw-item:hover, .page-game .gp-switch .gp-sw-item:focus-visible { width: auto; }
+  .page-game .gp-switch .gp-sw-item:hover b, .page-game .gp-switch .gp-sw-item:focus-visible b { padding-left: 0; }
+}
+@media (hover: hover) { .page-game .gp-switch .gp-sw-item { transition: background-color 0.15s ease, color 0.15s ease; } }
+@media (prefers-reduced-motion: reduce) { .page-game .gp-switch .gp-sw-item { transition: none; } }

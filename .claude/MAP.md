@@ -632,6 +632,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `css/game-pages.css`: `gp-dia-hub` = VoidScape FIG. 01 hub figure (hub centre, a run each side, four hairline lanes; `gp-dia-pair`, `-lane`, `-node`, `-start`); stacks below 1200 px. The old nested-rail classes (tall, mid, inner, fwd, one, dash, two, via, red) are gone.
 - `css/game-pages.css`: gp-dia is on VoidScape and Sector Zero (FIG. 01 loop + FIG. 02 each); HeavyLight and Conclusus have none (cut 2026-11-21).
 - `css/game-pages.css`: `ul.gp-dia-stack > li` = outcome cards a step branches into (Sector Zero FIG. 01, Edit); ::before arrow, ::after fan line, li::before stubs
+- `css/game-pages.css`: `nav.gp-switch` = fixed right-edge switcher listing the 3 other games, outside main (after `</main>`), on the 4 game pages
 - `css/game-pages.css`: `figure.gp-stage` = the inline toy stage `Play.stage` fills (label row with its `.gp-stage-status` slot, `.gp-stage-box` sizes the canvas, caption); hidden under 900 px. `projects/conclusus.html` uses it in "The shadow"
 - `projects/heavylight.html`: uses `media/heavylight/lamps.jpg`
 - `css/bridge.css`: the notes' reading-window override block (bezel, `.nhead`, HUD palette) sits under the `---- reading window` comment.

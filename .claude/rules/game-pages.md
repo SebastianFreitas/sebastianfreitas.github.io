@@ -38,6 +38,9 @@ widths, the under-900 px `margin-block`). Tokens are set on G.
   Work" (same href and data attributes as the top `.back`); right
   `a.next.gp-next` (keeps `rel="next"`, `data-banner`, `data-wear`) =
   `<small>Next game</small><b>HeavyLight</b><span class="go">`.
+- Switcher `nav.gp-switch`: fixed at the right edge, vertically centred, lists the 3 other games (`a.gp-sw-item` = `<i>` code, `<b>` title, `.go`; the current page never listed). From 1500 px a 13rem panel; under that a strip of 2.75rem code chips whose title slides out on hover or focus.
+- Markup: a sibling right after `</main>`, static, same on all four pages in site order (SZ, VS, HL, CN) minus the current one; never inside `main` (toys read `main.children`).
+- CSS is the "switcher" block at the end of `css/game-pages.css`, scoped `.page-game .gp-switch` (not under G); no red but the `.go`, no idle animation.
 - Slots (CSS only, markup in comment blocks in the css):
   - `figure.gp-figure` > `div.gp-figure-body` + `figcaption.gp-cap` (`<b>FIG. 01</b>`)
   - `figure.gp-stage` > `.gp-stage-head` (`.gp-stage-label` = `<i></i>` + one how-to line; `.gp-stage-status`), `.gp-stage-box` > `canvas`, then the caption. Copy the markup from the comment block above the stage rules in `css/game-pages.css`. Hidden under 900 px. `Play.stage(figureEl, name)` runs it (`js/pages/play.js`).
