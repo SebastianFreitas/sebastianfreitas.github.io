@@ -129,6 +129,67 @@
 @media (min-width: 900px) and (max-width: 1099px) {
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-art { --gp-edge: linear-gradient(270deg, #000 362px, transparent 404px); }
 }
+/* HeavyLight FIG. 01: three side views of the beam rule; stacked under 900 px */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-beam { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: end; min-height: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg {
+  display: block; width: 100%; max-width: 20rem; height: auto; margin-bottom: var(--gp-2); overflow: visible;
+  fill: none; stroke: var(--type-cream); stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; shape-rendering: crispEdges;
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-dim { stroke: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-fill { fill: var(--gp-plate); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-arrow { fill: var(--type-cream); stroke: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-ghost { stroke: var(--gp-label); stroke-dasharray: 3 3; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel span { font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
+@media (min-width: 900px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-beam { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* HeavyLight FIG. 01 numerals; FIG. 02 and 03: one source node fans out by labelled hairline arrows to 2 or 3 outcome nodes (VoidScape FIG. 01's numeral, label and arrow values copied, not shared); stacked under 900 px */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-n { font: 700 36px/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel > .gp-dia-n { display: block; margin-bottom: var(--gp-1); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: var(--gp-3) 0; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--gp-2); align-items: start; padding: var(--gp-2); border: 1px solid var(--gp-hair); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node.gp-dia-start { border-color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > .gp-dia-ico { grid-column: 1; grid-row: 1 / span 2; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > b, .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > span { grid-column: 2; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > b { margin-top: var(--gp-1); font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > span { font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > .gp-dia-n { position: absolute; left: calc(var(--gp-2) + 2.5rem + var(--gp-2) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font-size: 28px; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-lane { display: grid; grid-template-columns: 26px 11px minmax(0, 1fr); column-gap: 10px; align-items: stretch; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-top { display: contents; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-top > .gp-dia-n { grid-column: 1; grid-row: 1; align-self: center; font-size: 28px; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-lbl { grid-column: 3; grid-row: 1; align-self: center; padding: 20px 0; font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gp-body); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-lbl > b { display: block; font-weight: inherit; color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-lbl > em { display: block; margin-top: 6px; font-style: normal; font-size: 12px; letter-spacing: 0.1em; color: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-ln { position: relative; display: block; grid-column: 2; grid-row: 1; width: 11px; background: linear-gradient(var(--type-cream), var(--type-cream)) 5px 0 / 1px 100% no-repeat; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-ln::after { content: ""; position: absolute; bottom: 0; left: 0; width: 0; height: 0; border: 0 solid transparent; border-width: 10px 5px 0 6px; border-top-color: var(--type-cream); }
+@media (min-width: 900px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan { grid-template-columns: minmax(0, 1fr) 15rem minmax(0, 1fr); gap: var(--gp-3) 0; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node.gp-dia-start { grid-column: 1; grid-row: 1 / span 3; align-self: center; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node.gp-dia-start:nth-last-child(5) { grid-row: 1 / span 2; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-lane { grid-column: 2; display: flex; flex-direction: column; justify-content: center; gap: 12px; align-self: center; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node:not(.gp-dia-start) { grid-column: 3; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-top { display: block; position: relative; margin-left: 36px; min-height: 31px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-top > .gp-dia-n { position: absolute; right: 100%; margin-right: 10px; width: 26px; text-align: right; top: 50%; transform: translateY(-50%); font-size: 36px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-lbl { padding: 0; white-space: nowrap; font-size: 13px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-ln { width: auto; height: 1px; background: var(--type-cream); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-ln::after { top: -5px; bottom: auto; left: auto; right: 0; border-width: 5px 0 6px 10px; border-top-color: transparent; border-left-color: var(--type-cream); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > .gp-dia-n { font-size: 36px; }
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan .gp-dia-node > b:last-child { grid-row: 1 / span 2; align-self: center; margin-top: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan.hl-fan-slim .gp-dia-node > .gp-dia-ico { margin: 0; }   /* FIG. 03: nodes are icon + title + node padding, no spare room */
+@media (min-width: 900px) {   /* FIG. 03: the lane takes the row's height, the arrow sits on its middle and the label hangs above it */
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan.hl-fan-slim { padding: var(--gp-3); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan.hl-fan-slim .gp-dia-lane { position: relative; display: block; align-self: stretch; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan.hl-fan-slim .gp-dia-top { position: absolute; left: 0; right: 0; bottom: calc(50% + 12px); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-fan.hl-fan-slim .gp-dia-ln { position: absolute; left: 0; right: 0; top: calc(50% - 0.5px); }
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1) var(--gp-3); margin-top: var(--gp-2); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-get .caption { margin: 0; padding: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-itch { display: flex; align-items: center; justify-content: center; width: 15rem; max-width: 100%; height: 3rem; box-sizing: border-box; background: var(--gp-plate); border: 1px solid var(--gp-hair); font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-itch:hover, .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-itch:focus-visible { background: var(--type-tag-bg); color: var(--type-tag-ink); }
 
 /* Sector Zero FIG. 01: the steps keep their own height, centred on the taller outcome stack (rows: 1fr, steps, 1fr, rail).
    The stack spans the three top rows and is opaque above the under rail, so the rail's left leg rises to Explore's bottom and its right leg shows only under the stack. */

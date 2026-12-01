@@ -67,7 +67,7 @@ G padding-top = `calc(clamp(2rem,6vh,4rem) + 1.2rem)` at every width.
 
 ## Red
 
-Red in diagrams is only the step numerals of a hub-style figure (`.gp-dia-hub`), `var(--type-red)` by the owner's choice (2026-11-23). Owner, 2026-12-01: every figure should look as good as VoidScape FIG. 01, so VoidScape FIG. 02-04 use the same `.gp-dia-hub` row (node, labelled lane, node, labelled lane, node); copy that markup.
+Red in diagrams is only step numerals in VoidScape FIG. 01's style (`.gp-dia-n`, `var(--type-red)`; owner 2026-11-23). Owner, 2026-12-01: "if you look at one of the graphics on voidscape i believe we use a tiny bit of red, i kinda wish they all looked as good as that one", so any game-page diagram may use them to mark steps and branches. VoidScape FIG. 02-04 use the same `.gp-dia-hub` row (node, labelled lane, node, labelled lane, node): copy that markup for a chain; HeavyLight FIG. 02-03 (`hl-fan`) show a one-to-many branch. They stay the only red in a figure; pictograms stay red-free.
 
 Only `.gp-det i`, `.embed-play::after`, `.gp-stage-label i` (the stage's 9 px
 square, like `.embed-play::after`), the `.go` arrows (in the end nav and
@@ -127,13 +127,13 @@ In Git Bash prefix ffshot with `MSYS_NO_PATHCONV=1`.
 - **End nav:** `.gp-next b` takes `color: inherit` on hover and focus (the link turns ink on the
   cream hover paper; a fixed cream title vanished). Any new text inside `.gp-up` or `.gp-next`
   with its own colour needs the same hover rule. The nav has `--gp-5` of room under it.
-- **Red:** unchanged list (`.gp-det i`, `.embed-play::after`, `.go`).
+- **Red:** `.gp-det i`, `.embed-play::after`, `.go`, plus diagram step numerals (`.gp-dia-n`).
 
 ## Diagrams (`gp-dia`)
 
-- VoidScape's FIG. 01 is a hub figure (`.gp-dia-hub`): the hub in the centre, a run each side, four lanes drawn as hairline connectors; it stacks below 1200 px. Its step numerals 0-4 are `var(--type-red)` (owner's choice, 2026-11-23), the only red in that figure.
+- VoidScape's FIG. 01 is a hub figure (`.gp-dia-hub`): the hub in the centre, a run each side, four lanes drawn as hairline connectors; it stacks below 1200 px. Its step numerals 0-4 are `var(--type-red)` (owner's choice, 2026-11-23), the only red in that figure; other figures may copy that numeral and label style.
 
-- Only where the game has a loop worth drawing (a meta loop, a growing reach); a page whose loop is just "play the level, die, retry" gets none (HeavyLight and Conclusus were cut, owner 2026-11-21). No limit on figures per page (owner, 2026-12-01: "the more diagrams the better", when it means less text): each is a `figure.gp-dia` (or `gp-figure`), a flat child of `main`, right after the section lead it explains, and must replace text and show a loop, a decision or a layout, never a bare strip of mechanic boxes (HeavyLight's ladder was rejected for that). Copy the markup from `projects/voidscape.html` (FIG. 01).
+- As many figures per page as help (owner, 2026-12-01: "the more diagrams the better imo, if it means less tetx easier to udnerstdn stuff it sjsut better"). Draw one wherever it explains something more plainly than text: a rule, a loop, a decision or a layout. Then cut the text it replaces. Never a bare strip of named mechanic boxes (the HeavyLight ladder was rejected, 2026-12-01). Each `figure.gp-dia` or `figure.gp-figure` is a flat child of `main`, right after the section lead it explains. Copy loop markup from `projects/voidscape.html` (FIG. 01).
 - A step may branch into a small outcome stack (owner's design, 2026-11-21; Sector Zero FIG. 01, Edit): `ul.gp-dia-stack` after the `ol`, in the last column, of 3 to 5 cards (small pictogram + 2 to 6 words, optional `<em>` second line). The back rail may start at the stack (`gp-dia-from-4`). Phones: the stack sits under the steps, arrow down, no fan.
 - 3 to 5 steps (6 at most). `<b>` is one or two words; `<span>` is short, about 8 words (12 when the owner's wording needs it, as Sector Zero's Register). The sheet numbers the steps, never type them.
 - Rails (`gp-dia-rail`, placed by `gp-dia-from-N` and `gp-dia-to-N`) run back, from a later step to an earlier one: Sector Zero uses one under rail (`gp-dia-under`, `gp-dia-from-4`, `gp-dia-to-1`). A label is 2 to 4 plain words; never cryptic fragments.

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeavyLight — Sebastião Freitas</title>
-<meta name="description" content="2D puzzle platformer where light carries momentum. Unity, WebGL.">
+<meta name="description" content="2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Unity, WebGL.">
 <link rel="canonical" href="https://sebastianfreitas.github.io/projects/heavylight.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="HeavyLight — Sebastião Freitas">
-<meta property="og:description" content="2D puzzle platformer where light carries momentum. Unity, WebGL.">
+<meta property="og:description" content="2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Unity, WebGL.">
 <meta property="og:url" content="https://sebastianfreitas.github.io/projects/heavylight.html">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0d1114">
@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=410">
-<link rel="stylesheet" href="../css/beacon.css?v=410">
-<link rel="stylesheet" href="../css/play.css?v=410">
-<link rel="stylesheet" href="../css/game-pages.css?v=410">
+<link rel="stylesheet" href="../css/style.css?v=411">
+<link rel="stylesheet" href="../css/beacon.css?v=411">
+<link rel="stylesheet" href="../css/play.css?v=411">
+<link rel="stylesheet" href="../css/game-pages.css?v=411">
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -57,7 +57,10 @@
          style="background-image:url('../media/heavylight/lamps.jpg')">
       <button type="button" class="embed-play" data-wear="button">Play HeavyLight</button>
     </div>
-    <p class="caption">Playable here. Also on <a href="https://sebastianfreitas.itch.io/heavylight">itch.io</a>.</p>
+    <div class="hl-get">
+      <a class="hl-itch" data-wear="button" href="https://sebastianfreitas.itch.io/heavylight">itch.io page</a>
+      <p class="caption">Playable here, or on itch.io.</p>
+    </div>
 
     <h2>The brief</h2>
     <p><span class="key">HeavyLight</span> was a challenge I set myself: one mechanic, some physics, a lot of level design. Built in under four&nbsp;weeks.</p>
@@ -70,10 +73,57 @@
       <div class="gp-stage-box"><canvas role="img" aria-label="A room in the game's own tiles: the player between two wall lamps, a crate over a floor lamp. Click a lamp to switch it on."></canvas></div>
       <p class="caption">A room in the game's own tiles: the player between two wall lamps, a crate over a floor lamp.</p>
     </figure>
-    <p><span class="key">Crates</span> treat the beam as their new down: aim a lamp sideways and the crate falls&nbsp;sideways.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">In a beam you are carried and cannot fight it; step out and you stop dead; a crate in a beam falls the way the beam points.</span>
+      <div class="gp-figure-body hl-beam">
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
+            <path d="M6 50V98H156"/>
+            <rect x="10" y="72" width="12" height="24"/><path d="M22 76V92"/>
+            <path class="hl-dim" d="M28 78H152M28 86H152M28 94H152"/>
+            <rect class="hl-fill" x="64" y="68" width="8" height="8"/><path d="M68 76V90M68 90L64 98M68 90L72 98M64 82H72"/>
+            <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(80 79.5)"/>
+          </svg>
+          <i class="gp-dia-n" aria-hidden="true">1</i><b>In the beam</b><span>The beam carries you. You can't fight it.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
+            <path d="M6 50V98H156"/>
+            <rect x="10" y="72" width="12" height="24"/><path d="M22 76V92"/>
+            <path class="hl-dim" d="M28 78H80M28 86H80M28 94H80"/>
+            <g class="hl-ghost"><rect x="44" y="68" width="8" height="8"/><path d="M48 76V90M48 90L44 98M48 90L52 98M44 82H52"/></g>
+            <rect class="hl-fill" x="92" y="68" width="8" height="8"/><path d="M96 76V90M96 90L92 98M96 90L100 98M92 82H100"/>
+            <path class="hl-dim" d="M88 86V94M84 88V94M80 90V94"/>
+          </svg>
+          <i class="gp-dia-n" aria-hidden="true">2</i><b>Step out</b><span>Leave the beam and you stop dead.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
+            <path d="M6 50V98H156"/>
+            <rect x="10" y="72" width="12" height="24"/><path d="M22 76V92"/>
+            <path class="hl-dim" d="M28 78H152M28 86H152M28 94H152"/>
+            <rect class="hl-fill" x="70" y="76" width="22" height="22"/><path d="M70 76L92 98M92 76L70 98"/>
+            <path class="hl-dim" d="M81 56V75M75 69L81 75L87 69M75 61H87"/>
+            <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(100 79.5)"/>
+          </svg>
+          <i class="gp-dia-n" aria-hidden="true">3</i><b>Crate</b><span>Gravity follows the beam.</span>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 01</b> Light has weight: a beam moves whatever stands in it.</figcaption>
+    </figure>
 
     <h2>Lamps</h2>
-    <p>Timers are the whole difficulty curve: the same lamp is a lift in one level and a trap in the next.</p>
+    <figure class="gp-dia">
+      <span class="sr-only">A timed lamp is on for a few seconds, then off. In one level it lifts you to a ledge: ride it before it cuts out. In the next it pushes you into spikes: the same timer, now against you.</span>
+      <div class="gp-dia-body hl-fan">
+        <div class="gp-dia-node gp-dia-start"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 4h18l4 8H4zM36 22a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM36 26v4h4"/><path class="gp-dia-dim" d="M8 16L4 44M22 16l2 28"/><rect class="gp-dia-solid" x="34" y="28" width="4" height="4"/></svg><b>A timed lamp</b><i class="gp-dia-n" aria-hidden="true">1</i><span>On for a few seconds, then off.</span></div>
+        <div class="gp-dia-lane"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">2</i><div class="gp-dia-lbl"><b>One level</b><em>ride it up</em></div></div><i class="gp-dia-ln"></i></div>
+        <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path stroke-width="2" d="M10 4h14M17 23v10M11 27h12M17 33l-4 8M17 33l4 8M30 20h14M38 42V28M33 33l5-5 5 5"/><path class="gp-dia-dim" stroke-width="2" d="M10 6L4 44M24 6l6 38"/><circle class="gp-dia-solid" cx="17" cy="18" r="4.5"/></svg><b>Lift</b><span>Carries you up to a ledge.</span></div>
+        <div class="gp-dia-lane"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">3</i><div class="gp-dia-lbl"><b>The next</b><em>same timer, against you</em></div></div><i class="gp-dia-ln"></i></div>
+        <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path stroke-width="2" d="M14 4h20M24 17v9M17 21h14M24 26l-4 7M24 26l4 7M4 44l5-9 5 9 5-9 5 9 5-9 5 9 5-9 5 9"/><path class="gp-dia-dim" stroke-width="2" d="M14 6L6 35M34 6l8 29"/><circle class="gp-dia-solid" cx="24" cy="12" r="4.5"/></svg><b>Trap</b><span>Pushes you into spikes.</span></div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 02</b> The same lamp is a lift in one level and a trap in the next: timers are the difficulty curve.</figcaption>
+    </figure>
     <video class="clip gp-narrow" aria-label="Upward beams lift the player to the crate's ledge" data-wear="image" src="../media/heavylight/lamps.mp4" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Upward beams lift the player to the crate's ledge, then a sideways beam carries the crate across to the key.</p>
 
@@ -82,7 +132,19 @@
 
     <h2>The clues</h2>
     <p>The story is optional. Touch a wisp and it bursts into a thought from the <span class="key">man in red</span>, an investigator on a case everyone called normal.</p>
-    <p>Find them all and three secret levels open, ending on a choice: leave, fight, or&nbsp;sign.</p>
+    <figure class="gp-dia">
+      <span class="sr-only">Find every clue in all twenty levels and three secret levels open. The last one ends on a choice: leave, fight, or contract.</span>
+      <div class="gp-dia-body hl-fan hl-fan-slim">
+        <div class="gp-dia-node gp-dia-start"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4C34 16 38 24 38 31a14 14 0 0 1-28 0C10 24 14 16 24 4z"/><path class="gp-dia-dim" d="M6 8l4 4M42 8l-4 4M5 22h5M38 22h5"/><rect class="gp-dia-solid" x="22" y="30" width="4" height="4"/></svg><b>Every clue</b><i class="gp-dia-n" aria-hidden="true">1</i><span>Find them all and three secret levels open.</span></div>
+        <div class="gp-dia-lane"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">2</i><div class="gp-dia-lbl"><b>Last secret level</b><em>pick one</em></div></div><i class="gp-dia-ln"></i></div>
+        <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 44V4h20v40M4 44h24"/><path class="gp-dia-dim" d="M18 24h26M38 18l6 6-6 6"/></svg><b>Leave</b></div>
+        <div class="gp-dia-lane"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">3</i></div><i class="gp-dia-ln"></i></div>
+        <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 8l32 32M40 8L8 40M4 12l8-8M44 12l-8-8"/></svg><b>Fight</b></div>
+        <div class="gp-dia-lane"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">4</i></div><i class="gp-dia-ln"></i></div>
+        <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="4" width="32" height="40"/><path class="gp-dia-dim" d="M14 12h20M14 19h20M14 26h14"/><path d="M14 38c4-6 6-6 8 0s5-4 12-2"/></svg><b>Contract</b></div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 03</b> The last secret level ends on a choice.</figcaption>
+    </figure>
     <img class="clip gp-narrow" data-wear="image" src="../media/heavylight/journal.webp" alt="The journal: twenty numbered level buttons in two rows, some with a full red frame, most with a half frame, two dark" width="941" height="704" loading="lazy">
     <p class="caption">The journal, on&nbsp;ESC: a full red frame is every clue found, half is passed, plain is reached.</p>
 
@@ -111,20 +173,20 @@
 </footer>
 
 
-<script src="../js/lib/util.js?v=410"></script>
-<script src="../js/site/xp.js?v=410"></script>
-<script src="../js/site/surge.js?v=410"></script>
-<script src="../js/lib/pacer.js?v=410"></script>
-<script src="../js/site/embed.js?v=410"></script>
-<script src="../js/site/lazy-video.js?v=410"></script>
-<script src="../js/pages/play.js?v=410"></script>
-<script src="../js/shared/heavylight-sprites.js?v=410"></script>
-<script src="../js/pages/heavylight.js?v=410"></script>
-<script src="../js/site/banner.js?v=410"></script>
-<script src="../js/site/shapes.js?v=410"></script>
-<script src="../js/site/barwear.js?v=410"></script>
-<script src="../js/site/redlines.js?v=410"></script>
-<script src="../js/site/back.js?v=410"></script>
+<script src="../js/lib/util.js?v=411"></script>
+<script src="../js/site/xp.js?v=411"></script>
+<script src="../js/site/surge.js?v=411"></script>
+<script src="../js/lib/pacer.js?v=411"></script>
+<script src="../js/site/embed.js?v=411"></script>
+<script src="../js/site/lazy-video.js?v=411"></script>
+<script src="../js/pages/play.js?v=411"></script>
+<script src="../js/shared/heavylight-sprites.js?v=411"></script>
+<script src="../js/pages/heavylight.js?v=411"></script>
+<script src="../js/site/banner.js?v=411"></script>
+<script src="../js/site/shapes.js?v=411"></script>
+<script src="../js/site/barwear.js?v=411"></script>
+<script src="../js/site/redlines.js?v=411"></script>
+<script src="../js/site/back.js?v=411"></script>
 <script>if (window.Play) Play.stage(document.querySelector("figure.gp-stage"), "heavylight");</script>
 </body>
 </html>
