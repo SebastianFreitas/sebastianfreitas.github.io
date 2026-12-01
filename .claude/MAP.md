@@ -380,6 +380,7 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 | `genesis-giants.js` | the three break-beat giants A, B, C, the loom and giant D | `window.GenGiants {draw, loom, KILLER_SIDE, drawD, D_H, D_W}` |
 | `genesis-void.js` | Far realms, motes, the monumental span (`paintSpan`, `paintLimb`, `hh` shared with the homepage bridge) | `window.GenVoid` |
 | `genesis-flesh.js` | the Primordisentia: `fleshGeom fleshPath drawFlesh` (lobes, veins, eyes, mouths; `calm` arg = smooth still ball, eyes and mouths shut, dark top band), `drawPatches` (the old ones' colours), `drawSouls`, `drawCry`, `drawSeal` (the gold womb) | `window.GenFlesh` |
+| `genesis-rootwomb.js` | the Root scene's womb from outside (beats root, enter): ~52 flat red body pieces shoving and overlapping, no face; own palette | `window.GenRootWomb {draw}` |
 | `genesis-soup.js` | `soup` beat inside the womb: red dots eat the blue in held steps; `drawBackdrop`, `finalReds` (post-eat layout), `shaded`, `PAL` shared with later inside beats | `window.GenSoup` |
 | `genesis-eye.js` | `eye` beat: tier-3 lidless arc cut by the frame; colour leaves as sparks into a power point, grey dust lands in one centre mound: `draw`, `drawPowerPoint`, `pile`, `pool`, `setPileCut(k)` (hide the top k pile rows) | `window.GenEye` |
 | `genesis-roles.js` | `roles` beat inside: eye end state as backdrop; bare east-goers (GenOld.drawKind, dressed:false) walk in held steps, watch the pool, take notes (tablets), flesh wall stacks snap up | `window.GenRoles` |
