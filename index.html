@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#040405">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sebastião Freitas — Games, Systems, Worlds</title>
 <meta name="description" content="I make worlds and the systems that make them fun. Gameplay and systems programmer — Unity, Unreal, C#, C++.">
@@ -15,37 +17,96 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The portfolio's Games rows: Sector Zero, VoidScape and the top of Conclusus, under the site's top bar.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d1114">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230d1114'/><text x='32' y='42' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='30' fill='%23f5d06b'>SF</text></svg>">
+<style>
+/* first frame: the gate's own black under everything (until the gate is gone), and size-matched stand-ins for the web faces so a late swap barely moves anything */
+html:not(.gate-done):not(.gate-skip) { background: #040405; }
+@font-face { font-family: "Barlow Fallback"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Arimo Bold"); font-weight: 700; size-adjust: 66.9%; ascent-override: 149.6%; descent-override: 29.9%; line-gap-override: 0%; }
+@font-face { font-family: "Source Sans Fallback"; src: local("Arial"), local("ArialMT"), local("Arimo"); size-adjust: 93.5%; ascent-override: 109.5%; descent-override: 42.8%; line-gap-override: 0%; }
+@font-face { font-family: "Plex Mono Fallback"; src: local("Courier New"), local("CourierNewPSMT"), local("Cousine"); size-adjust: 100%; ascent-override: 102.5%; descent-override: 27.5%; line-gap-override: 0%; }
+@font-face { font-family: "Oranienbaum Fallback"; src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Tinos"); size-adjust: 93.4%; }
+@font-face { font-family: "Caslon Fallback"; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Tinos Bold"); font-weight: 700; size-adjust: 86%; }
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link id="gfonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=407">
-<link rel="stylesheet" href="css/gate.css?v=407">
-<link rel="stylesheet" href="css/beacon.css?v=407">
-<link rel="stylesheet" href="css/bridge.css?v=407">
-<script src="js/lib/util.js?v=407"></script>
-<script src="js/site/xp.js?v=407"></script>
-<script src="js/site/entry.js?v=407"></script>
+<link rel="stylesheet" href="css/style.css?v=408">
+<link rel="stylesheet" href="css/gate.css?v=408">
+<link rel="stylesheet" href="css/beacon.css?v=408">
+<link rel="stylesheet" href="css/bridge.css?v=408">
+<script src="js/lib/util.js?v=408"></script>
+<script src="js/site/xp.js?v=408"></script>
+<script src="js/site/entry.js?v=408"></script>
 <script>
 /* the gate was passed in this tab: skip it before first paint (css/gate.css, js/site/intro.js) */
 try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement.classList.add("gate-skip"); } catch (e) {}
-/* the gate's name and line wait (invisible) for their three fonts, then fade in once; no font after 0.5 s: fade in with the fallback */
+/* the gate's name and line wait (invisible) for the font sheet to arrive and their three faces to load, then fade in once;
+   nothing by 2.5 s from navigation (or the sheet failed): fade in with the size-matched fallback, which then stays until the gate is gone. The page is frozen (no scrollbar) from this first paint until the gate leaves (intro.js) */
 (function () {
   var h = document.documentElement;
   if (h.classList.contains("gate-skip")) return;
-  try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; } catch (e) {}
+  h.classList.add("gate-lock");
   if (!document.fonts || !document.fonts.load) return;
   h.classList.add("gate-wait");
   var shown = false;
-  function show() { if (shown) return; shown = true; window.__gateTextAt = performance.now(); h.classList.remove("gate-wait"); }
-  setTimeout(show, 500);
-  Promise.all([
-    document.fonts.load('700 40px "Barlow Condensed"', "SEBASTIÃO FREITAS"),
-    document.fonts.load('500 11px "IBM Plex Mono"', "GAMEPLAY & SYSTEMS PROGRAMMER"),
-    document.fonts.load('400 18px "Source Sans 3"', "Worlds, and the systems that make them fun.")
-  ]).then(show, show);
+  /* time the text is up in a hidden tab is not seen: the stamp (and the 4.5 s late line) restart when the tab is first shown */
+  function stamp() {
+    window.__gateTextAt = performance.now();
+    if (!document.hidden) { setTimeout(function () { h.classList.add("gate-late"); }, 4500); return; }
+    document.addEventListener("visibilitychange", function onSeen() {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", onSeen);
+      stamp();
+    });
+  }
+  /* the face is decided once, when the text first shows: all three real faces loaded, or the size-matched fallback for as long as the gate is up (html.gate-fb, css/gate.css) */
+  function ready() {
+    var l = document.getElementById("gfonts");
+    if (!l || !l.sheet) return false;
+    try {
+      return document.fonts.check('700 40px "Barlow Condensed"', "SEBASTIÃO FREITAS") && document.fonts.check('500 11px "IBM Plex Mono"', "GAMEPLAY & SYSTEMS PROGRAMMER") &&
+        document.fonts.check('400 18px "Source Sans 3"', "Worlds, and the systems that make them fun.");
+    } catch (e) { return false; }
+  }
+  function show() { if (shown) return; shown = true; if (!ready()) h.classList.add("gate-fb"); h.classList.remove("gate-wait"); stamp(); }
+  setTimeout(show, Math.max(0, 2500 - performance.now()));
+  function faces() {
+    Promise.all([
+      document.fonts.load('700 40px "Barlow Condensed"', "SEBASTIÃO FREITAS"),
+      document.fonts.load('500 11px "IBM Plex Mono"', "GAMEPLAY & SYSTEMS PROGRAMMER"),
+      document.fonts.load('400 18px "Source Sans 3"', "Worlds, and the systems that make them fun.")
+    ]).then(function () { if (ready()) show(); }, show);
+  }
+  /* the 8 s cap counts from navigation and lives here: js/site/intro.js is the last of ~100 scripts and on a slow link runs far later.
+     If it has not started by then the gate fades out here and the page behind it goes live; intro.js finishes the rest when it arrives.
+     A hidden tab has shown nobody the gate: the cap starts again when it is shown. */
+  function cap() {
+    if (window.__gateIntro) return;
+    if (document.hidden) {
+      document.addEventListener("visibilitychange", function onVis() {
+        if (document.hidden) return;
+        document.removeEventListener("visibilitychange", onVis);
+        setTimeout(cap, 8000);
+      });
+      return;
+    }
+    var g = document.getElementById("site-gate");
+    window.__gateCapped = true;
+    show();
+    /* the text leaves in 150 ms first (.out, as in intro.js finish), then the gate fades */
+    if (g) { g.classList.add("out"); g.style.transitionDelay = "0.15s"; g.style.pointerEvents = "none"; g.style.opacity = "0"; g.style.visibility = "hidden"; g.setAttribute("inert", ""); }
+    h.classList.add("gate-exit", "gate-waiting");
+    h.classList.remove("gate-lock");
+  }
+  setTimeout(cap, Math.max(0, 8000 - performance.now()));
+  var link = document.getElementById("gfonts");
+  if (!link) { show(); return; }
+  if (link.sheet) setTimeout(faces, 0);
+  else {
+    link.addEventListener("load", function () { setTimeout(faces, 0); });
+    link.addEventListener("error", function () { h.classList.add("gate-fb"); show(); });
+  }
 })();
 </script>
 <noscript><style>.site-gate { display: none; }</style></noscript>
@@ -95,10 +156,12 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
     <p class="gate-eyebrow">Sebastião Freitas</p>
     <p class="gate-title">Worlds, and the systems that make them fun.</p>
     <span class="gate-cue" aria-hidden="true"><svg viewBox="0 0 27 27"><rect x="0.5" y="0.5" width="26" height="26" pathLength="100"/></svg></span>
+    <p class="gate-late" aria-hidden="true">Loading the bridge…</p>
     <p class="gate-rotate">Turn your phone sideways.</p>
     <div class="gate-bar" id="gate-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="gate-bar-fill"></i></div>
   </div>
 </div>
+<p class="gate-hold" aria-hidden="true">Loading the bridge…</p>
 
 <!-- ================= HERO: the bridge =================
      A traversable slice of Arcanis Primordia. Push the cursor
@@ -444,125 +507,125 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
   </div>
 </footer>
 
-<script src="js/site/surge.js?v=407"></script>
-<script src="js/bridge/lamp.js?v=407"></script>
-<script src="js/depths/depths.js?v=407"></script>
-<script src="js/depths/lore.js?v=407"></script>
-<script src="js/hud/instruments.js?v=407"></script>
-<script src="js/hud/hud-models.js?v=407"></script>
-<script src="js/hud/tiles-sys.js?v=407"></script>
-<script src="js/hud/hud-c25.js?v=407"></script>
-<script src="js/lib/paint.js?v=407"></script>
-<script src="js/world/art/rex-kit.js?v=407"></script>
-<script src="js/world/art/firstlight.js?v=407"></script>
-<script src="js/world/art/crimson.js?v=407"></script>
-<script src="js/world/art/bonespire.js?v=407"></script>
-<script src="js/world/art/titans.js?v=407"></script>
-<script src="js/world/art/valkhar.js?v=407"></script>
-<script src="js/world/art/law.js?v=407"></script>
-<script src="js/world/art/land-kit.js?v=407"></script>
-<script src="js/world/art/shattered.js?v=407"></script>
-<script src="js/world/art/libertech.js?v=407"></script>
-<script src="js/world/art/dawn.js?v=407"></script>
-<script src="js/world/art/accord.js?v=407"></script>
-<script src="js/world/art/gore.js?v=407"></script>
-<script src="js/world/world.js?v=407"></script>
-<script src="js/world/vortex.js?v=407"></script>
-<script src="js/world/void.js?v=407"></script>
-<script src="js/world/watcher.js?v=407"></script>
-<script src="js/world/serus.js?v=407"></script>
-<script src="js/world/nephilim.js?v=407"></script>
-<script src="js/world/admin-tear.js?v=407"></script>
-<script src="js/world/vikings.js?v=407"></script>
-<script src="js/world/rex.js?v=407"></script>
-<script src="js/world/city.js?v=407"></script>
-<script src="js/ship/voidship-art.js?v=407"></script>
-<script src="js/ship/voidship-prow.js?v=407"></script>
-<script src="js/ship/voidship-hull.js?v=407"></script>
-<script src="js/ship/voidship-turnframes.js?v=407"></script>
-<script src="js/ship/voidship.js?v=407"></script>
-<script src="js/lib/pacer.js?v=407"></script>
-<script src="js/bridge/marks.js?v=407"></script>
-<script src="js/bridge/bridge-sites.js?v=407"></script>
-<script src="js/bridge/bridge-log.js?v=407"></script>
-<script src="js/bridge/bridge-voice.js?v=407"></script>
-<script src="js/bridge/bridge.js?v=407"></script>
-<script src="js/bridge/bridge-notes.js?v=407"></script>
-<script src="js/bridge/bridge-input.js?v=407"></script>
-<script src="js/bridge/bridge-motifs.js?v=407"></script>
-<script src="js/bridge/bridge-marks.js?v=407"></script>
-<script src="js/bridge/bridge-poi.js?v=407"></script>
-<script src="js/bridge/bridge-panel.js?v=407"></script>
-<script src="js/bridge/bridge-depths.js?v=407"></script>
-<script src="js/bridge/bridge-env.js?v=407"></script>
-<script src="js/bridge/bridge-readout.js?v=407"></script>
-<script src="js/bridge/bridge-loop.js?v=407"></script>
-<script src="js/genesis/genesis-titanfight.js?v=407"></script>
-<script src="js/genesis/genesis-state.js?v=407"></script>
-<script src="js/genesis/genesis-paint.js?v=407"></script>
-<script src="js/genesis/genesis-eldpal.js?v=407"></script>
-<script src="js/genesis/genesis-tier3.js?v=407"></script>
-<script src="js/genesis/genesis-giants.js?v=407"></script>
-<script src="js/genesis/genesis-void.js?v=407"></script>
-<script src="js/genesis/genesis-flesh.js?v=407"></script>
-<script src="js/genesis/genesis-soup.js?v=407"></script>
-<script src="js/genesis/genesis-eye.js?v=407"></script>
-<script src="js/genesis/genesis-roles.js?v=407"></script>
-<script src="js/genesis/genesis-circle.js?v=407"></script>
-<script src="js/genesis/genesis-chains.js?v=407"></script>
-<script src="js/genesis/genesis-corrupt.js?v=407"></script>
-<script src="js/genesis/genesis-elements.js?v=407"></script>
-<script src="js/genesis/genesis-ceilkinds.js?v=407"></script>
-<script src="js/genesis/genesis-ceilkinds-plant.js?v=407"></script>
-<script src="js/genesis/genesis-ceilkinds-metal.js?v=407"></script>
-<script src="js/genesis/genesis-ceilkinds-cloud.js?v=407"></script>
-<script src="js/genesis/genesis-ceilkinds-odd.js?v=407"></script>
-<script src="js/genesis/genesis-ceilclouds.js?v=407"></script>
-<script src="js/genesis/genesis-ceilshapes.js?v=407"></script>
-<script src="js/genesis/genesis-ceilkinds2.js?v=407"></script>
-<script src="js/genesis/genesis-ceilkinds3.js?v=407"></script>
-<script src="js/genesis/genesis-ceilmembrane.js?v=407"></script>
-<script src="js/genesis/genesis-ceiling.js?v=407"></script>
-<script src="js/genesis/genesis-sky.js?v=407"></script>
-<script src="js/genesis/genesis-insects.js?v=407"></script>
-<script src="js/genesis/genesis-swarm.js?v=407"></script>
-<script src="js/genesis/genesis-matter.js?v=407"></script>
-<script src="js/genesis/genesis-oldones.js?v=407"></script>
-<script src="js/genesis/genesis-oldkin.js?v=407"></script>
-<script src="js/genesis/genesis-titanbodies.js?v=407"></script>
-<script src="js/genesis/genesis-rocktitans.js?v=407"></script>
-<script src="js/genesis/genesis-attire.js?v=407"></script>
-<script src="js/genesis/genesis-figures.js?v=407"></script>
-<script src="js/genesis/genesis-titans.js?v=407"></script>
-<script src="js/genesis/genesis-duo.js?v=407"></script>
-<script src="js/genesis/genesis-voidforms.js?v=407"></script>
-<script src="js/genesis/genesis-rexout.js?v=407"></script>
-<script src="js/genesis/genesis-obrok.js?v=407"></script>
-<script src="js/genesis/genesis-gods.js?v=407"></script>
-<script src="js/genesis/genesis-hosts.js?v=407"></script>
-<script src="js/genesis/genesis-seraphin.js?v=407"></script>
-<script src="js/genesis/genesis-malgrur.js?v=407"></script>
-<script src="js/genesis/genesis-vorgath.js?v=407"></script>
-<script src="js/genesis/genesis-mainland.js?v=407"></script>
-<script src="js/genesis/genesis-armies.js?v=407"></script>
-<script src="js/genesis/genesis-orb.js?v=407"></script>
-<script src="js/genesis/genesis-rex.js?v=407"></script>
-<script src="js/genesis/genesis-depths.js?v=407"></script>
-<script src="js/genesis/genesis-saga-state.js?v=407"></script>
-<script src="js/genesis/genesis-ritual.js?v=407"></script>
-<script src="js/genesis/genesis-saga.js?v=407"></script>
-<script src="js/genesis/genesis.js?v=407"></script>
-<script src="js/site/lazy-video.js?v=407"></script>
-<script src="js/shared/heavylight-sprites.js?v=407"></script>
-<script src="js/site/stage.js?v=407"></script>
-<script src="js/site/creep.js?v=407"></script>
-<script src="js/site/work-preview.js?v=407"></script>
-<script src="js/site/banner.js?v=407"></script>
-<script src="js/site/shapes.js?v=407"></script>
-<script src="js/site/xp-games.js?v=407"></script>
-<script src="js/site/xp-pic.js?v=407"></script>
-<script src="js/site/barwear.js?v=407"></script>
-<script src="js/site/redlines.js?v=407"></script>
-<script src="js/site/intro.js?v=407"></script>
+<script src="js/site/surge.js?v=408"></script>
+<script src="js/bridge/lamp.js?v=408"></script>
+<script src="js/depths/depths.js?v=408"></script>
+<script src="js/depths/lore.js?v=408"></script>
+<script src="js/hud/instruments.js?v=408"></script>
+<script src="js/hud/hud-models.js?v=408"></script>
+<script src="js/hud/tiles-sys.js?v=408"></script>
+<script src="js/hud/hud-c25.js?v=408"></script>
+<script src="js/lib/paint.js?v=408"></script>
+<script src="js/world/art/rex-kit.js?v=408"></script>
+<script src="js/world/art/firstlight.js?v=408"></script>
+<script src="js/world/art/crimson.js?v=408"></script>
+<script src="js/world/art/bonespire.js?v=408"></script>
+<script src="js/world/art/titans.js?v=408"></script>
+<script src="js/world/art/valkhar.js?v=408"></script>
+<script src="js/world/art/law.js?v=408"></script>
+<script src="js/world/art/land-kit.js?v=408"></script>
+<script src="js/world/art/shattered.js?v=408"></script>
+<script src="js/world/art/libertech.js?v=408"></script>
+<script src="js/world/art/dawn.js?v=408"></script>
+<script src="js/world/art/accord.js?v=408"></script>
+<script src="js/world/art/gore.js?v=408"></script>
+<script src="js/world/world.js?v=408"></script>
+<script src="js/world/vortex.js?v=408"></script>
+<script src="js/world/void.js?v=408"></script>
+<script src="js/world/watcher.js?v=408"></script>
+<script src="js/world/serus.js?v=408"></script>
+<script src="js/world/nephilim.js?v=408"></script>
+<script src="js/world/admin-tear.js?v=408"></script>
+<script src="js/world/vikings.js?v=408"></script>
+<script src="js/world/rex.js?v=408"></script>
+<script src="js/world/city.js?v=408"></script>
+<script src="js/ship/voidship-art.js?v=408"></script>
+<script src="js/ship/voidship-prow.js?v=408"></script>
+<script src="js/ship/voidship-hull.js?v=408"></script>
+<script src="js/ship/voidship-turnframes.js?v=408"></script>
+<script src="js/ship/voidship.js?v=408"></script>
+<script src="js/lib/pacer.js?v=408"></script>
+<script src="js/bridge/marks.js?v=408"></script>
+<script src="js/bridge/bridge-sites.js?v=408"></script>
+<script src="js/bridge/bridge-log.js?v=408"></script>
+<script src="js/bridge/bridge-voice.js?v=408"></script>
+<script src="js/bridge/bridge.js?v=408"></script>
+<script src="js/bridge/bridge-notes.js?v=408"></script>
+<script src="js/bridge/bridge-input.js?v=408"></script>
+<script src="js/bridge/bridge-motifs.js?v=408"></script>
+<script src="js/bridge/bridge-marks.js?v=408"></script>
+<script src="js/bridge/bridge-poi.js?v=408"></script>
+<script src="js/bridge/bridge-panel.js?v=408"></script>
+<script src="js/bridge/bridge-depths.js?v=408"></script>
+<script src="js/bridge/bridge-env.js?v=408"></script>
+<script src="js/bridge/bridge-readout.js?v=408"></script>
+<script src="js/bridge/bridge-loop.js?v=408"></script>
+<script src="js/genesis/genesis-titanfight.js?v=408"></script>
+<script src="js/genesis/genesis-state.js?v=408"></script>
+<script src="js/genesis/genesis-paint.js?v=408"></script>
+<script src="js/genesis/genesis-eldpal.js?v=408"></script>
+<script src="js/genesis/genesis-tier3.js?v=408"></script>
+<script src="js/genesis/genesis-giants.js?v=408"></script>
+<script src="js/genesis/genesis-void.js?v=408"></script>
+<script src="js/genesis/genesis-flesh.js?v=408"></script>
+<script src="js/genesis/genesis-soup.js?v=408"></script>
+<script src="js/genesis/genesis-eye.js?v=408"></script>
+<script src="js/genesis/genesis-roles.js?v=408"></script>
+<script src="js/genesis/genesis-circle.js?v=408"></script>
+<script src="js/genesis/genesis-chains.js?v=408"></script>
+<script src="js/genesis/genesis-corrupt.js?v=408"></script>
+<script src="js/genesis/genesis-elements.js?v=408"></script>
+<script src="js/genesis/genesis-ceilkinds.js?v=408"></script>
+<script src="js/genesis/genesis-ceilkinds-plant.js?v=408"></script>
+<script src="js/genesis/genesis-ceilkinds-metal.js?v=408"></script>
+<script src="js/genesis/genesis-ceilkinds-cloud.js?v=408"></script>
+<script src="js/genesis/genesis-ceilkinds-odd.js?v=408"></script>
+<script src="js/genesis/genesis-ceilclouds.js?v=408"></script>
+<script src="js/genesis/genesis-ceilshapes.js?v=408"></script>
+<script src="js/genesis/genesis-ceilkinds2.js?v=408"></script>
+<script src="js/genesis/genesis-ceilkinds3.js?v=408"></script>
+<script src="js/genesis/genesis-ceilmembrane.js?v=408"></script>
+<script src="js/genesis/genesis-ceiling.js?v=408"></script>
+<script src="js/genesis/genesis-sky.js?v=408"></script>
+<script src="js/genesis/genesis-insects.js?v=408"></script>
+<script src="js/genesis/genesis-swarm.js?v=408"></script>
+<script src="js/genesis/genesis-matter.js?v=408"></script>
+<script src="js/genesis/genesis-oldones.js?v=408"></script>
+<script src="js/genesis/genesis-oldkin.js?v=408"></script>
+<script src="js/genesis/genesis-titanbodies.js?v=408"></script>
+<script src="js/genesis/genesis-rocktitans.js?v=408"></script>
+<script src="js/genesis/genesis-attire.js?v=408"></script>
+<script src="js/genesis/genesis-figures.js?v=408"></script>
+<script src="js/genesis/genesis-titans.js?v=408"></script>
+<script src="js/genesis/genesis-duo.js?v=408"></script>
+<script src="js/genesis/genesis-voidforms.js?v=408"></script>
+<script src="js/genesis/genesis-rexout.js?v=408"></script>
+<script src="js/genesis/genesis-obrok.js?v=408"></script>
+<script src="js/genesis/genesis-gods.js?v=408"></script>
+<script src="js/genesis/genesis-hosts.js?v=408"></script>
+<script src="js/genesis/genesis-seraphin.js?v=408"></script>
+<script src="js/genesis/genesis-malgrur.js?v=408"></script>
+<script src="js/genesis/genesis-vorgath.js?v=408"></script>
+<script src="js/genesis/genesis-mainland.js?v=408"></script>
+<script src="js/genesis/genesis-armies.js?v=408"></script>
+<script src="js/genesis/genesis-orb.js?v=408"></script>
+<script src="js/genesis/genesis-rex.js?v=408"></script>
+<script src="js/genesis/genesis-depths.js?v=408"></script>
+<script src="js/genesis/genesis-saga-state.js?v=408"></script>
+<script src="js/genesis/genesis-ritual.js?v=408"></script>
+<script src="js/genesis/genesis-saga.js?v=408"></script>
+<script src="js/genesis/genesis.js?v=408"></script>
+<script src="js/site/lazy-video.js?v=408"></script>
+<script src="js/shared/heavylight-sprites.js?v=408"></script>
+<script src="js/site/stage.js?v=408"></script>
+<script src="js/site/creep.js?v=408"></script>
+<script src="js/site/work-preview.js?v=408"></script>
+<script src="js/site/banner.js?v=408"></script>
+<script src="js/site/shapes.js?v=408"></script>
+<script src="js/site/xp-games.js?v=408"></script>
+<script src="js/site/xp-pic.js?v=408"></script>
+<script src="js/site/barwear.js?v=408"></script>
+<script src="js/site/redlines.js?v=408"></script>
+<script src="js/site/intro.js?v=408"></script>
 </body>
 </html>

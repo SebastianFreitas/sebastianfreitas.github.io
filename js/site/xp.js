@@ -172,6 +172,8 @@ window.XP = (function () {
     chipBadge = chip.querySelector(".xp-badge");
     chipPath  = chip.querySelector(".xp-badge path");
     if (!chipName || !chipLevel || !chipPips.length) return;   // markup changed under us
+    /* a name cut by the room scrolls once on hover (css/style.css): how far is measured as the pointer arrives */
+    chip.addEventListener("pointerenter", () => chipName.style.setProperty("--xp-over", Math.max(0, chipName.scrollWidth - chipName.clientWidth) + "px"));
     paint();
   }
 

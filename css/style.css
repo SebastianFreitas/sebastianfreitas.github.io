@@ -37,7 +37,7 @@
 
   --display: "Bricolage Grotesque", system-ui, sans-serif;
   --body:    "IBM Plex Sans", system-ui, sans-serif;
-  --mono:    "IBM Plex Mono", ui-monospace, monospace;
+  --mono:    "IBM Plex Mono", "Plex Mono Fallback", ui-monospace, monospace;
 
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --measure: 62ch;
@@ -45,11 +45,11 @@
   /* the site's one type hierarchy: kicker, title, subtitle, body, readout, action (classes follow the section furniture) */
   --type-serif:      "Oranienbaum", "Cormorant SC", Georgia, serif;
   --type-sc:         "Cormorant SC", "Oranienbaum", Georgia, serif;
-  --type-mono:       "IBM Plex Mono", ui-monospace, monospace;
+  --type-mono:       "IBM Plex Mono", "Plex Mono Fallback", ui-monospace, monospace;
   --type-sans:       "IBM Plex Sans", system-ui, sans-serif;
   /* type system B (reading text off the bridge): condensed caps titles, plain sans body, cream label subtitles */
-  --type-head:       "Barlow Condensed", "Oswald", "Arial Narrow", sans-serif;
-  --type-read:       "Source Sans 3", "Source Sans Pro", system-ui, sans-serif;
+  --type-head:       "Barlow Condensed", "Barlow Fallback", "Oswald", "Arial Narrow", sans-serif;
+  --type-read:       "Source Sans 3", "Source Sans Fallback", "Source Sans Pro", system-ui, sans-serif;
   --type-cream:      #e4ddc6;
   --type-quiet:      #b0a78f;
   --type-text:       var(--type-cream);
@@ -160,8 +160,8 @@ a:hover { color: var(--type-red-text); text-decoration-thickness: 2px; }
   /* the badge and pips read the lamp token: bone / cold here, never gold */
   --lamp: #e6e1cf;
   --lamp-rgb: 228 221 198;
-  --tab-serif: "Oranienbaum", "Cormorant SC", Georgia, serif;
-  --bar-serif: "Libre Caslon Condensed", "Oranienbaum", Georgia, serif;
+  --tab-serif: "Oranienbaum", "Oranienbaum Fallback", "Cormorant SC", Georgia, serif;
+  --bar-serif: "Libre Caslon Condensed", "Caslon Fallback", "Oranienbaum", Georgia, serif;
   position: fixed;
   top: 0; left: 0; right: 0;
   z-index: 3;
@@ -255,8 +255,14 @@ a:hover { color: var(--type-red-text); text-decoration-thickness: 2px; }
 .topbar .xp-chip .xp-name {
   position: relative; box-sizing: border-box; display: block; flex: 0 1 auto; min-width: 0; height: 28px; padding: 0;
   font: 700 26px/28px var(--type-head); letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); background: none;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
+  /* a name too long for the room fades out at the edge (the last 14 px, which is empty padding when it fits) instead of ending in "..." */
+  padding-right: 14px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
 }
+/* the room beside the tabs cannot hold the longest names at 1600 (the free column is the design), so on hover the name slides once to show its end (--xp-over, set by js/site/xp.js) */
+@media (hover: hover) { .topbar .xp-chip:hover .xp-name { animation: xp-name-slide 2.4s ease-in-out 0.3s 1 forwards; } }
+@keyframes xp-name-slide { to { text-indent: calc(-1 * var(--xp-over, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .topbar .xp-chip:hover .xp-name { animation: none; } }
 .wordmark {
   font-family: var(--tab-serif);
   font-weight: 400;
@@ -925,6 +931,8 @@ footer a:hover, footer a:focus-visible { color: var(--type-cream); text-decorati
   .wordmark { font-size: 0.95rem; letter-spacing: 0.14em; }
   .topbar nav { gap: 0.35rem; flex-wrap: nowrap; }
 }
+/* 320 wide: the longest name (Provisional Cartographer, 243px at 20px) has 176px of room, so the type steps down to fit whole */
+@media (max-width: 340px) and (pointer: coarse) { .topbar .xp-chip .xp-name { font-size: 14px; } }
 
 /* keyframes still run, but they land on their end state at once: killing
    the animation outright would strand anything whose base style is invisible */

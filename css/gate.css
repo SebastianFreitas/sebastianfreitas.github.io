@@ -4,13 +4,16 @@
    ========================================================= */
 
 body.site-frozen { overflow: hidden; }
+/* frozen from the first paint: the head script in index.html sets .gate-lock, intro.js removes it when the gate leaves, so a page
+   that grows under the gate never shows a scrollbar; the gutter (kept below) is painted the gate's own black */
+html.gate-lock, html.gate-lock body { overflow: hidden; }
 body.site-frozen > *:not(.site-gate) {
   pointer-events: none;
   user-select: none;
 }
 
 /* the hero's right-edge scroll cue sits under the veil; keep it from ghosting through */
-body.site-frozen .bridge-scroll { visibility: hidden; }
+body.site-frozen .bridge-scroll { opacity: 0; }
 
 /* the top bar stays usable above the gate: Work / Experience leave it */
 body.site-frozen > .topbar {
@@ -23,8 +26,22 @@ html:not(.gate-skip):not(.gate-done) > body > .topbar {
   z-index: 101;
   animation: gate-topbar-in 0.3s ease both;
 }
-html:not(.gate-skip):not(.gate-done) .topbar .xp-chip { animation: gate-topbar-in 0.4s ease both; }
 @keyframes gate-topbar-in { from { opacity: 0; } }
+/* the level chip is held back while the gate is up, then fades in after the HUD pieces (also when xp.js builds it late); never a pop */
+html.gate-lock .topbar .xp-chip { opacity: 0; }
+html:not(.gate-lock) .topbar .xp-chip { animation: gate-topbar-in 0.35s ease-out 0.21s backwards; }
+
+/* the hand-off: as the gate leaves (or a reload / back skips it) the HUD fades in under the clearing scrim, piece after piece
+   (html.gate-exit is set by intro.js and dropped 1.2 s after the gate has gone). The panel, wings, readout and beacon are
+   one canvas (#bhud), so they arrive together; the scroll cue and the chip follow it */
+html.gate-lock:not(.gate-exit) main .bridge-hero.live #bhud, html.gate-lock:not(.gate-exit) main .bridge-hero.live #bhud-fast { opacity: 0; }
+html.gate-exit main #bhud, html.gate-exit main #bhud-fast { transition: opacity 0.35s ease-out; }
+/* the scene itself (canvas, legs strip, scroll-less HUD frame) is held out too while the gate is up, so a canvas that paints in pieces or a
+   scrim that thins never shows it; on exit the scene fades in first (0.3 s), the HUD canvases above follow */
+html.gate-lock:not(.gate-exit) main .bridge-hero.live #bridge-canvas, html.gate-lock:not(.gate-exit) main #bridge-canvas,
+html.gate-lock:not(.gate-exit) main #bridge-legs, html.gate-lock:not(.gate-exit) main .bridge-hero.live .bridge-hud { opacity: 0; }
+html.gate-exit main #bridge-canvas, html.gate-exit main #bridge-legs { transition: opacity 0.3s ease-out; }
+main .bridge-scroll.hud-click { transition: color 0.2s, border-color 0.2s, opacity 0.35s ease-out; transition-delay: 0s, 0s, 0.07s; }
 
 .site-gate {
   position: fixed; inset: 0; z-index: 100;
@@ -62,9 +79,10 @@ html.gate-skip .site-gate { display: none; }
 .gate-fade.pre { background: rgb(4 4 5); }   /* an exit before the still frame: opaque, as the gate was */
 .gate-fade .gate-bar i { animation: none; }
 .gate-fade-veil { position: absolute; inset: 0; background: rgb(4 4 5); }   /* the gate's ::before layer, frozen at its look when the exit came */
-/* the stage text is gone in 150 ms, lifted 12 px, before the bridge shows clearly; the scrim keeps its own 0.3 s */
-.gate-fade .gate-stage { transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
-.gate-fade.out .gate-stage { opacity: 0; transform: translate(-50%, -12px); }
+/* the stage text is gone in 150 ms, all at once, lifted 12 px (not on a short screen, where it would drift over the hull), before the bridge shows clearly; the scrim keeps its own 0.3 s */
+.gate-fade .gate-stage, .site-gate.out .gate-stage { transition: opacity 0.15s ease-in, transform 0.15s ease-in; }
+.gate-fade.out .gate-stage, .site-gate.out .gate-stage { opacity: 0; transform: translate(-50%, -12px); }   /* .site-gate.out: the head cap's exit (index.html) */
+@media (max-height: 520px) { .gate-fade.out .gate-stage, .site-gate.out .gate-stage { transform: translate(-50%, 0); } }
 .gate-fade.out { opacity: 0; } body:has(> .gate-fade) > .topbar { z-index: 101; } /* the top bar stays above the fading scrim */
 @media (orientation: portrait) and (pointer: coarse), (max-height: 520px) and (pointer: coarse), (max-width: 640px) {
   .gate-fade { background: rgb(4 4 5); }
@@ -99,9 +117,10 @@ html.gate-skip .site-gate { display: none; }
 /* written the way the game pages write (css/game-pages.css .gp-head): a mono label with the red square,
    the name in the condensed heading caps, the lead line in Source Sans 3 (plain here) */
 .gate-role {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
+  display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap;
   font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: #8f8878; margin: 0;
 }
+@media (max-width: 360px) { .gate-role { font-size: 11px; letter-spacing: 0.1em; } .gate-title { min-height: 2.8em; } }   /* 320 px: one line with the square beside it; the tagline may wrap without the stage jumping */
 .gate-role i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
 /* the loading cue: its own red square, centred under the tagline; it pulses, and a square outline 3x its size
    draws itself round it, holds, erases, and loops (2.1 s) */
@@ -123,24 +142,63 @@ html.gate-skip .site-gate { display: none; }
 /* the bar still counts the warm-up (intro.js, the tests) but is not drawn: the owner called the line under the text useless (2026-11-30) */
 /* opacity, not visibility: nav-flows waits for #gate-bar to be visible */
 .site-gate .gate-bar, .gate-fade .gate-bar { opacity: 0; }
-/* the faces load first (inline head script in index.html), then fade in once */
-.gate-eyebrow, .gate-role, .gate-title, .gate-cue { transition: opacity 0.3s ease; }
-html.gate-wait .gate-eyebrow, html.gate-wait .gate-role, html.gate-wait .gate-title, html.gate-wait .gate-cue { opacity: 0; }
+/* the faces load first (inline head script in index.html), then the items arrive in order: role, name, tagline, cue, phone line
+   (0.35 s each, 8 px rise, 0.1 s apart; all in by 0.75 s) */
+.gate-role, .gate-eyebrow, .gate-title, .gate-cue, .gate-rotate {
+  transition: opacity 0.35s cubic-bezier(0.05, 0.7, 0.1, 1) var(--gd, 0s), transform 0.35s cubic-bezier(0.05, 0.7, 0.1, 1) var(--gd, 0s);
+}
+.gate-role { --gd: 0s; } .gate-eyebrow { --gd: 0.1s; } .gate-title { --gd: 0.2s; } .gate-cue { --gd: 0.3s; } .gate-rotate { --gd: 0.4s; }
+html.gate-wait .gate-eyebrow, html.gate-wait .gate-role, html.gate-wait .gate-title, html.gate-wait .gate-cue, html.gate-wait .gate-rotate {
+  opacity: 0; transform: translateY(8px);
+}
+/* the real faces had not arrived when the text showed (head script sets gate-fb): the size-matched local fallbacks only, until the gate has gone,
+   so a late web font cannot swap in under the visitor's eyes (the fade copy at exit is a clone outside the gate, so it is listed too) */
+html.gate-fb .site-gate .gate-role, html.gate-fb .site-gate .gate-late, html.gate-fb .gate-fade .gate-role, html.gate-fb .gate-fade .gate-late { font-family: "Plex Mono Fallback", ui-monospace, monospace; }
+html.gate-fb .site-gate .gate-eyebrow, html.gate-fb .gate-fade .gate-eyebrow { font-family: "Barlow Fallback", "Arial Narrow", sans-serif; }
+html.gate-fb .site-gate .gate-title, html.gate-fb .site-gate .gate-rotate, html.gate-fb .gate-fade .gate-title, html.gate-fb .gate-fade .gate-rotate { font-family: "Source Sans Fallback", system-ui, sans-serif; }
+/* still up 3 s after the text showed (a slow load): a quiet line under the cue, no number, no bar (class set in the head script) */
+p.gate-late {
+  margin: 18px 0 0; font: 500 11px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgb(185 177 157 / 0.5); opacity: 0; transition: opacity 0.6s ease;
+}
+html.gate-late p.gate-late { opacity: 1; }
+/* after the head's 8 s cap, until the bridge is live (intro.js removes .gate-waiting, or the hero gets .live): the same line, alone in the hero */
+p.gate-hold {
+  position: fixed; left: 50%; top: 50%; z-index: 5; margin: 0; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  font: 500 11px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: rgb(185 177 157 / 0.5);
+  opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s;
+}
+html.gate-waiting p.gate-hold { opacity: 1; visibility: visible; animation: gate-hold-pulse 2.4s ease-in-out infinite; }
+html.gate-waiting:has(main .bridge-hero.live) p.gate-hold { opacity: 0; visibility: hidden; animation: none; }
+@keyframes gate-hold-pulse { 50% { opacity: 0.45; } }
 /* a phone held upright goes on to the rotate card: say so under the tagline (wording of .bridge-rotate) */
 .gate-rotate { display: none; }
 @media (orientation: portrait) and (pointer: coarse) {
   .gate-rotate {
     display: block; margin: 24px 0 0; font: 400 clamp(0.95rem, 0.4vw + 0.8rem, 1.1rem)/1.4 var(--type-read); color: rgb(185 177 157 / 0.6);
-    animation: gate-rot-in 0.4s ease 0.6s both;
   }
-  html.gate-wait .gate-rotate { opacity: 0; animation: none; }
 }
+/* the rotate card (with "or skip to the work") fades in as the gate goes, instead of appearing at once under the scrim */
+/* held at 0 through the gate's own 0.3 s fade (the delay, with backwards fill), so the black gate never cross-fades into the lighter card */
+html.gate-done .bridge-rotate { animation: gate-rot-in 0.3s ease-out 0.3s backwards; }
 @keyframes gate-rot-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .gate-cue::before, .gate-cue rect, .gate-rotate { animation: none; }
+  .gate-cue::before, .gate-cue rect { animation: none; }
   .gate-cue rect { stroke-dashoffset: 0; }
-  .site-gate, .gate-bar i, .gate-eyebrow, .gate-role, .gate-title, .gate-cue { transition: none; }
+  /* no movement, pulse or drawing: the text arrives and leaves by a plain opacity fade, the read hold is the same */
+  .site-gate { transition: opacity 0.15s linear, visibility 0.15s; }   /* the head cap's exit */
+  .gate-bar i { transition: none; }
+  html.gate-waiting p.gate-hold { animation: none; }
+  .gate-role, .gate-eyebrow, .gate-title, .gate-cue, .gate-rotate { transition: opacity 0.15s linear; }
+  html.gate-wait .gate-eyebrow, html.gate-wait .gate-role, html.gate-wait .gate-title, html.gate-wait .gate-cue, html.gate-wait .gate-rotate { transform: none; }
   .gate-bar i { animation: none; }
-  html:not(.gate-skip):not(.gate-done) > body > .topbar, html:not(.gate-skip):not(.gate-done) .topbar .xp-chip { animation: none; }
-  .site-gate::before { transition: none; }
+  html:not(.gate-skip):not(.gate-done) > body > .topbar { animation: none; }
+  html:not(.gate-lock) .topbar .xp-chip { animation-duration: 0.15s; animation-delay: 0s; }
+  .site-gate::before { transition: opacity 0.15s linear; }
+  .gate-fade { transition-duration: 0.15s; }
+  .gate-fade .gate-stage, .site-gate.out .gate-stage { transition: opacity 0.15s linear; }
+  .gate-fade.out .gate-stage, .site-gate.out .gate-stage { transform: translate(-50%, 0); }
+  html.gate-exit main #bhud, html.gate-exit main #bhud-fast, html.gate-exit main #bridge-canvas, html.gate-exit main #bridge-legs { transition-duration: 0.15s; }
+  main .bridge-scroll.hud-click { transition-duration: 0.2s, 0.2s, 0.15s; transition-delay: 0s; }
+  html.gate-done .bridge-rotate { animation-duration: 0.15s; animation-delay: 0.15s; }
 }

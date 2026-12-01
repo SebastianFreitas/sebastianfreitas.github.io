@@ -10,6 +10,7 @@
 
 (function () {
   const gate = document.getElementById("site-gate");
+  window.__gateIntro = true;   // the head script's 8 s cap stands down: armCap below takes over
   if (!gate) return;
 
   const barEl   = document.getElementById("gate-bar");
@@ -216,8 +217,10 @@
   function gone() {
     window.gateGone = true;
     document.dispatchEvent(new CustomEvent("gate:gone"));
+    setTimeout(() => document.documentElement.classList.remove("gate-exit"), 1200);   // the HUD's staggered fade-in (gate.css) has finished
   }
 
+  let inertWas = [];   // the page behind the gate, not tabbable or readable while it is up
   function finish() {
     removeEventListener("keydown", onGateKey, true);
     /* the chain stops at once; its steps not yet run (the bar's paint step is pointless now) go to the runner, which resumes on gate:gone */
@@ -227,11 +230,16 @@
       chain = null;
       document.addEventListener("gate:gone", release, { once: true });
     }
+    document.documentElement.classList.add("gate-exit");   // the HUD pieces fade in, one after another (gate.css)
     document.body.classList.remove("site-frozen");
+    document.documentElement.classList.remove("gate-lock");
+    inertWas.forEach(el => el.removeAttribute("inert"));
+    inertWas = [];
+    if (gate.contains(document.activeElement)) document.activeElement.blur();   // focus falls back to the body, not into a hidden gate
     /* the gate itself goes at once; a copy of its text, bar, tick and scrim fades over 0.3 s on the compositor
-       (none for reduced motion or a gate already passed; before the still frame the copy is opaque, as the gate was) */
+       (0.15 s for reduced motion; none for a gate already passed; before the still frame the copy is opaque, as the gate was) */
     let fade = null;
-    if (!reduced && !document.documentElement.classList.contains("gate-skip")) {
+    if (!document.documentElement.classList.contains("gate-skip") && !window.__gateCapped) {   // a capped exit already faded the gate (index.html head)
       const p = barFill ? fillAt() : 1;
       fade = document.createElement("div");
       fade.className = "gate-fade" + (gate.classList.contains("still") ? "" : " pre");
@@ -292,8 +300,9 @@
     clearTimeout(capTimer);
     /* the steps are done but the gate is not ready to close until the minimum has passed: units may still run till then;
        the cap (8 s) is always past the minimum */
-    (reduced ? Promise.resolve() : anchorReady).then(() => {
-      const wait = reduced ? 0 : Math.max(0, Math.max(firstPaintAt, window.__gateTextAt || 0) + READ_MS -performance.now());
+    anchorReady.then(() => {
+      /* reduced motion waits for the text too (the head holds it for the fonts, up to 1 s) and keeps the read hold */
+      const wait = Math.max(0, Math.max(firstPaintAt, window.__gateTextAt || 0) + READ_MS - performance.now());
       return new Promise(res => setTimeout(res, wait));
     }).then(() => {
       if (gate.classList.contains("done")) return;
@@ -326,15 +335,21 @@
   });
 
   function onGateKey(e) {
-    if (e.key !== "Escape" || gate.classList.contains("done")) return;
+    if (gate.classList.contains("done")) return;
+    /* Enter and Space skip too, once the text has been up for 1 s (not on a focused top bar link, which does its own thing) */
+    const skip = (e.key === "Enter" || e.key === " ") && seenMs() >= 1000 && !(e.target.closest && e.target.closest(".topbar"));
+    if (e.key !== "Escape" && !skip) return;
     e.preventDefault();
     pick({ bridge: true, mode: "void" });
   }
+  const seenMs = () => document.documentElement.classList.contains("gate-wait") || !window.__gateTextAt ? 0 : performance.now() - Math.max(window.__gateTextAt, firstPaintAt || 0);
 
   /* already through the gate in this tab: same end state as an exit, no bar or fade;
      the page's own hash scroll lands the target since the body is never frozen */
-  if (document.documentElement.classList.contains("gate-skip")) {
+  /* the head script already took the gate away at the 8 s cap (a slow load): the same end state as a skip, then the entry events */
+  if (document.documentElement.classList.contains("gate-skip") || window.__gateCapped) {
     finish();
+    document.documentElement.classList.remove("gate-waiting");   /* the head's waiting line (css/gate.css p.gate-hold) fades out */
     /* the same steps (but the paint) run through the runner, from the bridge's second live frame (or 3 s) */
     gateHeld = true;
     run.queue.push(...makeSteps().filter(s => s[0] !== "paint"));
@@ -342,7 +357,7 @@
     setTimeout(release, 3000);
     document.dispatchEvent(new CustomEvent("site:preload"));
     document.dispatchEvent(new CustomEvent("site:enter", {
-      detail: { bridge: true, auto: false, mode: "void", entry: entry.kind, view: entry.view },
+      detail: { bridge: true, auto: false, mode: "void", entry: window.__gateCapped && first ? "gate" : entry.kind, view: entry.view },
     }));
     return;
   }
@@ -355,6 +370,10 @@
     });
   });
 
+  /* a click or tap anywhere on the gate skips it, after the text has been up for 1 s */
+  gate.addEventListener("click", () => { if (!gate.classList.contains("done") && seenMs() >= 1000) pick({ bridge: true, mode: "void" }); });
+  inertWas = Array.from(document.body.children).filter(el => el !== gate && !el.matches(".topbar, script, noscript"));
+  inertWas.forEach(el => el.setAttribute("inert", ""));
   document.body.classList.add("site-frozen");
   document.dispatchEvent(new CustomEvent("site:preload"));
 

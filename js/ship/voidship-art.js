@@ -227,7 +227,7 @@ window.VoidshipArt = (function () {
     const key = L + '|' + dpr;
     if (jetSpr && jetSprKey === key) return jetSpr;
     jetSprKey = key;
-    const len = Math.max(9, JET_LEN * L), w = Math.max(5.5, JET_W * L), pad = 2, mk = (cw, ch) => { const cv = document.createElement('canvas'); cv.width = Math.ceil(cw * dpr); cv.height = Math.ceil(ch * dpr); const x = cv.getContext('2d'); x.scale(dpr, dpr); return [cv, x]; };
+    const len = Math.max(9, JET_LEN * L), w = Math.max(5.5, JET_W * L), pad = 2, mk = (cw, ch) => { const cv = document.createElement('canvas'); cv.width = Math.ceil(cw * dpr); cv.height = Math.ceil(ch * dpr); const x = cv.getContext('2d', { willReadFrequently: true }); x.scale(dpr, dpr); return [cv, x]; };
     // flame: along +x from x = pad (the base, 1 px inside the hull edge), three stepped tones
     const [pl, px] = mk(len + pad + 1, w + 2);
     for (let i = 0; i < 3; i++) {
