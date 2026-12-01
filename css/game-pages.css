@@ -129,6 +129,74 @@
 @media (min-width: 900px) and (max-width: 1099px) {
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-art { --gp-edge: linear-gradient(270deg, #000 362px, transparent 404px); }
 }
+/* Conclusus FIG. 06: the level grid. A name column, then one cell per level (1 to 30) on every row; i.on = the mechanic is in that level, .cc-first = the level it first appears (red). */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl {
+  display: grid; grid-template-columns: 11rem repeat(30, minmax(0, 1fr)); gap: var(--gp-1) 2px; align-items: center; margin: 0; padding: 0; list-style: none;
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl > li { display: contents; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl b {
+  padding-right: var(--gp-2); font: 500 12px/1.35 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gp-lead);
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i {
+  display: block; height: 14px; box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.1);
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i.on { background: rgba(228, 221, 198, 0.38); box-shadow: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span {
+  align-self: stretch; padding-top: var(--gp-1); border-top: 1px solid var(--gp-hair); font: 500 12px/1 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); white-space: nowrap; overflow: visible;
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:last-child { direction: rtl; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i.cc-first { background: var(--type-red); }
+/* Conclusus FIG. 02: one jump drawn side-on (svg lines only), the four timings marked by red head numerals over the drawing, then a key: numeral, mono label, grey line. */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump { position: relative; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump svg { display: block; width: 100%; height: auto; fill: none; stroke: var(--type-cream); stroke-width: 1.5; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-dim { stroke: var(--gp-hair); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-dash { stroke: var(--gp-hair); stroke-dasharray: 4 5; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-hot, .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-stop { stroke-width: 4; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i, .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li::before {
+  font: 700 36px/1 var(--type-head); font-style: normal; color: var(--type-red);
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i { position: absolute; transform: translate(-50%, -50%); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { left: 34.4%; top: 70%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { left: 56.25%; top: 14%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(3) { left: 74.5%; top: 56%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(4) { left: 90.6%; top: 52%; }
+/* the two measuring lines' labels: coyote ends at its line's right tick, apex centred under its line */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { position: absolute; font: 500 11px/1 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); white-space: nowrap; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(1) { left: 37.5%; top: 88%; transform: translateX(-100%); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(2) { left: 46.9%; top: 93%; transform: translateX(-50%); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-3) 0 0; padding: var(--gp-2) 0 0; border-top: 1px solid var(--gp-hair); list-style: none; counter-reset: cc-jump; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; counter-increment: cc-jump; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li::before { content: counter(cc-jump); grid-row: 1 / span 2; min-width: 1rem; font-size: 28px; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key b { font: 500 13px/1.2 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key em { margin-top: 6px; font: 400 11px/1.4 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); }
+@media (max-width: 899px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i { font-size: 17px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { top: 64%; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { top: 10%; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key { grid-template-columns: minmax(0, 1fr); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { font-size: 9px; letter-spacing: 0.04em; }
+}
+/* Conclusus diagrams in VoidScape FIG. 01's look (owner 2026-12-01): each step's number is a red head numeral cut into the card's top line, and the first card, where you start, has a cream line. A lone card (FIG. 07's base) keeps the cream line, no number. */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li { padding-top: calc(var(--gp-3) + 0.5rem); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li::before {
+  content: counter(gp-dia); position: absolute; top: -0.5px; left: calc(var(--gp-3) - 4px); padding: 0 4px; background: var(--gp-plate);
+  font: 700 36px/1 var(--type-head); letter-spacing: 0; color: var(--type-red); transform: translateY(-50%);
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li:only-child::before { display: none; }
+/* FIG. 07: one red mark, the arrow from the base into what it bought; fan line and stubs stay hairline (owner: fan in red was too much) */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-stack::before { background: var(--type-red); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); }   /* the number sits over the text edge: cards pad --gp-2 in a five-step flow and at 900-1199 px */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); font-size: 30px; }
+}
+@media (max-width: 899px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li { padding-top: calc(var(--gp-2) + 0.75rem); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li::before { grid-column: auto; font-size: 28px; left: calc(var(--gp-2) - 4px); }   /* grid-column auto: placed from the card edge, not the text column; over the pictogram column, clear of the down arrows in the middle */
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-figure-body:has(.cc-tl) { padding: var(--gp-3) var(--gp-2); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl { grid-template-columns: 8.5rem repeat(30, minmax(0, 1fr)); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl b { font-size: 11px; letter-spacing: 0.06em; }
+}
 /* HeavyLight FIG. 01: three side views of the beam rule; stacked under 900 px */
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-beam { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: end; min-height: 0; }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
@@ -414,10 +482,19 @@
   .page-game.page-case:not(.page-404) main.case .gp-dia-stack .gp-dia-ico { grid-column: auto; grid-row: auto; width: 2rem; height: 2rem; }
 }
 .page-game.page-case:not(.page-404) main.case .gp-dia-to-1 { --a: 1; }
+.page-game.page-case:not(.page-404) main.case .gp-dia-from-3 { --b: 4; }
 .page-game.page-case:not(.page-404) main.case .gp-dia-from-4 { --b: 5; }
 @media (min-width: 900px) and (max-width: 1199px) {
   .page-game.page-case:not(.page-404) main.case .gp-dia-body { --gp-dia-gap: 2.5rem; --gp-dia-port: 1.5rem; padding: var(--gp-3); }
   .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li { padding: var(--gp-2); }
+}
+@media (min-width: 900px) {   /* five or more steps (Conclusus FIG. 01): the tighter gap and card padding at every width, so a one-word title fits its card */
+  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) { --gp-dia-gap: 2.5rem; }
+  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li { padding: var(--gp-2); }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) { padding: var(--gp-2); --gp-dia-gap: 2rem; }
+  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow b { font-size: 1.125rem; }
 }
 @media (max-width: 899px) {   /* stacked: [left bracket] [steps] [right bracket] */
   .page-game.page-case:not(.page-404) main.case .gp-dia-body {
