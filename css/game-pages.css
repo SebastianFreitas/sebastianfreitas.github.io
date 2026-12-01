@@ -126,6 +126,126 @@
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-art { --gp-edge: linear-gradient(270deg, #000 362px, transparent 404px); }
 }
 
+/* Sector Zero FIG. 01: the steps keep their own height, centred on the taller outcome stack (rows: 1fr, steps, 1fr, rail).
+   The stack spans the three top rows and is opaque above the under rail, so the rail's left leg rises to Explore's bottom and its right leg shows only under the stack. */
+@media (min-width: 900px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-body.gp-dia-widen { grid-template-rows: 1fr auto 1fr var(--gp-dia-rail); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-widen .gp-dia-stack { grid-row: 1 / 4; grid-column: 4; z-index: 1; background: var(--gp-plate); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-widen .gp-dia-rail.gp-dia-under { grid-row: 3 / 5; height: auto; }
+}
+/* Sector Zero figures in the look of VoidScape FIG. 01 (owner 2026-12-01): each step's number is a red head numeral cut into its card's top line, like the Hub's 0;
+   the first card (a lone step: its only card, unnumbered) has the full cream line. */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { content: counter(gp-dia); position: absolute; left: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 700 36px/1 var(--type-head); letter-spacing: 0; color: var(--type-red); pointer-events: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li:only-child::before { display: none; }
+/* FIG. 02, the storm: no outcome numbers; the one red is the arrow from the thunder into its outcomes */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow:has(> li:only-child) + .gp-dia-stack::before { background: var(--type-red); }
+/* FIG. 05: a step that is planned, not built, gets a dashed card */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li.sz-plan { border-style: dashed; }
+@media (min-width: 900px) and (max-width: 1199px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); }
+}
+@media (max-width: 899px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { grid-column: 1; grid-row: 1; left: -4px; top: calc(-1 * var(--gp-2) - 0.5px); font-size: 28px; }   /* the card is a grid here: an absolute child is placed against its grid area, so pin it to column 1 (the pictogram column) */
+}
+
+/* Sector Zero FIG. 03, Brian's worker record: <figure class="gp-figure sz-rec"><div class="gp-figure-body"><p class="sz-rec-head">path</p><dl class="sz-rec-file"><div><dt>Key:</dt> <dd>value</dd></div>…</dl>
+   <ul class="sz-rec-fx"><li><small>Field</small><svg class="gp-dia-ico" aria-hidden="true">…</svg><span>Effect<em>Second line</em></span></li>×3</ul></div><figcaption>…</figcaption></figure>
+   From 900 px one grid: file card in column 1 (its plate is ::before over all rows), the three effect cards in column 3 on the rows of Weight, Height, Password; each li's ::before/::after draw the hairline and the .go arrow (box shaft + border-triangle head) across column 2. Under 900 px the card is on top and the effects stack under it, each led by its field name (small). */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec .gp-figure-body { display: grid; grid-template-columns: minmax(0, 18rem) 3.5rem minmax(0, 1fr); grid-template-rows: auto repeat(7, minmax(3.5rem, auto)); align-items: center; min-height: 0; }   /* every field row the same height, so the file reads evenly whether or not a row has an effect */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec .gp-figure-body::before { content: ""; grid-column: 1; grid-row: 1 / span 8; align-self: stretch; border: 1px solid var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-head { grid-column: 1; grid-row: 1; margin: 0; padding: var(--gp-2) var(--gp-2) var(--gp-1); font: 400 0.9375rem/1.4 var(--type-mono); color: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file { display: contents; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div { grid-column: 1; margin: 0; padding: 0.3rem var(--gp-2); font: 400 0.9375rem/1.4 var(--type-mono); color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:last-child { padding-bottom: var(--gp-2); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(1) { grid-row: 2; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(2) { grid-row: 3; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(3) { grid-row: 4; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(4) { grid-row: 5; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(5) { grid-row: 6; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(6) { grid-row: 7; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(7) { grid-row: 8; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file dt, .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file dd { display: inline; margin: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file dt { color: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx { display: contents; list-style: none; margin: 0; padding: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li { grid-column: 3; position: relative; display: flex; align-items: center; gap: var(--gp-2); margin: 3px 0; padding: 0.35rem var(--gp-2); border: 1px solid var(--gp-hair); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(1) { grid-row: 4; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(2) { grid-row: 5; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(3) { grid-row: 6; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(4) { grid-row: 8; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx .gp-dia-ico { width: 2rem; height: 2rem; margin: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > span { font: 400 0.9375rem/1.3 var(--type-read); color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > span > em { display: block; margin-top: 2px; font-style: normal; font-size: 0.8125rem; color: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > small { display: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::before {   /* hairline, then the arrow's 12x5 shaft; the head is ::after, tip on the card edge */
+  content: ""; position: absolute; right: 100%; top: calc(50% - 2.5px); width: 3.5rem; height: 5px;
+  background: linear-gradient(var(--gp-hair), var(--gp-hair)) 0 50% / calc(100% - 22px) 1px no-repeat, linear-gradient(var(--sz-arrow, var(--type-cream)), var(--sz-arrow, var(--type-cream))) right 10px center / 12px 5px no-repeat;
+}
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::after { content: ""; position: absolute; right: 100%; top: calc(50% - 6px); width: 0; height: 0; border: 6px solid transparent; border-right: 0; border-left: 10px solid var(--sz-arrow, var(--type-cream)); }
+/* red guides the eye (owner 2026-12-01: "use some red when we can in each graphic", no forced numbers): the field-to-effect arrows are red;
+   on phones, where the arrows are hidden, a small red square leads each field label */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx { --sz-arrow: var(--type-red); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > small::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }
+@media (max-width: 899px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec .gp-figure-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-items: start; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(n) { grid-column: 1; grid-row: auto; flex-wrap: wrap; margin: var(--gp-2) 0 0; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > span { flex: 1 1 0; min-width: 0; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > small { display: block; flex: 0 0 100%; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::before, .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::after { display: none; }
+}
+
+/* Sector Zero FIG. 02, the room plan: <figure class="gp-figure sz-room"><div class="gp-figure-body"><div class="sz-room-plan"><svg viewBox="40 -40 1340 600" aria-hidden="true">…</svg><span class="sz-room-tag">TRM</span>×3</div>
+   <dl class="sz-room-key"><div><dt>TRM</dt><dd><b>Name.</b> One line.</dd></div>×6</dl></div><figcaption>…</figcaption></figure>
+   Svg classes: sz-f solid fill (marks, dots), sz-n zone numerals with sz-w words.
+   Tag n's anchor is the leader's far end (left = (x - 40) / 1340, top = (y + 40) / 600) and the tag's transform picks which corner sits there; svg classes: sz-p wall band, sz-gf/sz-g floor grid, sz-s shelving and furniture, sz-t bay ticks, sz-o object, sz-h halo, sz-f solid mark, sz-b dimension lines and scale bar (text larger under 900 / 600 px). */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room .gp-figure-body { min-height: 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan { position: relative; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan svg { display: block; width: 100%; height: auto; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan :is(path, rect, circle) { vector-effect: non-scaling-stroke; fill: none; stroke: var(--type-cream); stroke-width: 1.5px; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-o { stroke-width: 2px; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-s { stroke: var(--gp-label); stroke-width: 1px; fill: var(--type-cream); fill-opacity: 0.04; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-t, .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-g { stroke: var(--gp-hair); stroke-width: 1px; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-g { opacity: 0.6; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-gf { fill: url(#sz-grid); stroke: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-p { fill: var(--type-cream); fill-opacity: 0.85; stroke: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-h { stroke: var(--type-cream); stroke-width: 1px; stroke-dasharray: 3 4; opacity: 0.35; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b text { font: 500 16px var(--type-mono); fill: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-f { fill: var(--type-cream); stroke: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-n text { font: 700 48px var(--type-head); fill: var(--type-red); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-n .sz-w { font: 500 13px var(--type-mono); letter-spacing: 0.2em; fill: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port { display: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag { position: absolute; white-space: nowrap; padding: 5px 6px; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--type-cream); background: var(--gp-plate); border: 1px solid var(--gp-hair); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(1) { left: 10.88%; top: 72.23%; transform: translate(-50%, -170%); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(2) { left: 90.00%; top: 30.23%; transform: translate(-50%, calc(-100% - 6px)); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(3) { left: 92.12%; top: 67.01%; transform: translate(calc(-100% - 10px), -50%); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-4) 0 0; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key dt { margin: 0 0 var(--gp-1); font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--type-cream); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key dd { margin: 0; font: 400 0.9375rem/1.5 var(--type-read); color: var(--gp-body); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key dd b { font-weight: 500; color: var(--type-cream); }
+@media (max-width: 899px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room .gp-figure-body { padding: var(--gp-3) var(--gp-1); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key { padding: 0 var(--gp-1); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag { padding: 3px 4px; font-size: 10px; letter-spacing: 0.12em; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b text { font-size: 24px; }
+}
+@media (max-width: 599px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b text { font-size: 36px; }
+  /* 6.00 centred on its dimension line (x -60) with a plate knockout: the 20 units left of the line cannot hold 36px glyphs. Moves (-70, 240) to (-60, 240), turned -90. */
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b .sz-v { transform-box: view-box; transform-origin: 0 0; transform: translate(-300px, 170px) rotate(-90deg); dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b .sz-m { display: none; }
+  /* Portrait plan (owner: "can we put it on the vertical on the phone?"): a second svg, the 14.40 m length running down, labels upright. */
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-land { display: none; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port { display: block; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-gf { fill: url(#sz-grid-p); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-b text { font-size: 26px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-b .sz-k { dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-n text { font-size: 64px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-n .sz-w { font-size: 20px; letter-spacing: 0.12em; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(1) { left: 40.00%; top: 13.01%; transform: translate(10px, -50%); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(2) { left: 63.78%; top: 88.53%; transform: translate(-50%, calc(-100% - 6px)); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(3) { left: 40.00%; top: 92.44%; transform: translate(10px, calc(-100% - 6px)); }
+}
+
 /* ---- end nav ---- */
 .page-game.page-case:not(.page-404) main.case > .case-nav {
   margin-top: var(--gp-6); padding: var(--gp-4) 0 var(--gp-5); border-top: 1px solid var(--line);   /* bottom room: the links sat 3 px above the footer band */
