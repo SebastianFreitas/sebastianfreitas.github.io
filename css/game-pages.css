@@ -96,7 +96,7 @@
 .page-game.page-case:not(.page-404) main.case .embed-shell::before { content: none; }
 .page-game.page-case:not(.page-404) main.case .embed-shell { box-shadow: 0 0 0 1px var(--line); }
 .page-game.page-case:not(.page-404) main.case .embed-play {
-  font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; color: var(--type-cream); display: flex; align-items: center; justify-content: center; gap: 14px;   /* square and label centred as one group on the plate */
+  font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; color: var(--type-cream); text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 14px;   /* square and label centred as one group on the plate */
 }
 .page-game.page-case:not(.page-404) main.case .embed-play::before {
   width: 15rem; max-width: none; height: 3rem; background: var(--gp-plate); border: 1px solid var(--gp-hair); box-sizing: border-box;
@@ -110,6 +110,10 @@
 .page-game.page-case:not(.page-404) main.case .embed-play:focus-visible { color: var(--type-tag-ink); }
 .page-game.page-case:not(.page-404) main.case .embed-play:hover::before,
 .page-game.page-case:not(.page-404) main.case .embed-play:focus-visible::before { background: var(--type-tag-bg); }
+/* download-only game: <div class="gp-download"><a class="embed-play">…</a><p class="caption">…</p></div>. The plate sits beside its line with no picture behind it (a plate on a picture reads as a video to play) */
+.page-game.page-case:not(.page-404) main.case .gp-download { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-2) var(--gp-3); margin-block: var(--gp-4); }
+.page-game.page-case:not(.page-404) main.case .gp-download .embed-play { position: relative; inset: auto; flex: none; width: 15rem; height: 3rem; background: none; }
+.page-game.page-case:not(.page-404) main.case .gp-download .caption { margin: 0; }
 
 /* ---- per page ---- */
 /* HeavyLight: from 900 px up the title screen is drawn at its own pixel size, anchored right and top, so the lit lamp and crate sit in the opaque half; a third mask layer hides everything left of the picture's own left edge */

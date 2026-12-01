@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=409">
-<link rel="stylesheet" href="../css/beacon.css?v=409">
-<link rel="stylesheet" href="../css/play.css?v=409">
-<link rel="stylesheet" href="../css/game-pages.css?v=409">
+<link rel="stylesheet" href="../css/style.css?v=410">
+<link rel="stylesheet" href="../css/beacon.css?v=410">
+<link rel="stylesheet" href="../css/play.css?v=410">
+<link rel="stylesheet" href="../css/game-pages.css?v=410">
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -45,19 +45,21 @@
     <p class="gp-lead">A first-person roguelike where the player writes their own difficulty and the game pays out in
        proportion. <span class="key">Boons</span> are lost on death or a new mission. The guns you built and the <span class="key">skill tree</span>
        stay.</p>
-    <dl class="gp-meta"><div><dt>Genre</dt><dd>First-person roguelike</dd></div><div><dt>Engine</dt><dd>Unity</dd></div><div><dt>Language</dt><dd>C#</dd></div><div><dt>Role</dt><dd>Solo, everything</dd></div></dl>
+    <dl class="gp-meta"><div><dt>Genre</dt><dd>First-person roguelike</dd></div><div><dt>Engine</dt><dd>Unity</dd></div><div><dt>Language</dt><dd>C#</dd></div><div><dt>Role</dt><dd>Solo</dd></div></dl>
   </header>
+
+    <div class="gp-download">
+      <a class="embed-play" data-wear="button" href="https://sebastianfreitas.itch.io/voidscape-prototype">Download VoidScape</a>
+      <p class="caption">The playable prototype, a download on <a href="https://sebastianfreitas.itch.io/voidscape-prototype">itch.io</a>.</p>
+    </div>
 
     <h2>The problem</h2>
     <p>Every roguelike I played broke the same way: the <span class="key">god run</span>. The drops line up, damage goes
        exponential, and the game stops asking anything of you just when it should ask the most.</p>
-    <p>Stat scaling causes it, and tuning only moves where the break happens.</p>
 
     <h2>Two answers</h2>
-    <p>The classic answer is to let the player pick a harder run, and <span class="key">VoidScape</span> has it: a board
-       of rolled missions where every modifier raises the payout.</p>
-    <p>The new answer is the <span class="key">special run</span>. From the hub you can take the optional path, which scales on
-       execution instead of numbers. It is the only place skill points come from, and the hub, where the board, the bench and the skill tree live, is where you spend them.</p>
+    <p>The classic answer is a harder run you pick yourself, from a board of rolled missions. The new answer is the
+       <span class="key">special run</span>: it scales on execution instead of numbers, and it is the only source of skill points.</p>
     <figure class="gp-dia">
       <span class="sr-only">The loop: from the hub, start a mission; exit or die and you are back at the hub; then take the special run, and finishing it returns you to the hub with a skill point.</span>
       <div class="gp-dia-body gp-dia-hub">
@@ -69,133 +71,122 @@
           <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 30h40M8 30v12M40 30v12"/><path class="gp-dia-dim" d="M8 30Q24 8 40 30M16 30v-8M24 30v-13M32 30v-8"/><rect class="gp-dia-solid" x="22" y="28" width="4" height="4"/></svg><b>Special run</b><span>A long bridge. Scales on execution, not numbers.</span></div>
         </div>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 01</b> The core loop. Every run ends back at the hub.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 01</b> The core loop.</figcaption>
     </figure>
 
     <h2>The board</h2>
-    <p>Each monitor rolls a mission: a set of modifiers and the payout they earn. Some hurt, like a
-       damage type made immune. Some help, like extra gun parts per kill.</p>
-    <p>Good or bad, every modifier raises elite chance, special rooms and drop rate, so the choice is
-       how much risk to buy. Four explain nothing: <span class="cmd">Danger</span>, <span class="cmd">ERROR</span>,
-       <span class="cmd">UnknownX</span> and <span class="cmd">UnknownY</span>. You find out by taking one.</p>
+    <p>Each monitor rolls a mission, and the choice is how much risk to buy.</p>
+    <figure class="gp-dia">
+      <span class="sr-only">From the board, pick a mission; every modifier on it is a handicap, and the more it has, the more it pays: elite chance, special rooms and drop rate.</span>
+      <div class="gp-dia-body gp-dia-hub">
+        <div class="gp-dia-row">
+          <div class="gp-dia-node gp-dia-start"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="28"/><path class="gp-dia-dim" d="M10 14h20M10 21h14M10 28h18M24 34v6M14 42h20"/><rect class="gp-dia-solid" x="34" y="12" width="4" height="4"/></svg><b>Board</b><i class="gp-dia-n" aria-hidden="true">0</i><span>Rolled missions, some slots empty.</span></div>
+          <div class="gp-dia-pair gp-dia-pair-l"><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">1</i><div class="gp-dia-lbl"><b>Pick a mission</b><em>all handicaps</em></div></div><i class="gp-dia-ln"></i></div></div>
+          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 42h10v-9h10v-9h10v-9h10"/><path class="gp-dia-dim" d="M8 22L22 8M13 8h9v9"/><rect class="gp-dia-solid" x="17" y="29" width="4" height="4"/></svg><b>Run</b><span>Rooms, boss last.</span></div>
+          <div class="gp-dia-pair gp-dia-pair-r"><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">2</i><div class="gp-dia-lbl"><b>More modifiers</b><em>more payout</em></div></div><i class="gp-dia-ln"></i></div></div>
+          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 38V14l9 9 9-13 9 13 9-9v24z"/><path class="gp-dia-dim" d="M6 44h36"/></svg><b>Payout</b><span>Elites, special rooms, drops.</span></div>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 02</b> More handicaps, more of all three.</figcaption>
+    </figure>
 
     <video class="clip" data-wear="image" aria-label="Choosing a run: every modifier raises the payout" src="../media/voidscape/missions.mp4" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">Choosing a run: every modifier on a mission raises the payout.</p>
+    <p class="caption">Choosing a mission on the board.</p>
 
     <h2>The special run</h2>
-    <p>The <span class="key">special run</span> is a path of bridge pieces out in the void, each shifted and tilted at random,
-       some missing. Monsters turn elite as you near the end, and a boss group holds the last piece. You enter it from the hub: free after
-       any exit (leaving early included), otherwise it costs gun parts, 10 at first and climbing.</p>
+    <p>Bridge pieces out in the void, tilted, some missing, a boss group on the last. Each level of depth is
+       longer and harder and pays one <span class="key">skill point</span>.</p>
 
     <video class="clip" data-wear="image" aria-label="Attempting the special run" src="../media/voidscape/deeper.mp4" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">Attempting the special run, the only source of skill points.</p>
-
-    <p>Each level of depth is longer and harder, and pays one <span class="key">skill point</span>. Points buy the only
-       permanent upgrades, including how many modifiers a mission can carry, so the biggest payouts
-       sit behind the part a lucky build cannot cheese.</p>
+    <p class="caption">Attempting the special run.</p>
 
     <h2>Two progressions</h2>
-    <p><span class="key">Boons</span> last until you die or take a new mission, and are by far the strongest modifiers in the game. Guns and the skill
-       tree last forever. The two are designed to need each other.</p>
+    <p><span class="key">Boons</span> are by far the strongest modifiers in the game and last until you die or take a new mission.
+       Guns and the skill tree last forever. Each needs the other.</p>
 
     <img class="clip" data-wear="image" src="../media/voidscape/skilltree.webp" alt="The skill tree: five rows of plus and minus buttons for max life, chance to locate paths, item drop level, boon drop chance and maximum path mods" width="1600" height="978" loading="lazy">
-    <p class="caption">The skill tree: five upgrades, paid only with special runs.</p>
+    <p class="caption">The skill tree, paid only with special runs.</p>
 
     <figure class="gp-dia">
-      <div class="gp-dia-body">
-        <ol class="gp-dia-flow">
-          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v32M8 24h32"/><rect class="gp-dia-solid" x="22" y="22" width="4" height="4"/></svg><b>Boons</b><span>+ flat. Stack them as wild as you like.</span></li>
-          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14h34v8H24l-2 5h-6l-2 11H6l3-16H5z"/><path class="gp-dia-dim" d="M33 31l8 8M41 31l-8 8"/><rect class="gp-dia-solid" x="29" y="16" width="4" height="4"/></svg><b>Gun</b><span>x multiplies everything boons add.</span></li>
-          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6v36M34 6v36"/><path class="gp-dia-dim" d="M14 14h8M14 22h8M14 30h8M14 38h8"/><rect class="gp-dia-solid" x="14" y="22" width="20" height="4"/></svg><b>Item level</b><span>Caps how high multipliers roll.</span></li>
-        </ol>
+      <span class="sr-only">How a gun's damage is built: the gun's item level caps how high its mods roll, the gun multiplies its base by its own mods, and boons add flat damage on top.</span>
+      <div class="gp-dia-body gp-dia-hub">
+        <div class="gp-dia-row">
+          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6v36M34 6v36"/><path class="gp-dia-dim" d="M14 14h8M14 22h8M14 30h8M14 38h8"/><rect class="gp-dia-solid" x="14" y="22" width="20" height="4"/></svg><b>Item level</b><span>Set by the monster or shop that drops it.</span></div>
+          <div class="gp-dia-pair gp-dia-pair-l"><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">1</i><div class="gp-dia-lbl"><b>Caps</b><em>how high its mods roll</em></div></div><i class="gp-dia-ln"></i></div></div>
+          <div class="gp-dia-node gp-dia-start"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14h34v8H24l-2 5h-6l-2 11H6l3-16H5z"/><path class="gp-dia-dim" d="M33 31l8 8M41 31l-8 8"/><rect class="gp-dia-solid" x="29" y="16" width="4" height="4"/></svg><b>Gun</b><i class="gp-dia-n" aria-hidden="true">0</i><span>Its base times its own mods.</span></div>
+          <div class="gp-dia-pair gp-dia-pair-r"><div class="gp-dia-lane gp-dia-lt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">2</i><div class="gp-dia-lbl"><b>Add</b><em>flat damage on top</em></div></div><i class="gp-dia-ln"></i></div></div>
+          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v32M8 24h32"/><rect class="gp-dia-solid" x="22" y="22" width="4" height="4"/></svg><b>Boons</b><span>Stack them as wild as you like.</span></div>
+        </div>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 02</b> Boons add, guns multiply. A gun's item level caps its multipliers, so the wildest builds only explode on guns earned deep into progression.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 03</b> Item level caps the gun; boons add on top.</figcaption>
     </figure>
-    <p>The long game is keeping a spread of guns, so whatever a run rolls, one of them can use it.</p>
 
-
-    <h2>Fifty-odd boons, and most of them cost something</h2>
-    <p>The interesting half are trades: lose 20 max health for +10 fire damage, or halve your bullet
-       speed for +50 physical. A boon you take or refuse leaves the pool, so no offer comes twice.</p>
+    <h2>Boons that cost something</h2>
+    <p>The interesting boons are trades, and every offer is a decision.</p>
+    <figure class="gp-dia">
+      <span class="sr-only">A boon offer is a trade, like minus 20 max health for plus 10 fire. Take it and it is yours until you die or start a mission; refuse it at a cost of 10 health; or reroll for a new offer. Taken or refused, it leaves the pool.</span>
+      <div class="gp-dia-body gp-dia-hub">
+        <div class="gp-dia-row">
+          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="14" r="7"/><path d="M10 44v-8a14 10 0 0 1 28 0v8"/><path class="gp-dia-dim" d="M20 30h8M24 26v8"/></svg><b>Your build</b><span>Until you die or start a mission.</span></div>
+          <div class="gp-dia-pair gp-dia-pair-l"><div class="gp-dia-lane gp-dia-lt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">1</i><div class="gp-dia-lbl"><b>Take</b><em>-20 max health, +10 fire</em></div></div><i class="gp-dia-ln"></i></div></div>
+          <div class="gp-dia-node gp-dia-start"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="4" width="28" height="40"/><path class="gp-dia-dim" d="M16 16h6M19 13v6M26 32h6"/><rect class="gp-dia-solid" x="22" y="22" width="4" height="4"/></svg><b>Boon offer</b><i class="gp-dia-n" aria-hidden="true">0</i><span>A trade. Or reroll for a new one.</span></div>
+          <div class="gp-dia-pair gp-dia-pair-r"><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">2</i><div class="gp-dia-lbl"><b>Refuse</b><em>costs 10 health</em></div></div><i class="gp-dia-ln"></i></div></div>
+          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18h36v24H6z"/><path class="gp-dia-dim" d="M14 10l20 0M30 4l8 6-8 6"/><path d="M18 26l12 10M30 26L18 36"/></svg><b>Out of the pool</b><span>No offer comes twice.</span></div>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 04</b> Taken or refused, a boon leaves the pool.</figcaption>
+    </figure>
 
     <video class="clip" data-wear="image" aria-label="A boon offer: take it, refuse it, or reroll" src="../media/voidscape/boons.mp4" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">A boon offer: take it, refuse it for 10 health, or pay gun parts to reroll.</p>
-    <p>Others change what the gun is. Ricochets home onto poisoned enemies. Enemies killed by cold
-       shatter into eight of your bullets. One turns your own fire blast into a speed buff, so shooting the floor
-       to travel is a legitimate build.</p>
+    <p class="caption">A boon offer in the game.</p>
+    <p>Some change what the gun is: one turns your own fire blast into a speed buff, so shooting the floor
+       is travel.</p>
 
     <h2>Weapons are generated, not designed</h2>
-    <p>A gun rolls a base type, a level and a set of modifiers. Four base types, each in physical,
-       fire, cold and poison.</p>
-    <p>Modifiers come in three grades: damage, handling, and build-defining specials. A grade's weight
-       halves when it lands, then drops to nothing, so a gun carries at most two of each and comes out
-       mixed.</p>
+    <p>A gun rolls one of four bases in physical, fire, cold or poison, a level, and mods in three grades,
+       at most two of each, so it comes out mixed.</p>
 
     <img class="clip" data-wear="image" src="../media/voidscape/shop.webp" alt="Shop screen for a rolled machinegun: base stats and four rolled mods" width="1482" height="988" loading="lazy">
-    <p class="caption">A rolled machinegun in the shop, one rolled mod per row.</p>
+    <p class="caption">A rolled machinegun in the shop.</p>
 
     <h2>The bench</h2>
-    <p><span class="key">Gun parts</span> drop from enemies and pay for adding mods, removing them, or destroying a gun. Adding and removing
-       cost parts and the price climbs with every use; destroying a gun pays parts back.</p>
+    <p><span class="key">Gun parts</span> drop from enemies and pay for adding or removing mods, at a price that climbs with every
+       use. Destroying a gun pays parts back.</p>
     <figure class="gp-stage" id="vs-bench-stage">
       <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: pick a base, then add mods</span><span class="gp-stage-status" aria-live="polite"></span></div>
       <div class="gp-stage-box"><canvas role="img" aria-label="A gun bench: pick one of four bases, then add mods, remove mods or destroy the gun."></canvas></div>
-      <p class="caption">Pick one of four bases, add mods, remove mods or destroy the gun, and watch the stats change.</p>
+      <p class="caption">Add mods, remove them or destroy the gun, and watch the stats change.</p>
     </figure>
 
     <video class="clip" data-wear="image" aria-label="Adding and removing mods at the bench" src="../media/voidscape/crafting.mp4" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Adding and removing mods at the bench.</p>
 
-    <p>Four weapon slots and eight saved layouts persist between runs, so building a gun is a decision
-       that carries over between runs.</p>
-
     <h2>The map only goes up</h2>
-    <p>Every step of a run climbs: stairs, a corridor, a room, joined doorway to doorway. The last room
-       is always the boss.</p>
+    <p>Every step of a run climbs: stairs, a corridor, a room, joined doorway to doorway, the boss last.</p>
     <figure class="gp-stage" id="vs-map-stage">
-      <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: click to generate a level</span><span class="gp-stage-status"></span></div>
+      <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: click to generate a level</span><span class="gp-stage-status" aria-live="polite"></span></div>
       <div class="gp-stage-box"><canvas role="img" aria-label="A level plan from above beside the same level tilted: rooms, corridors and stairs joined doorway to doorway, climbing to the boss room; click to generate a new one."></canvas></div>
-      <p class="caption">The same rules the game uses at the start of every run: 10 to 19 rooms, each behind stairs and a corridor, the boss last. The tilted view shows it always climbing.</p>
+      <p class="caption">The game's own rules: 10 to 19 rooms, the boss last.</p>
     </figure>
-    <p>Because the path only goes up, the space around a new room is almost always empty, so tiles
-       never designed to sit together chain anyway.</p>
+    <p>Optional pieces roll to exist, so a room comes back different. Up is always forward, and a room is lit
+       white until cleared, then red.</p>
 
     <img class="clip" data-wear="image" src="../media/voidscape/room.webp" alt="A generated room with catwalks and railings over a lower floor" width="1600" height="904" loading="lazy">
-    <p class="caption">One generated room, with catwalks and drops for the dashes.</p>
+    <p class="caption">One generated room.</p>
 
-    <h2>Finding your way</h2>
-    <p>Generated rooms look alike, and players got lost. Two rules fix it: up is always forward, and a
-       room is lit white until you clear it, then red.</p>
-
-    <h2>Every room has versions</h2>
-    <p>Every room carries optional pieces that each roll their own chance to exist, so the same room
-       comes back different.</p>
-    <p>Now and then a version adds a small trap: a sweeping laser, spikes or rising lava.</p>
+    <h2>Feel</h2>
+    <p>Movement is snappy and forgiving: coyote time, jump buffering, gravity that triples past the apex, an
+       invulnerable side dash. Bullets are physics bodies that bounce, a sniper round ten times.</p>
 
     <img class="clip" data-wear="image" src="../media/voidscape/fight.webp" alt="First-person view of a red enemy bursting after a 142 hit, yellow shots in the air" width="1280" height="720" loading="lazy">
     <p class="caption">A 142 hit bursts an enemy.</p>
 
-    <h2>Feel: movement</h2>
-    <p>Movement is snappy and forgiving, and the work is in small things: coyote time, jump buffering,
-       gravity that triples past the apex, an invulnerable side dash.</p>
-
-    <h2>Feel: shooting</h2>
-    <p>Bullets are physics bodies that bounce: a sniper round ricochets ten times. Keeping that stable
-       when stats go extreme took longer than any other system.</p>
-
-    <h2>What it cost</h2>
-    <p>Fifty interacting boons on rolled weapons and rolled missions cannot be tested by hand. Most of
-       the work was making mechanics compose, and accepting that some states I never anticipated are
-       why the game is worth playing.</p>
-    <p>This was my first project, and I wrote it without AI tools.</p>
-
     <h2>Where it stands</h2>
-    <p>Playable through two bosses. Every generator is in place, so what is missing is content, not
-       architecture: a new modifier is a table row, a new room is a prefab.</p>
-    <p><a href="https://sebastianfreitas.itch.io/voidscape-prototype">Download the prototype on itch.io<span class="go go-here" aria-hidden="true"></span></a></p>
+    <p>Playable through two bosses; my first project, written without AI tools. The generators are done, so
+       what is missing is content.</p>
 
     <video class="clip" data-wear="image" aria-label="One full run on a short mission, uncut" src="../media/voidscape/run.mp4" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">One full run on a short mission, from the hub out and back, uncut.</p>
+    <p class="caption">One full run, uncut.</p>
 
     <nav class="case-nav" aria-label="More work">
       <a class="gp-up" data-banner="tab" data-banner-on="before" data-wear="button" href="../#voidscape"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>
@@ -214,22 +205,22 @@
   </div>
 </footer>
 
-<script src="../js/lib/util.js?v=409"></script>
-<script src="../js/site/xp.js?v=409"></script>
-<script src="../js/site/surge.js?v=409"></script>
-<script src="../js/lib/pacer.js?v=409"></script>
-<script src="../js/site/lazy-video.js?v=409"></script>
-<script src="../js/pages/play.js?v=409"></script>
-<script src="../js/forge/forge-guns.js?v=409"></script>
-<script src="../js/forge/forge-missions.js?v=409"></script>
-<script src="../js/forge/forge.js?v=409"></script>
-<script src="../js/pages/voidscape-bench.js?v=409"></script>
-<script src="../js/pages/voidscape-mapgen.js?v=409"></script>
-<script src="../js/site/banner.js?v=409"></script>
-<script src="../js/site/shapes.js?v=409"></script>
-<script src="../js/site/barwear.js?v=409"></script>
-<script src="../js/site/redlines.js?v=409"></script>
-<script src="../js/site/back.js?v=409"></script>
+<script src="../js/lib/util.js?v=410"></script>
+<script src="../js/site/xp.js?v=410"></script>
+<script src="../js/site/surge.js?v=410"></script>
+<script src="../js/lib/pacer.js?v=410"></script>
+<script src="../js/site/lazy-video.js?v=410"></script>
+<script src="../js/pages/play.js?v=410"></script>
+<script src="../js/forge/forge-guns.js?v=410"></script>
+<script src="../js/forge/forge-missions.js?v=410"></script>
+<script src="../js/forge/forge.js?v=410"></script>
+<script src="../js/pages/voidscape-bench.js?v=410"></script>
+<script src="../js/pages/voidscape-mapgen.js?v=410"></script>
+<script src="../js/site/banner.js?v=410"></script>
+<script src="../js/site/shapes.js?v=410"></script>
+<script src="../js/site/barwear.js?v=410"></script>
+<script src="../js/site/redlines.js?v=410"></script>
+<script src="../js/site/back.js?v=410"></script>
 <script>if (window.Play) { Play.stage(document.getElementById("vs-bench-stage"), "vs-bench"); }</script>
 </body>
 </html>

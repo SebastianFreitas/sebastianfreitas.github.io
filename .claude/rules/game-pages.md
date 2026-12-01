@@ -67,7 +67,7 @@ G padding-top = `calc(clamp(2rem,6vh,4rem) + 1.2rem)` at every width.
 
 ## Red
 
-Red in diagrams is only VoidScape FIG. 01's step numerals 0-4 (hub figure, `.gp-dia-hub`), `var(--type-red)` by the owner's choice (2026-11-23).
+Red in diagrams is only the step numerals of a hub-style figure (`.gp-dia-hub`), `var(--type-red)` by the owner's choice (2026-11-23). Owner, 2026-12-01: every figure should look as good as VoidScape FIG. 01, so VoidScape FIG. 02-04 use the same `.gp-dia-hub` row (node, labelled lane, node, labelled lane, node); copy that markup.
 
 Only `.gp-det i`, `.embed-play::after`, `.gp-stage-label i` (the stage's 9 px
 square, like `.embed-play::after`), the `.go` arrows (in the end nav and
