@@ -167,6 +167,9 @@ shares `Gen`:
 - `hud-c25.js`: `C_HULL` #7686CE navy of the ship's underpart (lower hull, non-human crew); `REDT` hot red #DC4038 nose resonance (aliases `C_NOSE`, `RED`)
 - `hud-c25.js`: span line (live: marks, `nearestUnread()`, you pin), left/right wings, log (`sampleData()` for now); static linework cached per resize; mounted by bridge-panel.js, painted from `drawInstruments`
 - `hud-c25.js` signature monitor: `paintSig` draws up to 3 `env.sig` rows (id, class, trace, `> inst`, strength) in C_HULL right of the resonance slope; fixed slots, fades.
+- `hud-c25.js` ship diagram damage: red patch = `env.ship.parts[part]` as a % of the part (dm quantile of a cached distance index); critical at >= 0.85: red outline, flicker, flecks, blinking readout; hit cracks, seal sweep + flash
+- `hud-c25.js` damage readouts: 2x2 grid `eng/top/hull/nose NN%` (` q` while queued) at sketch 1847/1992 x 833/844; `dc` dock of 5 units under the tail at 1814,907, 10 px pitch, gold tick on docking
+- `hud-c25.js` repair units (`env.ship.units`: dock, out, work, back): slots 1-2 welders (cross, arc + spark fan), 3-4 patchers (bar, fading seam), 5 scanner (hollow diamond + dot, sweep line)
 - `hud-c25.js` jitter: `leftNow` builds the drawn-only `dz` on the white instruments (drift, g, radar ghosts, str, rad); no per-frame allocation.
   - wing size steps: one `SIZE - +` stepper (no % shown) above the left wing's top-left (screen px, `marks`/`paintMarks`/`markAt`) steps both wings (1, 1.25, 1.5, 1.75; `Util.KEYS.HUD_WING`), scaled from their corners; span line does not scale.
   - wing fit: `wingFit` draws the largest stored-or-lower step with `XL*q*v + 12 <= W/2` (1.25 at 2000x1009); above step 1 the log rises above the wings' floor line; `HudC25.wing()` feeds `B.fitHud`.
@@ -213,10 +216,11 @@ does not — it is pure data, no dependency on `B`.
 - `bridge-env.js`: `B.env = {chaos, future, nomic, wear, jitter, sway, glare, rad, heat, contained, link, frozen, echo, g, rho, twin, gAnom, tag, site, siteName, w, n1, n2, n3, t, sig}`;
 - `bridge-env.js` `env.sig`: up to 3 fixed per-site signatures `{id "sg-nnnn", cls, s, pat [Hz, ratio, rough], inst}` (readings only; class from the site's strongest field);
 - `bridge-env.js`: `B.stepEnv(dt)` blends the world curves (`chaosAt`/`futureAt`) with every site whose gate node is revealed (`window.depthAlpha`) by distance weight, then eases;
-- `bridge-env.js` `B.env.ship {parts, hits}`: the ship diagram's damage, written by bridge-readout (`takeDamage(label, sev, part)`, `partSync`, `B.siteHits(e, dt)` called from `stepEnv`); read by hud-c25 (red part fill) and `report().ship`
+- `bridge-env.js` `B.env.ship {parts, hits, units, queued}`: the ship diagram's damage, written by bridge-readout (`takeDamage(label, sev, part)`, `partSync`, `B.siteHits(e, dt)` called from `stepEnv`); read by hud-c25 (red part fill) and `report().ship`
 - `voidship-hull.js` `blueprint()` also returns `parts` (one outline canvas per part) for the HUD to recolour; and `tanks` (part -> {path: Path2D, x0, x1, y0, y1}) for the HUD damage patch (hit-point fill clipped to the path)
 - `bridge-env.js`: a site's `osc` may be one object or an array, each `{field, period, lo, hi, shape: "sine" | "square" | "pulse", duty?, phase?}`; debug `window.envReport`
-- `bridge-readout.js`: hull `takeDamage`/`runRepair`, `idleLine`, `checkRegion`, census `reportFiled`, `updateHUD`, `drawInstruments` (calls `B.stepEnv(dt)`, passes `env` to `Instruments.draw`); `VOICE_OF` maps the marks to voices; in gamedev the dominant site's id is the voice
+- `bridge-readout.js`: `runUnits(dt)` moves the 5 repair units (`env.ship.units`) out, to work and back; a breach welds at units working x 0.2 x REPAIR_BASE 0.6 / (1 + damage) from the first landing; on seal units go to the next short-staffed breach, else home; `queued[part]` marks unstaffed ones
+- `bridge-readout.js` also: hull `takeDamage`/`runRepair`, `idleLine`, `checkRegion`, census `reportFiled`, `updateHUD`, `drawInstruments` (calls `B.stepEnv(dt)`, passes `env` to `Instruments.draw`); `VOICE_OF` maps the marks to voices; in gamedev the dominant site's id is the voice
 - `bridge-sites.js`: `SITES` (void setting, 18 entries, order matters — later entries override earlier ones) and `GD_SITES` (one per game, `r` 33000 so neighbours meet halfway, `tags` rotating and an `osc` list per game),
 - `bridge-sites.js`: each `{id, name, gate, x, r \| ramp, f:{fields}, tag, osc?, tags?}`; `lines(S, h)` returns one readout zone per site (same shape as `bridge-voice.js` `ZONES`)
 - `bridge-voice.js`: `zoneAt` returns the dominant site (`env.w >= 0.5`) before the x-range checks; extra optics/coherent lines in the void, watcher, root and unnamed zones

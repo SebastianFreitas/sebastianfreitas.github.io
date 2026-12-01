@@ -833,33 +833,147 @@ window.HudC25 = (function () {
       text(String(RF.hullInt),1546 + W_("hull", LBL()) + 5, 939, { size: 10, col: C_HULL, a: BRIGHT });
       text(String(RF.fin), FIN[0] + W_("fin", LBL()) + 4, FIN[1], { size: 10, col: C_HULL, a: BRIGHT });
     });
-    /* site damage (env.ship): a damaged part fills red (clipped to its own path) as a soft patch spreading from the latest hit point, radius growing with damage until the whole part is red at 0.5; below 0.5 integrity the outline goes red too and the fill breathes. A hit pings a ring and grows the patch in over 0.4 s; the repair (after a 2 s hold) shrinks it back to the hit point under a navy rim. Reduced motion: still patches, no ping, grow-in, breathe or jolt */
+    /* site damage (env.ship): a damaged part fills red (clipped to its own path) from the latest hit point, the red AREA being the damage fraction (the radius is the dm-quantile of the part's pixel distances from the hit point, cached per hit point), a ~3 px soft fringe; at critical (damage 0.85) the outline goes red too and the fill flickers. A hit pings a ring and grows the patch in over 0.4 s. Five repair units (env.ship.units) fly from the dock to the patch's edge, weld while the red shrinks under a navy rim, and fly home. Reduced motion: still patches, units jump, no ping, grow-in, breathe, trail, sparks or jolt */
     const hits = RF.ship ? RF.ship.hits : [];
-    if (bp.tanks) dyn(() => {
+    const patch = (part, tk, hx, hy) => {   // the part's drawn pixels sorted by distance from (hx, hy): ds distances, xs/ys spots (all relative to cx, cy)
+      const key = Math.round(hx) + "|" + Math.round(hy), pm = shipC.pm || (shipC.pm = {});
+      if (pm[part] && pm[part].key === key) return pm[part];
+      const ox = Math.floor(tk.x0) - 1, oy = Math.floor(tk.y0) - 1, w = Math.ceil(tk.x1) - ox + 2, h = Math.ceil(tk.y1) - oy + 2, m = document.createElement("canvas"); m.width = w; m.height = h;
+      const g = m.getContext("2d", { willReadFrequently: true }); g.translate(-ox, -oy); g.fillStyle = `rgb(${C_TOP})`; g.fill(tk.path);
+      if (part !== "mid" && bp.tanks.mid) { const q = bp.tanks.mid; g.globalCompositeOperation = "destination-out"; g.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); }
+      const d = g.getImageData(0, 0, w, h).data, pts = [];
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (d[(j * w + i) * 4 + 3] > 127) { const x = ox + i + 0.5, y = oy + j + 0.5; pts.push([Math.hypot(x - (hx - cx), y - (hy - cy)), x, y]); }
+      pts.sort((a, b) => a[0] - b[0]);
+      return (pm[part] = { key, n: pts.length, ds: pts.map(p => p[0]), xs: pts.map(p => p[1]), ys: pts.map(p => p[2]) });
+    };
+    const rOf = (P, dm) => !P.n ? 0 : dm >= 1 ? P.ds[P.n - 1] + 1 : P.ds[Math.min(P.n - 1, Math.floor(dm * P.n))];
+    const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    const E = {}, ES = { mid: {}, hull: {}, top: {}, nose: {} };   // E: per part this frame: hit point, patch, radius, damage (ES: the reused objects)
+    const PP = { mid: [1847, 833, "left"], top: [1992, 833, "right"], hull: [1847, 844, "left"], nose: [1992, 844, "right"] }, PN = { mid: "eng ", top: "top ", hull: "hull ", nose: "nose " };
+    const PARTS = ["mid", "hull", "top", "nose"];
+    if (bp.tanks) dynF(() => {
       const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, tt = performance.now() / 1000;
-      ["mid", "hull", "top", "nose"].forEach(part => {
+      PARTS.forEach(part => {
         const tk = bp.tanks[part]; if (!tk || !isFinite(tk.x0)) return;
-        const dm = Math.min(1, RF.ship ? RF.ship.parts[part] || 0 : 0), ph = hits.filter(h => h.part === part), h0 = ph.reduce((a, h) => !a || h.t < a.t ? h : a, null), ig = 1 - dm;   // the model holds the repair for 2 s itself
+        const dm = Math.min(1, RF.ship ? RF.ship.parts[part] || 0 : 0), ph = hits.filter(h => h.part === part), h0 = ph.reduce((a, h) => !a || h.t < a.t ? h : a, null);
         const age = h0 ? h0.t : 9, ping = !rm && age < 0.25 ? age / 0.25 : -1, rep = ph.some(h => h.fixed > 0.03) && dm > 0.001;
         const hx = h0 ? Math.max(cx + tk.x0 + 2, Math.min(cx + tk.x1 - 2, xs0 + (xs1 - xs0) * h0.u)) : cx + (tk.x0 + tk.x1) / 2, hy = h0 ? Math.max(cy + tk.y0 + 2, Math.min(cy + tk.y1 - 2, Yo + bp.top + (bp.bottom - bp.top) * h0.v)) : cy + (tk.y0 + tk.y1) / 2;
+        const P = patch(part, tk, hx, hy), g = rm || age >= 0.4 ? 1 : age / 0.4, r = dm > 0.001 ? rOf(P, dm * g) : 0, heavy = dm >= 0.85, crit = heavy;   // the red area is dm of the part (growing in over 0.4 s); heavy: critical, flickers and sheds flecks
+        const ee = E[part] = ES[part]; ee.hx = hx; ee.hy = hy; ee.P = P; ee.r = r; ee.dm = dm; ee.tk = tk;
         if (dm > 0.001) {
-          const far = Math.hypot(Math.max(hx - cx - tk.x0, cx + tk.x1 - hx), Math.max(hy - cy - tk.y0, cy + tk.y1 - hy)) + 2, g = rm || age >= 0.4 ? 1 : age / 0.4;   // far: the hit point to the part's farthest corner
-          const r = Math.max(14, far * 0.5, far * 1.25 * Math.min(1, dm / 0.5)) * (0.4 + 0.6 * g), crit = ig < 0.5;
-          const a = (0.42 + 0.2 * Math.min(1, dm)) * g + (crit && !rm ? 0.08 * Math.sin(tt * 3.1416) : 0);
+          const fl = shipC.fl || (shipC.fl = {}), f = fl[part] || (fl[part] = { next: 0, off: 0 });
+          if (heavy && !rm && tt >= f.next) { f.off = tt + 0.025 + 0.02 * Math.random(); f.next = tt + 0.3 + 0.6 * Math.random(); }   // hard dips of 1-2 frames at 0.3-0.9 s gaps
+          const dip = heavy && !rm && tt < f.off, a = heavy ? (dip ? 0.55 : 0.8) : 0.55, R = r + 1.5;
           c.save(); c.translate(cx, cy); c.clip(tk.path);
           if (part !== "mid" && bp.tanks.mid) { const m = bp.tanks.mid; if (!shipC.ex) { shipC.ex = new Path2D(); shipC.ex.rect(-1e4, -1e4, 2e4, 2e4); shipC.ex.rect(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0); } c.clip(shipC.ex, "evenodd"); }   // not over the engine drawn on top of it
           c.translate(-cx, -cy);
-          const gr = c.createRadialGradient(hx, hy, 0, hx, hy, r); gr.addColorStop(0, rgba(REDT, a)); gr.addColorStop(0.75, rgba(REDT, a)); gr.addColorStop(1, rgba(REDT, 0));
-          c.fillStyle = gr; c.fillRect(hx - r, hy - r, 2 * r, 2 * r);
-          if (rep) { c.strokeStyle = rgba(C_HULL, 0.95); c.lineWidth = 1.5; c.beginPath(); c.arc(hx, hy, r * 0.9, 0, 6.2832); c.stroke(); }
+          const gr = c.createRadialGradient(hx, hy, 0, hx, hy, R); gr.addColorStop(0, rgba(REDT, a)); gr.addColorStop(Math.max(0, (r - 2) / R), rgba(REDT, a)); gr.addColorStop(1, rgba(REDT, 0));
+          c.fillStyle = gr; c.fillRect(hx - R, hy - R, 2 * R, 2 * R);
+          if (rep) { c.strokeStyle = rgba(C_HULL, 0.95); c.lineWidth = 1.5; c.beginPath(); c.arc(hx, hy, Math.max(0.5, r - 0.5), 0, 6.2832); c.stroke(); }
           c.restore();
+          const pc = Math.max(1, Math.round(dm * g * 100)), pp = PP[part];   // a 2x2 grid in the free pocket under the "30m set" row (clear of every line and label at 1920 and 1366)
+          if (!(heavy && !rm && Math.floor(tt * 3) % 2)) text(PN[part] + pc + "%" + (RF.ship && RF.ship.queued && RF.ship.queued[part] ? " q" : ""), pp[0], pp[1], { size: 9, ls: 0.3, col: REDT, a: BRIGHT, align: pp[2] });   // heavy: the readout blinks; q: queued for a unit
+          const fk = (shipC.fk || (shipC.fk = {}))[part] || (shipC.fk[part] = []);
+          if (heavy && !rm && P.n) {   // 3-5 flecks off the far edge of the part, drifting out and fading in 0.8 s
+            while (fk.length && tt - fk[0].t0 > 0.8) fk.shift();
+            if (!fk.length) for (let k = 3 + Math.floor(Math.random() * 3); k > 0; k--) { const i = Math.floor(P.n * (0.9 + 0.1 * Math.random())), an = Math.random() * 6.2832; fk.push({ x: cx + P.xs[i], y: cy + P.ys[i], vx: Math.cos(an) * 3.5, vy: Math.sin(an) * 3.5, t0: tt }); }
+            fk.forEach(q => { const age = tt - q.t0; c.fillStyle = rgba(REDT, 0.9 * Math.max(0, 1 - age / 0.8)); c.fillRect(q.x + q.vx * age - 0.75, q.y + q.vy * age - 0.75, 1.5, 1.5); });
+          } else fk.length = 0;
           if (crit) { sg.globalCompositeOperation = "source-over"; sg.clearRect(0, 0, sk.width, sk.height); sg.drawImage(bp.parts[part], 0, 0);
             sg.globalCompositeOperation = "source-in"; sg.fillStyle = `rgb(${REDT})`; sg.fillRect(0, 0, sk.width, sk.height); sg.globalCompositeOperation = "source-over";
             c.save(); c.globalAlpha = 0.8; c.drawImage(sk, cx, cy, bp.w, bp.h); c.restore(); }
         }
         if (ping >= 0 && h0) { c.strokeStyle = rgba(C_TOP, 0.9 * (1 - ping)); c.lineWidth = 2; c.beginPath(); c.arc(hx, hy, 2 + 16 * ping, 0, 6.2832); c.stroke(); }
+        if (!rm) ph.forEach(h => {   // crack: 3-5 thin red lines shoot from the hit point toward the edge over ~0.2 s and fade
+          if (h.t >= 0.2) return; const q = h.t / 0.2, sd = h.u * 91 + h.v * 57, n = 3 + Math.floor(hash(sd) * 3);
+          const px = Math.max(cx + tk.x0 + 2, Math.min(cx + tk.x1 - 2, xs0 + (xs1 - xs0) * h.u)), py = Math.max(cy + tk.y0 + 2, Math.min(cy + tk.y1 - 2, Yo + bp.top + (bp.bottom - bp.top) * h.v));
+          c.save(); c.translate(cx, cy); c.clip(tk.path); c.translate(-cx, -cy); c.strokeStyle = rgba(REDT, 0.9 * (1 - q)); c.lineWidth = 1; c.beginPath();
+          for (let k = 0; k < n; k++) { const an = (k / n) * 6.2832 + hash(sd + k) * 1.2, l0 = 3 + 4 * q, l1 = 6 + 20 * q; c.moveTo(px + Math.cos(an) * l0, py + Math.sin(an) * l0); c.lineTo(px + Math.cos(an + 0.15) * l1, py + Math.sin(an + 0.15) * l1); }
+          c.stroke(); c.restore(); });
+        const sl = shipC.sl || (shipC.sl = {}), sp = sl[part] || (sl[part] = { dm: 0, t: -9 });   // seal: a navy sweep across the part and one soft white outline flash
+        if (sp.dm > 0.001 && dm <= 0.001) sp.t = tt; sp.dm = dm;
+        const sa = tt - sp.t;
+        if (sa >= 0 && sa < 0.6) {
+          if (!rm) { const sx = tk.x0 + (tk.x1 - tk.x0) * (sa / 0.5); if (sa < 0.5) { c.save(); c.translate(cx, cy); c.clip(tk.path); c.strokeStyle = rgba(C_HULL, 0.9); c.lineWidth = 2; c.beginPath(); c.moveTo(sx, tk.y0 - 1); c.lineTo(sx, tk.y1 + 1); c.stroke(); c.restore(); } }
+          if (bp.parts && bp.parts[part]) { sg.globalCompositeOperation = "source-over"; sg.clearRect(0, 0, sk.width, sk.height); sg.drawImage(bp.parts[part], 0, 0);
+            sg.globalCompositeOperation = "source-in"; sg.fillStyle = `rgb(${C_TOP})`; sg.fillRect(0, 0, sk.width, sk.height); sg.globalCompositeOperation = "source-over";
+            c.save(); c.globalAlpha = 0.5 * (rm ? (sa < 0.3 ? 1 : 0) : 1 - sa / 0.6); c.drawImage(sk, cx, cy, bp.w, bp.h); c.restore(); }
+        }
       });
     });
+    /* the five repair units: docked as filled navy diamonds (an empty slot is its outline), out to a spot on the edge of their part's red patch (ease in-out on a gentle curve, ghost trail), welding there (a spark tick every 0.3 s, riding the shrinking edge), and home again */
+    const DOCK = [1814, 907, 10],   // the free pocket under the ship's tail, right of the trigger (clear at 1920 and 1366)
+ slot = i => [DOCK[0] + i * DOCK[2], DOCK[1]];
+    const ROLE = [0, 0, 1, 1, 2];   // slots 1-2 welders (diamond + cross), 3-4 patchers (diamond + bar), 5 the scanner (hollow diamond + dot)
+    const glyph = (x, y, a, hollow, role, white) => {
+      c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x + 3.5, y); c.lineTo(x, y + 4); c.lineTo(x - 3.5, y); c.closePath();
+      if (hollow) { c.strokeStyle = rgba(C_HULL, a); c.lineWidth = 1; c.stroke(); return; }
+      if (white) { c.fillStyle = rgba(C_TOP, a); c.fill(); return; }
+      if (role === 2) { c.strokeStyle = rgba(C_HULL, a); c.lineWidth = 1; c.stroke(); c.fillStyle = rgba(C_TOP, 0.9 * a); c.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); return; }
+      c.fillStyle = rgba(C_HULL, a); c.fill();
+      c.strokeStyle = rgba(C_TOP, 0.9 * a); c.lineWidth = 1; c.beginPath();
+      if (role === 1) { c.moveTo(x - 2.2, y); c.lineTo(x + 2.2, y); } else { c.moveTo(x - 1.6, y); c.lineTo(x + 1.6, y); c.moveTo(x, y - 1.6); c.lineTo(x, y + 1.6); }
+      c.stroke();
+    };
+    const IDLE_UNITS = [0, 1, 2, 3, 4].map(id => ({ id, state: "dock", part: null, t: 0, d: 1 }));
+    dynF(() => {
+      const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, now = performance.now(), tt = now / 1000, dtf = Math.min(0.1, (now - (shipC.un || now)) / 1000); shipC.un = now;
+      const us = (RF.ship && RF.ship.units) || IDLE_UNITS, S = shipC.us || (shipC.us = []);
+      const ease = v => v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v);
+      const fly = (f, to, e, sg, k) => { const dx = to[0] - f[0], dy = to[1] - f[1], bow = Math.sin(e * Math.PI) * (k || 0.2) * sg; return [f[0] + dx * e - dy * bow, f[1] + dy * e + dx * bow]; };
+      const edgeOf = (u, n, j) => {   // a spot on the part's patch edge: the band of pixels at the radius, the one nearest this unit's bearing
+        const e = E[u.part]; if (!e) return null; const P = e.P; if (!P.n) return [e.hx, e.hy];
+        const i0 = Math.min(P.n - 1, Math.floor(Math.min(1, e.dm) * P.n)), B = Math.max(6, Math.round(P.n * 0.02)), th = (j + 0.5) / n * 6.2832 + u.id * 0.7 + (rm ? 0 : 0.35 * Math.sin(tt * 0.7 + u.id * 1.7));
+        let best = null, bd = 9;
+        for (let i = Math.max(0, i0 - B); i <= Math.min(P.n - 1, i0 + B); i++) {
+          const an = Math.atan2(P.ys[i] - (e.hy - cy), P.xs[i] - (e.hx - cx)); let d = Math.abs(an - th) % 6.2832; if (d > 3.1416) d = 6.2832 - d;
+          if (d < bd) { bd = d; best = i; } }
+        return best == null ? [e.hx, e.hy] : [cx + P.xs[best], cy + P.ys[best]];
+      };
+      for (let i = 0; i < 5; i++) { const u = us[i]; if (u.state !== "dock") glyph(slot(i)[0], slot(i)[1], QUIET, true); }
+      S.forEach(st => { if (!st || !st.pl) return;   // patcher plates left on the cleared area: full for 0.4 s, then fade over 1 s
+        let w = 0; for (let k = 0; k < st.pl.length; k++) if (tt - st.pl[k].t0 < 1.4) st.pl[w++] = st.pl[k]; st.pl.length = w;
+        st.pl.forEach(q => { const age = tt - q.t0; c.strokeStyle = rgba(C_HULL, 0.8 * (age < 0.4 ? 1 : 1 - (age - 0.4))); c.lineWidth = 1.5; c.beginPath(); c.moveTo(q.x - Math.cos(q.an) * q.len / 2, q.y - Math.sin(q.an) * q.len / 2); c.lineTo(q.x + Math.cos(q.an) * q.len / 2, q.y + Math.sin(q.an) * q.len / 2); c.stroke(); }); });
+      us.forEach(u => {
+        const sl = slot(u.id), st = S[u.id] || (S[u.id] = { state: "dock", pos: sl, from: sl }), ro = ROLE[u.id];
+        if (st.state !== u.state || st.part !== u.part) {
+          if (u.state === "out" && st.state === "dock") st.lt = tt;   // launch: a 2-frame white blink and a navy burst
+          if (u.state === "dock" && st.state === "back") st.dk = tt;   // docked again: a gold tick
+          if (u.state === "work" && st.state === "out") st.wt = tt;
+          st.from = u.state === "back" || (u.state === "out" && st.state !== "dock") ? st.pos : sl; st.state = u.state; st.part = u.part; }   // a unit sent on to the next breach starts from where it is
+        if (st.lt != null && tt - st.lt < 0.25) { const q = tt - st.lt;
+          if (!rm && q < 0.034) glyph(sl[0], sl[1], BRIGHT, false, ro, true);
+          if (!rm) { c.strokeStyle = rgba(C_HULL, 0.9 * (1 - q / 0.25)); c.lineWidth = 1; c.beginPath(); [-1.9, -1.57, -1.2].forEach(an => { c.moveTo(sl[0] + Math.cos(an) * (5 + 6 * q / 0.25), sl[1] + Math.sin(an) * (5 + 6 * q / 0.25)); c.lineTo(sl[0] + Math.cos(an) * (7 + 8 * q / 0.25), sl[1] + Math.sin(an) * (7 + 8 * q / 0.25)); }); c.stroke(); } }
+        if (st.dk != null && tt - st.dk < 0.25) { c.strokeStyle = rgba(GOLD, 0.9 * (rm ? 1 : 1 - (tt - st.dk) / 0.25)); c.lineWidth = 1; c.beginPath(); c.moveTo(sl[0] - 1.5, sl[1] - 7); c.lineTo(sl[0] + 1.5, sl[1] - 7); c.moveTo(sl[0], sl[1] - 9); c.lineTo(sl[0], sl[1] - 5); c.stroke(); }
+        if (u.state === "dock") { st.pos = sl; glyph(sl[0], sl[1], NORMAL, false, ro); return; }
+        let mn = 0, j = 0; for (let k = 0; k < us.length; k++) { const o = us[k]; if (o.part === u.part && (o.state === "out" || o.state === "work")) { if (o === u) j = mn; mn++; } }
+        const tp = u.state === "back" ? sl : edgeOf(u, mn, j) || sl;
+        let p;
+        if (rm) p = tp;
+        else if (u.state === "work") { st.pos = [st.pos[0] + (tp[0] - st.pos[0]) * (1 - Math.exp(-dtf * 9)), st.pos[1] + (tp[1] - st.pos[1]) * (1 - Math.exp(-dtf * 9))]; p = st.pos;
+          if (st.wt != null && st.dir && tt - st.wt < 0.3) { const w = tt - st.wt, o = 2 * Math.exp(-w * 14) * Math.cos(w * 26); p = [p[0] + st.dir[0] * o, p[1] + st.dir[1] * o]; } }   // lands ~2 px past the edge and settles (~0.25 s)
+        else { const back = u.state === "back", sg = (u.id % 2 ? 1 : -1) * (back ? -1 : 1), cl = tm => Math.max(0, Math.min(1, tm / u.d)), at = tm => back ? fly(st.from, tp, 1 - Math.pow(1 - cl(tm), 3), sg, 0.34) : fly(st.from, tp, ease(cl(tm)), sg);   // home: a lazier, longer ease-out on a wider curve
+          p = at(u.t);
+          for (let k = 3; k >= 1; k--) { const q = at(Math.max(0, u.t - 0.045 * k)); if (u.t > 0.045 * k) glyph(q[0], q[1], 0.28 / k, false, ro); }
+          const dl = Math.hypot(p[0] - st.pos[0], p[1] - st.pos[1]); if (u.state === "out" && dl > 0.01) st.dir = [(p[0] - st.pos[0]) / dl, (p[1] - st.pos[1]) / dl]; }
+        st.pos = p;
+        glyph(p[0], p[1], BRIGHT, false, ro);
+        const e = E[u.part];
+        if (!rm && u.state === "work" && ro === 0) {
+          const sd = Math.floor(now / 60), an0 = u.id * 2.1 + Math.floor(u.t / 0.3) * 1.3;   // arc flicker: a 2-4 px jagged white line, redrawn every ~60 ms
+          let ax = p[0], ay = p[1]; const aa = hash(sd + u.id) * 6.2832; c.strokeStyle = rgba(C_TOP, 0.95); c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay - 4);
+          for (let k = 1; k <= 3; k++) { const l = 0.7 + hash(sd * 3 + k + u.id) * 0.9, a2 = aa + (hash(sd + k * 7) - 0.5) * 2.4; ax += Math.cos(a2) * l; ay += Math.sin(a2) * l; c.lineTo(ax, ay - 4); }
+          c.stroke();
+          if (u.t % 0.3 < 0.09) { c.strokeStyle = rgba(C_HULL, 0.9); c.beginPath(); [-0.45, 0, 0.45].forEach((d, k) => { const an = an0 + d, l0 = 5 + k % 2, l1 = 7 + 2 * (k % 2 ? 0 : 1); c.moveTo(p[0] + Math.cos(an) * l0, p[1] + Math.sin(an) * l0); c.lineTo(p[0] + Math.cos(an) * l1, p[1] + Math.sin(an) * l1); }); c.stroke(); }   // a short fan of spark ticks
+        }
+        if (!rm && u.state === "work" && ro === 1 && e && tt - (st.lp || 0) > 0.14) {   // lay a 3-5 px plate stroke along the edge, tangent to the patch
+          st.lp = tt; (st.pl || (st.pl = [])).push({ x: p[0], y: p[1], an: Math.atan2(p[1] - e.hy, p[0] - e.hx) + 1.5708, len: 3 + 2 * hash(tt * 9 + u.id), t0: tt }); }
+        if (u.state === "work" && ro === 2 && e) {   // a thin navy scan line across the part's bbox once per ~1.2 s, clipped to the part
+          const f = rm ? 0.5 : (u.t % 1.2) / 1.2, sx = e.tk.x0 + (e.tk.x1 - e.tk.x0) * f;
+          c.save(); c.translate(cx, cy); c.clip(e.tk.path); c.strokeStyle = rgba(C_HULL, 0.85); c.lineWidth = 1; c.beginPath(); c.moveTo(sx, e.tk.y0 - 1); c.lineTo(sx, e.tk.y1 + 1); c.stroke(); c.restore(); }
+      });
+    });
+    stat_(() => mic("dc", DOCK[0] - 6, DOCK[1] + 3, { align: "right", a: 0.8 }));
     if (hits.length && bp.parts) dyn(() => {
       const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       const tint = (part, col) => { sg.globalCompositeOperation = "source-over"; sg.clearRect(0, 0, sk.width, sk.height); sg.drawImage(bp.parts[part], 0, 0);
@@ -1208,7 +1322,7 @@ window.HudC25 = (function () {
     const on = Math.floor(pnow * 1.1 * 2) % 2 === 0;
     o.lampsR = ls.map((x, i) => [LAMP_R[i], x >= 2 && !on ? 1 : x]);
     o.rep = { volts: o.volt, cells: o.cells.slice(), weakest: cl.weakest, bus: { life: bl.life, drv: bl.drv, thm: bl.thm, gnc: bl.gnc, kW: bl.kW }, cabT: sys.cabT, cabN: o.cabTrace.length,
-      ship: e.ship ? { parts: Object.assign({}, e.ship.parts), hits: e.ship.hits.length } : null,
+      ship: e.ship ? { parts: Object.assign({}, e.ship.parts), hits: e.ship.hits.length, units: (e.ship.units || []).map(u => u.state + (u.part ? ":" + u.part : "")) } : null,
       fuel: o.fuel, left: o.left, hullInt: o.hullInt, fin: o.fin, heat: heat * 100, p: sys.kpa, rh: sys.rh, o2: sys.o2, co2: sys.co2, joint: HM.stress(HM.JOINT_U, si), ring: HM.stress(HM.RING_U, si), stressMin: Math.min.apply(null, o.stress), stressMax: Math.max.apply(null, o.stress), lamps: ls };
     return o;
   }

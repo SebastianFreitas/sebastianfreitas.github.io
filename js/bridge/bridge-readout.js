@@ -34,7 +34,7 @@
   function partSync() {
     const sh = shipEnv(); if (!sh) return;
     for (const p in sh.parts) sh.parts[p] = 0;
-    for (const b of breaches) sh.parts[b.hit.part] = Math.max(sh.parts[b.hit.part], (1 - b.integrity) * (1 - b.hit.fixed));
+    for (const b of breaches) sh.parts[b.hit.part] = Math.min(1, sh.parts[b.hit.part] + (1 - b.integrity) * (1 - b.hit.fixed));   // stacked hits on a part add up, up to all of it
   }
 
   const PART_NAME = { mid: "engine", top: "top", hull: "hull", nose: "nose" };
@@ -45,7 +45,7 @@
     if (!free.length) return false;
     const sec = pickOne(free);
     part = SEC_PART[sec];
-    const integrity = Math.max(0.18, Math.min(0.88, 1 - sev * rnd(0.5, 1.1)));
+    const integrity = Math.max(0, Math.min(0.88, 1 - sev * (sev >= 1 ? rnd(1, 1.1) : rnd(0.5, 1.1))));   // a heavy hit (sev 1) takes the whole part
     const dur = 14 + sev * 22 + rnd(0, 8);
 
     B.log.push(`${reading ? PART_NAME[part] : "hull"} sector ${sec} · ${label} · integrity ${Math.round(integrity * 100)}%`, "err");
@@ -86,15 +86,78 @@
     }
   };
 
+  /* five repair units (env.ship.units, each {id, state: dock|out|work|back, part, t s in the state, d s the flight takes}): each is 20% of the repair capacity.
+     They launch from the dock 0.25 s apart, split over the open breaches by damage (each gets one first), weld only once landed, and return when it seals */
+  const NUNITS = 5, REPAIR_BASE = 0.6;   // ~3.6x the r5 rate (flight time is not welding: measures 3x)
+  let unitGap = 0; const unitBreach = [];
+  function unitCount(b, us) { let n = 0; for (let i = 0; i < us.length; i++) if (unitBreach[i] === b && us[i].state !== "dock" && us[i].state !== "back") n++; return n; }
+  function workCount(b, us) { let n = 0; for (let i = 0; i < us.length; i++) if (unitBreach[i] === b && us[i].state === "work") n++; return n; }
+  const want = new Map();
+  function needyBreach(us) {   // the open breach that should get the next unit: heavier parts want more, each gets one first
+    let wsum = 0; for (const b of breaches) wsum += 1 - b.integrity;
+    wsum = wsum || 1;
+    const spare = Math.max(0, NUNITS - breaches.length); let left = spare;
+    want.clear();
+    for (const b of breaches) { const w = Math.floor(spare * (1 - b.integrity) / wsum); want.set(b, 1 + w); left -= w; }
+    breaches.slice().sort((a, b) => a.integrity - b.integrity).forEach(b => { if (left > 0) { want.set(b, want.get(b) + 1); left--; } });   // the heaviest takes the remainder
+    let best = null, bc = 0;
+    for (const x of breaches) {
+      const c = unitCount(x, us);
+      if (c < want.get(x) && (!best || c < bc || (c === bc && x.integrity < best.integrity))) { best = x; bc = c; }
+    }
+    return best;
+  }
+  function runUnits(dt) {
+    const sh = shipEnv(); if (!sh) return;
+    if (!sh.units) { sh.units = []; for (let i = 0; i < NUNITS; i++) sh.units.push({ id: i, state: "dock", part: null, t: 0, d: 1 }); }
+    const us = sh.units;
+    if (!sh.queued) sh.queued = {};   // sh.queued[part]: an open breach no unit has reached yet (cleared when one starts work)
+    us.forEach((u, i) => {
+      u.t += dt;
+      const b = unitBreach[i];
+      if (u.state !== "dock" && u.state !== "back" && (!b || breaches.indexOf(b) < 0)) {
+        const nb = needyBreach(us);   // sealed: straight on to the next open breach that is short of units, home only when none is
+        if (nb) { u.state = "out"; u.part = nb.hit.part; u.t = 0; u.d = rnd(0.8, 1.2); unitBreach[i] = nb; }
+        else { u.state = "back"; u.t = 0; u.d = rnd(0.8, 1); unitBreach[i] = null; }
+      }
+      else if (u.state === "out" && u.t >= u.d) { u.state = "work"; u.t = 0; }
+      else if (u.state === "back" && u.t >= u.d) { u.state = "dock"; u.part = null; u.t = 0; }
+    });
+    if (unitGap > 0) unitGap -= dt;
+    for (const k in sh.queued) delete sh.queued[k];
+    if (!breaches.length) return;
+    let idle = -1;
+    for (let i = 0; i < us.length; i++) if (us[i].state === "dock") { idle = i; break; }
+    let starved = null;
+    for (const b of breaches) {
+      if (!starved && unitCount(b, us) === 0) starved = b;
+      if (workCount(b, us) === 0) sh.queued[b.hit.part] = true;
+    }
+    if (idle < 0 && starved) {   // every unit is busy and a breach has none: send one from the best-staffed breach straight to it
+      let rich = breaches[0];
+      for (const b of breaches) if (unitCount(b, us) > unitCount(rich, us)) rich = b;
+      if (unitCount(rich, us) > 1) {
+        const i = us.findIndex((u, j) => unitBreach[j] === rich && u.state === "work");
+        if (i >= 0) { const u = us[i]; u.state = "out"; u.part = starved.hit.part; u.t = 0; u.d = rnd(0.8, 1.2); unitBreach[i] = starved; }
+      }
+    }
+    if (idle >= 0 && unitGap <= 0) {
+      const b = needyBreach(us);
+      if (b) { const u = us[idle]; u.state = "out"; u.part = b.hit.part; u.t = 0; u.d = rnd(0.8, 1.2); unitBreach[idle] = b; unitGap = 0.25; }
+    }
+  }
+
   function runRepair(dt) {
     if (damageCool > 0) damageCool -= dt;
+    runUnits(dt);
     if (!breaches.length) { degradeAt = 0; return; }
 
     for (let i = breaches.length - 1; i >= 0; i--) {
       const b = breaches[i];
       b.t += dt;
-      const prog = Math.min(1, b.t / b.dur);
-      b.hit.t = b.t; b.hit.fixed = Math.min(1, Math.max(0, (b.t - 2) / (b.dur - 2)));   // the weld waits 2 s
+      const sh0 = shipEnv(), working = sh0 && sh0.units ? workCount(b, sh0.units) : 0;
+      b.hit.t = b.t; b.hit.fixed = Math.min(1, b.hit.fixed + working * 0.2 * REPAIR_BASE * dt / (1 + (1 - b.integrity)));   // units on the spot weld it; none landed yet, nothing moves
+      const prog = b.hit.fixed;
       if (prog >= 1) {
         breaches.splice(i, 1);
         const sh = shipEnv(), hi = sh ? sh.hits.indexOf(b.hit) : -1; if (hi >= 0) sh.hits.splice(hi, 1);
@@ -103,7 +166,7 @@
         B.log.push(`sector ${b.sec} sealed · integrity ${rint(94, 99)}% · nominal`, "good");
         continue;
       }
-      if (b.t >= b.next) {
+      if (b.t >= b.next && prog > 0) {
         b.next = b.t + b.dur * rnd(0.26, 0.4);
         const pct = Math.round((b.integrity + (1 - b.integrity) * prog) * 100);
         B.log.push(pickOne(REPAIR_STEP)(b.sec, pct), "rep");
