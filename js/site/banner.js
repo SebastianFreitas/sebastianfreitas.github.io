@@ -207,6 +207,7 @@
       el._bnSeed = el.dataset.bannerSeed !== undefined ? el.dataset.bannerSeed : hash(el.dataset.banner + (xpT ? "xp:" : ":") + Array.prototype.indexOf.call(all, el));
     }
     const p = params(el._bnSeed, { mode: el.dataset.banner === "tab" ? "tab" : "plate", w: w, h: h, text: "" });
+    if (el.dataset.bannerTilt !== undefined) p.tilt = Number(el.dataset.bannerTilt);   /* a fixed baked tilt in degrees; absent = the seeded one */
     if (el.parentNode && el.parentNode.matches("header.topbar nav")) p.navTab = ((Number(el.dataset.seed) - 11) % 4 + 4) % 4;
     if (el.dataset.title !== undefined && Number(el.dataset.title) >= 1) p.title = ((Number(el.dataset.title) - 1) % TITLE_CLIP.length);
     el.style.setProperty("--banner", "url(" + dataURL(p, dpr) + ")");

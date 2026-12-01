@@ -38,9 +38,9 @@ widths, the under-900 px `margin-block`). Tokens are set on G.
   Work" (same href and data attributes as the top `.back`); right
   `a.next.gp-next` (keeps `rel="next"`, `data-banner`, `data-wear`) =
   `<small>Next game</small><b>HeavyLight</b><span class="go">`.
-- Switcher `nav.gp-switch`: fixed at the right edge, vertically centred, lists the 3 other games (`a.gp-sw-item` = `<i>` code, `<b>` title, `.go`; the current page never listed). From 1500 px a 13rem panel; under that a strip of 2.75rem code chips whose title slides out on hover or focus.
-- Markup: a sibling right after `</main>`, static, same on all four pages in site order (SZ, VS, HL, CN) minus the current one; never inside `main` (toys read `main.children`).
-- CSS is the "switcher" block at the end of `css/game-pages.css`, scoped `.page-game .gp-switch` (not under G); no red but the `.go`, no idle animation.
+- Switcher `nav.gp-switch`: fixed at the right edge, vertically centred, lists all four games (`a.gp-sw-item` = `span.gp-sw-bn` (`data-banner="tab"`, `<i>` code, `<b>` title) + `.go`; the current game is `span.gp-sw-item.gp-sw-here[aria-current=page]`: no plate, no arrow, cream text with a cream rule, the others rest grey). Each of the other three is a damaged cream banner drawn by `js/site/banner.js` (`data-banner="tab"`, own `data-banner-seed`, a `data-title` torn outline, tilt baked into the mask by `data-banner-tilt`: SZ -3, VS +2, HL -1.5, CN +1 deg; no CSS rotate of the plate; text level at rest, turned by the same angle only on hover or focus, halved on phones) with ink text, staggered, shown only on hover or focus (owner 2026-12-01: no banner unless mouse over; at rest cream text, no plate); the `.go` sits outside it, cream at rest and red on hover or focus. From 1500 px banners show the title; under that 2.75rem code chips (2.25rem on phones) whose title shows on hover or focus. No panel and no label.
+- Markup: a sibling right after `</main>`, static, same on all four pages in site order (SZ, VS, HL, CN), the current one a span; never inside `main` (toys read `main.children`).
+- CSS is the "switcher" block at the end of `css/game-pages.css`, scoped `.page-game .gp-switch` (not under G); no red but the `.go` on hover, no idle animation.
 - Slots (CSS only, markup in comment blocks in the css):
   - `figure.gp-figure` > `div.gp-figure-body` + `figcaption.gp-cap` (`<b>FIG. 01</b>`)
   - `figure.gp-stage` > `.gp-stage-head` (`.gp-stage-label` = `<i></i>` + one how-to line; `.gp-stage-status`), `.gp-stage-box` > `canvas`, then the caption. Copy the markup from the comment block above the stage rules in `css/game-pages.css`. Hidden under 900 px. `Play.stage(figureEl, name)` runs it (`js/pages/play.js`).
@@ -77,7 +77,7 @@ Conclusus (owner 2026-12-01, "i kinda wish they all looked as good as that one")
 Only `.gp-det i`, `.embed-play::after`, `.gp-stage-label i` (the stage's 9 px
 square, like `.embed-play::after`), the `.go` arrows (in the end nav and
 as every diagram arrow), always
-`var(--type-red)`. Nowhere else. Inside a stage canvas, red appears only
+`var(--type-red)` (the switcher's `.go` is cream and turns red on hover). Nowhere else. Inside a stage canvas, red appears only
 where the game's own sprites carry it.
 
 ## Do and don't
@@ -132,7 +132,7 @@ In Git Bash prefix ffshot with `MSYS_NO_PATHCONV=1`.
 - **End nav:** `.gp-next b` takes `color: inherit` on hover and focus (the link turns ink on the
   cream hover paper; a fixed cream title vanished). Any new text inside `.gp-up` or `.gp-next`
   with its own colour needs the same hover rule. The nav has `--gp-5` of room under it.
-- **Red:** `.gp-det i`, `.embed-play::after`, `.go`, plus diagram step numerals (`.gp-dia-n`).
+- **Red:** `.gp-det i`, `.embed-play::after`, `.go` (the switcher's only on hover), plus diagram step numerals (`.gp-dia-n`).
 
 ## Diagrams (`gp-dia`)
 
