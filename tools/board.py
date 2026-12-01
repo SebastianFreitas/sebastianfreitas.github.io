@@ -109,6 +109,12 @@ def new_row(branch, name=None):
             "state": "working", "line": "", "go": "", "at": time.time(), "seen": 0, "role": ""}
 
 
+def me(opt=None):
+    """Who is asking: --as, else BOARD_AS, else the branch of the caller's checkout (claude/ dropped)."""
+    who = (opt or {}).get("as") or os.environ.get("BOARD_AS") or git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=os.getcwd())
+    return re.sub(r"^claude/", "", who or "")
+
+
 def find(rows, q):
     """Key of the row matching name, branch or key, else a unique prefix of either."""
     for k, r in rows.items():
@@ -207,8 +213,10 @@ def age(t):
     return "%dm" % (s / 60) if s < 3600 else "%dh" % (s / 3600) if s < 86400 else "%dd" % (s / 86400)
 
 
-def show(peek=False):
-    """Print the board (ACT lines, table), write board.md. Returns the lines."""
+def show(peek=False, owner=None):
+    """Print the board for one coordinator (owner, default me()): ACT lines and rows of the chats it
+    started, plus rows with no owner (from before owners); others' chats are one summary line."""
+    owner = owner or me()
     # git work first, outside the lock, so a hook's Stop is never held up or lost
     snap = load(board_path())["rows"].values()
     refs = git(["for-each-ref", "--format=%(refname:short)", "refs/heads"]).split()
@@ -219,11 +227,17 @@ def show(peek=False):
         if refs:  # a failed git call never deletes a row
             for k in [k for k, r in rows.items() if not k.startswith("queued:") and r["branch"] not in refs]:
                 del rows[k]
-        vis = [r for r in rows.values() if r.get("role") != "coordinator"]
+        allv = [r for r in rows.values() if r.get("role") != "coordinator"]
+        vis = [r for r in allv if r.get("owner", "") in ("", owner)]
+        theirs = {}
+        for r in allv:
+            if r.get("owner", "") not in ("", owner):
+                theirs.setdefault(r["owner"], []).append(r["state"])
         vis.sort(key=lambda r: (ORDER.index(r["state"]) if r["state"] in ORDER else 99, -r["at"]))
         meta = d["meta"]
         n = sum(1 for r in vis if r["state"] == "working")
-        head = "BOARD %s · %d working · cap %s" % (time.strftime("%H:%M"), n, meta.get("cap", CAP))
+        n_all = sum(1 for r in allv if r["state"] == "working")
+        head = "BOARD %s · %s · %d working (%d all) · cap %s" % (time.strftime("%H:%M"), owner or "?", n, n_all, meta.get("cap", CAP))
         if meta.get("pace"):
             head += " " + meta["pace"]
         out = [head]
@@ -246,6 +260,13 @@ def show(peek=False):
         out += table(main)
         if other:
             out += ["other chats"] + table(other)
+        unowned = [r["name"] for r in main if not r.get("owner")]
+        if unowned:
+            out.append("no owner (from before owners; `add <name>` claims one you started): " + ", ".join(unowned))
+        if theirs:
+            out.append("other coordinators (not mine, never act): " + "; ".join(
+                "%s %d chats%s" % (o, len(sts), "".join(" %d %s" % (sts.count(s), s) for s in ORDER if s in sts and s not in ("idle", "landed")))
+                for o, sts in sorted(theirs.items())))
         return out
     lines = mutate(fn)
     try:
@@ -258,7 +279,9 @@ def show(peek=False):
     return lines
 
 
-def add(name, branch=None, session=None, task=None, state=None):
+def add(name, branch=None, session=None, task=None, state=None, owner=None):
+    owner = owner if owner is not None else me()
+
     def fn(d):
         rows = d["rows"]
         k = next((k for k, r in rows.items() if r["name"] == name), None)
@@ -271,6 +294,8 @@ def add(name, branch=None, session=None, task=None, state=None):
         r = rows.pop(k) if k else new_row(branch or "", name)
         r["name"] = name
         r["added"] = 1  # made by the coordinator, not by the board hook
+        if owner:
+            r["owner"] = owner  # the coordinator that started it (claims a row with none)
         if branch:
             r["branch"] = branch
         if session:
@@ -336,8 +361,10 @@ def main(argv):
         sys.stdout.reconfigure(errors="replace")
     except Exception:
         pass
-    if not argv or argv == ["--peek"]:
-        print("\n".join(show(peek=bool(argv))))
+    peek = "--peek" in argv
+    argv = [a for a in argv if a != "--peek"]
+    if not argv or argv[0] == "--as":
+        print("\n".join(show(peek=peek, owner=me(flags(argv)[1]))))
         return 0
     cmd, (pos, o) = argv[0], flags(argv[1:])
     if cmd == "selftest":
@@ -346,11 +373,11 @@ def main(argv):
         print(pace(o["week"], o["left"]))
         return 0
     if not pos:
-        print("usage: board.py [--peek] | add|set|redo|drop|go <name> | pace | selftest", file=sys.stderr)
+        print("usage: board.py [--peek] [--as <me>] | add|set|redo|drop|go <name> | pace | selftest", file=sys.stderr)
         return 2
     name = pos[0]
     if cmd == "add":
-        add(name, o.get("branch"), o.get("session"), o.get("task"), o.get("state"))
+        add(name, o.get("branch"), o.get("session"), o.get("task"), o.get("state"), me(o))
         return 0
     if cmd == "go":
         got = []
@@ -400,7 +427,8 @@ def selftest():
     for n in ("x", "y"):
         wts[n] = os.path.join(repo, ".claude", "worktrees", n)
         subprocess.run(["git", "-C", repo, "worktree", "add", "-q", wts[n], "-b", "claude/" + n], check=True)
-    old = {k: os.environ.get(k) for k in ("BOARD_FILE", "BOARD_ROOT")}
+    old = {k: os.environ.get(k) for k in ("BOARD_FILE", "BOARD_ROOT", "BOARD_AS")}
+    os.environ["BOARD_AS"] = "cA"
     os.environ["BOARD_FILE"] = os.path.join(tmp, "board.json")
     os.environ["BOARD_ROOT"] = repo
     try:
@@ -475,6 +503,30 @@ def selftest():
         check("git failure keeps rows", len(rows()) == n)
         check("go cli", main(["go", "x"]) == 0 and main(["go", "q"]) == 1)
         check("board under 40 lines", len(show()) < 40)
+        check("add records owner", rows()["claude/x"].get("owner") == "cA")
+        subprocess.run(["git", "-C", repo, "branch", "-q", "claude/v"], check=True)
+        add("v", branch="claude/v", session="local_3", owner="cB")
+        stop("x", "DONE: x again")
+        record({"hook_event_name": "Stop", "cwd": wts["x"], "last_assistant_message": "x"})
+        rows_now = rows()
+        rows_now["claude/v"]["state"], rows_now["claude/v"]["at"], rows_now["claude/v"]["seen"] = "question", time.time(), 0
+        save(os.environ["BOARD_FILE"], {"meta": {}, "rows": rows_now})
+        stop("x", "DONE: x again")
+        a_view = show(peek=True, owner="cA")
+        b_view = show(peek=True, owner="cB")
+        check("A sees only its ACT", [ln for ln in a_view if ln.startswith("ACT ")] and all(" x " in ln for ln in a_view if ln.startswith("ACT ")))
+        check("B sees only its ACT", [ln.split()[2] for ln in b_view if ln.startswith("ACT ")] == ["v"])
+        check("A hides v, sums it", not any(ln.startswith("v |") for ln in a_view) and any("other coordinators" in ln and "cB 1 chats 1 question" in ln for ln in a_view))
+        check("B hides x", not any(ln.startswith("x |") for ln in b_view) and any(ln.startswith("v |") for ln in b_view))
+        r = rows()
+        r["claude/x"].pop("owner")
+        save(os.environ["BOARD_FILE"], {"meta": {}, "rows": r})
+        stop("x", "DONE: legacy")
+        check("no-owner row shows for both", all(any(ln.startswith("x |") for ln in show(peek=True, owner=o)) for o in ("cA", "cB")))
+        check("no-owner ACT still works", any(ln.startswith("ACT done x ") for ln in show(peek=True, owner="cB")))
+        add("x", owner="cA")
+        check("add claims", rows()["claude/x"]["owner"] == "cA" and not any(ln.startswith("x |") for ln in show(peek=True, owner="cB")))
+        check("--as cli", main(["--peek", "--as", "cB"]) == 0)
     finally:
         for k, v in old.items():
             if v is None:
