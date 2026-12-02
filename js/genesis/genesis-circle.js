@@ -72,7 +72,89 @@ window.GenCircle = (function () {
       });
     }
 
-    geo = { m, C, R, P, pileTop, ringBot, pmid, ringPt, mid, life };
+    // outside blue: the four survivors plus more specks (mostly round them), and
+    // red bits that peel off the star toward the nearest of those blues
+    const blues = [];
+    if (window.GenSoup) {
+      GenSoup.finalBlues(W, H).forEach((b) => blues.push({ x: b.x, y: b.y, r: b.r, t0: 0 }));
+    }
+    const nb0 = blues.length, NS = 30;
+    const outside = (x, y) => x > 0.02 * W && x < 0.98 * W && y > 0.03 * H && y < 0.97 * H &&
+      Math.hypot(x - C.x, y - C.y) > R * 1.2 && Math.hypot(x - P.x, y - P.y) > 0.05 * m;
+    for (let k = 0, g = 0; k < NS && g < 400; g++) {
+      let x, y;
+      if (nb0 && hash(g * 5 + 1100) < 0.75) {
+        const a = blues[Math.floor(hash(g * 5 + 1101) * nb0)];
+        const ang = hash(g * 5 + 1102) * Math.PI * 2, d = m * (0.03 + 0.07 * hash(g * 5 + 1103));
+        x = a.x + Math.cos(ang) * d; y = a.y + Math.sin(ang) * d;
+      } else {
+        x = W * (0.03 + 0.94 * hash(g * 5 + 1104)); y = H * (0.05 + 0.9 * hash(g * 5 + 1105));
+      }
+      if (!outside(x, y)) continue;
+      blues.push({ x, y, r: m * (0.005 + 0.005 * hash(g * 5 + 1106)), t0: 3.4 + 3.6 * k / NS });
+      k++;
+    }
+    // targets: blues on the right of the circle, already showing when the bits arrive
+    // the middle-right blue group (not the corner): top up to 9 specks there, 6 get eaten
+    const inBox = (b) => b.x > 0.72 * W && b.x < 0.77 * W && b.y > 0.40 * H && b.y < 0.52 * H;
+    let grp = blues.filter((b) => inBox(b) && b.t0 <= 6.4);
+    for (let g = 0; grp.length < 9 && g < 120; g++) {
+      const x = W * (0.72 + 0.05 * hash(g * 5 + 1300)), y = H * (0.40 + 0.12 * hash(g * 5 + 1301));
+      if (grp.some((o) => Math.hypot(o.x - x, o.y - y) < 0.03 * m)) continue;
+      const nb = { x, y, r: m * (0.006 + 0.005 * hash(g * 5 + 1302)), t0: 3.4 + 2.5 * hash(g * 5 + 1303) };
+      blues.push(nb); grp.push(nb);
+    }
+    const right = grp.map((b, i) => ({ b, h: hash(i * 7 + 1210) })).sort((a, b) => a.h - b.h).slice(0, 6).map((o) => o.b);
+    const wp = { x: C.x + 0.2 * R, y: C.y - R * 1.75 };
+    const NB = 72, bits = [];
+    for (let j = 0; right.length && j < NB; j++) {
+      const f = j / NB, tg = right[j % right.length];
+      const ang = hash(j * 3 + 1201) * Math.PI * 2, d = tg.r * (0.05 + 0.5 * hash(j * 3 + 1202));
+      const tx = tg.x + Math.cos(ang) * d, ty = tg.y + Math.sin(ang) * d;
+      const t0 = 3.7 + 1.5 * f;
+      bits.push({
+        tx, ty, cx: 2 * wp.x - (P.x + tx) / 2, cy: 2 * wp.y - (P.y + ty) / 2,
+        t0, dur: 6.5 + 0.9 * f - t0,
+        ph: hash(j * 3 + 1204) * 6.28, wa: m * (0.008 + 0.014 * hash(j * 3 + 1205)),
+      });
+    }
+
+    geo = { m, C, R, P, pileTop, ringBot, pmid, ringPt, mid, life, blues, bits };
+  }
+
+  function drawOutsideBlue(ctx, geo, t) {
+    if (!window.GenSoup) return;
+    for (const b of geo.blues) {
+      if (t < b.t0 || b.t0 === 0) continue;
+      GenSoup.shaded(ctx, b.x, b.y, b.r, GenSoup.PAL.blueLit, GenSoup.PAL.blue, geo.m);
+    }
+  }
+
+  // red bits peel off the star and wander slowly to the blue, never into the circle
+  function drawRedMigrate(ctx, geo, t) {
+    const tq = Math.floor(t / 0.1) * 0.1, P = geo.P, C = geo.C, lim = geo.R * 1.12;
+    ctx.fillStyle = "#b8525a";
+    // travel at the r4 size, shrink while landing so each clump settles about 2x its speck
+    const szA = geo.m * 0.019, szB = geo.m * 0.008;
+    for (const b of geo.bits) {
+      if (tq < b.t0) continue;
+      const u = clamp((tq - b.t0) / b.dur, 0, 1), e = u * u * (3 - 2 * u);
+      const w = Math.sin(u * Math.PI) * Math.sin(u * 5 + b.ph) * b.wa;
+      const q = 1 - e;
+      let x = q * q * P.x + 2 * q * e * b.cx + e * e * b.tx + w * 0.7;
+      let y = q * q * P.y + 2 * q * e * b.cy + e * e * b.ty + w;
+      const dx = x - C.x, dy = y - C.y, d = Math.hypot(dx, dy);
+      if (d < lim) { x = C.x + dx / d * lim; y = C.y + dy / d * lim; }
+      const sz = szA + (szB - szA) * clamp((u - 0.7) / 0.3, 0, 1);
+      const s = sz * (0.6 + 0.6 * b.ph / 6.28), k = b.ph;
+      ctx.beginPath();
+      for (let v = 0; v < 6; v++) {
+        const an = v * 1.047 + k, rr = s * (0.65 + 0.35 * Math.sin(k * 3 + v * 2.1));
+        ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   function drawRing(ctx, geo, steps, m) {
@@ -116,22 +198,10 @@ window.GenCircle = (function () {
 
   function drawRoseThread(ctx, geo, t, m) {
     if (t < 3.4) return;
-    const u = clamp((t - 3.4) / 1.0, 0, 1);
-    const uq = Math.floor(u * 6) / 6;
-    if (uq > 0) {
-      ctx.strokeStyle = "#b8525a";
-      ctx.lineWidth = Math.max(2, 0.005 * m);
-      ctx.beginPath();
-      ctx.moveTo(geo.P.x, geo.P.y);
-      const cx = lerp(geo.P.x, geo.mid.x, uq);
-      const cy = lerp(geo.P.y, geo.mid.y, uq);
-      const ex = lerp(geo.P.x, geo.ringPt.x, uq);
-      const ey = lerp(geo.P.y, geo.ringPt.y, uq);
-      ctx.quadraticCurveTo(cx, cy, ex, ey);
-      ctx.stroke();
-    }
+    // the red is no longer tied to the circle: no line; the star grows through the beat
+    const sc = 1 + 1.8 * clamp((Math.floor(t / 0.25) * 0.25 - 3.4) / 4.0, 0, 1);
     if (window.GenEye) {
-      GenEye.drawPowerPoint(ctx, geo.P.x, geo.P.y, m, t);
+      GenEye.drawPowerPoint(ctx, geo.P.x, geo.P.y, m * sc, t);
     } else {
       ctx.fillStyle = "#b8525a";
       ctx.beginPath();
@@ -203,7 +273,7 @@ window.GenCircle = (function () {
     ctx.clip();
     ctx.fillStyle = "#6e5e60";
     ctx.fillRect(C.x - R, C.y - R, 0.64 * R, 2 * R);
-    drawLifeLayer(ctx, geo, C, R, t - 4.4, geo.m);
+    if (window.GenChains) GenChains.drawIn(ctx, C.x, C.y, R, Math.max(0, Math.min(1, (t - 3.2) / 4.3)), false);
     ctx.restore();
   }
 
@@ -229,7 +299,7 @@ window.GenCircle = (function () {
       try { GenEye.setPileCut(0); } catch (e) { /* skip cut */ }
     }
 
-    if (t >= 4.4) {
+    if (t >= 3.2) {
       drawUniverse(ctx, W, H, t);
     }
 
@@ -240,7 +310,9 @@ window.GenCircle = (function () {
     }
 
     drawGreyThread(ctx, geo, t, geo.m);
+    drawOutsideBlue(ctx, geo, t);
     drawRoseThread(ctx, geo, t, geo.m);
+    if (t >= 3.7) drawRedMigrate(ctx, geo, t);
   }
 
   return { draw, drawUniverse };
