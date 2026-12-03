@@ -83,6 +83,10 @@ def load(browser, base, bid):
     page.wait_for_load_state("load")
     snap.press_gate(page, 0)
     snap.settle(page, 120)
+    for _ in range(120):                           # the scene's clock may start a few frames after the gate (exactly 16 ms keeps the frame phase)
+        if page.evaluate("Gen.local"): break
+        page.clock.run_for(16)
+    else: die("the cutscene clock never started (Gen.local stayed 0)")
     page._at = page.evaluate("Gen.local")          # seconds stepped since the beat began
     return page, page.evaluate("Gen.BEATS.map(b => [b.id, b.dur])")
 

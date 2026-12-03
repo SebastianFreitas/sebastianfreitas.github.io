@@ -798,7 +798,7 @@ window.Genesis = (function () {
       const shedD = G.BEATS[idxOf("shed")].dur, sB0 = G.secs("burst"), sB = sB0 >= G.BEATS[idxOf("burst")].dur ? Math.max(G.BEATS[idxOf("burst")].dur, sB0 - shedD) : sB0;   // the shed beat holds the fight's clock
       const sT = G.beat >= idxOf("burst") && G.beat <= idxOf("land") && window.GenRexOut && GenRexOut.shake() ? Math.floor(sB * 12 + 1e-6) / 12 : sB;   // inside the Rex stretch the clock reads the output tick
       const dX = sT - G.BEATS[idxOf("burst")].dur, dLen = G.BEATS[idxOf("duel")].dur, sE = sT - (dLen - 9.25) * clamp((dX - 3) / (dLen - 3), 0, 1);   // the duel runs longer than its old 9.25 s: from 3 s into it the womb's clock closes up the extra, so drop and land deflate at the same beat times as before
-      const tD = clamp((sE - 9.15) / 21.75, 0, 1);   // 0.6 s after burst barge (8.55), reaching 1 at the end of land as before (it was 3.4 s over 27.6 s on the old, longer timeline)
+      const tD = clamp((sE - 10.65) / 21.75, 0, 1);   // 0.6 s after burst barge (10.05), reaching 1 at the end of land as before (it was 3.4 s over 27.6 s on the old, longer timeline)
       G.wombDeflate = smooth(Math.pow(tD, 1.6));   // slow at first, most of the height goes in drop and land
       const geom = GenFlesh.fleshGeom(uWomb);
       const sealAmt = clamp(uWomb * 1.2, 0, 1) * (G.beat < idxOf("land") ? 1 : 0);

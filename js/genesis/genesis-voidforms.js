@@ -81,7 +81,11 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     legB: [-0.089, -0.26, 0.117, -0.119, -0.129, -0.0763], footB: [-0.1692, -0.0672, -0.1325, -0.0515, -0.0731, -0.025] });
   VPOSE.wKneel = {"chest":[0.0333,-0.6054,0.0159,-0.4967,-0.0016,-0.3879],"waist":[-0.0006,-0.3878,-0.0109,-0.3185,-0.0232,-0.2494],"collar":[0.0388,-0.629,0.0363,-0.6142,0.0347,-0.5992],"capB":[-0.0927,-0.6116,-0.1032,-0.5785,-0.1133,-0.5494],"capF":[0.1567,-0.5834,0.1551,-0.5484,0.1543,-0.5123],"upB":[-0.1036,-0.6037,-0.1676,-0.4727,-0.2292,-0.3464],"upF":[0.165,-0.5765,0.2358,-0.4491,0.3066,-0.3217],"foreB":[-0.2292,-0.3464,-0.3412,-0.2184,-0.4487,-0.094],"foreF":[0.3066,-0.3217,0.3858,-0.4891,0.465,-0.6565],"legB":[-0.109,-0.28,-0.109,-0.03,-0.3589,-0.0212],"legF":[0.054,-0.28,0.3042,-0.28,0.3042,-0.0298],"footB":[-0.3919,0.0028,-0.3519,0.0028,-0.2869,0.0038],"footF":[0.2492,-0.0058,0.2942,-0.0058,0.3742,-0.0048]};
   const VLEGS = (p) => Object.assign({}, p, { legB: p.legF, legF: p.legB, footB: p.footF, footF: p.footB });
-  ["wContact", "wDown", "wPass", "wBuckle"].forEach((n) => { VPOSE[n + "S"] = VLEGS(VPOSE[n]); });
+  // the far hip of the walk sat 0.1 left of the waist, so its thigh's square top stood out beside Obrokxus past the hidden belly: draw it in under him to +0.03 (new arrays; before the S mirrors, so the mirrored step gets it too)
+  ["wHug", "wContact", "wDown", "wPass"].forEach((n) => { VPOSE[n].legB = [0.03].concat(VPOSE[n].legB.slice(1)); });
+  // the first cell of the pass, half way from wDown to wPass (every key): the body travels over the planted foot in two cells, not one lurch then a hold
+  VPOSE.wPassH = {}; Object.keys(VPOSE.wPass).forEach((n) => { VPOSE.wPassH[n] = VPOSE.wDown[n].map((v, i) => Math.round((v + (VPOSE.wPass[n][i] - v) * 0.5) * 10000) / 10000); });
+  ["wContact", "wDown", "wPassH", "wPass", "wBuckle"].forEach((n) => { VPOSE[n + "S"] = VLEGS(VPOSE[n]); });
   const lerpJ =(a, b, m, rot) => {
     const r = {};
     Object.keys(a).forEach((n) => {
@@ -120,6 +124,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     const A = GenDuo.rexAnchors(0, 0, 1, Object.assign({}, o, { face: 1 }), {}), p1 = o.pose, p2 = o.pose2 !== undefined && o.mix > 0 ? o.pose2 : undefined;
     if (!(o.jj || VPOSE[p1] || (p2 !== undefined && VPOSE[p2]))) return { J: GenDuo.rexJoints(o), A };
     const of = (p) => VPOSE[p] || GenDuo.rexJoints({ pose: p }), J = o.jj ? o.jj : p2 === undefined ? lerpJ(of(p1), of(p1), 0) : lerpJ(of(p1), of(p2), Math.min(1, o.mix), o.rot);
+    if (o.adj) o.adj(J);   // a caller's last say on the blended joints (the walk's poison flinch)
     const set = (k, px, py) => { A[k] = { x: px - LEAN * py, y: py }; };
     ["chest", "waist", "collar"].forEach((n) => set(n, J[n][2], J[n][3]));
     ["B", "F"].forEach((k) => {
@@ -133,7 +138,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
   }
   // the polygons of void Rex in pose o, in table units with the lift applied: { lift, polys: [[colour, pts], ...], alit: { part: 0|1 } }
   // the poison (o.venom 0..1): an infection that takes whole stone plates, flat and hard-edged. An infected plate is a flat wine-black red (lit and shade faces kept),
-  // the stain enters each plate from the side the poison comes from along a jagged tooth line with a thin front-red band on it, and carries a few round blisters
+  // the stain enters each plate from the side the poison comes from along a jagged tooth line with a thin front-red band on it (no blisters: removed 2026-12-01)
   // and (from venom 0.3) small chips. Part order: [from, to, level start, level end, cap]: the stain runs from the centre of `from` toward the centre of `to`.
   const INFL = "#43174f", INFS = "#200a28", INFR = "#c45ae0", INFM = "#c9581f";
   const INFW = 0.65 / 7, INFSTEP = (k) => 0.25 + k * INFW;   // the duel's seven footstep plants lift the level from 0.25 (arm and shoulder) to 0.9
@@ -144,6 +149,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     farShoulder: ["chest", "farShoulder", INFSTEP(3), INFSTEP(3) + INFW / 3, 1], farUpper: ["farShoulder", "farUpper", INFSTEP(3) + INFW / 3, INFSTEP(3) + 2 * INFW / 3, 1], farFore: ["farUpper", "farFore", INFSTEP(3) + 2 * INFW / 3, INFSTEP(4), 1],
     farThigh: ["belly", "farThigh", INFSTEP(4), INFSTEP(5), 1], farShin: ["farThigh", "farShin", INFSTEP(5), INFSTEP(6), 1], farFoot: ["farShin", "farFoot", INFSTEP(6), INFSTEP(7), 1]
   };
+  const INFRS = { chest: 1, belly: 1, nearThigh: 1, farShoulder: 1, farThigh: 1, farShin: 1, farFoot: 1 };   // the parts that start a group after a wait: the front rests on them at 18% to 32% (o.venRest 0..1 through the wait), the sweep goes on from 32%
   const infH = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
   const infIn = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
   const infHP = (P, ux, uy, d) => {   // P cut to the side u.p <= d
@@ -203,6 +209,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
       REXC.ORDER.forEach((name) => { const tf = T[name], tk = name === "farShoulder" ? [TK[0] * tuck, TK[1] * tuck] : [0, 0]; REXC.P[name][1].forEach((l) => { if (l[0] === "m" || l[0] === "g" || l[0] === "h") return; l[1].forEach((p) => { lo = Math.min(lo, tf.f([p[0] + tk[0], p[1] + tk[1]])[1]); }); }); });
       const lf = Math.max(0, Math.min(0, rig + 15) - lo); return { lift: lf, low: lo + lf };   // low: the lowest non-hanging point after the lift (no seams, reach or tint in the pose)
     }
+    const blCol = o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR;
     const bcen = (() => { const m = ["chest", "belly"].map((n) => { const d = REXC.P[n][1].find((l) => l[0] === "D")[1], c = d.reduce((s, p) => [s[0] + p[0] / d.length, s[1] + p[1] / d.length], [0, 0]); return T[n].f(c); }); return [(m[0][0] + m[1][0]) / 2, (m[0][1] + m[1][1]) / 2]; })();   // the body's centre (between chest and belly), for the chips' outward corner
     REXC.ORDER.forEach((name) => {
       const pt = REXC.P[name], tf = T[name], lit = 0.6 * Math.cos(tf.ang) - 0.8 * Math.sin(tf.ang) > 0, tn = RTONE[pt[0] ? "far" : "near"], pp = PT[pt[0] ? "far" : "near"];
@@ -214,7 +221,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
         let vx = -uy, vy = ux; if (vx * -Math.cos(fa) + vy * -Math.sin(fa) < 0) { vx = -vx; vy = -vy; }   // v: the forearm's lit (left) side
         const tt = (c) => (o.tint && o.tint[1] ? mixHex(c, o.tint[0], o.tint[1]) : c), qd = (s0, s1, w0, w1) => [[RG.a[0] + ux * s0 + vx * w0, RG.a[1] + uy * s0 + vy * w0], [RG.a[0] + ux * s1 + vx * w0, RG.a[1] + uy * s1 + vy * w0], [RG.a[0] + ux * s1 + vx * w1, RG.a[1] + uy * s1 + vy * w1], [RG.a[0] + ux * s0 + vx * w1, RG.a[1] + uy * s0 + vy * w1]];
         const hw = 50, lp = el * 0.75, sm = lp * 0.07, pitch = lp + sm, n = Math.ceil(X / pitch);   // plates of 0.75 forearm length with a 7% void seam, counted from the forearm end; the one at the elbow end is cut at the joint, so it grows out of it as the gap widens
-        const tk4 = nv >= 0.1, bsr = o.venAt ? o.venAt(0.1) : 99;   // the forearm is fully taken from level 0.1: the grown plates and the bone are painted as an infected nearFore plate (INFL lit / INFS shade, INFR blisters, chips from 0.3)
+        const tk4 = nv >= 0.1;   // the forearm is fully taken from level 0.1: the grown plates and the bone are painted as an infected nearFore plate (INFL lit / INFS shade, INFR blisters, chips from 0.3)
         out.push([tk4 ? icol(0) : tt(mixHex(RTONE.near[1], INK, 0.5)), qd(-12, X + 12, -hw, hw)]);
         for (let i = 0; i < n; i++) {
           const a0 = Math.max(0, X - (i + 1) * pitch + sm), a1 = X - i * pitch;
@@ -224,23 +231,19 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
           out.push([tk4 ? icol(1) : tt(RTONE.near[0]), qd(a0, a1, f0, f1)]);
           if (tk4) {
             const sl = a1 - a0;
-            for (let k = 0; k < 2; k++) {
-              if (k > bsr) break;
-              const r = 5 + 4 * infH(i + k, 40), s = a0 + sl * (0.25 + 0.5 * infH(i * 2 + k, 11)), w = (-hw + 2 * hw * (0.2 + 0.6 * infH(i + k * 5, 23))), bc = [RG.a[0] + ux * s + vx * w, RG.a[1] + uy * s + vy * w];
-              if (sl > 2 * r + 6) out.push([o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR, [0, 1, 2, 3, 4, 5, 6, 7].map((m) => [bc[0] + Math.cos(m * 0.7854 + 0.4) * r, bc[1] + Math.sin(m * 0.7854 + 0.4) * r])]);
-            }
             if (nv >= 0.3 && sl > 30) { const s = a0 + sl * 0.5, w = hw * (i % 2 ? 1 : -1), P = (ds, dw) => [RG.a[0] + ux * (s + ds) + vx * (w + dw), RG.a[1] + uy * (s + ds) + vy * (w + dw)], iw = i % 2 ? -1 : 1; out.push([INK, [P(-7, 0), P(5, 0), P(1, 9 * iw)]]); }
           }
         }
       }
       let inf = null;   // this part's infection: the stain direction u, the front f (along u), the tooth line's teeth
       const io = nv > 0 ? INFO[name] : null, pl = io ? Math.min(1, Math.max(0, (nv - io[2]) / (io[3] - io[2]))) * io[4] : 0;
-      if (pl > 0) {
+      const rest = io && pl === 0 && INFRS[name] && o.venRest >= 0 && Math.abs(nv - io[2]) < 1e-6 ? 0.18 + 0.14 * o.venRest : 0;   // the wait: the front already a little way into the next group's first part
+      if (pl > 0 || rest > 0) {
         const cen = (n) => { const d = REXC.P[n][1].find((l) => l[0] === "D")[1]; let sx = 0, sy = 0; d.forEach((p) => { sx += p[0]; sy += p[1]; }); return T[n].f([sx / d.length + (n === "farShoulder" ? tk[0] : 0), sy / d.length + (n === "farShoulder" ? tk[1] : 0)]); };
         const a0 = cen(io[0]), b0 = cen(io[1]), ul = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) || 1, ux = (b0[0] - a0[0]) / ul, uy = (b0[1] - a0[1]) / ul;
         const D0 = REXC.P[name][1].find((l) => l[0] === "D")[1], DP = D0.map((p) => tf.f([p[0] + tk[0], p[1] + tk[1]]));
         let s0 = 1e9, s1 = -1e9, w0 = 1e9, w1 = -1e9; DP.forEach((p) => { const s = p[0] * ux + p[1] * uy, w = -p[0] * uy + p[1] * ux; s0 = Math.min(s0, s); s1 = Math.max(s1, s); w0 = Math.min(w0, w); w1 = Math.max(w1, w); });
-        const amp = Math.max(6, 0.09 * (s1 - s0)), f = s0 + (s1 - s0 + amp * 2) * pl - amp, teeth = [], NT = 7;
+        const amp = Math.max(6, 0.09 * (s1 - s0)), q0 = rest > 0 ? rest : 0.32, f = INFRS[name] ? s0 + amp + (s1 - s0) * (q0 + (1 - q0) * pl) : s0 + (s1 - s0 + amp * 2) * pl - amp, teeth = [], NT = 7;
         if (pl < 1) for (let i = 0; i < NT; i++) {
           const wa = w0 + (w1 - w0) * i / NT, wb = w0 + (w1 - w0) * (i + 1) / NT, wm = (wa + wb) / 2 + (infH(i, 3) - 0.5) * (wb - wa) * 0.5, h = amp * (0.35 + 0.9 * infH(i + 7, name.length)), d = f - amp;
           const P = (s, w) => [s * ux - w * uy, s * uy + w * ux];
@@ -273,16 +276,8 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
         const oc = o.chunks.filter((c) => c.part === name)[ci];
         chunkPolys.push({ part: name, seed: oc.seed, col: icol(lit ? 1 : 0, pt[0]), polys: k.piece, face: k.face(oc.face), fcol: INFR, ends: k.ends, ux: k.ux, uy: k.uy });
       });
-      if (inf) {   // blisters (2 to 4 flat round beads in the front red) inside the stained part of the plate; chips (small dark notches in the edge) from the duel on
-        const nb = 2 + Math.floor(infH(name.length, 9) * 3), fr = o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR;
-        const bsn = !inf.full ? -1 : o.venAt ? o.venAt(io[3]) : 99;   // o.venAt(level): ticks since the part's level was reached (0 on the tick it is); the blisters pop one per tick from then
-        for (let i = 0, got = 0; i < 14 && got < nb; i++) {
-          const bx = inf.D0.reduce((m, p) => Math.min(m, p[0]), 1e9), bX = inf.D0.reduce((m, p) => Math.max(m, p[0]), -1e9), by = inf.D0.reduce((m, p) => Math.min(m, p[1]), 1e9), bY = inf.D0.reduce((m, p) => Math.max(m, p[1]), -1e9);
-          const x = bx + (bX - bx) * infH(i, name.length * 3), y = by + (bY - by) * infH(i + 20, name.length * 5), r = 5 + 4 * infH(i, 40), m = r + 5;
-          if (![[0, 0], [m, 0], [-m, 0], [0, m], [0, -m]].every((d) => infIn(inf.D0, x + d[0], y + d[1]))) continue;
-          const c = tf.f([x + tk[0], y + tk[1]]); if (inf.full ? false : c[0] * inf.ux + c[1] * inf.uy > inf.d - r) continue;
-          got++; if (cuts.some((k) => c[0] * k.ux + c[1] * k.uy > k.d - r)) continue; if (got - 1 <= bsn) out.push([fr, [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [c[0] + Math.cos(k * 0.7854 + 0.4) * r, c[1] + Math.sin(k * 0.7854 + 0.4) * r])]);
-        }
+      if (inf) {   // chips (small dark notches in the edge) from the duel on
+        const fr = blCol, nl = name.length;
         if (nv >= 0.3) for (let i = 0, n = inf.DP.length, got = 0; i < n && got < 2; i++) {
           const a = inf.DP[i], b = inf.DP[(i + 1) % n], t0 = 0.3 + 0.4 * infH(i, name.length), ex = a[0] + (b[0] - a[0]) * t0, ey = a[1] + (b[1] - a[1]) * t0, el = Math.hypot(b[0] - a[0], b[1] - a[1]);
           if (el < 30 || infH(i + 50, name.length) < 0.4 || (inf.full ? false : ex * inf.ux + ey * inf.uy > inf.d - 10)) continue;
@@ -290,9 +285,15 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
           got++; out.push([INK, [[ex - tx * 7, ey - ty * 7], [ex + tx * 5, ey + ty * 5], [ex + c2[0] * k2 + tx, ey + c2[1] * k2 + ty]]]);
         }
         if (name === "nearFore") {   // the bite: a hard puncture star of seven points where the stain starts, at the hand end of the forearm
-          const hx = inf.s0, cx = (inf.w0 + inf.w1) / 2, P = (s, w) => [s * inf.ux - w * inf.uy, s * inf.uy + w * inf.ux], st = [];
-          for (let k = 0; k < 14; k++) { const an = k * Math.PI / 7 + 0.3, rr = k % 2 ? 6 : 17 + 4 * infH(k, 77); st.push(P(hx + 18 + Math.cos(an) * rr, cx + Math.sin(an) * rr)); }
-          out.push([fr, st]);
+          let sMax = -1e9; inf.DP.forEach((p) => { sMax = Math.max(sMax, p[0] * inf.ux + p[1] * inf.uy); });
+          const hx = inf.s0 + 0.2 * (sMax - inf.s0), cx = (inf.w0 + inf.w1) / 2, P = (s, w) => [s * inf.ux - w * inf.uy, s * inf.uy + w * inf.ux], st = [], hole = [];
+          const LEN = [30, 11, 13, 28, 10, 14, 31], NS = LEN.length;   // seven wedge spikes of uneven length, three long
+          for (let k = 0; k < NS; k++) {
+            const an = (k + 0.4 * infH(k, 78)) * 2 * Math.PI / NS + 0.3, hw2 = 0.2 + 0.1 * infH(k, 79);
+            st.push(P(hx + Math.cos(an - hw2) * 8, cx + Math.sin(an - hw2) * 8), P(hx + Math.cos(an) * LEN[k], cx + Math.sin(an) * LEN[k]), P(hx + Math.cos(an + hw2) * 8, cx + Math.sin(an + hw2) * 8));
+          }
+          for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3 + 0.5, rr = 6 + 2 * infH(k, 81); hole.push(P(hx + Math.cos(an) * rr, cx + Math.sin(an) * rr)); }   // the hole: an irregular dark hexagon about 14 px across
+          out.push([fr, st], [icol(0), hole]);
         }
       }
     });

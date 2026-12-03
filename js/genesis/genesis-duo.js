@@ -920,7 +920,7 @@ window.GenDuo = (function () {
     ctx.lineCap = "round"; ctx.lineJoin = "round";
     // tip spikes and the leg on each side of every tail segment
     ctx.strokeStyle = OB.dim; ctx.lineWidth = lw;
-    const gc = o.gait === undefined ? undefined : Math.floor(o.gait * 12 + 1e-6) / 12; // o.gait the running clock in seconds, sampled in held 1/12 s steps
+    const gc = o.gait === undefined ? undefined : o.gaitFree ? o.gait : Math.floor(o.gait * 12 + 1e-6) / 12; // o.gait the running clock in seconds, sampled in held 1/12 s steps
     ctx.beginPath();
     for (let i = 0; i < 3; i++) {
       const a = Math.atan2(-OTY[0], -OTX[0]) + (i - 1) * 0.42, L = (i === 1 ? 0.11 : 0.08) * s;
@@ -936,7 +936,7 @@ window.GenDuo = (function () {
         const bx = mx + px * w, by = my + py * w;
         ctx.moveTo(bx, by);
         if (gc === undefined) { ctx.quadraticCurveTo(bx + px * L, by + py * L, bx + px * L * 0.8 - tx * L * 0.9, by + py * L * 0.8 - ty * L * 0.9); continue; }
-        const sa = Math.sin(gc * 6 * Math.PI + k * 2.4) * 0.436, cs = Math.cos(sa), sn = Math.sin(sa); // the leg swings about its root, both sides alike so they oppose fore and aft; 3 cycles/s, so the 1/12 s held clock shows 4 poses a cycle (6 cycles/s aliased to 2)
+        const sa = Math.sin(gc * 6 * Math.PI + k * (o.legPh || 2.4)) * 0.436, cs = Math.cos(sa), sn = Math.sin(sa); // the leg swings about its root, both sides alike so they oppose fore and aft; 3 cycles/s, so the 1/12 s held clock shows 4 poses a cycle (6 cycles/s aliased to 2)
         const cx = px * L, cy = py * L, ex = px * L * 0.8 - tx * L * 0.9, ey = py * L * 0.8 - ty * L * 0.9;
         ctx.quadraticCurveTo(bx + cx * cs - cy * sn, by + cx * sn + cy * cs, bx + ex * cs - ey * sn, by + ex * sn + ey * cs);
       }
