@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=421">
-<link rel="stylesheet" href="../css/beacon.css?v=421">
-<link rel="stylesheet" href="../css/play.css?v=421">
-<link rel="stylesheet" href="../css/game-pages.css?v=421">
+<link rel="stylesheet" href="../css/style.css?v=422">
+<link rel="stylesheet" href="../css/beacon.css?v=422">
+<link rel="stylesheet" href="../css/play.css?v=422">
+<link rel="stylesheet" href="../css/game-pages.css?v=422">
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -58,6 +58,7 @@
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 4h18l10 10v30H10z"/><path d="M28 4v10h10"/><path class="gp-dia-dim" d="M16 22h16M16 28h16M16 34h8"/><rect class="gp-dia-solid" x="27" y="32" width="4" height="4"/></svg><b>Edit</b><span>Rewrite the file and the object follows.</span></li>
         </ol>
         <ul class="gp-dia-stack">
+          <li class="sz-head">One edit can</li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="10" r="5"/><path d="M18 17v18M10 25h16M18 35l-6 9M18 35l6 9"/><path class="gp-dia-dim" d="M38 40V16M31 23l7-7 7 7"/></svg><span>Power Brian up</span></li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="26" height="26"/><path class="gp-dia-dim" d="M10 20h2M22 20h2M16 27h2M10 34h2M22 34h2M36 8l8 12M44 8l-8 12"/><rect class="gp-dia-solid" x="15" y="26" width="4" height="4"/></svg><span>Re-roll a weapon's stats<em>Spend points. The scissors are weak.</em></span></li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4v12M24 32v12M4 24h12M32 24h12"/><path class="gp-dia-dim" d="M11 11l7 7M37 11l-7 7M11 37l7-7M37 37l-7-7"/><rect class="gp-dia-solid" x="20" y="20" width="8" height="8"/></svg><span>Wake a special property</span></li>
@@ -77,16 +78,18 @@
     <h2>The storm</h2>
     <p>On a timer, <span class="key">thunder</span> rolls a strength, and every loose object rolls against it.</p>
     <figure class="gp-dia">
-      <span class="sr-only">On a timer thunder rolls a strength. Registered objects are untouched, winners stay put, losers drift off and snap back after a blackout, one of them changed.</span>
-      <div class="gp-dia-body">
+      <span class="sr-only">On a timer thunder rolls a strength and every loose object rolls against it. Registered objects are untouched, winners stay, losers drift off and snap back in the blackout, one of them changed. A stronger storm comes back sooner.</span>
+      <div class="gp-dia-body sz-storm">
         <ol class="gp-dia-flow">
-          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M27 4L13 26h10l-3 18 15-24H25z"/><path class="gp-dia-dim" d="M4 10h8M36 10h8"/></svg><b>Thunder</b><span>Rolls a strength. Stronger comes back sooner.</span></li>
+          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M27 4L13 26h10l-3 18 15-24H25z"/><path class="gp-dia-dim" d="M4 10h8M36 10h8"/></svg><b>Thunder</b><span>On a timer. Rolls a strength.</span></li>
+          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="10" width="28" height="28"/><path class="gp-dia-dim" d="M17 17h2M29 17h2M17 31h2M29 31h2"/><rect class="gp-dia-solid" x="22" y="22" width="4" height="4"/></svg><b>Roll</b><span>Every loose object rolls against it.</span></li>
         </ol>
         <ul class="gp-dia-stack">
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 4h18l10 10v30H10z"/><path d="M28 4v10h10"/><rect class="gp-dia-solid" x="20" y="24" width="8" height="8"/></svg><span>Registered: untouched</span></li>
-          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="22" width="20" height="20"/><path class="gp-dia-dim" d="M4 44h40"/></svg><span>Wins the roll: stays</span></li>
-          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="6" width="20" height="20"/><path class="gp-dia-dim" d="M4 44h40M24 30v8M20 34l4-4 4 4"/></svg><span>Loses: drifts off<em>A blackout, it snaps back. One comes back changed.</em></span></li>
+          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path class="gp-dia-dim" d="M4 42h40"/><rect x="13" y="20" width="22" height="22"/><rect class="gp-dia-solid" x="21" y="28" width="6" height="6"/></svg><span>Wins the roll: stays</span></li>
+          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path class="gp-dia-dim" d="M4 44h40M15 40v-8M12 35l3-3 3 3M33 40v-8M30 35l3-3 3 3"/><rect x="15" y="5" width="18" height="18" transform="rotate(-14 24 14)"/></svg><span>Loses: drifts off<em>Snaps back in the blackout. One comes back changed.</em></span></li>
         </ul>
+        <div class="gp-dia-rail gp-dia-under gp-dia-from-3 gp-dia-to-1"><span>Stronger comes back sooner</span></div>
       </div>
       <figcaption class="gp-cap"><b>FIG. 02</b> Thunder rolls, and every loose object answers.</figcaption>
     </figure>
@@ -363,7 +366,30 @@
     <p><span class="key">RealityTXT</span> is a working shell over a <span class="key">virtual filesystem</span>, not a menu dressed as one.</p>
     <video class="clip" data-wear="image" aria-label="Credentials come off a note in the room" src="../media/sector-zero/login.mp4" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Credentials come off a note in the room, and a bad path gets a real error.</p>
-    <p>It runs <span class="cmd">ls</span>, <span class="cmd">cd</span>, <span class="cmd">cat</span>, <span class="cmd">create</span>, <span class="cmd">edit</span>, <span class="cmd">rm</span> and <span class="cmd">mail</span>, which doubles as the hint system. Every mechanic is a text operation, so a new feature costs a command, not a UI.</p>
+    <figure class="gp-figure sz-shell">
+      <span class="sr-only">RealityTXT runs four commands any shell has, ls, cd, cat and rm, and three that are the game: create registers an object, edit rewrites it, and mail doubles as the hint system.</span>
+      <div class="gp-figure-body">
+        <div class="sz-shell-card">
+          <p class="sz-shell-head">Any shell</p>
+          <dl>
+            <div><dt>ls</dt><dd>List a folder.</dd></div>
+            <div><dt>cd</dt><dd>Change folder.</dd></div>
+            <div><dt>cat</dt><dd>Read a file.</dd></div>
+            <div><dt>rm</dt><dd>Delete a file.</dd></div>
+          </dl>
+        </div>
+        <div class="sz-shell-card sz-shell-game">
+          <p class="sz-shell-head">The game's verbs</p>
+          <dl>
+            <div><dt>create</dt><dd>Register an object. The storm can't touch it.</dd></div>
+            <div><dt>edit</dt><dd>Rewrite the file and the object follows.</dd></div>
+            <div><dt>mail</dt><dd>Read mail. It doubles as the hint system.</dd></div>
+          </dl>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 04</b> Four commands any shell has, and three that are the game.</figcaption>
+    </figure>
+    <p>Every mechanic is a text operation, so a new feature costs a command, not a UI.</p>
 
     <h2>Friction, then less of it</h2>
     <p>Typing is slow, and early on that is the point.</p>
@@ -385,6 +411,7 @@
           <div><dt>Sex:</dt> <dd>Male</dd></div>
           <div><dt>Password:</dt> <dd>••••••</dd></div>
         </dl>
+        <p class="sz-rec-say"><b>Save the file</b><em>and Brian changes</em></p>
         <ul class="sz-rec-fx">
           <li><small>Weight</small><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="4" width="20" height="8"/><path d="M24 12V22M20 18L24 22L28 18"/><circle cx="24" cy="28" r="4"/><path d="M24 32V42M18 36H30M24 42L19 47M24 42L29 47"/><path class="gp-dia-dim" d="M41 42V24M37 28L41 24L45 28"/></svg><span>Walk speed, jump, gravity<em>Below zero he falls onto the ceiling. Controls flip.</em></span></li>
           <li><small>Height</small><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="16" cy="14" r="4"/><path d="M16 18V34M10 24H22M16 34L11 44M16 34L21 44"/><path class="gp-dia-dim" d="M36 6V44M32 14H40M32 22H40M32 30H40M32 38H40"/><rect class="gp-dia-solid" x="31" y="3" width="10" height="3"/></svg><span>Rescales his body<em>Past 2.5 m, the file kills him.</em></span></li>
@@ -392,7 +419,7 @@
           <li><small>Password</small><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="22" width="24" height="20"/><path d="M17 22V15A7 7 0 0 1 31 15V22"/><circle cx="24" cy="31" r="2.5"/><path d="M24 33.5V37"/></svg><span>Changes the login<em>The login is just a line in a file.</em></span></li>
         </ul>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 04</b> Brian's record is a file like any other. Save it and he changes.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 05</b> Brian's record is a file like any other. Save it and he changes.</figcaption>
     </figure>
     <video class="clip" data-wear="image" aria-label="Save the player file and Brian changes" src="../media/sector-zero/editplayerFinal.mp4" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Weight, height, sex, age, password: save the file and Brian changes.</p>
@@ -407,10 +434,10 @@
         <ol class="gp-dia-flow">
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="29" rx="4" ry="8"/><path d="M22 24C12 10 6 16 10 22c3 4 9 3 12 2M26 24c10-14 16-8 12-2-3 4-9 3-12 2"/><path class="gp-dia-dim" d="M24 37v6"/></svg><b>Pest</b><span>The fly bites. Nothing stops it.</span></li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="38" r="4"/><circle cx="34" cy="38" r="4"/><path d="M17 35L38 8M31 35L10 8"/><path class="gp-dia-dim" d="M42 20a8 8 0 0 1-2 12"/></svg><b>Patch</b><span>Scissors kill it. It comes back.</span></li>
-          <li class="sz-plan"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12h24l-3 31H15z"/><path class="gp-dia-dim" d="M10 12h28M17 20h14"/><rect class="gp-dia-solid" x="21" y="30" width="6" height="6"/></svg><b>Fix</b><span>The trap, planned. Gone for good.</span></li>
+          <li class="sz-plan"><small class="sz-tag">Not built yet</small><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12h24l-3 31H15z"/><path class="gp-dia-dim" d="M10 12h28M17 20h14"/><rect class="gp-dia-solid" x="21" y="30" width="6" height="6"/></svg><b>Fix</b><span>The trap, planned. Gone for good.</span></li>
         </ol>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 05</b> The plan: an enemy stays until Brian finds the tool that removes it.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 06</b> The plan: an enemy stays until Brian finds the tool that removes it.</figcaption>
     </figure>
     <p>The plan puts something in the room with you: dark, never fully shown, throwing objects and corrupting files. Better tools let Brian push the <span class="key">creature</span> back. None of this is in the build yet.</p>
 
@@ -443,19 +470,19 @@
 </footer>
 
 
-<script src="../js/lib/util.js?v=421"></script>
-<script src="../js/site/xp.js?v=421"></script>
-<script src="../js/site/surge.js?v=421"></script>
-<script src="../js/lib/pacer.js?v=421"></script>
-<script src="../js/site/lazy-video.js?v=421"></script>
-<script src="../js/pages/play.js?v=421"></script>
-<script src="../js/pages/sector-zero-records.js?v=421"></script>
-<script src="../js/pages/sector-zero.js?v=421"></script>
-<script src="../js/site/banner.js?v=421"></script>
-<script src="../js/site/shapes.js?v=421"></script>
-<script src="../js/site/barwear.js?v=421"></script>
-<script src="../js/site/redlines.js?v=421"></script>
-<script src="../js/site/back.js?v=421"></script>
+<script src="../js/lib/util.js?v=422"></script>
+<script src="../js/site/xp.js?v=422"></script>
+<script src="../js/site/surge.js?v=422"></script>
+<script src="../js/lib/pacer.js?v=422"></script>
+<script src="../js/site/lazy-video.js?v=422"></script>
+<script src="../js/pages/play.js?v=422"></script>
+<script src="../js/pages/sector-zero-records.js?v=422"></script>
+<script src="../js/pages/sector-zero.js?v=422"></script>
+<script src="../js/site/banner.js?v=422"></script>
+<script src="../js/site/shapes.js?v=422"></script>
+<script src="../js/site/barwear.js?v=422"></script>
+<script src="../js/site/redlines.js?v=422"></script>
+<script src="../js/site/back.js?v=422"></script>
 <script>if (window.Play) { var mq = matchMedia("(min-width: 900px)"), go = function () { if (mq.matches) { mq.removeEventListener("change", go); Play.open(document.getElementById("main"), "zero"); } }; go(); mq.addEventListener("change", go); }</script>
 </body>
 </html>
