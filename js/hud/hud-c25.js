@@ -66,17 +66,32 @@ window.HudC25 = (function () {
 
   /* ---------- drawing kit (sketch coordinates; the anchor transform scales them) ---------- */
   const rgba = (col, a) => `rgba(${col},${col === GREY ? a * GREY_A : a})`;
+  let TA = 1, TE = 0, TF = 0;   // the block transform's scale and offset in device px (set where the transform is), so axis-aligned strokes and text origins can land on the device pixel grid
+  const snapC = (d, n) => n % 2 ? Math.floor(d) + 0.5 : Math.round(d);   // a stroke's centre on the device grid for an n-px-wide stroke
   function line(x1, y1, x2, y2, col, a, w) {
-    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR;
+    w = w || HAIR; c.lineCap = "butt";
+    if ((x1 === x2 || y1 === y2) && w <= STRONG) {   // crisp ink: whole-pixel width, centre on the grid
+      const n = Math.max(1, Math.round(w * TA)); w = n / TA;
+      if (y1 === y2) { y1 = y2 = (snapC(TF + TA * y1, n) - TF) / TA; } else { x1 = x2 = (snapC(TE + TA * x1, n) - TE) / TA; }
+    }
+    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  }
+  function fadeLine(x1, y1, x2, y2, col, a, ends) {   // a straight line whose alpha runs 0 to its own over 12 units at the named end(s): "a" = the (x1, y1) end, "b" = the (x2, y2) end, "ab" = both; static layer only
+    const L = Math.hypot(x2 - x1, y2 - y1), f = Math.min(12 / L, 0.5), g = c.createLinearGradient(x1, y1, x2, y2), ca = rgba(col, a), c0 = rgba(col, 0);
+    if (y1 === y2) { const n = Math.max(1, Math.round(HAIR * TA)); y1 = y2 = (snapC(TF + TA * y1, n) - TF) / TA; }
+    const A = ends.indexOf("a") >= 0, B = ends.indexOf("b") >= 0;
+    g.addColorStop(0, A ? c0 : ca); if (A) g.addColorStop(f, ca); if (B) g.addColorStop(1 - f, ca); g.addColorStop(1, B ? c0 : ca);
+    c.lineCap = "butt"; c.strokeStyle = g; c.lineWidth = HAIR;
     c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
   }
   function poly(pts, col, a, w, close) {
-    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR;
+    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR; c.lineJoin = c.lineCap = "round";
     c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
     if (close) c.closePath(); c.stroke();
   }
   function arc(cx, cy, r, a0, a1, col, a, w, dash) {
-    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR; if (dash) c.setLineDash(dash);
+    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR; c.lineJoin = c.lineCap = "round"; if (dash) c.setLineDash(dash);
     c.beginPath(); c.arc(cx, cy, r, a0, a1); c.stroke(); c.setLineDash([]);
   }
   function dot(x, y, r, col, a) { c.fillStyle = rgba(col || GOLD, a == null ? 1 : a); c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill(); }
@@ -95,7 +110,7 @@ window.HudC25 = (function () {
     const fnt = `${o.weight || "500"} ${size * k}px "IBM Plex Mono", monospace`, lsp = ((o.ls != null ? o.ls : (size <= 11 ? 0.8 : 0.2)) * k) + "px";
     setF(fnt, lsp);
     c.textAlign = o.align || "left"; c.textBaseline = "alphabetic";
-    c.fillStyle = rgba(o.col || GREY, o.a != null ? o.a : 0.78);
+    { const tc = o.col || GREY, ta = o.a != null ? o.a : 0.78, ea = tc === GREY ? ta * GREY_A : ta; c.fillStyle = `rgba(${tc},${Math.min(1, Math.max(ea, tc === REDT ? 0.7 : 0.55))})`; }   // legibility floor: no text under 0.55 effective alpha, red under 0.70
     const tm = (ph === "s" || probe) ? c.measureText(str) : null, w = tm ? tm.width : tw(fnt, lsp, str), x0 = x, y0 = y;
     if (ts > s + 1e-6) {   /* text grew past its anchor: clear earlier labels in the same block (gap 3) */
       const fs = size * k, al = c.textAlign, ls = bxS[blk] || (bxS[blk] = []), ld = bxD[blk] || (bxD[blk] = []), all = ls.concat(ld);
@@ -118,7 +133,7 @@ window.HudC25 = (function () {
         tb = scrBox(tl, y - ka, tl + w, y + kd), sl = (al === "right" ? x0 - w / k : al === "center" ? x0 - w / k / 2 : x0);
       (ph === "s" ? txS : txD).push({ s: str.slice(0, 24), sk: size, px: size * ts, blk, l: tb[0], t: tb[1], r: tb[2], b: tb[3], sl, sr: sl + w / k, st: y0 - ka / k, sb: y0 + kd / k });
     }
-    c.fillText(str, x, y); return w;
+    c.fillText(str, (Math.round(TE + TA * x) - TE) / TA, (Math.round(TF + TA * y) - TF) / TA); return w;   // origin on a whole device pixel
   }
   /* a drawn shape's box (ship silhouette, chevrons) for report().textHits: text meeting it counts as a hit */
   const shape = (nm, l, t, r, b) => { if (ph === "s" || probe) { const q = scrBox(l, t, r, b); (ph === "s" ? shS : shD).push({ s: nm, l: q[0], t: q[1], r: q[2], b: q[3] }); } };
@@ -226,12 +241,18 @@ window.HudC25 = (function () {
   }
 
   /* ======================= LEFT WING ======================= */
+  const fanBox = {}, fb = (k, l, r, y, t, b) => { fanBox[k] = [l - 2, r + 2, (t == null ? y - 0.75 * LBL() : t) - 2, (b == null ? y + 0.22 * LBL() : b) + 2]; };   // glyph boxes [l, r, t, b] (2 px margin) of the text inside the half-disc, set when the slow layer paints; the fan strokes break around them
   let nearTop = 500, nearDm = 0;   // SKETCH v22b: the fan's outer range and the nearest distance, for the near bar
   const TXR = 352, RX = 320, RY = 946, SR = 81, FA0 = -140, FA1 = -40, DF = SR / 62, WB = [[128, 870], [255, 821]];   // the dial group sits down-left at 0.6 scale (dialF)
   const SH = 34, CX = 262.5, CY = 930, HR = 120, BX = 20 + SH, LRX = 128, LRY = 112;   // SKETCH v68a: height 104 -> 112 (outline y 818-930)   // SKETCH v67b: the locator's half-width and height
   const shp = f => { const o = []; for (let k = 0; k <= 10; k++) { const a = (-180 + 18 * k) * PI / 180; o.push([CX + Math.cos(a) * LRX * f, CY + Math.sin(a) * LRY * f]); } return o; };   // SKETCH v67b: the 10-sided half shape (half of a 20-gon, flat base on the foot line) at fraction f of the outline   // SKETCH v29: the whole sonar column moved right by SH
   ;   // SKETCH v28: column B moved right (rows +20, half-disc centre +23, R stays 76: R 80 touched the near row);   // SKETCH v24a: the sound half-disc: centre = the ship on the foot line, radius HR
-  const dialF = f => { c.save(); c.translate(RX, RY); c.scale(DF, DF); c.translate(-RX, -RY); f(); c.restore(); };
+  const dialF = f => {
+    const a = TA, e = TE, g = TF;   // the snap vars follow the dial's scale about (RX, RY) and come back after
+    TE = e + a * RX * (1 - DF); TF = g + a * RY * (1 - DF); TA = a * DF;
+    c.save(); c.translate(RX, RY); c.scale(DF, DF); c.translate(-RX, -RY); f(); c.restore();
+    TA = a; TE = e; TF = g;
+  };
   const wbY = x => WB[0][1] + (x - WB[0][0]) * (WB[1][1] - WB[0][1]) / (WB[1][0] - WB[0][0]);
   const brgInt = b => Math.round(b) % 360;   // round first, then wrap: 359.5 and up reads 000
   const brgOf = b => ((Math.atan2(b[1], b[0]) * 180 / PI + 90) % 360 + 360) % 360;
@@ -274,7 +295,7 @@ window.HudC25 = (function () {
       rd([["speed", "m"], [sT, "n"]], 24, ycL, 0, "left", C_MID);
       /* SKETCH v70a: the speed history as a quiet cabin-style trace, 30-118 x 790-806: a 15-sample running mean on the history's own range, 2.0 dot at the newest point, base line 806.5, 7 ticks, hangers at 819 */
       const sh = LF.speed || [], sn = sh.length, T0 = 790, T1 = 806; line(30, 806.5, 118, 806.5, C_MID, 0.3, 1); for (let i = 0; i < 7; i++) line(30 + i * 88 / 6, 807, 30 + i * 88 / 6, 806 + (i % 3 ? 2.5 : 4), C_MID, i % 3 ? 0.2 : 0.45, 1);   /* SKETCH v72b: the cabin trace's ticks: major 4 / minor 2.5, alpha 0.45 / 0.2 */
-      if (sn > 1) { const sm = sh.map((v, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - 14); j <= i; j++) { a += sh[j]; k++; } return a / k; }), mn = Math.min(...sm), mx = Math.max(...sm), mean = sm.reduce((a, b) => a + b, 0) / sm.length, flat = mx - mn < 0.02, lo = flat ? mean - 0.01 : mn, hi = flat ? mean + 0.01 : Math.max(mx, lo + 0.02); c.strokeStyle = rgba(C_MID, 0.8); c.lineWidth = 1; c.beginPath();
+      if (sn > 1) { const sm = sh.map((v, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - 14); j <= i; j++) { a += sh[j]; k++; } return a / k; }), mn = Math.min(...sm), mx = Math.max(...sm), mean = sm.reduce((a, b) => a + b, 0) / sm.length, flat = mx - mn < 0.02, lo = flat ? mean - 0.01 : mn, hi = flat ? mean + 0.01 : Math.max(mx, lo + 0.02); c.strokeStyle = rgba(C_MID, 0.8); c.lineWidth = HAIR; c.beginPath();
         let ex = 0, ey = 0, yl = 1e9, yh = -1e9; sm.forEach((v, i) => { const x = 30 + i * 88 / (sn - 1), y = T1 - (v - lo) / (hi - lo) * (T1 - T0); i ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; yl = Math.min(yl, y); yh = Math.max(yh, y); }); c.stroke(); dot(ex, ey, 2.0, C_TOP, 0.9); }
       text("9 s", 30, 820, { size: LBL(), col: GREY, a: 0.8, align: "left" }); text("top 100", 118, 820, { size: LBL(), col: GREY, a: 0.8, align: "right" }); });
     stat_(() => poly([[376 + SH, yT(376 + SH)], [480, yT(480)], [486, yT(480) + 6], [486, RAIL]], C_TOP, 0.6, STRONG));   // SKETCH v34: white like the slope edge, only the slope carries red   // SKETCH v9: red, same as the slope   // SKETCH v8: no left tick, a 6 px chamfer, the drop runs on into the slope   // SKETCH v7: cap C, the nose piece over the bar ids, ends in the v6 corner
@@ -372,7 +393,7 @@ window.HudC25 = (function () {
       const LL = LF.lampsL.filter(l => l[0] !== "rift");   // SKETCH v18b: "rift" can never light, so it is not drawn; the second row ends one lamp short
       for (let i = 0; i < 7; i++) LX.push(170 + 56 * i);   // SKETCH v72b: a fixed 56 px pitch like the right
       LL.forEach((l, i) => { const own = /^(nomic|chaos|unfrm|shear|flip|well)$/.test(l[0]) ? REDT : /^(cntc|bcn|sig|span)$/.test(l[0]) ? C_HULL_GLOW : C_TOP;   // SKETCH v73a: a lit lamp and its tag take the owner's hue (red nose, blue tech, white human); unlit stay white
-        lamp(LX[i % 7], i < 7 ? 973 : 993, l[0], l[1], "o", l[1] > 0 ? own : GOLD, l[1] > 0 ? own : undefined); }); });
+        lamp(LX[i % 7], i < 7 ? 975 : 991, l[0], l[1], "o", l[1] > 0 ? own : GOLD, l[1] > 0 ? own : undefined); }); });
     /* SKETCH v21a: the sound instrument is a fan (sector), apex low at (RX,RY) = the ship, opening up toward the locator tape. Left side -100.5 deg runs parallel to the nose slope, the flat side +3 deg parallel to the top edge (span 103.5 deg); the outer arc is the listening range SR; the sweep goes back and forth inside it; the 32 spectrum spikes and "str N" moved out (LF.spectrum, LF.str stay for the sound monitor) */
     /* SKETCH v21b: the sound monitor, bottom-left corner. Open frame: chamfered top-left, top line, right edge parallel to the nose slope (dx/dy 0.186) landing on the fan's left-side end (280, 931). Inside: the 28 signal bins as white bars on a baseline, the slow peak-hold ticks, "str N" over the peak bar, the nearest mark's voice (purple when a contact is the source), the live envelope, and 5 s of str along the bottom */
     const SM = { x0: 24, x1: 124, base: 920, hmax: 36, hy0: 923, hy1: 930 }; /* SKETCH v74a: column A ends at 124; the sound block is 12 px higher (chart 868-932) */ /* SKETCH v70a: framed chart 24-130 x 880-944 with a head row; SKETCH v66c: the sound monitor in 24-130 x 850-940 */   // SKETCH v35: from the wing's left edge down to the diamond rows   // SKETCH v26: column A under the pad row: x 26-200, y 858-950
@@ -382,14 +403,14 @@ window.HudC25 = (function () {
       const bars = LF.bars || [], pks = LF.peaks || [], n = bars.length || 1, pitch = (SM.x1 - SM.x0) / n, bw = Math.max(3, pitch - 3);
       let pk = 0; bars.forEach((v, i) => { if (v > bars[pk]) pk = i; });
       const vm = Math.max(0.02, ...bars, ...pks), hh = (v, i) => Math.min(1, v / vm) * SM.hmax;   // SKETCH v21c: the tallest bin or hold fills the monitor up to the 'str' label, the rest scale with it
-      bars.forEach((v, i) => { const x = SM.x0 + i * pitch + (pitch - bw) / 2, h = Math.max(1, hh(v, i)); c.fillStyle = rgba(C_TOP, 0.5); const bs = SM.base; c.fillRect(x, bs - h, bw, h);
+      bars.forEach((v, i) => { const x = SM.x0 + i * pitch + (pitch - bw) / 2, h = Math.max(1, hh(v, i)); c.fillStyle = rgba(C_TOP, 0.16); const bs = SM.base; c.fillRect(x, bs - h, bw, h);
         const ph_ = hh(Math.max(v, pks[i] || 0), i), pyk = Math.max(884, bs - ph_ - 2); /* SKETCH v70a: no tick above 896 (3 px under the env label, bottom 893; the spec said 895, which leaves 2.2) */ line(x, pyk, x + bw, pyk, C_TOP, 0.85, 1); });
       const px = SM.x0 + pk * pitch + pitch / 2, pt_ = hh(Math.max(bars[pk] || 0, pks[pk] || 0), pk), sv = "str " + LF.str, sw = W_(sv, 11);
       const sy = SM.base - Math.max(0, Math.min(1, LF.str / 100)) * SM.hmax; line(SM.x0 + 1, sy, SM.x1 - 1, sy, C_TOP, 0.85, 1); rd([["str", "m"], [String(LF.str), "n"]], 24, () => 855, 0, "left", C_TOP); head("sound", 124 - W_("sound", LBL()), 846, { a: 0.85, col: GREY });   // SKETCH v70a: head row: "str N" left, "sound" right, baseline 858; the old "str N" over the chart is gone   // SKETCH v45: str is the sound monitor's peak strength: a thin white level line at str/100 of hmax from the base, "str N" at its right end
       const nb = !!LF.blips[0], vc = LF.voice || "void";
       mic("voice", SM.x0, 858, { align: "left" }); text(vc, SM.x0 + W_("voice ", LBL()), 858, { size: LBL(), col: nb ? C_HULL_GLOW : C_TOP, a: nb ? 0.95 : BRIGHT, align: "left" });   // SKETCH v73b: "voice" is a grey label, its word the accent
       if (LF.envName) text("env " + LF.envName, 29, 879, { size: 9 /* SKETCH v72a2 */, col: GREY, a: 0.8, align: "left" });   // SKETCH v70a: inside the frame's top-left corner (was 867, outside)   // SKETCH v66c: env under voice
-      const hs = LF.strH || [], hn = hs.length; if (hn > 1) { c.strokeStyle = rgba(C_TOP, 0.7); c.lineWidth = 1; c.beginPath();
+      const hs = LF.strH || [], hn = hs.length; if (hn > 1) { c.strokeStyle = rgba(C_TOP, 0.7); c.lineWidth = HAIR; c.beginPath();
         hs.forEach((v, i) => { const x = SM.x0 + i * (SM.x1 - SM.x0) / (hn - 1), y = SM.hy1 - Math.max(0, Math.min(1, v / 100)) * (SM.hy1 - SM.hy0); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
     });
     /* SKETCH v24a: the half-disc. Centre = the ship on the foot line, radius HR = the outer range ring. x = east-west offset (east right), height = the north offset (LF blips are [east, south], so height = -b[1]); contacts south of the ship sit on the base with a small tick down. Sweep covers 180 deg (-PI = west, 0 = east) */
@@ -414,12 +435,13 @@ window.HudC25 = (function () {
       const sa = -PI / 2 + (PI / 2) * Math.sin(sw), dir = Math.cos(sw) >= 0 ? 1 : -1;   // the scan sweeps back and forth across the half-disc
       const pt = (r, a) => [CX + Math.cos(a) * r * LRX / HR, CY + Math.sin(a) * r * LRY / HR];   // SKETCH v67b: on the shape's stretch
       c.save(); c.beginPath(); shp(1).forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.clip();   // SKETCH v67b: the sweep is clipped to the shape (restored after the purple spoke)
+      { const hb = Object.values(fanBox); if (hb.length) { c.beginPath(); c.rect(0, 0, 600, 1100); hb.forEach(q => c.rect(q[0], q[2], q[1] - q[0], q[3] - q[2])); c.clip("evenodd"); } }   // the fan breaks around the label boxes
       { let tn = 0; for (let i = 0; i < 12; i++) { const a = Math.max(f0, Math.min(f1, sa - dir * i * (PI / 2) / 12)), q = pt(HR, a); line(CX, CY, q[0], q[1], C_HULL_GLOW, 0.35 * Math.pow(1 - i / 12, 1.6), HAIR); tn++; } }   /* SKETCH v72b: 12 hairlines, alpha 0.35 */   // the trail: 90 deg of fading wedge behind the sweep
       { const q = pt(HR, sa); line(CX, CY, q[0], q[1], C_HULL_GLOW, NORMAL); }
       if (b0) { const q = pt(HR, cpos(b0, 0).ang); line(CX, CY, q[0], q[1], PUR, 0.22, 1); }   // faint purple spoke on the nearest source's bearing
       c.restore();   // SKETCH v67b
       LF.blips.forEach((b, i) => { const p = cpos(b, i), x = p.x, y = p.y, r = Math.min(0.94, Math.hypot(b[0], b[1])), ag = Math.abs(sa - p.ang), fade = Math.exp(-ag * 0.9), near = 1 - 0.6 * r;
-        if (ag < 0.5) { const k = 3.2 + 2.6 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(i ? GREY : PUR, 0.5 * (1 - ag / 0.5)); c.lineWidth = 1; c.stroke(); }   // SKETCH v68a: the flare is the diamond's own outline 2 px larger, fading (no circle)
+        if (ag < 0.5) { const k = 3.2 + 2.6 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(i ? GREY : PUR, 0.5 * (1 - ag / 0.5)); c.lineWidth = HAIR; c.stroke(); }   // SKETCH v68a: the flare is the diamond's own outline 2 px larger, fading (no circle)
         if (p.below) line(x, y, x, y + 4, i ? GREY : PUR, 0.8, 1);
         if (i) { }   // the 2nd is drawn as a hollow diamond by the content block
         else { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.fillStyle = rgba(C_TOP, Math.min(1, 0.5 + 0.5 * fade) * rk(b)); c.fill(); } });
@@ -436,7 +458,7 @@ window.HudC25 = (function () {
         const nWE = LF.blips.concat((LF.more || []).map(m => m.b)).filter(b => b[0] < 0).length, nEE = LF.blips.length + (LF.more || []).length - nWE;   // SKETCH v69d: the W n / E n boxes (drawn in the shoulders block), a label within 4 px of one is dropped
         const wwe = W_("W " + nWE, LBL()), wee = W_("E " + nEE, LBL()), lL = CX + lr - 3 - w, lR = CX + lr - 3;
         const hitWE = lL - 4 < CX - LRX + 4 + wwe && lR + 4 > CX - LRX + 4 || lL - 4 < CX + LRX - 4 && lR + 4 > CX + LRX - 4 - wee;
-        if (CX + lr - 3 - w >= CX + prev + 4 && !hitWE) text(lab, CX + lr - 3, CY - 3, { size: LBL(), col: GREY, a: 0.7, align: "right" }); });
+        if (CX + lr - 3 - w >= CX + prev + 4 && !hitWE) { text(lab, CX + lr - 3, CY - 3, { size: LBL(), col: GREY, a: 0.7, align: "right" }); fb("r" + i, lL, lR, CY - 3); } else delete fanBox["r" + i]; });
       /* SKETCH v67b: the W / E labels (with their counts) are drawn by the shoulders block below, on the base ends inside the shape */
     });
     dynF(() => {   // SKETCH v24a: the half-disc's content, all from LF: ticks every 30 deg, the spread wedge, the other contacts, the sites, the unread chevron
@@ -447,13 +469,13 @@ window.HudC25 = (function () {
       const sw = LF.sweep, sa = -PI / 2 + (PI / 2) * Math.sin(sw);
       const all = LF.blips.map((b, i) => ({ b, id: (LF.bid || [])[i], i })).concat((LF.more || []).map((m, j) => ({ b: m.b, id: m.id, i: 2 + j })));
       all.forEach(m => { const p = cpos(m.b, m.i), x = p.x, y = p.y, r = Math.min(0.94, Math.hypot(m.b[0], m.b[1])), ag = Math.abs(sa - p.ang), fade = Math.exp(-ag * 0.9), near = 1 - 0.6 * r;
-        if (m.i === 1) { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(PUR, (0.5 + 0.5 * fade) * rk(m.b)); c.lineWidth = 1; c.stroke(); if (p.below) line(x, y + k, x, y + k + 4, PUR, 0.8, 1); }   // the 2nd is a hollow diamond, as on the tape
-        else if (m.i > 1) { if (ag < 0.5) { const k = 1.2 + 2 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(GREY, 0.4 * (1 - ag / 0.5)); c.lineWidth = 1; c.stroke(); } dot(x, y, 1.2 + 2 * near, GREY, near * (0.25 + 0.65 * fade) * rk(m.b)); if (p.below) line(x, y, x, y + 4, GREY, 0.6, 1); }
+        if (m.i === 1) { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(PUR, (0.5 + 0.5 * fade) * rk(m.b)); c.lineWidth = HAIR; c.stroke(); if (p.below) line(x, y + k, x, y + k + 4, PUR, 0.8, 1); }   // the 2nd is a hollow diamond, as on the tape
+        else if (m.i > 1) { if (ag < 0.5) { const k = 1.2 + 2 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(GREY, 0.4 * (1 - ag / 0.5)); c.lineWidth = HAIR; c.stroke(); } dot(x, y, 1.2 + 2 * near, GREY, near * (0.25 + 0.65 * fade) * rk(m.b)); if (p.below) line(x, y, x, y + 4, GREY, 0.6, 1); }
       });
       (LF.sites || []).forEach(s => { const x = CX + Math.max(-0.94, Math.min(0.94, s.d)) * HR, y = CY - 4;   // a site is one-dimensional (east or west), so it sits on the base at its x; met = hollow, unvisited = filled
         /* SKETCH v67b: sites are small diamonds, on the shape's width */
         const xs = CX + Math.max(-0.94, Math.min(0.94, s.d)) * LRX, k = 3.2; c.beginPath(); c.moveTo(xs, y - k); c.lineTo(xs + k, y); c.lineTo(xs, y + k); c.lineTo(xs - k, y); c.closePath();
-        if (s.met) { c.strokeStyle = rgba(C_HULL_GLOW, 0.9 * rk([s.d, 0])); c.lineWidth = 1; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, 0.9 * rk([s.d, 0])); c.fill(); } });
+        if (s.met) { c.strokeStyle = rgba(C_HULL_GLOW, 0.9 * rk([s.d, 0])); c.lineWidth = HAIR; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, 0.9 * rk([s.d, 0])); c.fill(); } });
       if (b0 && nearDm > 0) { const p0 = cpos(b0, 0), cc = nearDm.toLocaleString("en-US") + " m", tl = 394 - W_(cc, 11) /* SKETCH v69c: the value alone */;   // SKETCH v67b: the leader from the locked contact to the near text (right of the shape, 396 right edge, mid-height 833)
         { const kx = tl - 3.5, ky = 837 - 2.9;   // SKETCH v69e: no leader at all: a key diamond (half-size 3.0) 3.5 px left of the value (the locked contact's fill) is the only link to the filled diamond
           c.beginPath(); c.moveTo(kx, ky - 3.0); c.lineTo(kx + 3.0, ky); c.lineTo(kx, ky + 3.0); c.lineTo(kx - 3.0, ky); c.closePath(); c.fillStyle = rgba(C_TOP, BRIGHT); c.fill();   // same colour and alpha as the locked contact's fill on the tape (o.loc[1], BRIGHT)
@@ -466,15 +488,17 @@ window.HudC25 = (function () {
       /* SKETCH v63: E text and bar 4 px left (right end 418; the id column starts at 423) */
       /* SKETCH v67b: W n / E n sit on the base ends inside the shape (text on the foot, bar just above it) */
       [["W", nW, CX - LRX + 4, "left"], ["E", nE, CX + LRX - 4, "right"]].forEach(q => { const t = q[0] + " " + q[1], w = W_(t, LBL()), bw = Math.min(6, q[1]) * 3, bx = q[3] === "left" ? q[2] : q[2] - bw;
-        text(t, q[2], CY - 3, { size: LBL(), col: PUR, a: 0.95, align: q[3] }); });   // SKETCH v68a: the 3 x 3 count squares are deleted
+        text(t, q[2] + (q[3] === "left" ? 6 : -6), CY - 6, { size: LBL(), col: PUR, a: 0.95, align: q[3] });
+        const tx = q[2] + (q[3] === "left" ? 6 : -6); fb(q[0], q[3] === "left" ? tx : tx - w, q[3] === "left" ? tx + w : tx, CY - 6); });   // SKETCH v68a: the 3 x 3 count squares are deleted
     });
     dynF(() => {   // SKETCH v67c: the signal strip under the foot line, W..E: summed per-contact strength by bearing, peak dot, "lim" on the limit line
       const SY0 = 938, SY1 = 959, SX0 = 134.5, SX1 = 390.5, LIM = 0.85, YL = 942, all = LF.blips.concat((LF.more || []).map(m => m.b)), amp = [];   // SKETCH v68b: the strip is 938-963 x 134.5-390.5, 25 px tall, the lim line at 942   // SKETCH v69a: strip 938-959 (21 px), lim line still 4 px under the top
-      line(SX0, SY1, SX1, SY1, C_HULL, 0.3, 1); dash([3, 3], () => line(SX0, YL, SX1, YL, C_HULL, 0.35, 1));
-      text("lim", SX1, YL - 2, { size: 10, col: GREY, a: 0.55, align: "right" });   // SKETCH v68b: "lim" 10 px at the E end
-      shape("sigstrip", SX0, SY0, SX1, SY1);
+      const lL = SX1 - W_("lim", 10), XE = lL - 2;   // "lim" is the dotted line's end cap, centred on it; the line stops 4 left of it, the trace 2
+      line(SX0, SY1, SX1, SY1, C_HULL, 0.3, 1); dash([3, 3], () => line(SX0, YL, lL - 4, YL, C_HULL, 0.35, 1));
+      text("lim", SX1, YL + 0.265 * 10, { size: 10, col: GREY, a: 0.55, align: "right" });   // SKETCH v68b: "lim" 10 px at the E end
+      shape("sigstrip", SX0, SY0, XE, SY1);
       let pk = null;
-      for (let x = SX0; x <= SX1; x += 4) { let v = 0; all.forEach((b, i) => { const p = cpos(b, i); if (p) v += (1 - 0.6 * Math.min(1, Math.hypot(b[0], b[1]))) * Math.exp(-Math.pow((x - (CX + Math.cos(p.ang) * LRX)) / 14, 2)); });
+      for (let x = SX0; x <= XE; x += 4) { let v = 0; all.forEach((b, i) => { const p = cpos(b, i); if (p) v += (1 - 0.6 * Math.min(1, Math.hypot(b[0], b[1]))) * Math.exp(-Math.pow((x - (CX + Math.cos(p.ang) * LRX)) / 14, 2)); });
         const y = SY1 - Math.min(1, v / LIM) * (SY1 - YL); amp.push([x, y]); if (!pk || y < pk[1]) pk = [x, y]; }   // SKETCH v68b: the trace spans the strip's height, the peak reaches the lim line
       poly(amp, C_HULL, 0.8, 1);
       if (pk && pk[1] < SY1 - 0.5) dot(pk[0], pk[1], 2, C_TOP, 1);
@@ -533,23 +557,24 @@ window.HudC25 = (function () {
       const lay = LF._cp ? LF._cp() : [], near4 = (tx, ty, w) => lay.some(p => Math.hypot(Math.max(tx - p.x, p.x - (tx + w), 0), Math.max(ty - LBL() - p.y, p.y - ty, 0)) < 4);   // the text box (baseline ty) to a blip centre
       if (R.sig) { const q = R.sig, sd = q.dir === "east" ? 1 : -1, el = Math.max(12, Math.min(78, 12 + 66 * (1 - q.oy))) * PI / 180;
         g.sig = { n: q.n, x: CX + sd * Math.cos(el) * LRX, y: CY - Math.sin(el) * LRY, tx: CX + sd * Math.cos(el) * LRX * 0.8, ty: CY - Math.sin(el) * LRY * 0.8, el: el * 180 / PI, sd, label: q.label }; }
-      if (R.site) { const t = R.site, sd = t.east ? 1 : -1; g.site = { x: CX + sd * LRX, y: CY - 4, met: t.met, tx: t.east ? 386.5 : 138.5, text: Math.round(t.dm / 1000) + "k m", east: t.east, sd }; }
+      if (R.site) { const t = R.site, sd = t.east ? 1 : -1; g.site = { x: CX + sd * LRX, y: CY - 4, met: t.met, tx: t.east ? 380.5 : 144.5, ty: 911, text: Math.round(t.dm / 1000) + "k m", east: t.east, sd }; }
       if (g.sig && g.site && g.sig.sd === g.site.sd && g.sig.el < 19) g.sig.ty = 899;
       if (g.sig) { const w = W_(g.sig.label, LBL()), by = g.sig.ty + 3; if (near4(g.sig.tx - w / 2, by, w)) { g.drop.push("sig:" + g.sig.label); g.sig.hide = true; } }
-      if (g.site) { const w = W_(g.site.text, LBL()); if (near4(g.site.east ? g.site.tx - w : g.site.tx, 916, w)) { g.drop.push("site:" + g.site.text); g.site.hide = true; } }
+      if (g.site) { const w = W_(g.site.text, LBL()); if (near4(g.site.east ? g.site.tx - w : g.site.tx, g.site.ty, w)) { g.drop.push("site:" + g.site.text); g.site.hide = true; } }
       return g;
     };
     dynF(() => {   // beyond-range rim marks (hc-p4): the nearest unread signal and the nearest gated site, each at or past radar range
       const G = rimGeo(), dia = (x, y, k, hol) => { c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath();
-        if (hol) { c.strokeStyle = rgba(C_HULL_GLOW, QUIET); c.lineWidth = 1; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, QUIET); c.fill(); } };
+        if (hol) { c.strokeStyle = rgba(C_HULL_GLOW, QUIET); c.lineWidth = HAIR; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, QUIET); c.fill(); } };
       if (G.sig) { const g = G.sig;
         if (g.n === 0) dia(g.x, g.y, 4.3, false); else if (g.n === 1) dia(g.x, g.y, 4.3, true); else { c.beginPath(); c.arc(g.x, g.y, 2.1, 0, 2 * PI); c.fillStyle = rgba(C_HULL_GLOW, QUIET); c.fill(); } }
       if (G.site) dia(G.site.x, G.site.y, 3.2, G.site.met);
     });
     dyn(() => {   // the rim texts; one dropped for overlap is listed in report()
       const G = rimGeo(); if (LF.rep) LF.rep.rimDrop = G.drop;
-      if (G.sig && !G.sig.hide) text(G.sig.label, G.sig.tx, G.sig.ty + 3, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: "center" });
-      if (G.site && !G.site.hide) text(G.site.text, G.site.tx, 916, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: G.site.east ? "right" : "left" });
+      delete fanBox.sig; delete fanBox.site;
+      if (G.sig && !G.sig.hide) { text(G.sig.label, G.sig.tx, G.sig.ty + 3, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: "center" }); const w = W_(G.sig.label, LBL()); fb("sig", G.sig.tx - w / 2, G.sig.tx + w / 2, G.sig.ty + 3); }
+      if (G.site && !G.site.hide) { text(G.site.text, G.site.tx, G.site.ty, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: G.site.east ? "right" : "left" }); const w = W_(G.site.text, LBL()); fb("site", G.site.east ? G.site.tx - w : G.site.tx, G.site.east ? G.site.tx : G.site.tx + w, G.site.ty); }
     });
     dynF(() => {
       ext.dial = NS_DIAL;
@@ -596,15 +621,15 @@ window.HudC25 = (function () {
         const drawBar = (kk, xs) => { kk = kk || kd; xs = xs == null ? xl : xs; const oo = oe(yt, yb), sr = oo[0][0];
           const KC = { n: [ROL, RFL, CRM, 0.2, 0.8], k: [ROL, RFL, BLU, 0.2, 0.85], u: [ROL, RFL, REDT, 0.2, 1] /* SKETCH v64: the slope's hard red (was pink 240,138,132) */ }[kk], fr2 = Math.max(0, Math.min(1, (L - MINL) / (LB - MINL))), cl = Math.max(3, Math.min(sr - xs - 2, fr2 * (sr - xs)));   // SKETCH r43: glass plate: dark tint, bright core from the slope end (length = the value), 1 px outline (dashed for unknown) shared between touching bars
           band(yt, yb, rgba(KC[1], vis * KC[3]), xs); band(yt + 0.2 * BH, yb - 0.2 * BH, rgba(KC[2], vis * KC[4]), Math.max(xs + 1, sr - cl));
-          c.save(); c.strokeStyle = rgba(KC[0], vis * 0.9); c.lineWidth = 1; if (kk === "u") c.setLineDash([3, 2]); c.beginPath(); c.moveTo(xs, yt); c.lineTo(sr, yt); oo.slice(1).forEach(p => c.lineTo(p[0], p[1])); c.lineTo(xs + CUT, yb); c.closePath(); c.stroke(); c.restore(); };
+          c.save(); c.strokeStyle = rgba(KC[0], vis * 0.9); c.lineWidth = HAIR; if (kk === "u") c.setLineDash([3, 2]); c.beginPath(); c.moveTo(xs, yt); c.lineTo(sr, yt); oo.slice(1).forEach(p => c.lineTo(p[0], p[1])); c.lineTo(xs + CUT, yb); c.closePath(); c.stroke(); c.restore(); };
         const bar = { kd, s: "bar" + k, xl, xr: sx(yb) - XG, yt, h: BH, l: xl, r: sx(yb) - XG, t: yt, b: yb, L, lit, con }; bars.push(bar);
         rowsL.push({ kd, k, id: con ? lr[i].id : aid(k), xl, yt, con, lit, f, vis, hid, drawBar, bar, sl: sx(yt) - XG });
         if (con && vis > 0.5 && !(cand && cand.lit && !lit)) cand = { id: lr[i].id, f, xl, yt, lit }; }
-      if (LF.redPoly && nShow > 0) poly(LF.redPoly, REDT, 1, 2.5);   // SKETCH v63: the plates now end on the red's centre line and paint after it: the red line on top so it reads continuous over them
+      if (LF.redPoly && nShow > 0) poly(LF.redPoly, REDT, 1, STRONG);   // SKETCH v63: the plates now end on the red's centre line and paint after it: the red line on top so it reads continuous over them
       /* sails: leech from a straight diagonal (g 0) to a full round (g 1) */
       const sail = (T0, M, B, g) => { const k = 0.5523 * g; c.beginPath(); c.moveTo(T0[0], T0[1]); c.lineTo(B[0], B[1]);
         c.bezierCurveTo(B[0] + k * (M[0] - T0[0]), B[1] + k * (M[1] - T0[1]), M[0] + k * (B[0] - T0[0]), M[1] + k * (B[1] - T0[1]), M[0], M[1]); c.closePath();
-        c.fillStyle = rgba(C_HULL, 0.3); c.fill(); c.strokeStyle = rgba(C_HULL, 0.55); c.lineWidth = 0.7; c.stroke(); };
+        c.fillStyle = rgba(C_HULL, 0.3); c.fill(); c.strokeStyle = rgba(C_HULL, 0.55); c.lineWidth = HAIR; c.stroke(); };
       const seg = (x, by, parts) => { let xx = x; parts.forEach(p => { text(p[0], xx, by, { size: fs, col: P, a: p[1] ? 1 : 0.6 }); xx += W_(p[0] + " ", fs); }); };
       /* SKETCH v3 items 8-9: v2's quarter-round sail, mast on V (40 tall), foot on H (56 long, toward the nose), leech convex toward the nose, fills as v2; texts right-aligned 6 px left of the mast (at the text's mid-height) */
       const SB = [], SPT = [];
@@ -623,14 +648,14 @@ window.HudC25 = (function () {
       const plB = (nm, x0, y0, room, f) => { const len = Math.max(8, Math.min(40, room - x0)), cl = Math.max(2, len * f), h = 7, sl = 0.2 * h, yt = y0 - 0.5, yb = yt + h;   // SKETCH v45: column B's glass plate (as the nose's): 1 px outline, tint 0.2, bright core = the value, ends slanted the mirrored way (it grows rightwards)
         const pg = (a, b) => { c.beginPath(); c.moveTo(x0 + sl, yt); c.lineTo(x0 + a + sl, yt); c.lineTo(x0 + a, yb); c.lineTo(x0, yb); c.closePath(); };
         pg(len); c.fillStyle = rgba(C_HULL, 0.2); c.fill(); const ci = 1.4; c.beginPath(); c.moveTo(x0 + sl + 1, yt + 1.4); c.lineTo(x0 + cl + sl - ci, yt + 1.4); c.lineTo(x0 + cl - ci, yb - 1.4); c.lineTo(x0 + 1, yb - 1.4); c.closePath(); c.fillStyle = rgba(C_HULL_GLOW, 0.85); c.fill();
-        pg(len); c.strokeStyle = rgba(C_HULL_GLOW, 0.9); c.lineWidth = 1; c.stroke();
+        pg(len); c.strokeStyle = rgba(C_HULL_GLOW, 0.9); c.lineWidth = HAIR; c.stroke();
         SB.push({ s: nm, l: x0 - 0.5, r: x0 + len + sl + 0.5, t: yt - 0.5, b: yb + 0.5 }); };
       const rowB = (nm, y, p, f) => { const bx = trip(p, 216 + BX, y, "left", 14, [C_HULL, C_HULL_GLOW, 1, 0.75], 11); SB.push({ s: nm + "text", l: bx[0], r: bx[1], t: bx[2], b: bx[3] });
         plB(nm, bx[1] + 8, y - 6, XB - 4, f); };
       const RY = Math.round(yT(220) + 32) + 17.5 - 833.8 + 14;   // SKETCH v33: with unread gone the three rows close up under the bearing row (ring top 4 px under its box), same pitch
       /* SKETCH v66b: the blue rows are gone; their values sit on the locator: ring 1.85 on a ring inside it, "3 sites · 3 met" just above it, near at its top right */
       /* SKETCH v67b: the load ring is the 10-sided shape at LOAD/4 of the outline; its label sits on its top; the sites text sits on top of the outline */
-      { const lf = Math.min(0.94, LOAD / 4); if (LOAD >= 0.02) poly(shp(lf), C_HULL, 0.5, 1, true); const bx = trip(["ring", LOAD.toFixed(2)], CX, CY - LRY * Math.max(lf, 0.30) - 3 /* SKETCH v69e: never on the base */, "center", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "ringText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); }
+      { const lf = Math.min(0.94, LOAD / 4); if (LOAD >= 0.02) poly(shp(lf), C_HULL, 0.5, 1, true); const bx = trip(["ring", LOAD.toFixed(2)], CX, CY - LRY * Math.max(lf, 0.30) - 3 /* SKETCH v69e: never on the base */, "center", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "ringText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); fb("ring", bx[0], bx[1], 0, bx[2], bx[3]); }
       { const bx = trip(["sites", String(CONT), "· met", String(IDS)], 134, 816, "left", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "sitesText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); }   // SKETCH v69a: baseline 816: top 4 px under the id boxes (was 814)
       { const nq = String(LF.near).split(" "), cc = [GREY, C_HULL_GLOW, NORMAL, BRIGHT];   /* SKETCH v66c: near in two lines right of the arc, right-aligned at 396: "near e" over "1,440 m"; sites moved inside the arc (was above it, over the compass boxes) */
         /* SKETCH v67b: one line "near 1,440 m" in the corner right of the shape, hung on a leader from the locked contact (drawn with the contact) */
@@ -638,7 +663,7 @@ window.HudC25 = (function () {
       /* one id label per bar row, right-aligned 4 px left of the bar's left end and centred on it: a contact shows its id (the lit, else the strongest, with its ".86" value, bright), an ambient row its fixed pseudo-id;
          never slid: the other things make room, and report() flags a label that meets other text or a sail */
       const ovl = (bx, o) => Math.min(bx[1], o.r) - Math.max(bx[0], o.l) > -1 && Math.min(bx[3], o.b) - Math.max(bx[2], o.t) > -1;
-      const LWB = W_(RES.toFixed(2), HERO), LX0 = 474 - LWB, LVB = yT(474) + 8.5 + 3 + 0.75 * HERO   /* SKETCH v71b: the number sits under the seven unread cells (their lowest bottom is at the right end), as the right wing's "100 %" sits under its volts cells */;
+      const LWB = W_(RES.toFixed(2), HERO), LX0 = 474 - LWB, LVB = yT(474) + 8.5 + 6 + 0.75 * HERO   /* SKETCH v71b: the number sits under the seven unread cells (their lowest bottom is at the right end), as the right wing's "100 %" sits under its volts cells */;
       const nU = Math.min(7, spanNow().unread.length), UC = [0, 1, 2, 3, 4, 5, 6].map(i => { const xb = 474 - 9 * i, xa = xb - 6; return [xa, xb, yT(xa) + 2.5, yT(xb) + 8.5]; });   // SKETCH v71b: 6 wide at pitch 9, inside the cap;  cell i (0 = next to the slope): [xa, xb, top at xa, bottom at xb]
       const UCB = { l: 413.5, r: 474.5, t: UC[6][2] - 0.5, b: UC[0][3] + 0.5 };
       const obsL = noseNB.map(o => ({ l: o[0], r: o[1], t: o[2], b: o[3] })).concat([{ l: pkNB[0], r: pkNB[1], t: pkNB[2], b: pkNB[3] }, { l: LX0, r: LX0 + LWB, t: LVB - 0.75 * HERO, b: LVB + 1 }, UCB], SB, kept);   // SKETCH v71a: the number's box ends 1 px under its baseline; the cells are one obstacle
@@ -685,7 +710,7 @@ window.HudC25 = (function () {
       const rowOk = i => ok && (yP >= yB || 830 + i * (h + 2) + h <= yP);
       dynF(() => { if (ok) [LF.rec.c, LF.rec.u].forEach((buf, i) => { if (!rowOk(i)) return; const top = 830 + i * (h + 2), bot = top + h, bh = bot - (top + 12), n = buf.length; let ex = 0, ey = 0;
         text(i ? "unfrm" : "chaos", x0, top + 9, { size: LBL(), col: GREY, a: 0.78 }); text(((i ? LF.rec.uv : LF.rec.cv) || 0).toFixed(2), x1, top + 9, { size: LBL(), col: REDT, a: NORMAL, align: "right" });   // hc5: the texts ride the fast pass, which knows this frame's plates (the slow pass runs before them)
-        c.strokeStyle = rgba(REDT, NORMAL); c.lineWidth = 1; c.beginPath();
+        c.strokeStyle = rgba(REDT, NORMAL); c.lineWidth = HAIR; c.beginPath();
         buf.forEach((v, k) => { const x = x0 + k * 83 / (n - 1), y = bot - Math.max(0, Math.min(1, v)) * bh; k ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; }); c.stroke(); dot(ex, ey, 2.0, REDT, BRIGHT); }); }); }
   }
   function paintOutside() {
@@ -693,24 +718,22 @@ window.HudC25 = (function () {
     const GOLD = C_TOP;
     const yF = FL + 1, LY = 987, lv = (k, v, cx) => { mic(k, cx, LY, { align: "center" }); text(v, cx, LY + 13, { size: 10, col: C_TOP, a: BRIGHT, align: "center" }); };
     stat_(() => lab("outside", 572 - (ts > s + 1e-6 ? 12 : 0), LY, { a: 0.7, size: LBL() }));
-    { const cx = 642, cy = 965.5, ri = 2, ro = 6;
-      stat_(() => { [270 - 60, 270 + 60, 90].forEach(m => { c.beginPath(); c.arc(cx, cy, ro, rad(m - 30), rad(m + 30)); c.arc(cx, cy, ri, rad(m + 30), rad(m - 30), true); c.closePath();
-          c.strokeStyle = rgba(GOLD, NORMAL); c.lineWidth = HAIR; c.lineJoin = "round"; c.stroke(); }); arc(cx, cy, 6.8, 0, 2 * PI, GOLD, 0.12, 1, [1, 2]); });
-      dyn(() => { dot(cx, cy, 1.2, C_TOP, 0.9); arc(cx, cy, 9, rad(-90), rad(-90 + Math.min(1, Math.max(0, +LF.dose) / 0.1) * 360), C_TOP, 0.85, 1); lv("rad", LF.dz && LF.dz.rad ? LF.dose.slice(0, -1) + (((+LF.dose.slice(-1) + Math.round(LF.dz.rad * 6)) % 10) + 10) % 10 : LF.dose, cx); }); }
-    { const cx = 698, cy = 968.5, r = 5.5, a = Math.max(-8, Math.min(8, Math.min(8, Math.abs(+LF.g) * 13) * (+LF.g < 0 ? 1 : -1) + (LF.dz ? LF.dz.g * 3.5 : 0)));
-      stat_(() => { line(cx + 0.5, yF, cx + 0.5, cy - r - 2, GOLD, 0.3); arc(cx, cy, r, 0, 2 * PI, GOLD, 0.3); arc(cx, cy, r + 2, 0, 2 * PI, GOLD, 0.12, 1, [1, 2]); });
+    { const cx = 642, cy = 970, ri = 2, ro = 5.5, rr = 6.5;   // 2c2: one 14 high box (963-977, ring outer radius 7 with its stroke), three solid wedges, a hub dot, the dose ring a hairline with a brighter arc
+      stat_(() => { [270 - 60, 270 + 60, 90].forEach(m => { c.beginPath(); c.arc(cx, cy, ro, rad(m - 25), rad(m + 25)); c.arc(cx, cy, ri, rad(m + 25), rad(m - 25), true); c.closePath();
+          c.fillStyle = rgba(GOLD, NORMAL); c.fill(); }); arc(cx, cy, rr, 0, 2 * PI, GOLD, 0.25, HAIR); });
+      dyn(() => { dot(cx, cy, 1.2, C_TOP, 0.9); arc(cx, cy, rr, rad(-90), rad(-90 + Math.min(1, Math.max(0, +LF.dose) / 0.1) * 360), C_TOP, 0.9, HAIR); lv("rad", LF.dz && LF.dz.rad ? LF.dose.slice(0, -1) + (((+LF.dose.slice(-1) + Math.round(LF.dz.rad * 6)) % 10) + 10) % 10 : LF.dose, cx); }); }
+    { const cx = 698, cy = 970, r = 6.5, a = Math.max(-8, Math.min(8, Math.min(8, Math.abs(+LF.g) * 13) * (+LF.g < 0 ? 1 : -1) + (LF.dz ? LF.dz.g * 3.5 : 0))) * 0.75;
+      stat_(() => { line(cx + 0.5, yF, cx + 0.5, 962, GOLD, 0.3); arc(cx, cy, r, 0, 2 * PI, GOLD, 0.3, HAIR); line(cx + 0.5, cy - r, cx + 0.5, cy - r + 2, GOLD, 0.6, HAIR); });
       dynF(() => {
-        glow(GOLD, () => arc(cx, cy, r + 2, rad(-90), rad(-90 + LF.gFlip * 360), GOLD, NORMAL, STRONG));
-        glow(C_TOP, () => { line(cx + 0.5, cy, cx + 0.5, cy - a, C_TOP, 1, STRONG); poly([[cx - 3, cy - a + 3], [cx + 0.5, cy - a - 1], [cx + 4, cy - a + 3]], C_TOP, 1, HAIR); });
-        dash([1, 2], () => { line(cx + 0.5, cy, cx + 0.5, cy + a, GOLD, QUIET); poly([[cx - 3, cy + a - 3], [cx + 0.5, cy + a + 1], [cx + 4, cy + a - 3]], GOLD, QUIET); });
-        ext.g = [cx - 4, cx + 4, cy - a - 1, cy + a + 1];
+        glow(C_TOP, () => line(cx + 0.5, cy, cx + 0.5, cy - a, C_TOP, 1, STRONG));
+        ext.g = [cx - 4, cx + 4, cy - Math.abs(a) - 1, cy + Math.abs(a) + 1];
         dot(cx, cy, 1.6, C_TOP, 0.9); lv("g", LF.g, cx); }); }
-    { const cx = 752, y0 = 971, y1 = 959, n = 8, Hh = y0 - y1, f = (LF.hullTv + 100) / 200, lit = Math.round(f * n);
-      stat_(() => line(cx + 0.5, yF, cx + 0.5, y1 - 1, GOLD, 0.3));
+    { const cx = 752, n = 5, f = (LF.hullTv + 100) / 200, lit = Math.round(f * n);   // 2c: 5 steps, 2 units each with 1 unit gaps, in the 961-977 box
+      stat_(() => line(cx + 0.5, yF, cx + 0.5, 960, GOLD, 0.3));
       dyn(() => {
-        for (let i = 0; i < n; i++) { const y = Math.round(y0 - i * Hh / (n - 1)) + 0.5; line(cx - 3, y, cx + 4, y, GOLD, i < lit ? (i === lit - 1 ? BRIGHT : 0.65) : 0.12); }
-        const yz = Math.round(y0 - Hh / 2) + 0.5; line(cx - 8, yz, cx - 4, yz, GOLD, 0.6); mic("0", cx - 10, yz + 3, { align: "right", a: 0.7 });
-        const ym = y0 - f * Hh; poly([[cx + 11, ym - 3], [cx + 7, ym], [cx + 11, ym + 3]], C_TOP, BRIGHT, HAIR);
+        for (let i = 0; i < n; i++) { c.fillStyle = rgba(GOLD, i < lit ? (i === lit - 1 ? BRIGHT : 0.65) : 0.3); c.fillRect(cx - 4, 975 - i * 3, 8, 2); }
+        line(cx - 8, 969.5, cx - 5, 969.5, GOLD, 0.6);
+        const ym = 974 - Math.min(1, Math.max(0, f)) * 8; poly([[cx + 8, ym - 2], [cx + 5, ym], [cx + 8, ym + 2]], C_TOP, BRIGHT, HAIR);   // 2c2: clamped so the whole mark stays in 963-977
         lv("ext", LF.hullT, cx); });
     }
   }
@@ -729,19 +752,18 @@ window.HudC25 = (function () {
     edge(1604, 1870, ycR, { off: -6, n: 24, maj: 4, mid: 2, v: Math.min(1, RF.bus / 6), mark: Math.min(1, RF.bus / 6) });
     const tc = v => (v - 10) / 20;
     edge(1880, 1976, ycR, { col: C_TOP, n: 20, maj: 10, mid: 5, v: tc(RF.cabin), mark: tc(RF.cabin) });
-    stat_(() => { const xa = 1880 + 96 * tc(18), xb = 1880 + 96 * tc(24); dash([1, 2], () => line(xa, ycR(xa) + 9, xb, ycR(xb) + 9, C_TOP, 0.6)); });
+    stat_(() => { const xa = 1880 + 96 * tc(18), xb = 1880 + 96 * tc(24); dash([1, 2], () => fadeLine(xa, ycR(xa) + 9, xb, ycR(xb) + 9, C_TOP, 0.6, "ab")); });
     dyn(() => {
-      rd([[RF.volt.toFixed(1), "n"], ["V", "m"]], 1516, ycR, ts > s + 1e-6 ? -2 : 0, "left", C_MID);
+      rd([[RF.volt.toFixed(1), "n"], ["V", "m"]], 1517, ycR, ts > s + 1e-6 ? -2 : 0, "left", C_MID);
       rd([["bus", "m"], [RF.bus.toFixed(1), "n"], ["kW", "m"]], 1606, ycR, -6, "left", C_MID);
       rd([["cabin", "m"], [RF.cabin.toFixed(1) + "\u00b0", "n"]], 1976, ycR, 0, "right", C_TOP);
     });
     /* cells */
-    dyn(() => { const lo = Math.min.apply(null, RF.cells), y = x => ycR(x) + 4;
-      RF.cells.forEach((v, i) => { const xa = 1516 + i * 10, xb = xa + 7, Hh = 11, weak = v === lo, col = weak ? C_TOP : GOLD;
-        poly([[xa + 0.5, y(xa) + Hh], [xa + 0.5, y(xa)], [xb + 0.5, y(xb)], [xb + 0.5, y(xb) + Hh], [xa + 0.5, y(xa) + Hh]], col, weak ? 0.8 : 0.55);
-        const f = (v - 3.3) / 0.4, ly = (xa + xb) / 2, yy = y(ly) + Hh - 1 - f * (Hh - 3);
-        c.fillStyle = rgba(col, weak ? 0.3 : 0.18); c.fillRect(xa + 1.5, yy, xb - xa - 2, y(ly) + Hh - yy - 0.5);
-        line(xa + 1.5, yy, xb - 0.5, yy, col, weak ? BRIGHT : 0.8, HAIR); }); });
+    dyn(() => { const lo = Math.min.apply(null, RF.cells);
+      RF.cells.forEach((v, i) => { const xa = 1517 + i * 10, ya = Math.round(ycR(xa) + 4), W = 7, Hh = 11, weak = v === lo;   // whole device pixels: all eight cells render alike
+        const f = Math.max(0, Math.min(1, (v - 3.3) / 0.4)), fh = Math.round(f * (Hh - 2));
+        c.fillStyle = rgba(weak ? C_TOP : GOLD, 0.5); c.fillRect(xa + 1, ya + Hh - 1 - fh, W - 2, fh);
+        c.strokeStyle = rgba(GOLD, 0.45); c.lineWidth = HAIR; c.strokeRect(xa + 0.5, ya + 0.5, W - 1, Hh - 1); }); });
     /* bus split */
     /* the row always spans the rail 1604..1870 as a stacked bar on the rail's 0..6 kW scale: the filled part S (bus / 6, at most the rail) is split by kW (live: drv, thm, life as lsp, gnc),
        a load under its label width is pinned to the label and the rest share what is left in proportion to their kW (water-filling), so the widths sum to S;
@@ -765,7 +787,7 @@ window.HudC25 = (function () {
     { const xa = 1882, xb = 1970, yT = 790, yB = 806, Y = v => yB - (v - 20) / 2 * (yB - yT);
       stat_(() => { line(xa, yB + 0.5, xb, yB + 0.5, C_TOP, 0.3);
         for (let i = 0; i <= 6; i++) { const x = Math.round(xa + (xb - xa) * i / 6) + 0.5; line(x, yB + 1, x, yB + (i % 3 ? 2.5 : 4), C_TOP, i % 3 ? 0.2 : 0.45); }
-        dash([1, 2], () => line(xa, Math.round(Y(21)) + 0.5, xb, Math.round(Y(21)) + 0.5, C_TOP, 0.35));
+        dash([1, 2], () => fadeLine(xa, Math.round(Y(21)) + 0.5, xb, Math.round(Y(21)) + 0.5, C_TOP, 0.35, "a"));
         line(xb + 1, Math.round(Y(21)) + 0.5, xb + 5, Math.round(Y(21)) + 0.5, C_TOP, 0.9); mic("30m", xa - (ts > s + 1e-6 ? 6 : 0), yB + 13, { a: 0.7 }); });
       dynF(() => { const raw = RF.cabTrace, n = raw.length - 1, pts = raw.map((v, i) => { let a = 0, m = 0; for (let j = Math.max(0, i - 7); j <= Math.min(n, i + 7); j++) { a += raw[j]; m++; } return a / m; });   /* 15-sample mean: the 30 s samples read as a slow wave, not a zigzag */
         glow(C_TOP, () => poly(pts.map((v, i) => [xa + (xb - xa) * i / n, Y(v)]), C_TOP, NORMAL, 1));
@@ -773,9 +795,13 @@ window.HudC25 = (function () {
     /* fuel on the slope */
     dyn(() => {
       poly(sub(RS, RT * (1 - RF.fuel), RT).concat([[x0f, FL + 0.5]]), GOLD, BRIGHT, STRONG);
-      const t = tickAt(RS, -1, RF.fuel, 9, C_TOP, BRIGHT), x = t[0], y = t[1], nx = t[2], ny = t[3], px = x + nx * 13, py = y + ny * 13;
-      poly([[px + nx * 6 - ny * 4, py + ny * 6 + nx * 4], [px, py], [px + nx * 6 + ny * 4, py + ny * 6 - nx * 4]], C_TOP, BRIGHT, STRONG); dot(x, y, 2.5, C_TOP, 1);
-      const lx = x + nx * 21, ly0 = Math.round(y + ny * 21) + 0.5; line(lx, ly0, lx + 9, ly0, C_TOP, 0.9);
+      const q = at(RS, RT * (1 - RF.fuel)), x = q[0], y = q[1], nx = q[3], ny = -q[2], px = x + nx * 13, py = y + ny * 13;
+      const cy0 = Math.min(py + ny * 6 + nx * 4, py + ny * 6 - nx * 4, py), cellsNear = cy0 < 813.5;   // near the top of the edge the volts cells sit right of it: the pointer shows only its dot there, so no stray mark lands on the cells
+      if (cellsNear) dot(x, y, 2, C_TOP, 1);
+      else {
+        tickAt(RS, -1, RF.fuel, 9, C_TOP, BRIGHT);
+        poly([[px + nx * 6 - ny * 4, py + ny * 6 + nx * 4], [px, py], [px + nx * 6 + ny * 4, py + ny * 6 - nx * 4]], C_TOP, BRIGHT, STRONG); dot(x, y, 2.5, C_TOP, 1);
+        const lx = x + nx * 21, ly0 = Math.round(y + ny * 21) + 0.5; line(lx, ly0, lx + 9, ly0, C_TOP, 0.9); }
       /* the number stack stays where the sketch puts it (the sample's 72 %), below the cells, whatever the fuel */
       const q72 = at(RS, RT * (1 - 0.72)), ly = Math.round(q72[1] - q72[2] * 21) + 0.5;
       const fx = 1536;
@@ -801,7 +827,7 @@ window.HudC25 = (function () {
         else lab("thrust heat", x0 - 10 - W_(tv, 12) - 8, 984, { align: "right" }); }); }
     paintShip();
     paintLife();
-    dyn(() => RF.lampsR.forEach((l, i) => { const own = l[0] === "lsp" ? C_TOP : /^(ring|seal|fin t|fin b|jnt)$/.test(l[0]) ? C_HULL : C_MID; lamp(1440 + (i % 7) * 56, i < 7 ? 975 : 989, l[0], l[1], "o", own, l[1] > 0 ? own : undefined); }));
+    dyn(() => RF.lampsR.forEach((l, i) => { const own = l[0] === "lsp" ? C_TOP : /^(ring|seal|fin t|fin b|jnt)$/.test(l[0]) ? C_HULL : C_MID; lamp(1440 + (i % 7) * 56, i < 7 ? 975 : 991, l[0], l[1], "o", own, l[1] > 0 ? own : undefined); }));
   }
 
   /* ship side view + hull stress strip (right wing, upper) */
@@ -820,7 +846,7 @@ window.HudC25 = (function () {
         ticks: [-0.64, -0.13, 0.43].map(u => { const x = Math.round(xs0 + fr(u) * (xs1 - xs0)) + 0.5; return [x, edge(x)]; }) };
     }
     const { bp, sk, sg, xs0, xs1, X, Yo, cx, cy, yb, lx, ly, ticks } = shipC;
-    const FIN = [1824, 814];   // the fin label
+    const FIN = [1827, 814];   // the fin label
     const rg = (x, y) => [X + (x - 640) * L / 590, Yo + (y - 330) * L / 590];   // the collar ring's corners (big ship, L 590 at 640,330)
     stat_(() => {
       head("ship", 1546, 926); mic("hull", 1546, 939, { a: 0.8 });
@@ -869,7 +895,7 @@ window.HudC25 = (function () {
           c.translate(-cx, -cy);
           const gr = c.createRadialGradient(hx, hy, 0, hx, hy, R); gr.addColorStop(0, rgba(REDT, a)); gr.addColorStop(Math.max(0, (r - 2) / R), rgba(REDT, a)); gr.addColorStop(1, rgba(REDT, 0));
           c.fillStyle = gr; c.fillRect(hx - R, hy - R, 2 * R, 2 * R);
-          if (rep) { c.strokeStyle = rgba(C_HULL, 0.95); c.lineWidth = 1.5; c.beginPath(); c.arc(hx, hy, Math.max(0.5, r - 0.5), 0, 6.2832); c.stroke(); }
+          if (rep) { c.strokeStyle = rgba(C_HULL, 0.95); c.lineWidth = STRONG; c.beginPath(); c.arc(hx, hy, Math.max(0.5, r - 0.5), 0, 6.2832); c.stroke(); }
           c.restore();
           const pc = Math.max(1, Math.round(dm * g * 100)), pp = PP[part];   // a 2x2 grid in the free pocket under the "30m set" row (clear of every line and label at 1920 and 1366)
           if (!(heavy && !rm && Math.floor(tt * 3) % 2)) text(PN[part] + pc + "%" + (RF.ship && RF.ship.queued && RF.ship.queued[part] ? " q" : ""), pp[0], pp[1], { size: 9, ls: 0.3, col: REDT, a: BRIGHT, align: pp[2] });   // heavy: the readout blinks; q: queued for a unit
@@ -883,18 +909,18 @@ window.HudC25 = (function () {
             sg.globalCompositeOperation = "source-in"; sg.fillStyle = `rgb(${REDT})`; sg.fillRect(0, 0, sk.width, sk.height); sg.globalCompositeOperation = "source-over";
             c.save(); c.globalAlpha = 0.8; c.drawImage(sk, cx, cy, bp.w, bp.h); c.restore(); }
         }
-        if (ping >= 0 && h0) { c.strokeStyle = rgba(C_TOP, 0.9 * (1 - ping)); c.lineWidth = 2; c.beginPath(); c.arc(hx, hy, 2 + 16 * ping, 0, 6.2832); c.stroke(); }
+        if (ping >= 0 && h0) { c.strokeStyle = rgba(C_TOP, 0.9 * (1 - ping)); c.lineWidth = STRONG; c.beginPath(); c.arc(hx, hy, 2 + 16 * ping, 0, 6.2832); c.stroke(); }
         if (!rm) ph.forEach(h => {   // crack: 3-5 thin red lines shoot from the hit point toward the edge over ~0.2 s and fade
           if (h.t >= 0.2) return; const q = h.t / 0.2, sd = h.u * 91 + h.v * 57, n = 3 + Math.floor(hash(sd) * 3);
           const px = Math.max(cx + tk.x0 + 2, Math.min(cx + tk.x1 - 2, xs0 + (xs1 - xs0) * h.u)), py = Math.max(cy + tk.y0 + 2, Math.min(cy + tk.y1 - 2, Yo + bp.top + (bp.bottom - bp.top) * h.v));
-          c.save(); c.translate(cx, cy); c.clip(tk.path); c.translate(-cx, -cy); c.strokeStyle = rgba(REDT, 0.9 * (1 - q)); c.lineWidth = 1; c.beginPath();
+          c.save(); c.translate(cx, cy); c.clip(tk.path); c.translate(-cx, -cy); c.strokeStyle = rgba(REDT, 0.9 * (1 - q)); c.lineWidth = HAIR; c.beginPath();
           for (let k = 0; k < n; k++) { const an = (k / n) * 6.2832 + hash(sd + k) * 1.2, l0 = 3 + 4 * q, l1 = 6 + 20 * q; c.moveTo(px + Math.cos(an) * l0, py + Math.sin(an) * l0); c.lineTo(px + Math.cos(an + 0.15) * l1, py + Math.sin(an + 0.15) * l1); }
           c.stroke(); c.restore(); });
         const sl = shipC.sl || (shipC.sl = {}), sp = sl[part] || (sl[part] = { dm: 0, t: -9 });   // seal: a navy sweep across the part and one soft white outline flash
         if (sp.dm > 0.001 && dm <= 0.001) sp.t = tt; sp.dm = dm;
         const sa = tt - sp.t;
         if (sa >= 0 && sa < 0.6) {
-          if (!rm) { const sx = tk.x0 + (tk.x1 - tk.x0) * (sa / 0.5); if (sa < 0.5) { c.save(); c.translate(cx, cy); c.clip(tk.path); c.strokeStyle = rgba(C_HULL, 0.9); c.lineWidth = 2; c.beginPath(); c.moveTo(sx, tk.y0 - 1); c.lineTo(sx, tk.y1 + 1); c.stroke(); c.restore(); } }
+          if (!rm) { const sx = tk.x0 + (tk.x1 - tk.x0) * (sa / 0.5); if (sa < 0.5) { c.save(); c.translate(cx, cy); c.clip(tk.path); c.strokeStyle = rgba(C_HULL, 0.9); c.lineWidth = STRONG; c.beginPath(); c.moveTo(sx, tk.y0 - 1); c.lineTo(sx, tk.y1 + 1); c.stroke(); c.restore(); } }
           if (bp.parts && bp.parts[part]) { sg.globalCompositeOperation = "source-over"; sg.clearRect(0, 0, sk.width, sk.height); sg.drawImage(bp.parts[part], 0, 0);
             sg.globalCompositeOperation = "source-in"; sg.fillStyle = `rgb(${C_TOP})`; sg.fillRect(0, 0, sk.width, sk.height); sg.globalCompositeOperation = "source-over";
             c.save(); c.globalAlpha = 0.5 * (rm ? (sa < 0.3 ? 1 : 0) : 1 - sa / 0.6); c.drawImage(sk, cx, cy, bp.w, bp.h); c.restore(); }
@@ -907,11 +933,11 @@ window.HudC25 = (function () {
     const ROLE = [0, 0, 1, 1, 2];   // slots 1-2 welders (diamond + cross), 3-4 patchers (diamond + bar), 5 the scanner (hollow diamond + dot)
     const glyph = (x, y, a, hollow, role, white) => {
       c.beginPath(); c.moveTo(x, y - 4); c.lineTo(x + 3.5, y); c.lineTo(x, y + 4); c.lineTo(x - 3.5, y); c.closePath();
-      if (hollow) { c.strokeStyle = rgba(C_HULL, a); c.lineWidth = 1; c.stroke(); return; }
+      if (hollow) { c.strokeStyle = rgba(C_HULL, a); c.lineWidth = HAIR; c.stroke(); return; }
       if (white) { c.fillStyle = rgba(C_TOP, a); c.fill(); return; }
-      if (role === 2) { c.strokeStyle = rgba(C_HULL, a); c.lineWidth = 1; c.stroke(); c.fillStyle = rgba(C_TOP, 0.9 * a); c.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); return; }
+      if (role === 2) { c.strokeStyle = rgba(C_HULL, a); c.lineWidth = HAIR; c.stroke(); c.fillStyle = rgba(C_TOP, 0.9 * a); c.fillRect(x - 0.8, y - 0.8, 1.6, 1.6); return; }
       c.fillStyle = rgba(C_HULL, a); c.fill();
-      c.strokeStyle = rgba(C_TOP, 0.9 * a); c.lineWidth = 1; c.beginPath();
+      c.strokeStyle = rgba(C_TOP, 0.9 * a); c.lineWidth = HAIR; c.beginPath();
       if (role === 1) { c.moveTo(x - 2.2, y); c.lineTo(x + 2.2, y); } else { c.moveTo(x - 1.6, y); c.lineTo(x + 1.6, y); c.moveTo(x, y - 1.6); c.lineTo(x, y + 1.6); }
       c.stroke();
     };
@@ -933,7 +959,7 @@ window.HudC25 = (function () {
       for (let i = 0; i < 5; i++) { const u = us[i]; if (u.state !== "dock") glyph(slot(i)[0], slot(i)[1], QUIET, true); }
       S.forEach(st => { if (!st || !st.pl) return;   // patcher plates left on the cleared area: full for 0.4 s, then fade over 1 s
         let w = 0; for (let k = 0; k < st.pl.length; k++) if (tt - st.pl[k].t0 < 1.4) st.pl[w++] = st.pl[k]; st.pl.length = w;
-        st.pl.forEach(q => { const age = tt - q.t0; c.strokeStyle = rgba(C_HULL, 0.8 * (age < 0.4 ? 1 : 1 - (age - 0.4))); c.lineWidth = 1.5; c.beginPath(); c.moveTo(q.x - Math.cos(q.an) * q.len / 2, q.y - Math.sin(q.an) * q.len / 2); c.lineTo(q.x + Math.cos(q.an) * q.len / 2, q.y + Math.sin(q.an) * q.len / 2); c.stroke(); }); });
+        st.pl.forEach(q => { const age = tt - q.t0; c.strokeStyle = rgba(C_HULL, 0.8 * (age < 0.4 ? 1 : 1 - (age - 0.4))); c.lineWidth = STRONG; c.beginPath(); c.moveTo(q.x - Math.cos(q.an) * q.len / 2, q.y - Math.sin(q.an) * q.len / 2); c.lineTo(q.x + Math.cos(q.an) * q.len / 2, q.y + Math.sin(q.an) * q.len / 2); c.stroke(); }); });
       us.forEach(u => {
         const sl = slot(u.id), st = S[u.id] || (S[u.id] = { state: "dock", pos: sl, from: sl }), ro = ROLE[u.id];
         if (st.state !== u.state || st.part !== u.part) {
@@ -943,8 +969,8 @@ window.HudC25 = (function () {
           st.from = u.state === "back" || (u.state === "out" && st.state !== "dock") ? st.pos : sl; st.state = u.state; st.part = u.part; }   // a unit sent on to the next breach starts from where it is
         if (st.lt != null && tt - st.lt < 0.25) { const q = tt - st.lt;
           if (!rm && q < 0.034) glyph(sl[0], sl[1], BRIGHT, false, ro, true);
-          if (!rm) { c.strokeStyle = rgba(C_HULL, 0.9 * (1 - q / 0.25)); c.lineWidth = 1; c.beginPath(); [-1.9, -1.57, -1.2].forEach(an => { c.moveTo(sl[0] + Math.cos(an) * (5 + 6 * q / 0.25), sl[1] + Math.sin(an) * (5 + 6 * q / 0.25)); c.lineTo(sl[0] + Math.cos(an) * (7 + 8 * q / 0.25), sl[1] + Math.sin(an) * (7 + 8 * q / 0.25)); }); c.stroke(); } }
-        if (st.dk != null && tt - st.dk < 0.25) { c.strokeStyle = rgba(GOLD, 0.9 * (rm ? 1 : 1 - (tt - st.dk) / 0.25)); c.lineWidth = 1; c.beginPath(); c.moveTo(sl[0] - 1.5, sl[1] - 7); c.lineTo(sl[0] + 1.5, sl[1] - 7); c.moveTo(sl[0], sl[1] - 9); c.lineTo(sl[0], sl[1] - 5); c.stroke(); }
+          if (!rm) { c.strokeStyle = rgba(C_HULL, 0.9 * (1 - q / 0.25)); c.lineWidth = HAIR; c.beginPath(); [-1.9, -1.57, -1.2].forEach(an => { c.moveTo(sl[0] + Math.cos(an) * (5 + 6 * q / 0.25), sl[1] + Math.sin(an) * (5 + 6 * q / 0.25)); c.lineTo(sl[0] + Math.cos(an) * (7 + 8 * q / 0.25), sl[1] + Math.sin(an) * (7 + 8 * q / 0.25)); }); c.stroke(); } }
+        if (st.dk != null && tt - st.dk < 0.25) { c.strokeStyle = rgba(GOLD, 0.9 * (rm ? 1 : 1 - (tt - st.dk) / 0.25)); c.lineWidth = HAIR; c.beginPath(); c.moveTo(sl[0] - 1.5, sl[1] - 7); c.lineTo(sl[0] + 1.5, sl[1] - 7); c.moveTo(sl[0], sl[1] - 9); c.lineTo(sl[0], sl[1] - 5); c.stroke(); }
         if (u.state === "dock") { st.pos = sl; glyph(sl[0], sl[1], NORMAL, false, ro); return; }
         let mn = 0, j = 0; for (let k = 0; k < us.length; k++) { const o = us[k]; if (o.part === u.part && (o.state === "out" || o.state === "work")) { if (o === u) j = mn; mn++; } }
         const tp = u.state === "back" ? sl : edgeOf(u, mn, j) || sl;
@@ -961,7 +987,7 @@ window.HudC25 = (function () {
         const e = E[u.part];
         if (!rm && u.state === "work" && ro === 0) {
           const sd = Math.floor(now / 60), an0 = u.id * 2.1 + Math.floor(u.t / 0.3) * 1.3;   // arc flicker: a 2-4 px jagged white line, redrawn every ~60 ms
-          let ax = p[0], ay = p[1]; const aa = hash(sd + u.id) * 6.2832; c.strokeStyle = rgba(C_TOP, 0.95); c.lineWidth = 1; c.beginPath(); c.moveTo(ax, ay - 4);
+          let ax = p[0], ay = p[1]; const aa = hash(sd + u.id) * 6.2832; c.strokeStyle = rgba(C_TOP, 0.95); c.lineWidth = HAIR; c.beginPath(); c.moveTo(ax, ay - 4);
           for (let k = 1; k <= 3; k++) { const l = 0.7 + hash(sd * 3 + k + u.id) * 0.9, a2 = aa + (hash(sd + k * 7) - 0.5) * 2.4; ax += Math.cos(a2) * l; ay += Math.sin(a2) * l; c.lineTo(ax, ay - 4); }
           c.stroke();
           if (u.t % 0.3 < 0.09) { c.strokeStyle = rgba(C_HULL, 0.9); c.beginPath(); [-0.45, 0, 0.45].forEach((d, k) => { const an = an0 + d, l0 = 5 + k % 2, l1 = 7 + 2 * (k % 2 ? 0 : 1); c.moveTo(p[0] + Math.cos(an) * l0, p[1] + Math.sin(an) * l0); c.lineTo(p[0] + Math.cos(an) * l1, p[1] + Math.sin(an) * l1); }); c.stroke(); }   // a short fan of spark ticks
@@ -970,7 +996,7 @@ window.HudC25 = (function () {
           st.lp = tt; (st.pl || (st.pl = [])).push({ x: p[0], y: p[1], an: Math.atan2(p[1] - e.hy, p[0] - e.hx) + 1.5708, len: 3 + 2 * hash(tt * 9 + u.id), t0: tt }); }
         if (u.state === "work" && ro === 2 && e) {   // a thin navy scan line across the part's bbox once per ~1.2 s, clipped to the part
           const f = rm ? 0.5 : (u.t % 1.2) / 1.2, sx = e.tk.x0 + (e.tk.x1 - e.tk.x0) * f;
-          c.save(); c.translate(cx, cy); c.clip(e.tk.path); c.strokeStyle = rgba(C_HULL, 0.85); c.lineWidth = 1; c.beginPath(); c.moveTo(sx, e.tk.y0 - 1); c.lineTo(sx, e.tk.y1 + 1); c.stroke(); c.restore(); }
+          c.save(); c.translate(cx, cy); c.clip(e.tk.path); c.strokeStyle = rgba(C_HULL, 0.85); c.lineWidth = HAIR; c.beginPath(); c.moveTo(sx, e.tk.y0 - 1); c.lineTo(sx, e.tk.y1 + 1); c.stroke(); c.restore(); }
       });
     });
     stat_(() => mic("dc", DOCK[0] - 6, DOCK[1] + 3, { align: "right", a: 0.8 }));
@@ -1022,20 +1048,20 @@ window.HudC25 = (function () {
       const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = ts > s + 1e-6 ? 8 : 9, NV = ts > s + 1e-6 ? 10 : 11;   // one step down where a small screen grows the text
       /* human: n2 | o2 | trace */
       const o2 = 20.95 + dz(RF.o2n, 20.95, 0.05), n2 = 78, xo = BX0 + pc(n2), xt = BX0 + pc(n2 + o2), y0 = BY[0];
-      box(BX0, y0, xo - BX0, C_TOP, 0.2); box(xo, y0, xt - xo, C_TOP, 0.55); box(xt, y0, BX1 - xt, C_TOP, 0.3);
+      box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BX1 - xt, C_TOP, 0.12);
       [xo, xt].forEach(x => line(Math.round(x) + 0.5, y0, Math.round(x) + 0.5, y0 + BH, C_TOP, 0.9));
-      c.strokeStyle = rgba(C_TOP, 0.5); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y0 + 0.5, BW - 1, BH - 1);
-      text("human", BX0 + 4, y0 + 9, { size: NS, col: C_TOP, a: 0.85, ls: 0 });
+      c.strokeStyle = rgba(C_TOP, NORMAL); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y0 + 0.5, BW - 1, BH - 1);
+      text("human", BX0 + 4, y0 + 9, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
       text("n2 78", BX0 + 4, y0 + 19, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
       text("co2 " + (RF.co2n / 1e4).toFixed(2), BX1, y0 - 6, { size: NS, col: C_TOP, a: BRIGHT, align: "right", ls: 0 });
       text("o2", (xo + xt) / 2, y0 + 9, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });
       text(Math.round(RF.o2n) + "", (xo + xt) / 2, y0 + 19, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
       /* lower: co2 | h2so4 | trace */
       const co = 96 + dz(RF.co2L, 96, 0.5), hs = 3.2 + dz(RF.h2so4, 3.2, 0.08), xh = BX0 + pc(co), xe = BX0 + pc(co + hs), y1 = BY[1];
-      box(BX0, y1, xh - BX0, C_HULL, 0.2); box(xh, y1, xe - xh, C_HULL, 0.8); box(xe, y1, BX1 - xe, C_HULL, 0.3);
+      box(BX0, y1, xh - BX0, C_HULL, 0.12); box(xh, y1, xe - xh, C_HULL, 0.2); box(xe, y1, BX1 - xe, C_HULL, 0.12);
       [xh, xe].forEach(x => line(Math.round(x) + 0.5, y1, Math.round(x) + 0.5, y1 + BH, C_HULL, 0.9));
-      c.strokeStyle = rgba(C_HULL, 0.5); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y1 + 0.5, BW - 1, BH - 1);
-      text("lower", BX0 + 4, y1 + 8, { size: NS, col: C_HULL, a: 0.85, ls: 0 });
+      c.strokeStyle = rgba(C_HULL, NORMAL); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y1 + 0.5, BW - 1, BH - 1);
+      text("lower", BX0 + 4, y1 + 8, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
       text("co2 " + Math.round(RF.co2L), BX0 + 4, y1 + 18, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
       text("h2so4 " + RF.h2so4.toFixed(1), BX1, y1 - 6, { size: NS, col: C_HULL, a: BRIGHT, align: "right", ls: 0 });
       /* the safe band under the breathed segment: o2 19.5 to 23.5, h2so4 2.0 to 4.5 */
@@ -1384,7 +1410,7 @@ window.HudC25 = (function () {
   function paintAll() {
     const spanY = barB + 29.8 * s, s0 = s, ts0 = ts;
     blk = 0;
-    const at_ = (ox, oyy, f) => { blk++; c.save(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oyy); f(); c.restore(); };
+    const at_ = (ox, oyy, f) => { blk++; c.save(); c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oyy); TA = dpr * s; TE = dpr * ox; TF = dpr * oyy; f(); c.restore(); };
     s = sB * wk; ts = Math.max(s, 0.9);   // the wings and the log draw at the HUD scale (uncapped base x step), anchored to their corners / bottom centre; the span line keeps the capped s
     at_(0, H - 1009 * s, paintLeft); at_(W - 2000 * s, H - 1009 * s, paintRight);
     at_(W / 2 - 1000 * s, H - 1009 * s - (wk > 1 ? 50 * s - 13 * sB : 0), paintLog);   // grown wings carry their floor line and readouts into the log's columns: the log rises above them
@@ -1398,7 +1424,7 @@ window.HudC25 = (function () {
   const marks = () => { const sw = Math.min(W / 2000, H / 1009) * wk, y = H - 237 * sw - 33, i = WSTEPS.indexOf(wk), up = WSTEPS[i + 1];
     return [{ d: -1, x: 14 + 47, y, on: i > 0 }, { d: 1, x: 14 + 69, y, on: up != null && wingOk(up) }]; };   // cells 22 px wide, centred on x
   function paintMarks() {
-    c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.save(); c.setTransform(dpr, 0, 0, dpr, 0, 0); TA = dpr; TE = 0; TF = 0;
     const mk = marks(), Y = Math.round(mk[0].y) + 0.5, fx = 14.5, fy = Y - 10;
     /* SKETCH v3: a slanted tab about the old frame's centre, long sides on H (0.052), ends on V (0.2), fill alpha, no frame; two V hairlines split size / - / + */
     const tq = (x, v) => [x + 0.2 * (v - 10), Y + (x - 54.5) * 0.052 + v - 10];
