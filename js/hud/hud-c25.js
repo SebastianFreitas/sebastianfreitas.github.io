@@ -500,7 +500,7 @@ window.HudC25 = (function () {
       let pk = null;
       for (let x = SX0; x <= XE; x += 4) { let v = 0; all.forEach((b, i) => { const p = cpos(b, i); if (p) v += (1 - 0.6 * Math.min(1, Math.hypot(b[0], b[1]))) * Math.exp(-Math.pow((x - (CX + Math.cos(p.ang) * LRX)) / 14, 2)); });
         const y = SY1 - Math.min(1, v / LIM) * (SY1 - YL); amp.push([x, y]); if (!pk || y < pk[1]) pk = [x, y]; }   // SKETCH v68b: the trace spans the strip's height, the peak reaches the lim line
-      poly(amp, C_HULL, 0.8, 1);
+      if (pk && pk[1] < SY1 - 0.5) poly(amp, C_HULL, 0.8, 1);   // flat: the rule alone is the strip's baseline, not twice over
       if (pk && pk[1] < SY1 - 0.5) dot(pk[0], pk[1], 2, C_TOP, 1);
     });
     paintDrift();
@@ -659,7 +659,7 @@ window.HudC25 = (function () {
       { const bx = trip(["sites", String(CONT), "· met", String(IDS)], 134, 816, "left", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "sitesText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); }   // SKETCH v69a: baseline 816: top 4 px under the id boxes (was 814)
       { const nq = String(LF.near).split(" "), cc = [GREY, C_HULL_GLOW, NORMAL, BRIGHT];   /* SKETCH v66c: near in two lines right of the arc, right-aligned at 396: "near e" over "1,440 m"; sites moved inside the arc (was above it, over the compass boxes) */
         /* SKETCH v67b: one line "near 1,440 m" in the corner right of the shape, hung on a leader from the locked contact (drawn with the contact) */
-        const vt = nearDm > 0 ? nearDm.toLocaleString("en-US") + " m" : null, b1 = vt ? (() => { const w1 = W_(vt, 11); text(vt, 394 - w1, 837, { size: 11, col: cc[1], a: cc[2] }); return [394 - w1, 394, 837 - 0.75 * 11, 837 + 0.22 * 11]; })() : trip(["none"], 394, 837, "right", 11, cc, LBL());   /* SKETCH v69c: no "near" word: the value alone (clears the outline's NE edge), "none" in the label colour */ SB.push({ s: "nearText", l: b1[0], r: b1[1], t: b1[2], b: b1[3] }); }   // SKETCH v69a: near baseline 837 (was 826), under the 2nd row, clear of the id boxes
+        const vt = nearDm > 0 ? nearDm.toLocaleString("en-US") + " m" : null, b1 = vt ? (() => { const w1 = W_(vt, 11); text(vt, 134, 828, { size: 11, col: cc[1], a: cc[2] }); return [134, 134 + w1, 828 - 0.75 * 11, 828 + 0.22 * 11]; })() : trip(["none"], 134, 828, "left", 11, cc, LBL());   /* SKETCH v69c: no "near" word: the value alone (clears the outline's NE edge), "none" in the label colour */ SB.push({ s: "nearText", l: b1[0], r: b1[1], t: b1[2], b: b1[3] }); }   // SKETCH v69a: near baseline 837 (was 826), under the 2nd row, clear of the id boxes
       /* one id label per bar row, right-aligned 4 px left of the bar's left end and centred on it: a contact shows its id (the lit, else the strongest, with its ".86" value, bright), an ambient row its fixed pseudo-id;
          never slid: the other things make room, and report() flags a label that meets other text or a sail */
       const ovl = (bx, o) => Math.min(bx[1], o.r) - Math.max(bx[0], o.l) > -1 && Math.min(bx[3], o.b) - Math.max(bx[2], o.t) > -1;
@@ -1045,24 +1045,24 @@ window.HudC25 = (function () {
     dyn(() => {
       /* the edges measure from each gas's calm value and ignore its calm swing, so the bars sit still until a site disturbs the air */
       const dz = (v, c0, w) => { const d = v - c0; return Math.abs(d) <= w ? 0 : d - Math.sign(d) * w; };
-      const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = ts > s + 1e-6 ? 8 : 9, NV = ts > s + 1e-6 ? 10 : 11;   // one step down where a small screen grows the text
+      const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = 8, NV = 10, LA = ts > s + 1e-6 ? 9.1 : 8.3, LB = ts > s + 1e-6 ? 19.5 : 18.6;   // the two baselines: the text grows where a small screen scales it, so its pair sits lower; 10.4 apart is one clear row between the lines (report() counts less as a hit) and keeps text()'s block-clear from pushing the value onto the bottom edge
       /* human: n2 | o2 | trace */
       const o2 = 20.95 + dz(RF.o2n, 20.95, 0.05), n2 = 78, xo = BX0 + pc(n2), xt = BX0 + pc(n2 + o2), y0 = BY[0];
       box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BX1 - xt, C_TOP, 0.12);
       [xo, xt].forEach(x => line(Math.round(x) + 0.5, y0, Math.round(x) + 0.5, y0 + BH, C_TOP, 0.9));
       c.strokeStyle = rgba(C_TOP, NORMAL); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y0 + 0.5, BW - 1, BH - 1);
-      text("human", BX0 + 4, y0 + 9, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
-      text("n2 78", BX0 + 4, y0 + 19, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
+      text("human", BX0 + 4, y0 + LA, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
+      text("n2 78", BX0 + 4, y0 + LB, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
       text("co2 " + (RF.co2n / 1e4).toFixed(2), BX1, y0 - 6, { size: NS, col: C_TOP, a: BRIGHT, align: "right", ls: 0 });
-      text("o2", (xo + xt) / 2, y0 + 9, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });
-      text(Math.round(RF.o2n) + "", (xo + xt) / 2, y0 + 19, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
+      text("o2", (xo + xt) / 2, y0 + LA, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });
+      text(Math.round(RF.o2n) + "", (xo + xt) / 2, y0 + LB, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
       /* lower: co2 | h2so4 | trace */
       const co = 96 + dz(RF.co2L, 96, 0.5), hs = 3.2 + dz(RF.h2so4, 3.2, 0.08), xh = BX0 + pc(co), xe = BX0 + pc(co + hs), y1 = BY[1];
       box(BX0, y1, xh - BX0, C_HULL, 0.12); box(xh, y1, xe - xh, C_HULL, 0.2); box(xe, y1, BX1 - xe, C_HULL, 0.12);
       [xh, xe].forEach(x => line(Math.round(x) + 0.5, y1, Math.round(x) + 0.5, y1 + BH, C_HULL, 0.9));
       c.strokeStyle = rgba(C_HULL, NORMAL); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y1 + 0.5, BW - 1, BH - 1);
-      text("lower", BX0 + 4, y1 + 8, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
-      text("co2 " + Math.round(RF.co2L), BX0 + 4, y1 + 18, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
+      text("lower", BX0 + 4, y1 + LA, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
+      text("co2 " + Math.round(RF.co2L), BX0 + 4, y1 + LB, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
       text("h2so4 " + RF.h2so4.toFixed(1), BX1, y1 - 6, { size: NS, col: C_HULL, a: BRIGHT, align: "right", ls: 0 });
       /* the safe band under the breathed segment: o2 19.5 to 23.5, h2so4 2.0 to 4.5 */
       [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(Math.min(BX1 - 1, b[1] + pc(v))) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
