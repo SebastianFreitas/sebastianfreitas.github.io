@@ -131,7 +131,7 @@
 }
 /* Conclusus FIG. 06: the level grid. A name column, then one cell per level (1 to 30) on every row; i.on = the mechanic is in that level, .cc-first = the level it first appears (red). */
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl {
-  display: grid; grid-template-columns: 11rem repeat(30, minmax(0, 1fr)); gap: var(--gp-1) 2px; align-items: center; margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: 11rem 2rem repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)); gap: var(--gp-1) 2px; align-items: center; margin: 0; padding: 0; list-style: none;
 }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl > li { display: contents; }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl b {
@@ -141,6 +141,9 @@
   display: block; height: 14px; box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.1);
 }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i.on { background: rgba(228, 221, 198, 0.38); box-shadow: none; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl small { padding-right: 2px; text-align: right; font: 500 12px/1 var(--type-mono); color: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i:nth-of-type(11), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(13) { grid-column-start: 14; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i:nth-of-type(21), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(23) { grid-column-start: 25; }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span {
   align-self: stretch; padding-top: var(--gp-1); border-top: 1px solid var(--gp-hair); font: 500 12px/1 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); white-space: nowrap; overflow: visible;
 }
@@ -156,25 +159,31 @@
   font: 700 36px/1 var(--type-head); font-style: normal; color: var(--type-red);
 }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i { position: absolute; transform: translate(-50%, -50%); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { left: 34.4%; top: 70%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { left: 56.25%; top: 14%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(3) { left: 74.5%; top: 56%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(4) { left: 90.6%; top: 52%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { left: 34.4%; top: 66.7%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { left: 54.2%; top: 12%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(3) { left: 77.3%; top: 57.3%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(4) { left: 88.8%; top: 52%; }
 /* the two measuring lines' labels: coyote ends at its line's right tick, apex centred under its line */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { position: absolute; font: 500 11px/1 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); white-space: nowrap; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(1) { left: 37.5%; top: 88%; transform: translateX(-100%); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(2) { left: 46.9%; top: 93%; transform: translateX(-50%); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { position: absolute; top: 92.5%; font: 500 12px/1 var(--type-mono); color: var(--gp-body); white-space: nowrap; transform: translateX(-50%); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(1) { left: 34.4%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(2) { left: 45.8%; }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(3) { left: 72.9%; }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-3) 0 0; padding: var(--gp-2) 0 0; border-top: 1px solid var(--gp-hair); list-style: none; counter-reset: cc-jump; }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; counter-increment: cc-jump; }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li::before { content: counter(cc-jump); grid-row: 1 / span 2; min-width: 1rem; font-size: 28px; }
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key b { font: 500 13px/1.2 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key em { margin-top: 6px; font: 400 11px/1.4 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); }
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key em { margin-top: 4px; font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); }
 @media (max-width: 899px) {
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i { font-size: 17px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { top: 64%; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { top: 10%; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { top: 62%; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { top: 11%; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(3) { top: 55%; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(4) { top: 47%; }
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key { grid-template-columns: minmax(0, 1fr); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { font-size: 9px; letter-spacing: 0.04em; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { font-size: 9px; }
+}
+@media (max-width: 559px) {   /* phones: the two left measures would touch; the key under the drawing gives the three times */
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { display: none; }
 }
 /* Conclusus diagrams in VoidScape FIG. 01's look (owner 2026-12-01): each step's number is a red head numeral cut into the card's top line, and the first card, where you start, has a cream line. A lone card (FIG. 07's base) keeps the cream line, no number. */
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li { padding-top: calc(var(--gp-3) + 0.5rem); }
@@ -194,8 +203,30 @@
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li { padding-top: calc(var(--gp-2) + 0.75rem); }
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li::before { grid-column: auto; font-size: 28px; left: calc(var(--gp-2) - 4px); }   /* grid-column auto: placed from the card edge, not the text column; over the pictogram column, clear of the down arrows in the middle */
   .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-figure-body:has(.cc-tl) { padding: var(--gp-3) var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl { grid-template-columns: 8.5rem repeat(30, minmax(0, 1fr)); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl b { font-size: 11px; letter-spacing: 0.06em; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl { grid-template-columns: 7.5rem 1.25rem repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl b { padding-right: 8px; font-size: 11px; letter-spacing: 0.06em; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(7), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(17), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(27) { visibility: hidden; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl small { padding-right: 0; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-3); }
+}
+/* Conclusus FIG. 01: the five cards are parts of a level, not steps, so no arrows between them */
+.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-parts .gp-dia-flow > li + li::after { display: none; }
+@media (min-width: 900px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-2); }   /* figure/div: outranks the sheet's five-step :has() gap */
+}
+/* Conclusus FIG. 05: a hub row of two states, one lane each way, centre column wider for the two labels */
+@media (min-width: 1200px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-row { grid-template-columns: minmax(0, 1fr) 18rem minmax(0, 1fr); }
+}
+@media (max-width: 1199px) {   /* stacked: the two lanes sit side by side, each arrow the full gap, so 1 lands on Silver and 2 on Green */
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-pair { flex-direction: row; gap: var(--gp-2); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lane { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 559px) {
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-pair { gap: var(--gp-1); }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lane { grid-template-columns: 18px 11px minmax(0, 1fr); column-gap: 6px; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lbl { font-size: 12px; letter-spacing: 0.04em; }
+  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lbl > em { font-size: 11px; letter-spacing: 0.04em; }
 }
 /* HeavyLight FIG. 01: three side views of the beam rule; stacked under 900 px */
 .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-beam { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: end; min-height: 0; }
