@@ -220,12 +220,6 @@ def goto_cc(page, base):
     page.wait_for_timeout(1500)
 
 
-def goto_hl(page, base):
-    """Load the HeavyLight page and let its stage start."""
-    page.goto(base + "/projects/heavylight.html")
-    page.wait_for_selector("figure.gp-stage", state="attached")
-    page.wait_for_timeout(1500)
-
 # ------------------------------------------------------------------ flows
 
 
@@ -1034,7 +1028,6 @@ def flow_links(browser, base):
 
 CC_OWNED = "() => !!(window.XP && XP.has('proj-conclusus'))"
 CC_PLAY_IDS = ("play-conclusus",)
-HL_REPORT = "() => { const P = window.PlayHeavyLight; return P && P.report ? P.report() : null; }"
 CC_PLAY_OWNED = "ids => ids.filter(id => window.XP && XP.has(id))"
 CC_REPORT = "() => { const P = window.PlayConclusus; return P && P.report ? P.report() : null; }"
 CC_HEAD = "() => { const r = document.getElementById('cc-taught').getBoundingClientRect(); return { top: r.top, mid: innerHeight / 2, y: scrollY }; }"
@@ -1130,20 +1123,6 @@ def cc_stage_view(page):
     page.wait_for_timeout(700)
 
 
-def hl_stage_view(page):
-    """Scroll the HeavyLight stage to mid-viewport and let it paint."""
-    page.evaluate("() => { const r = document.querySelector('figure.gp-stage').getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); }")
-    page.wait_for_timeout(700)
-
-
-def hl_click(page, lamp_id):
-    """Click a HeavyLight lamp at its fresh report() centre (viewport px); returns the report read just before the click."""
-    r = page.evaluate(HL_REPORT)
-    lamp = next(l for l in r["lamps"] if l["id"] == lamp_id)
-    page.mouse.click(lamp["cx"], lamp["cy"])
-    return r
-
-
 def cc_click(page, kind):
     """Click a stage target (report().targets[kind], viewport coordinates), polling up to 4 s for it; None (a failed check) when there is none."""
     r = None
@@ -1214,82 +1193,6 @@ def flow_cc_idle(browser, base):
     img1 = page.evaluate(snap)
     check("cc-idle: draws unchanged over 1 s", r is not None and r["draws"] == d0, [d0, r and r["draws"]])
     check("cc-idle: the canvas is unchanged over 1 s", img0 == img1)
-    ctx.close()
-
-
-def flow_hl_ride(browser, base):
-    """HeavyLight stage: a click on the left or right lamp lights its beam and the man rides it, then stops dead when the beam ends; no XP."""
-    ctx, page = new_page(browser, DESKTOP)
-    goto_hl(page, base)
-    hl_stage_view(page)
-    r = page.evaluate(HL_REPORT)
-    check("hl-ride: stage built (ready, painted)", r is not None and r["ready"] and r["painted"], r)
-    check("hl-ride: marker shown and 0 clicks before any click", r and r["marker"] and r["clicks"] == 0, r)
-    for n, lamp_id in ((1, "left"), (2, "right")):
-        hl_click(page, lamp_id)
-        page.wait_for_timeout(200)
-        r1 = page.evaluate(HL_REPORT)
-        page.wait_for_timeout(600)
-        r2 = page.evaluate(HL_REPORT)
-        lamp = next(l for l in r1["lamps"] if l["id"] == lamp_id)
-        check(f"hl-ride: {lamp_id} beam is on after the click", lamp["on"], r1["lamps"])
-        check(f"hl-ride: {lamp_id}: the man moves and x changes between 200 and 800 ms",
-              r1["man"]["moving"] and r2["man"]["moving"] and r1["man"]["x"] != r2["man"]["x"], (r1["man"], r2["man"]))
-        check(f"hl-ride: {lamp_id}: clicks reads {n}", r2["clicks"] == n, r2["clicks"])
-        check(f"hl-ride: {lamp_id}: marker gone after the click", not r2["marker"], r2["marker"])
-        stopped = None
-        for _ in range(22):  # 200 + 600 ms already waited since the click: 3 s in all
-            page.wait_for_timeout(100)
-            stopped = page.evaluate(HL_REPORT)
-            if not stopped["man"]["moving"]:
-                break
-        check(f"hl-ride: {lamp_id}: the man stops within 3 s of the click", not stopped["man"]["moving"], stopped["man"])
-        page.wait_for_timeout(300)
-        after = page.evaluate(HL_REPORT)
-        check(f"hl-ride: {lamp_id}: x unchanged over the next 300 ms", after["man"]["x"] == stopped["man"]["x"], (stopped["man"], after["man"]))
-        page.wait_for_timeout(300)
-    owned = page.evaluate(CC_PLAY_OWNED, ["play-heavylight"])
-    check("hl-ride: no play-* XP owned (bridge-only)", owned == [], owned)
-    ctx.close()
-
-
-def flow_hl_crate(browser, base):
-    """HeavyLight stage: the floor beam lifts the crate toward the ceiling within 1 s, it falls back within 4 s of the click and rests at its start y by 6 s."""
-    ctx, page = new_page(browser, DESKTOP)
-    goto_hl(page, base)
-    hl_stage_view(page)
-    r0 = page.evaluate(HL_REPORT)
-    y0 = r0["crate"]["y"]
-    hl_click(page, "floor")
-    up_at = down_at = None
-    back_y = None
-    for i in range(1, 61):
-        page.wait_for_timeout(100)
-        r = page.evaluate(HL_REPORT)
-        c = r["crate"]
-        t = i * 0.1
-        if up_at is None and c["g"] == "up" and c["y"] < y0:
-            up_at = t
-        if up_at is not None and down_at is None and c["g"] == "down":
-            down_at = t
-        if abs(c["y"] - y0) <= 2 and down_at is not None:
-            back_y = c["y"]
-            break
-    check("hl-crate: g reads 'up' and the crate is higher within 1 s", up_at is not None and up_at <= 1.0, {"up_at": up_at, "y0": y0})
-    check("hl-crate: g reads 'down' again within 4 s of the click", down_at is not None and down_at <= 4.0, {"down_at": down_at})
-    check("hl-crate: back at its start y (+-2 px) within 6 s", back_y is not None, {"y0": y0, "last": c["y"]})
-    ctx.close()
-
-
-def flow_hl_phone(browser, base):
-    """HeavyLight on a phone: the stage figure has a zero-size rect, report() is null or not ready, and there is no canvas.play."""
-    ctx, page = new_page(browser, PHONE)
-    goto_hl(page, base)
-    box = page.evaluate("() => { const f = document.querySelector('figure.gp-stage'); const r = f && f.getBoundingClientRect(); return r ? [r.width, r.height] : null; }")
-    check("hl-phone: the stage figure has a zero-size rect", box is not None and box[0] == 0 and box[1] == 0, box)
-    r = page.evaluate(HL_REPORT)
-    check("hl-phone: report() is null or not ready", r is None or not r.get("ready"), r)
-    check("hl-phone: no canvas.play", page.locator("canvas.play").count() == 0)
     ctx.close()
 
 
@@ -1369,10 +1272,13 @@ def flow_game_page_loads(browser, base):
         page.wait_for_timeout(600)
         check(f"game-page: {c} stays on its page", page.url.endswith(f"/projects/{c}.html"), page.url)
         back = page.locator("a.back")
-        if c in ("conclusus", "heavylight"):
+        if c == "conclusus":
             stage = page.evaluate("() => { const c = document.querySelector('figure.gp-stage canvas'); return !!c && c.getContext('2d') !== null; }")
             check(f"game-page: {c} has the stage canvas, not canvas.play",
                   stage and page.locator("canvas.play").count() == 0, stage)
+        if c == "heavylight":
+            n = page.locator("canvas").count()
+            check(f"game-page: {c} has no toy canvas (stage removed 2026-12-04)", n == 0, n)
         check(f"game-page: {c} has Back to Work to /#{c}", back.count() == 1 and back.first.get_attribute("href") == f"../#{c}",
               back.first.get_attribute("href") if back.count() else None)
     ctx.close()
@@ -1626,7 +1532,6 @@ FLOWS = {
     "genesis": flow_genesis, "genesis-segment": flow_genesis_segment, "glimpse": flow_glimpse,"genesis-scenes": flow_genesis_scenes,"twotabs": flow_twotabs, "header": flow_header,
     "shell": flow_shell, "phone": flow_phone, "rex": flow_rex,
     "watcher": flow_watcher, "bridge": flow_bridge_depths, "landdepths": flow_land_depths, "links": flow_links, "cc-read-xp": flow_cc_read_xp, "cc-scroll-pays-nothing": flow_cc_scroll_pays_nothing,
-    "hl-ride": flow_hl_ride, "hl-crate": flow_hl_crate, "hl-phone": flow_hl_phone,
     "cc-teleport": flow_cc_teleport,
     "cc-idle": flow_cc_idle,
     "work-hover": flow_work_hover, "game-page-loads": flow_game_page_loads, "game-page-roundtrip": flow_game_page_roundtrip,

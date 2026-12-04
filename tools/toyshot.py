@@ -12,12 +12,8 @@ null); tp = a click on targets.tr, shot 150 ms later (bursts > 0); after = the s
 then 1500 ms (bursts 0, teleports >= 1). A missing report, target or expectation exits 1.
 A beat shot is taken as the beat leaves it (no further frames). A page with figure.gp-stage
 is judged on that stage canvas, scrolled to mid-viewport unless --y is given.
-heavylight with no --y and no beat flag is shot mid-ride: the stage is scrolled to
-mid-viewport, frames run until PlayHeavyLight.report() is ready and painted, lamp
-'left' is clicked at its centre, about 1000 ms of frames run (--t overrides) and the
-shot is written (default snapshots/toys/heavylight-ride.png). Exit 1 with a FAIL
-line on: no report or no 'left' lamp, a blank stage canvas, a console error, or
-man.moving false at the shot.
+heavylight has no stage: it is loaded, no shot is written, and it exits 1 with a FAIL
+line on a console or page error, else 0 with one line saying the page has no stage.
 Viewport only: a full-page shot resizes the viewport and play.js clears the
 toy canvas on resize. snap.py's page-<name>-toy scenes are the regression set.
 """
@@ -121,13 +117,12 @@ def main(argv):
         print(f"no such page: projects/{page_name}.html")
         return 2
 
-    ride = page_name == "heavylight" and ys is None and beat is None
-    t = int(float(t_arg)) if t_arg is not None else (1000 if ride else snap.TOY_MS)
+    t = int(float(t_arg)) if t_arg is not None else snap.TOY_MS
 
     if out_arg is not None:
         out = Path(out_arg)
     else:
-        label = f"beat-{beat}" if beat else ("ride" if ride else (ys or "0"))
+        label = f"beat-{beat}" if beat else (ys or "0")
         out = ROOT / "snapshots" / "toys" / f"{page_name}-{label}.png"
     if out.suffix != ".png":
         print("--out must end in .png")
@@ -146,7 +141,10 @@ def main(argv):
             page.wait_for_load_state("load")
             snap.settle(page, 1000)
 
-            if ys is None and page.evaluate("!!document.querySelector('figure.gp-stage')"):
+            if page_name == "heavylight":
+                y = 0
+                ink = None
+            elif ys is None and page.evaluate("!!document.querySelector('figure.gp-stage')"):
                 y = beat_scroll(page, {"y": page.evaluate(
                     "(() => { const r = document.querySelector('figure.gp-stage').getBoundingClientRect(); return r.top + r.height / 2 + scrollY; })()")})
                 if beat is not None:
@@ -164,35 +162,11 @@ def main(argv):
             else:
                 y = int(float(ys))
 
-            if failure is None and ride:
-                snap.toy_frame(page, y, 100)
-                read = "(() => { const P = window.PlayHeavyLight; return (P && P.report && P.report()) || null; })()"
-                rep = page.evaluate(read)
-                for _ in range(40):
-                    if rep and rep.get("ready") and rep.get("painted"):
-                        break
-                    page.clock.run_for(100)
-                    rep = page.evaluate(read)
-                lamp = None
-                if rep and rep.get("ready") and rep.get("painted"):
-                    lamp = next((l for l in rep.get("lamps") or [] if l.get("id") == "left"), None)
-                if lamp is None:
-                    failure = "no PlayHeavyLight report, stage not ready, or no 'left' lamp"
-                else:
-                    page.mouse.click(lamp["cx"], lamp["cy"])
-                    page.wait_for_timeout(snap.OBSERVE)
-                    page.clock.run_for(t)
-                    rep = page.evaluate(read)
-                    if not (rep and (rep.get("man") or {}).get("moving")):
-                        failure = "man.moving is false at the shot"
-                ink = snap.toy_ink(page)
-                if failure is None and (ink is None or ink["ink"] == 0):
-                    failure = "blank stage canvas"
-                if failure is None:
-                    snap.shot(page, out.parent, out.stem)
+            if page_name == "heavylight":
+                pass
             elif failure is None and beat is None:
                 snap.toy_frame(page, y, t)
-            if failure is None and not ride:
+            if failure is None and page_name != "heavylight":
                 ink = snap.toy_ink(page)
                 snap.shot(page, out.parent, out.stem)
 
@@ -201,13 +175,17 @@ def main(argv):
     finally:
         httpd.shutdown()
 
-    if failure is None and snap.ERRORS and ride:
+    if failure is None and snap.ERRORS and page_name == "heavylight":
         failure = "console error"
     if failure is not None:
         print("FAIL " + failure)
         for err in snap.ERRORS:
             print("ERR " + str(err).splitlines()[0])
         return 1
+
+    if page_name == "heavylight":
+        print("heavylight: the page has no stage (no figure.gp-stage, no toy); loaded with no console or page error")
+        return 0
 
     status = "no toy canvas" if ink is None else f"canvas {ink['w']}x{ink['h']}, {ink['ink']} inked px"
     extra = ""

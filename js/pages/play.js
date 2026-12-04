@@ -458,7 +458,7 @@
     const toy = toys[name];
     if (!canvas || !toy) return null;
     const spec = toy.spec;
-    const mq = matchMedia("(min-width: " + MIN_W + "px)");
+    const mq = matchMedia("(min-width: " + (spec.minW != null ? spec.minW : MIN_W) + "px)");
     if (!mq.matches) {
       if (stages.has(stageEl)) return null;
       stages.set(stageEl, null);

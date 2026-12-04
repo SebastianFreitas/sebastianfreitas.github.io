@@ -714,7 +714,8 @@ def scenes():
     for name in PROJECTS:
         out.append((f"page-{name}-desktop", project_page(name, "desktop", nav.DESKTOP)))
         out.append((f"page-{name}-phone", project_page(name, "phone", nav.PHONE)))
-        out.append((f"page-{name}-toy", toy_page(name)))
+        if name != "heavylight":  # its page has no stage toy
+            out.append((f"page-{name}-toy", toy_page(name)))
     out.append(("work-hover", work_hover_scene))
     for section in ("work", "experience"):
         out.append((f"index-{section}-desktop", index_section(section, "desktop", nav.DESKTOP)))

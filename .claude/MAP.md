@@ -525,7 +525,6 @@ only ever read `V` from `Play` and never reach into the bridge.
 | File | Purpose | Publishes |
 |---|---|---|
 | `play.js` | Shared play layer, now a registry: canvas, view `V`, tiles, sprites, inline stages, a no-op `award` | `window.Play {register (start alias), open, stage, close, mount, handle, current, painted(toy), sprite, blit, glow, award, MIN_W}` |
-| `heavylight.js` | HeavyLight toy: a small room on the inline stage (`Play.stage`, "The rule"): wall lamps push the player along their beam, the floor lamp flips the crate's gravity | `window.PlayHeavyLight {report}` (`move` returns `false` on no change) |
 | `conclusus.js` | Conclusus toy on the inline stage (`Play.stage`): ledges over the whole plate; the man teleports into a green copy on the ledge nearest the pointer (the game's shadow) | `window.PlayConclusus {report}` (with `targets`; `move` returns `false` on no change) |
 | `sector-zero.js` | Viewport space; registers `zero` | `window.PlayZero {report, thunder}` |
 | `sector-zero-records.js` | The ten record files and mails (Brian, Amy, Laura, Jason, Obscura) | `window.ZeroRecords {RECORDS}` |
@@ -540,13 +539,10 @@ only ever read `V` from `Play` and never reach into the bridge.
 - `play.js`: each cleared and painted per frame through `spec.drawDoc(ctx, V)` in page coordinates;
 - `play.js`: `sprite(pal, def, scale)` pixel-sprite cache (2x default), `blit`, `glow` (with a `doc: true` toy: 4 px radius buckets drawn at the exact radius, 128-entry oldest-first cache), `award` (a no-op now: only the bridge gives XP). Desktop only (`min-width: 900px`);
 - `play.js`: a still frame under reduced motion
-- `play.js`: `Play.stage(figureEl, name)` runs a registered toy in an inline `figure.gp-stage` canvas sized by `.gp-stage-box` (stage-local input, frames only on screen, `spec.tick` 250 ms at rest, dt capped at 1 s); returns null under 900 px and builds once if the window widens
+- `play.js`: `Play.stage(figureEl, name)` runs a registered toy in an inline `figure.gp-stage` canvas sized by `.gp-stage-box` (stage-local input, frames only on screen, `spec.tick` 250 ms at rest, dt capped at 1 s);
+  returns null under the toy's registered `spec.minW` (default 900 px) and builds once if the window widens
 - `play.js`: a stage handler (`move`, `press`) returning `false` changed nothing, so `Play.stage` skips the wake and the paint; any other return paints. `award` stays a no-op: owner, 2026-11-16, "Should game-page toys and reading give XP again?": "Bridge only"
 - `play.js`: a stage toy may set `spec.tick` to 2^31-1 for no at-rest paints (Conclusus); a pointer event paints one frame unless the handler returned `false`
-- `heavylight.js`: a room of 18 x 9 tiles (`COLS`, `ROWS`) in the game's tiles on the inline stage in "The rule" (`figure.gp-stage`; no stage under 900 px); the player stands between a wall lamp and a lamp on the pillar's face, a crate stands over a floor lamp
-- `heavylight.js`: a click on a lamp runs its beam 2.5 s (`ON_FOR`; 0.15 s fade in, 0.25 s fade out); the player slides along a wall lamp's beam and stops where it ends or a wall meets him; the floor lamp flips the crate's gravity to the beam's direction (up to the ceiling, then back down)
-- `heavylight.js`: hover over a lamp gives a pointer and a brighter glow; the status slot reads "Beam N.N s" or "Lamps off"; the toy fires only `play-heavylight`, never `play-heavylight-tower` (that id stays listed elsewhere, D64)
-- `heavylight.js`: `report()` = ready, painted, clicks, marker, lamps `{id, on, left, cx, cy}` (viewport px), man `{x, y, moving}`, crate `{x, y, g}`; toyshot shoots the ride mid-push
 - `conclusus.js`: 7-8 ledges on three tiers (`cc_plat_*`, 256x144 grid); hover = a dim green copy (`cc_greenA`) on the nearest ledge; click = the man teleports into it, green bursts at both ends, no cooldown; cream marker on the top-left ledge until the first teleport
 - `conclusus.js`: spec `tick` 2^31-1, so no at-rest paints (frames only while a burst lives or on a pointer event); the first teleport calls `P.award('play-conclusus')` (a no-op); the status slot stays empty
 - `conclusus.js`: `report()` = man, ghost, marker, teleports, bursts, draws, ledges, `targets {tl, tr, ledges}`, all viewport px; toyshot beats idle, hover, tp, after
@@ -566,7 +562,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `heavylight-sprites.js` | The HeavyLight game's palette `HPAL` (11 colours, letter `a` = | `window.HeavyLightSprites {HPAL, HSPR}` |
 
 - `heavylight-sprites.js`: index 0) and its 16 px sprites `HSPR` (floor/wall/drip/pillar/plat tiles, spike, symbol, box, lamp, key, lantern), `{w, h, ox, oy, px}` letter strings; moved verbatim out of zones.js (plan fixHeavyLightPage D35);
-- `heavylight-sprites.js`: loaded before `gamedev/zones.js` in `index.html` and before `pages/heavylight.js` in `projects/heavylight.html`
+- `heavylight-sprites.js`: loaded before `gamedev/zones.js` in `index.html`
 
 ### css, pages, tools
 
@@ -587,7 +583,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `projects/conclusus.html` | Case page for Conclusus, a precision platformer on the HeavyLight base (thirty levels, a planted shadow you teleport back to, pins that launch you, safe/deadly silhouettes; Unity, WebGL); toy `js/pages/conclusus.js` |
 | `projects/sector-zero.html` | Case page for Sector Zero, a horror prototype where a text file is the physics engine (Unreal 5); toy `js/pages/sector-zero.js` |
 | `projects/voidscape.html` | Case page for VoidScape, a first-person roguelike where the player rolls their own difficulty (Unity, C#); two stages (`#vs-bench-stage`, `#vs-map-stage`), the bench started by `Play.stage(...)` in the page script, the map from its own JS |
-| `projects/heavylight.html` | Case page for HeavyLight, a 2D puzzle platformer where light carries momentum (Unity, WebGL); toy `js/pages/heavylight.js` |
+| `projects/heavylight.html` | Case page for HeavyLight, a 2D puzzle platformer where light carries momentum (Unity, WebGL); no stage toy |
 | `404.html` | Not-found page (root-absolute `/css/…` and `/js/…` paths) |
 | `tools/nav-flows.test.py` | Playwright flows (Work-row hover, case-page click and beacon-nav flows: see `--list`; `work-hover` checks the hover preview); starts its own server on a free port; `ROOT` is the repo root |
 | `og-image.jpg` | Link-preview share image (1200x630 JPEG of the Games rows), named by og:image in index.html and 404.html |
@@ -606,7 +602,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/banner-lab.js` | `window.BannerLab`: a control and lock per `Banner.schema` key, seed, Plate/Tab presets, sheet of seeded variants, PNG export at 2x/4x, state in URL hash |
 | `tools/turnproof.py` | Bakes the turn frames on a blank page (two webms, pose sheet), or `--game` records the real bridge; `--move flip/pitch/hop/all` (held presses on the game clock, per-move true-size `-sheet.png` and `-x3.png`), `--slow K`; writes to `--out` (default `<temp>/turnproof`) |
 | `tools/jscheck.py` | Loads JS files into a headless page in order and reports syntax/runtime errors; `--eval` runs against a 1440×900 canvas; imports `start_server` from nav-flows |
-| `tools/toyshot.py` | One case-page toy in seconds (loads `/projects/<name>.html`); Conclusus beats, HeavyLight ride shot, FAIL on a console error |
+| `tools/toyshot.py` | One case-page toy in seconds (loads `/projects/<name>.html`); Conclusus beats, heavylight loads with no stage, FAIL on a console error |
 | `tools/bannersheet.py` | Headless banner-lab sheet PNG: `py -3 tools/bannersheet.py <out.png> [--n 24] [--seed 1] [--set key=val ...] [--preset plate\|tab] [--scale 2] [--compare ref.png]`; compare = ref left, generated right; exits 1 on a blank canvas or console error |
 | `tools/plateref.py` | Shoots the live name plate and nav tab as ref PNGs: `py -3 tools/plateref.py <plate.png> <tab.png>`; refs for `bannersheet.py --compare` |
 | `tools/titansheet.py` | `py -3 tools/titansheet.py <out_dir> [--layout path]`: 2000x1009 sketch sheet of the four rock titans (plan rock-titans phase 1) with per-titan and per-piece numbers; exit 1 on a console error or a failed size, gap, share or top check |
@@ -631,7 +627,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `css/game-pages.css`: ends with a "per page" part for rules only one page needs, keyed `main.case[data-redlines="case-<page>"]` (HeavyLight's opener); `.clip.gp-narrow` caps 4:3 or taller media at 50rem. Game pages carry no `<style>` block
 - `css/game-pages.css`: `gp-dia` = gameplay-loop diagram (figure.gp-dia > .gp-dia-body > .gp-dia-rail + ol.gp-dia-flow > li); steps numbered by counter `gp-dia`; rails placed by gp-dia-from-N / gp-dia-to-N; stacks under 900 px
 - `css/game-pages.css`: `gp-dia-hub` = VoidScape FIG. 01 hub figure (hub centre, a run each side, four hairline lanes; `gp-dia-pair`, `-lane`, `-node`, `-start`); stacks below 1200 px. The old nested-rail classes (tall, mid, inner, fwd, one, dash, two, via, red) are gone.
-- `css/game-pages.css`: gp-dia is on VoidScape and Sector Zero (FIG. 01 loop + FIG. 02 each); HeavyLight and Conclusus have none (cut 2026-11-21).
+- `css/game-pages.css`: gp-dia is on VoidScape and Sector Zero (FIG. 01 loop + FIG. 02 each); HeavyLight has one (FIG. 03, on the shared `gp-dia-flow` + `gp-dia-stack`); Conclusus has none (cut 2026-11-21).
 - `css/game-pages.css`: `ul.gp-dia-stack > li` = outcome cards a step branches into (Sector Zero FIG. 01, Edit); ::before arrow, ::after fan line, li::before stubs
 - `css/game-pages.css`: `nav.gp-switch` = fixed right-edge switcher listing the 3 other games as damaged cream banners (generator mask, per-entry data-banner-seed/data-title/data-banner-tilt; cream arrow, red on hover), outside main (after `</main>`), on the 4 game pages
 - `css/game-pages.css`: `figure.gp-stage` = the inline toy stage `Play.stage` fills (label row with its `.gp-stage-status` slot, `.gp-stage-box` sizes the canvas, caption); hidden under 900 px. `projects/conclusus.html` uses it in "The shadow"
@@ -643,11 +639,11 @@ Data read by both the bridge and a case page. No drawing, no state.
 
 - `tools/snap.py`: `capture`, `compare`, `list`; `page-<name>-toy` scenes shoot each case-page toy canvas in the viewport at three scroll stops (`TOY_STOPS`; `toy_frame`, `toy_ink`, whose `TOY_INK` counts `canvas.play` plus every shown `.play-tiles canvas`);
 - `tools/snap.py`: imports `start_server` from nav-flows; reads scene ids from `js/bridge/marks.js` and `js/genesis/genesis-state.js`
-- `tools/nav-flows.test.py`: Conclusus flows `cc-read-xp`, `cc-scroll-pays-nothing`, `cc-teleport`, `cc-idle`; HeavyLight flows `hl-ride`, `hl-crate`, `hl-phone`; `cc-read-xp` expects no XP on game pages (owner: "Bridge only")
+- `tools/nav-flows.test.py`: Conclusus flows `cc-read-xp`, `cc-scroll-pays-nothing`, `cc-teleport`, `cc-idle`; `cc-read-xp` expects no XP on game pages (owner: "Bridge only")
 - `tools/nav-flows.test.py`: VoidScape flows `vs-map-generate` (boss last, 10..19 rooms, no overlap, a press differs), `vs-bench` (base pick changes type, parts stay null), `vs-idle` (idle paint, hidden at 390 wide); no flow expects XP
 - `tools/toyshot.py`: `py -3 tools/toyshot.py <page> [--out PATH.png] [--t MS] [--y PX\|FRAC] [--beat idle|hover|tp|after]` writes a viewport shot (default `snapshots/toys/<page>-<y>.png`, or `<page>-beat-<kind>.png`), prints the inked px count;
 - `tools/toyshot.py`: conclusus beats `idle hover tp after` from `PlayConclusus.report().targets` (hover = mouse on tl, tp = click tr, shot mid-burst, after = 1500 ms later); a missing report or target exits 1; exits 1 on a blank/missing toy or a console error; imports `tools/snap.py`
-- `tools/toyshot.py`: heavylight with no `--y` and no beat is shot mid-ride (stage mid-viewport, lamp `left` clicked, about 1000 ms of frames, `snapshots/toys/heavylight-ride.png`); prints FAIL and exits 1 on no report or lamp, a blank canvas, a console error, or `man.moving` false
+- `tools/toyshot.py`: heavylight has no stage: it loads the page, writes no shot, prints one line and exits 0 (FAIL, exit 1, on a console or page error)
 - `media/genesis-ceiling/`: removed 2026-11-15, nothing loaded it (owner's OK; restore with `git show aac55d87:<path>`): `back-cloud.png`, `back-cloud-gold.png` (rejected band), `layers.png` (layered try), `sprites/`, `ceil72-*.webp`, `ceil72.json`.
   - Since 2026-10-28 genesis-ceiling.js draws every cloud in code; its inlined `POOL` came from `ceil72.json` (the chosen "layers72" ceiling as trimmed sprites).
 - `tools/scrollperf.py`: `py -3 tools/scrollperf.py <page> [--bar] [--runs N]`, headed Chromium 1440x900 DPR 1 in real time, wheel 120 px / 16 ms to the bottom and back; injected probe rAF loop (frame intervals), per-callback ms of the toy's rAF (stack in `pacer.js`/`js/pages/`),
@@ -719,7 +715,7 @@ multiply at draw time. `Util.clamp` has no default bounds: always pass
 Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, lib/pacer, site/lazy-video, pages/play`, the page's toy files, then `site/banner, site/shapes, site/barwear, site/redlines, site/back`; grep `<script` for exact order.
 
 - Game page toy files, voidscape: `forge/{forge-guns, forge-missions, forge}` then `pages/{voidscape-bench, voidscape-mapgen}`. Sector-zero: `sector-zero-records` then `sector-zero`.
-- Game page extras: Conclusus and HeavyLight add `site/embed`, then `bridge/lamp` (Conclusus) or `shared/heavylight-sprites` (HeavyLight) before their toy.
+- Game page extras: Conclusus adds `site/embed`, then `bridge/lamp` before its toy; HeavyLight adds `site/embed` only (no toy, and no `pages/play`).
 
 ### Where things live
 
