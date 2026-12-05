@@ -1,7 +1,8 @@
-/* game pages: rules only the HeavyLight page needs, linked after css/game-pages.css by that page only.
+/* game pages: rules only the HeavyLight page needs (opener art, FIG. 01-03, the itch.io button), linked after css/game-pages.css by that page only.
    Every rule sits nested in one block .page-game.page-case:not(.page-404) main.case { &[data-redlines="case-heavylight"] { ... } }, same specificity as the full selectors it replaces; the order within the sheet is the order it had in the shared sheet. Kept outside (full selectors, not under the prefix): the phone switcher rules at the end. */
 .page-game.page-case:not(.page-404) main.case {
   &[data-redlines="case-heavylight"] {
+    --hl-card: 15rem;   /* the width of the lamp text column and of the itch.io button */
     /* HeavyLight: from 900 px up the title screen is drawn at its own pixel size, anchored right and top, so the lit lamp and crate sit in the opaque half; a third mask layer hides everything left of the picture's own left edge */
     @media (width >= 900px) {
       .gp-art {
@@ -11,9 +12,12 @@
         mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(0deg, transparent 8%, #000 30%), var(--gp-edge);
       }
     }
-    /* 900 to 1099 px: the man in red (413 to 452 px from the plate's right edge) would sit under the lead text, so the layer ends earlier and hides him whole */
-    @media (width >= 900px) and (max-width: 1099px) {
-      .gp-art { --gp-edge: linear-gradient(270deg, #000 362px, transparent 404px); }
+    /* 900 to 1099 px: the man in red (413 to 452 px from the plate's right edge) would sit under the lead text, so the layer ends earlier and hides him whole. The switch is a container query on the opener (.gp-head content box, 989 px at a 1099 viewport, 990 at 1100), so it flips between those two widths as the old media query did */
+    > .gp-head { container-type: inline-size; }
+    @media (width >= 900px) {
+      @container (width < 990px) {
+        .gp-art { --gp-edge: linear-gradient(270deg, #000 362px, transparent 404px); }
+      }
     }
     /* HeavyLight FIG. 01: three side views of the beam rule; stacked under 900 px */
     .hl-beam { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: end; min-height: 0; }
@@ -33,7 +37,7 @@
     }
 
     /* HeavyLight FIG. 01 numerals; FIG. 02: a two-row time chart of the two lamp kinds; FIG. 03: the shared base-and-stack (Conclusus FIG. 07's arrow) with a header over the stack, so the options read as one pick, not a sequence */
-    .gp-dia-n { font: 700 36px/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
+    .gp-dia-n { font: 700 2.25rem/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
     .hl-panel > .gp-dia-n { display: block; margin-bottom: var(--gp-1); }
     /* FIG. 02: <figure class="gp-figure"><div class="gp-figure-body hl-lamps"> two div.hl-lamp (svg.gp-dia-ico, div.hl-lamp-t > b + span, div.hl-bar > div.hl-blocks of i.hl-on / i.hl-off + div.hl-labels of span), then p.hl-time */
     .hl-lamps { display: grid; gap: var(--gp-4); }
@@ -49,40 +53,42 @@
     .hl-blocks > .hl-on { background: var(--type-cream); }
     .hl-blocks > .hl-off { border: 1px solid var(--gp-hair); }
     .hl-labels { margin-top: var(--gp-1); font: 500 var(--gp-fs-1)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); white-space: nowrap; }
-    .hl-e { position: absolute; left: 0; top: 0; font-size: 30px; }
+    .hl-e { position: absolute; left: 0; top: 0; font-size: 1.875rem; }
     .hl-bar-sw::before { content: ""; position: absolute; left: 9px; top: 30px; height: calc(2.5rem - 30px); border-left: 1px solid var(--type-red); }
     .hl-time { display: flex; justify-content: flex-end; max-width: none; padding: 0; align-items: center; margin: calc(-1 * var(--gp-2)) 0 0; font: 500 var(--gp-fs-1)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
     @media (width >= 900px) {
-      .hl-lamp { grid-template-columns: 3rem 15rem minmax(0, 1fr); gap: var(--gp-3); }
+      .hl-lamp { grid-template-columns: 3rem var(--hl-card) minmax(0, 1fr); gap: var(--gp-3); }
       .hl-bar { grid-column: auto; }
       .hl-time { margin: calc(-1 * var(--gp-3)) 0 0; }
     }
-    /* FIG. 03: base card left, header + three option cards right; the red arrow runs from the base card's edge to the hairline fan line, stubs from the line to each card */
-    .gp-dia-body:has(.hl-pick) .gp-dia-flow > li::before { display: none; }
-    .gp-dia-body:has(.hl-pick) .gp-dia-flow > li { border-color: var(--type-cream); }
-    .gp-dia-body:has(.hl-pick) .gp-dia-stack::before { background: var(--type-red); }
-    .gp-dia-body:has(.hl-pick) .gp-dia-stack > li:not(.hl-pick) { justify-content: center; min-height: 3.5rem; box-sizing: border-box; }
-    .gp-dia-body:has(.hl-pick) .gp-dia-stack > li:not(.hl-pick) > b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
-    .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick { display: block; padding: 0; border: 0; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body); }
-    .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick::before { display: none; }
-    .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick > b { display: block; font-weight: inherit; color: var(--type-cream); }
-    .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick > em { display: block; margin-top: 6px; font-style: normal; font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-2); color: var(--gp-label); }
-    @media (width >= 900px) {
-      .gp-dia-body:has(.hl-pick) { padding-top: calc(var(--gp-4) + 3rem); }
-      .gp-dia-body:has(.hl-pick) .gp-dia-stack { align-self: center; }
-      .gp-dia-body:has(.hl-pick) .gp-dia-stack::before { left: calc(-1 * var(--gp-dia-gap)); }
-      .gp-dia-body:has(.hl-pick) .gp-dia-stack::after { left: calc(22px - var(--gp-dia-gap)); top: 1.75rem; bottom: 1.75rem; }
-      .gp-dia-body:has(.hl-pick) .gp-dia-stack > li::before { width: calc(var(--gp-dia-gap) - 22px); }
-      .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick { position: absolute; left: 0; bottom: calc(100% + var(--gp-1)); white-space: nowrap; }
-    }
-    @media (width < 900px) {
-      .gp-dia-body:has(.hl-pick) { --gp-dia-gap: 22px; }
-      .gp-dia-body:has(.hl-pick) .gp-dia-stack::before { top: calc(-1 * var(--gp-dia-gap)); }
-      .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick { padding: var(--gp-1) 0 var(--gp-1); text-align: center; }
+    /* FIG. 03: figure.gp-dia.hl-choice: base card left, header + three option cards right; the red arrow runs from the base card's edge to the hairline fan line, stubs from the line to each card */
+    .gp-dia.hl-choice {
+      .gp-dia-flow > li::before { display: none; }
+      .gp-dia-flow > li { border-color: var(--type-cream); }
+      .gp-dia-stack::before { background: var(--type-red); }
+      .gp-dia-stack > li:not(.hl-pick) { justify-content: center; min-height: 3.5rem; box-sizing: border-box; }
+      .gp-dia-stack > li:not(.hl-pick) > b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
+      .gp-dia-stack > li.hl-pick { display: block; padding: 0; border: 0; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body); }
+      .gp-dia-stack > li.hl-pick::before { display: none; }
+      .gp-dia-stack > li.hl-pick > b { display: block; font-weight: inherit; color: var(--type-cream); }
+      .gp-dia-stack > li.hl-pick > em { display: block; margin-top: 6px; font-style: normal; font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-2); color: var(--gp-label); }
+      @media (width >= 900px) {
+        .gp-dia-body { padding-top: calc(var(--gp-4) + 3rem); }
+        .gp-dia-stack { align-self: center; }
+        .gp-dia-stack::before { left: calc(-1 * var(--gp-dia-gap)); }
+        .gp-dia-stack::after { left: calc(22px - var(--gp-dia-gap)); top: 1.75rem; bottom: 1.75rem; }
+        .gp-dia-stack > li::before { width: calc(var(--gp-dia-gap) - 22px); }
+        .gp-dia-stack > li.hl-pick { position: absolute; left: 0; bottom: calc(100% + var(--gp-1)); white-space: nowrap; }
+      }
+      @media (width < 900px) {
+        .gp-dia-body { --gp-dia-gap: 22px; }
+        .gp-dia-stack::before { top: calc(-1 * var(--gp-dia-gap)); }
+        .gp-dia-stack > li.hl-pick { padding: var(--gp-1) 0 var(--gp-1); text-align: center; }
+      }
     }
     .hl-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1) var(--gp-3); margin-top: var(--gp-2); }
     .hl-get .caption { margin: 0; padding: 0; }
-    .hl-itch { display: flex; align-items: center; justify-content: center; width: 15rem; max-width: 100%; height: 3rem; box-sizing: border-box; background: var(--gp-plate); border: 1px solid var(--gp-hair); font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--type-cream); }
+    .hl-itch { display: flex; align-items: center; justify-content: center; width: var(--hl-card); max-width: 100%; height: 3rem; box-sizing: border-box; background: var(--gp-plate); border: 1px solid var(--gp-hair); font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--type-cream); }
     .hl-itch:hover, .hl-itch:focus-visible { background: var(--type-tag-bg); color: var(--type-tag-ink); }
   }
 }
