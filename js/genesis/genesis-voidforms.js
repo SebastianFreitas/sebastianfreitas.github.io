@@ -237,13 +237,14 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
       }
       let inf = null;   // this part's infection: the stain direction u, the front f (along u), the tooth line's teeth
       const io = nv > 0 ? INFO[name] : null, pl = io ? Math.min(1, Math.max(0, (nv - io[2]) / (io[3] - io[2]))) * io[4] : 0;
-      const rest = io && pl === 0 && INFRS[name] && o.venRest >= 0 && Math.abs(nv - io[2]) < 1e-6 ? 0.18 + 0.14 * o.venRest : 0;   // the wait: the front already a little way into the next group's first part
-      if (pl > 0 || rest > 0) {
+      const cr = io && pl === 0 && o.venCr && o.venCr[name] > 0 ? o.venCr[name] : 0;   // o.venCr { part: 0..1 }: the front creeping over a part in the ticks before its level step takes it whole
+      const rest = io && pl === 0 && !cr && INFRS[name] && o.venRest >= 0 && Math.abs(nv - io[2]) < 1e-6 ? 0.18 + 0.14 * o.venRest : 0;   // the wait: the front already a little way into the next group's first part
+      if (pl > 0 || rest > 0 || cr > 0) {
         const cen = (n) => { const d = REXC.P[n][1].find((l) => l[0] === "D")[1]; let sx = 0, sy = 0; d.forEach((p) => { sx += p[0]; sy += p[1]; }); return T[n].f([sx / d.length + (n === "farShoulder" ? tk[0] : 0), sy / d.length + (n === "farShoulder" ? tk[1] : 0)]); };
         const a0 = cen(io[0]), b0 = cen(io[1]), ul = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) || 1, ux = (b0[0] - a0[0]) / ul, uy = (b0[1] - a0[1]) / ul;
         const D0 = REXC.P[name][1].find((l) => l[0] === "D")[1], DP = D0.map((p) => tf.f([p[0] + tk[0], p[1] + tk[1]]));
         let s0 = 1e9, s1 = -1e9, w0 = 1e9, w1 = -1e9; DP.forEach((p) => { const s = p[0] * ux + p[1] * uy, w = -p[0] * uy + p[1] * ux; s0 = Math.min(s0, s); s1 = Math.max(s1, s); w0 = Math.min(w0, w); w1 = Math.max(w1, w); });
-        const amp = Math.max(6, 0.09 * (s1 - s0)), q0 = rest > 0 ? rest : 0.32, f = INFRS[name] ? s0 + amp + (s1 - s0) * (q0 + (1 - q0) * pl) : s0 + (s1 - s0 + amp * 2) * pl - amp, teeth = [], NT = 7;
+        const amp = Math.max(6, 0.09 * (s1 - s0)), q0 = rest > 0 ? rest : 0.32, f = INFRS[name] && !cr ? s0 + amp + (s1 - s0) * (q0 + (1 - q0) * pl) : s0 + (s1 - s0 + amp * 2) * (cr || pl) - amp, teeth = [], NT = 7;
         if (pl < 1) for (let i = 0; i < NT; i++) {
           const wa = w0 + (w1 - w0) * i / NT, wb = w0 + (w1 - w0) * (i + 1) / NT, wm = (wa + wb) / 2 + (infH(i, 3) - 0.5) * (wb - wa) * 0.5, h = amp * (0.35 + 0.9 * infH(i + 7, name.length)), d = f - amp;
           const P = (s, w) => [s * ux - w * uy, s * uy + w * ux];
@@ -262,10 +263,10 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
         if (q.length < 3) return;
         let c =t === "D" ? tn[1] : t === "A" ? (lit ? tn[0] : null) : t === "Z" ? (lit ? null : tn[0]) : t === "S" ? (lit ? tn[1] : null) : t === "K" ? mixHex(tn[1], INK, 0.5) : t === "M" || t === "m" ? pp.M : t === "N" ? (lit ? pp.L : null) : t === "O" ? (lit ? null : pp.L) : t === "G" || t === "g" ? pp.G : t === "H" || t === "h" ? pp.H : t === "F" ? pp.F : t === "E" ? pp.E : INK;
         if (c && o.tint && "DAZSK".indexOf(t) >= 0) c = mixHex(c, o.tint[0], o.tint[1]); // o.tint [colour, amount]: the stones only, plants keep their own tones
-        if (c) out.push(hang ? [c, q, 1] : [c, q]);
+        if (c) out.push(hang ? [c, q, 1, name] : [c, q, 0, name]);
         if (c && inf && "DAZSKMNOmGgHhFE".indexOf(t) >= 0) {   // the stain over this face (moss, strands and the teal pieces too, rotted to the same two fills): the whole face once taken, else the part before the tooth line, then the teeth (front red with the stain inset)
           const ic = icol(t === "A" || t === "Z" || "NOGgF".indexOf(t) >= 0 ? 1 : 0, pt[0]), ik = t === "K" ? mixHex(ic, INK, 0.5) : ic, fl = hang ? 1 : 0;
-          const mk = (col, pp2) => (fl ? [col, pp2, 1] : [col, pp2]);
+          const mk = (col, pp2) => (fl ? [col, pp2, 1, name] : [col, pp2, 0, name]);
           const ps = inf.full ? q : infHP(q, inf.ux, inf.uy, inf.d);
           if (ps.length > 2) out.push(mk(ik, ps));
           if (!qi) inf.teeth.forEach((th) => { const a = infCl(q0, th.o), b = infCl(q0, th.i); if (a.length > 2) holed(a).forEach((x) => { if (x.length > 2) out.push(mk(o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR, x)); }); if (b.length > 2) holed(b).forEach((x) => { if (x.length > 2) out.push(mk(ik, x)); }); });   // the teeth from the whole face, once, then holed: a strip of a concave plate is not convex, clipping it again would bridge a band

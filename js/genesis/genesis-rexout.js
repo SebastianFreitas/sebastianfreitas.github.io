@@ -62,8 +62,8 @@ window.GenRexOut = (function () {
     if ((G.beat === G.idxOf("drop") || G.linear("land") <= 0) && eF >= 1) mass(ctx, F);   // the land's ramp (land has it from then on)
     if (!red && eF < 1) {   // Rex stays purple; the orange climbs his body from the floor in twelve held drawings (his own polygons coated below a broken front, a low pool), then the lump slumps sagged into the ramp
       const sl = rexSil(ps, ax, ay, h, sk, F), dx = sl.xs[1] - sl.xs[0];
-      const j = DRAW_AT.filter(c => cell >= c).length, n = j / 2, m = clamp(Math.floor((cell - 40) / 4), 0, 6) / 6;
-      const yb = F - n / 6 * (F - sl.top + 0.03 * h), sh = FRONTS[j % FRONTS.length];   // the front: a sixth of him higher per step (half a step per drawing; the sixth clears his top), a new broken line each drawing
+      const j = DRAW_AT.filter(c => cell >= c).length, n = j / 2, tw = clamp((cell - 40) / 8, 0, 1), m = cell < 48 ? tw / 3 : clamp(Math.floor((cell - 40) / 4), 0, 6) / 6;   // cells 40 to 48: the cover sinks into the slump over the drawn cells (tw 0..1), whole at 48 (m 1/3, as the held steps have it)
+      const yb = F - n / 6 * (F - sl.top + 0.03 * h), sh = frontShape(j, (sl.x1 - sl.x0) / h);   // the front: a sixth of him higher per step (half a step per drawing; the sixth clears his top), its own broken line each drawing
       const front = x => {
         const u = clamp((x - sl.x0) / Math.max(1, sl.x1 - sl.x0), 0, 1);
         let i = 1; while (i < sh.length - 1 && sh[i][0] < u) i++;
@@ -75,24 +75,34 @@ window.GenRexOut = (function () {
       const xw = mix(sl.x0 - 0.4 * h, -56 - 1.3 * F, m), xe = mix(sl.x1 + 0.2 * h, G.W + 80 + 0.9 * F, m);   // how far the slumped lump has run: it ends in the same slopes
       const ramp = x => Math.min(F, GenPaint.rexSurfY(G.cam + (x - G.W * 0.5) / G.W));
       const fy = x => Math.min(F, front(x)), mode = m > 0 ? "slump" : j === 12 ? "cover" : "climb";
-      let pts;
-      const coat = cut => {   // his own polygons in the ramp's two swatches, below the line `cut` (whole when null), never below F
+      let pts, sq = 1, poke = 0;
+      const coat = cut => {   // his outer contour (holes closed, strands out) in the ramp's two swatches, below the line `cut` (whole when null), never below F
         ctx.save(); ctx.beginPath();
         if (cut) { ctx.moveTo(cut[0][0], F); cut.forEach(q => ctx.lineTo(q[0], q[1])); ctx.lineTo(cut[cut.length - 1][0], F); } else ctx.rect(-1e4, -1e4, 2e4, 1e4 + F);
         ctx.closePath(); ctx.clip();
-        ctx.lineJoin = "round"; ctx.strokeStyle = "#8a3512"; ctx.lineWidth = 0.05 * h; ctx.stroke(sl.all);   // one outer rim: the wide dark stroke shows only outside the mass
-        ctx.fillStyle = ctx.strokeStyle = "#c9581f"; ctx.lineWidth = 0.028 * h;   // then one flat mass: the fill and a stroke that closes the seams, same colour, no inner lines
-        ctx.fill(sl.all); ctx.stroke(sl.all);
+        ctx.drawImage(sl.img, sl.ox, sl.oy);   // lit, and the shade plane shifted down and right by the mound's offset: one flat plane, no islands
         ctx.restore();
       };
       if (m > 0) {   // one lump: its start shape sagged (no vertical wall, steeper on the first step), then mixed to the ramp
-        const k = m < 0.2 ? 0.5 : m < 0.4 ? 0.8 : 1;   // the first two steps: the lump stands half, then four fifths as high as him, and the coat still shows above it (it buries him from below, no pop from the cover)
-        const r = 0.25 + 2.2 * m, sag = sl.xs.map((x, i) => k * (F - Math.min(pool(x), sl.y[i])));
+        const k = cell < 48 ? 0.8 * tw : m < 0.2 ? 0.5 : m < 0.4 ? 0.8 : 1;   // the first two steps: the lump stands half, then four fifths as high as him, and the coat still shows above it (it buries him from below, no pop from the cover)
+        sq = 1 - 0.3 * k;   // the coat squashes toward the floor with the same held k (anchored at F); the ridge follows the squashed top
+        const r = 0.25 + 2.2 * m, sag = sl.xs.map((x, i) => k * (F - Math.min(pool(x), F - sq * (F - sl.y[i]))));
         for (let i = 1; i < sag.length; i++) sag[i] = Math.max(sag[i], sag[i - 1] - dx / r);
         for (let i = sag.length - 2; i >= 0; i--) sag[i] = Math.max(sag[i], sag[i + 1] - dx / r);
         pts = sl.xs.map((x, i) => [x, Math.min(F, Math.max(mix(F - sag[i], ramp(x), m), F - (x - xw) / 1.3, F - (xe - x) / 0.9))]);
-        if (k < 1) coat(null);
+        if (k < 1) { ctx.save(); ctx.translate(0, F); ctx.scale(1, sq); ctx.translate(0, -F); coat(null); ctx.restore(); }   // (the purple body is not drawn in the slump) the same two-swatch coat still shows above the lump (no rim)
         GenPaint.fillRidge(ctx, pts, F, "#c9581f", "#8a3512");   // the ramp's own two swatches
+        if (k < 1) {   // in the columns where he still stands above the lump, the lump under him is plain shade: its light cap would cross him as a level stripe
+          ctx.save(); ctx.beginPath(); let np = 0;
+          const ks = Math.round(0.05 * G.H / dx), st = c => F - sq * (F - sl.raw[c]) + 0.035 * G.H;
+          const bt = (c, a) => Math.max(pts[c][1], c - ks >= 0 && sl.raw[c - ks] < F ? st(c - ks) : Math.max(pts[c][1] + 0.06 * G.H * (1 - (c - a) / ks), st(a) + (a + ks - c) * dx)) - 1;   // the shade starts where his own top, shifted by the cap's offset, puts it: barely above the lump he keeps the lump's cap (no notch cut into it), tall above it he loses it all; west of his shifted tip the cap runs out on a slant, not a step
+          for (let i = 0, a = -1; i <= pts.length; i++) {
+            const pk = i < pts.length && F - sq * (F - sl.raw[i]) < pts[i][1] - 1;
+            if (pk) { np++; if (a < 0) a = i; }
+            else if (a >= 0) { if (i - a >= 4) { ctx.moveTo(pts[a][0] - dx / 2, F); ctx.lineTo(pts[a][0] - dx / 2, bt(a, a)); for (let c = a; c < i; c++) ctx.lineTo(pts[c][0], bt(c, a)); ctx.lineTo(pts[i - 1][0] + dx / 2, bt(i - 1, a)); ctx.lineTo(pts[i - 1][0] + dx / 2, F); ctx.closePath(); } a = -1; }   // a run under four columns is a spike: no tick cut into the cap for it
+          }
+          ctx.fillStyle = "#8a3512"; ctx.fill(); ctx.restore(); poke = np;   // the whole column, the gaps under his overhangs too: no cap block under his chin
+        }
       } else {
         pts = sl.xs.map(x => [x, fy(x)]);
         if (j === 0) rexAtCut(ctx, ax, ay, h, DC, sc, 1, glow, false);
@@ -109,14 +119,79 @@ window.GenRexOut = (function () {
       let ab = 0, e = 0, wo = 0, wr = 0, we = 1e9, ee = -1e9; const hf = F - 0.5 * (F - sl.top);
       ps.forEach(l => l[1].forEach(p => { const x = ax - p[0] * sk, i = clamp(Math.round((x - sl.xs[0]) / dx), 0, pts.length - 1); if (ay - p[1] * sk < pts[i][1] - 1e-6) ab++; }));
       pts.forEach((q, i) => { if (q[1] < hf) wo++; if (sl.raw[i] < hf) wr++; if (q[1] < F - 0.5) { we = Math.min(we, q[0]); ee = Math.max(ee, q[0]); } if (m === 1) e = Math.max(e, Math.abs(q[1] - ramp(q[0]))); });
-      DBG.drop.hug = { cell, j, mode, share: (F - yb) / (F - sl.top), west: we, east: ee, wOrange: wo * dx, wRex: wr * dx, h, above: ab, builds: sl.builds, rampErr: e, nan: pts.some(q => !(q[1] === q[1])) };   // debug record for dumps
+      DBG.drop.hug = { cell, j, mode, share: (F - yb) / (F - sl.top), west: we, east: ee, wOrange: wo * dx, wRex: wr * dx, h, above: ab, builds: sl.builds, front: sh.map(q => [Math.round(sl.x0 + q[0] * (sl.x1 - sl.x0)), +(q[1] + (yb - F) / h).toFixed(3)]), shade: [0.05 * G.H / h, 0.035 * G.H / h], masses: sl.masses, solid: sl.solid, orphans: sl.orphans, strands: sl.nh, island: sl.isl / h, litPieces: sl.litPieces, litFlipped: sl.litFlipped, squash: sq, poke, rampErr: e, nan: pts.some(q => !(q[1] === q[1])) };   // debug record for dumps
     }
   }
-  const FRONTS = [   // the front's drawn shapes: [share of his width, offset in h], straight runs with hard corners, a little higher (negative) in the middle of his body; alternated per drawing
-    [[0, 0.015], [0.5, -0.02], [1, 0.015]],
-    [[0, 0.02], [0.4, -0.015], [1, 0.005]],
-    [[0, 0.005], [0.6, -0.02], [1, 0.02]]];
-  const SIL = { key: "", xs: null, raw: null, y: null, all: null, lit: null, top: 0, x0: 0, x1: 0, builds: 0 };
+  const FRONTS = [   // the front's drawn shapes, one per drawing (j 1 to 11): [where the cuts break, as shares of his width; the slope of each cut in px]. Tilted treads no longer than a quarter of his width and short steep risers of uneven size, climbing ahead on his east flank: a faceted lip, never one long straight or level line, never a peak in the middle
+    [[0.2, 0.26, 0.46, 0.52, 0.74, 0.8], [-0.35, -1.5, 0.3, -1.6, -0.4, -1.3, 0.35]], [[0.14, 0.2, 0.4, 0.62, 0.68, 0.88], [0.3, -1.4, -0.4, 0.35, -1.7, -0.3, 1.2]], [[0.22, 0.29, 0.5, 0.56, 0.78, 0.84], [-0.4, -1.3, 0.4, -1.5, -0.3, -1.4, 0.45]], [[0.12, 0.18, 0.38, 0.6, 0.66, 0.86], [-0.3, -1.6, 0.35, -0.45, -1.3, 0.3, 1.4]],
+    [[0.24, 0.3, 0.52, 0.58, 0.76, 0.83], [0.35, -1.5, -0.35, -1.4, 0.4, -1.6, -0.3]], [[0.16, 0.22, 0.44, 0.66, 0.72, 0.9], [-0.4, -1.7, 0.3, -0.4, -1.2, 0.35, 1.3]], [[0.26, 0.33, 0.5, 0.56, 0.8, 0.86], [-0.3, -1.4, 0.45, -1.6, -0.35, -1.3, 0.3]], [[0.1, 0.17, 0.36, 0.58, 0.64, 0.84], [0.4, -1.5, -0.3, 0.4, -1.6, -0.4, 1.1]],
+    [[0.2, 0.27, 0.48, 0.54, 0.74, 0.8], [-0.45, -1.3, 0.3, -1.7, -0.3, -1.2, 0.4]], [[0.15, 0.21, 0.42, 0.64, 0.7, 0.88], [-0.3, -1.6, 0.4, -0.35, -1.4, 0.3, 1.3]], [[0.25, 0.31, 0.5, 0.57, 0.78, 0.85], [0.3, -1.4, -0.4, -1.5, 0.35, -1.3, -0.3]]];
+  function frontShape(j, r) {   // the points [share of his width, offset in h] of drawing j for a body r h wide: the cuts as set above, the line centred on the step's height
+    const f = FRONTS[clamp(j, 1, FRONTS.length) - 1], u = [0].concat(f[0], 1), pts = [[0, 0]];
+    for (let i = 1; i < u.length; i++) pts.push([u[i], pts[i - 1][1] + f[1][i - 1] * (u[i] - u[i - 1]) * r]);
+    const mid = (Math.min(...pts.map(q => q[1])) + Math.max(...pts.map(q => q[1]))) / 2;
+    return pts.map(q => [q[0], q[1] - mid]);
+  }
+  const SIL = { key: "", xs: null, raw: null, y: null, img: null, ox: 0, oy: 0, nh: 0, isl: 0, top: 0, x0: 0, x1: 0, builds: 0 };
+  /* the coat as one canvas (built once): his outer contour with the holes closed, in the lit and shade swatches (each body mass lit where it is not under its own copy shifted down and right, flat, no island under 0.03 h) */
+  const MASSES = [   // the body's big masses, back to front: [name, shade dx, shade dy (shares of G.H), his parts]
+    ["farArm", 0.022, 0.016, ["farUpper", "farFore", "farShoulder"], 0.30, 0.65],   // + the band breaks (shares of the mass's height): the offset is x1.5, x1, x0.5 down the three bands
+    ["farLeg", 0.022, 0.016, ["farThigh", "farShin", "farFoot"], 0.45, 0.80],
+    ["nearLeg", 0.022, 0.016, ["nearThigh", "nearShin", "nearFoot"], 0.35, 0.70],
+    ["trunk", 0.05, 0.035, ["belly", "chest"], 0.40, 0.75],
+    ["nearArm", 0.05, 0.035, ["nearUpper", "nearFore", "nearShoulder"], 0.28, 0.60, 0.55]];   // the front mass, as big as the trunk: a broad light plane on the shoulder that tapers to nothing at 0.55 of its height (a thin edge the whole way down read as a pole)
+  function coatImg(all, bb, h, parts) {
+    const m = Math.ceil(0.02 * h + 0.05 * G.H) + 2, ox = Math.floor(bb[0]) - m, oy = Math.floor(bb[1]) - m, w = Math.ceil(bb[2]) + m - ox, ht = Math.ceil(bb[3]) + m - oy, N = w * ht;
+    const mk = () => { const c = document.createElement("canvas"); c.width = w; c.height = ht; return c; }, cv = mk(), g = cv.getContext("2d", { willReadFrequently: true });
+    g.translate(-ox, -oy); g.lineJoin = "miter"; g.miterLimit = 2; g.lineWidth = 0.02 * h; g.fillStyle = g.strokeStyle = "#000"; g.fill(all); g.stroke(all);   // the stroke closes the seams between plates
+    const d = g.getImageData(0, 0, w, ht).data, sol = new Uint8Array(N), out = new Uint8Array(N), q = new Int32Array(N);
+    let a = 0, b = 0; for (let i = 0; i < N; i++) sol[i] = d[i * 4 + 3] >= 128 ? 1 : 0;
+    const push = i => { if (!sol[i] && !out[i]) { out[i] = 1; q[b++] = i; } };
+    for (let x = 0; x < w; x++) { push(x); push(N - w + x); } for (let y = 0; y < ht; y++) { push(y * w); push(y * w + w - 1); }
+    while (a < b) { const i = q[a++], x = i % w; if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < N - w) push(i + w); }   // the outside, flooded
+    for (let i = 0; i < N; i++) if (!out[i]) sol[i] = 1;   // every hole closed
+    const cls = new Uint8Array(N), mk0 = new Uint8Array(N), mst = [];   // 0 none, 1 lit, 2 shade
+    for (let i = 0; i < N; i++) if (sol[i]) cls[i] = 2;   // a solid pixel in no mass is shade
+    MASSES.forEach(M => {   // back to front: each mass is lit where it is not under its own shifted copy, and overwrites the ones behind it
+      const c = mk(), cg = c.getContext("2d", { willReadFrequently: true }), ms = new Uint8Array(N), mo = new Uint8Array(N); let n = 0, lit = 0, a2 = 0, b2 = 0;
+      cg.translate(-ox, -oy); cg.lineJoin = "miter"; cg.miterLimit = 2; cg.lineWidth = 0.02 * h; cg.fillStyle = cg.strokeStyle = "#000";
+      M[3].forEach(nm => { if (parts[nm]) { cg.fill(parts[nm]); cg.stroke(parts[nm]); } });
+      const md = cg.getImageData(0, 0, w, ht).data;
+      for (let i = 0; i < N; i++) ms[i] = md[i * 4 + 3] >= 128 ? 1 : 0;
+      const pm = i => { if (!ms[i] && !mo[i]) { mo[i] = 1; q[b2++] = i; } };
+      for (let x = 0; x < w; x++) { pm(x); pm(N - w + x); } for (let y = 0; y < ht; y++) { pm(y * w); pm(y * w + w - 1); }
+      while (a2 < b2) { const i = q[a2++], x = i % w; if (x > 0) pm(i - 1); if (x < w - 1) pm(i + 1); if (i >= w) pm(i - w); if (i < N - w) pm(i + w); }
+      for (let i = 0; i < N; i++) if (!mo[i]) ms[i] = 1;   // the mass's own holes closed
+      let my0 = ht, my1 = -1; for (let i = 0; i < N; i++) if (ms[i]) { const y = Math.floor(i / w); if (y < my0) my0 = y; if (y > my1) my1 = y; }
+      for (let i = 0; i < N; i++) if (ms[i] && sol[i]) {
+        const x = i % w, y = (i - x) / w, f = (y - my0) / Math.max(1, my1 - my0), s = M[6] ? 1.5 * Math.max(0, 1 - f / M[6]) : f < M[4] ? 1.5 : f < M[5] ? 1 : 0.5;   // three hard bands down the mass: wide light up top, thin near the floor
+        const mx = Math.round(M[1] * G.H * s), my = Math.round(M[2] * G.H * s), sh = x >= mx && y >= my && ms[i - mx - my * w]; cls[i] = sh ? 2 : 1; n++; if (!sh) lit++; mk0[i] = 1; }
+      mst.push({ name: M[0], px: n, lit: n ? +(lit / n).toFixed(3) : 0 });
+    });
+    let solid = 0, orphans = 0; for (let i = 0; i < N; i++) if (sol[i]) { solid++; if (!mk0[i]) orphans++; }
+    const min = 0.03 * h, seen = new Uint8Array(N); let small = 1e9;
+    const LIT_MIN = 0.005 * h * h, litPieces = []; let litFlipped = 0;   // a lit piece under this many px is a mark, not a limb: it becomes shade
+    for (let s = 0; s < N; s++) { if (cls[s] !== 1 || seen[s]) continue;
+      a = 0; b = 0; q[b++] = s; seen[s] = 1;
+      while (a < b) { const i = q[a++], x = i % w;
+        if (x > 0 && cls[i - 1] === 1 && !seen[i - 1]) { seen[i - 1] = 1; q[b++] = i - 1; } if (x < w - 1 && cls[i + 1] === 1 && !seen[i + 1]) { seen[i + 1] = 1; q[b++] = i + 1; }
+        if (i >= w && cls[i - w] === 1 && !seen[i - w]) { seen[i - w] = 1; q[b++] = i - w; } if (i < N - w && cls[i + w] === 1 && !seen[i + w]) { seen[i + w] = 1; q[b++] = i + w; } }
+      if (b < LIT_MIN) { for (let k = 0; k < b; k++) cls[q[k]] = 2; litFlipped++; } else litPieces.push(b); }
+    litPieces.sort((u, v) => v - u);
+    const pass = (c, flip) => { seen.fill(0); small = 1e9;   // islands of class c: flipped to the other class when under 0.03 h across
+      for (let s = 0; s < N; s++) { if (cls[s] !== c || seen[s]) continue;
+        let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; a = 0; b = 0; q[b++] = s; seen[s] = 1;
+        while (a < b) { const i = q[a++], x = i % w, y = (i - x) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+          if (x > 0 && cls[i - 1] === c && !seen[i - 1]) { seen[i - 1] = 1; q[b++] = i - 1; } if (x < w - 1 && cls[i + 1] === c && !seen[i + 1]) { seen[i + 1] = 1; q[b++] = i + 1; }
+          if (i >= w && cls[i - w] === c && !seen[i - w]) { seen[i - w] = 1; q[b++] = i - w; } if (i < N - w && cls[i + w] === c && !seen[i + w]) { seen[i + w] = 1; q[b++] = i + w; } }
+        const sz = Math.min(x1 - x0 + 1, y1 - y0 + 1);
+        if (sz < min && flip) for (let k = 0; k < b; k++) cls[q[k]] = 3 - c; else small = Math.min(small, sz); } };
+    pass(1, true); pass(2, true); pass(1, false); let s1 = small; pass(2, false);
+    const paint = (col) => { const c = mk(), id = c.getContext("2d").createImageData(w, ht);
+      for (let i = 0; i < N; i++) if (cls[i]) { const k = cls[i] === 2 ? col.s : col.l, o = i * 4, al = d[o + 3]; id.data[o] = k[0]; id.data[o + 1] = k[1]; id.data[o + 2] = k[2]; id.data[o + 3] = al >= 128 ? al : 255; }
+      c.getContext("2d").putImageData(id, 0, 0); return c; };
+    return { ox, oy, masses: mst, solid, orphans, isl: Math.min(s1, small), litPieces, litFlipped, img: paint({ l: [201, 88, 31], s: [138, 53, 18] }) };   // the ramp's two swatches
+  }
   /* Rex's silhouette top on the ramp grid: the smallest screen y of any polygon at each column (F where none), then fattened (the lowest point within 0.03 h either side, lifted 0.02 h); he does not move in drop, so built once */
   function rexSil(ps, ax, ay, h, sk, F) {
     const key = [ax, ay, h, G.W].join();
@@ -129,11 +204,14 @@ window.GenRexOut = (function () {
     const y = raw.map((_, i) => { let v = F; for (let k = Math.max(0, i - r); k <= Math.min(xs.length - 1, i + r); k++) v = Math.min(v, raw[k]); return v < F ? v - 0.02 * h : F; });
     let top = F, x0 = 0, x1 = 0, f = true;
     y.forEach((v, i) => { top = Math.min(top, v); if (v < F) { if (f) x0 = xs[i]; x1 = xs[i]; f = false; } });
-    const all = new Path2D(), lit = new Path2D();   // his polygons in screen coordinates: all of them, and the light ones (luma at least 34)
-    ps.forEach(l => { const c = parseInt(l[0].slice(1), 16), light = 0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255) >= 34;
-      l[1].forEach((p, i) => { const X = ax - p[0] * sk, Y = ay - p[1] * sk; if (i) { all.lineTo(X, Y); if (light) lit.lineTo(X, Y); } else { all.moveTo(X, Y); if (light) lit.moveTo(X, Y); } });
-      all.closePath(); if (light) lit.closePath(); });
-    Object.assign(SIL, { key, xs, raw, y, all, lit, top, x0, x1, builds: SIL.builds + 1 });
+    const all = new Path2D(), bb = [1e9, 1e9, -1e9, -1e9], parts = {}; let nh = 0;   // his polygons in screen coordinates, all but the strands, and the same by body part
+    ps.forEach(l => { if (l[2] === 1) { nh++; return; }   // l[2] = 1: a hanging strand (tagged by the rig)
+      l[1].forEach((p, i) => { const X = ax - p[0] * sk, Y = ay - p[1] * sk;
+        if (l[3]) { const pp = parts[l[3]] || (parts[l[3]] = new Path2D()); if (i) pp.lineTo(X, Y); else pp.moveTo(X, Y); }
+        if (i) all.lineTo(X, Y); else all.moveTo(X, Y);
+        bb[0] = Math.min(bb[0], X); bb[1] = Math.min(bb[1], Y); bb[2] = Math.max(bb[2], X); bb[3] = Math.max(bb[3], Y); });
+      all.closePath(); if (l[3] && parts[l[3]]) parts[l[3]].closePath(); });
+    Object.assign(SIL, { key, xs, raw, y, top, x0, x1, nh, builds: SIL.builds + 1 }, coatImg(all, bb, h, parts));
     return SIL;
   }
   /* the ramp: the land's band-0 surface, min(F, rexSurfY), drawn from the end of the drop on (land has it from then on) */
@@ -693,7 +771,7 @@ window.GenRexOut = (function () {
         OB1.path = TP; OB1.face = 1; OB1.glow = 0.2; OB1.rimK = RIM; OB1.gait = undefined; GenDuo.drawObrok1(ctx, 0, 0, sc, OB1);
       }
       return; }
-    const open = tick(s) >= 16 ? 1 : 0;   // the wall is whole through tick 15; the slit is fully open from tick 16, one drawing (the camera still starts closing at CUT_AT)
+    const open = tick(s) >= 18 ? 1 : 0;   // the wall is whole through tick 17; the slit is fully open from tick 18 (1.5 s, as his body first shows), one drawing (the camera still starts closing at CUT_AT)
     const pass = Math.min(clamp((s - BS.barge) / 0.4, 0, 1), clamp((BS.grab + 0.8 - s) / 0.8, 0, 1));   // open as wide as he is tall while he passes, eased back within 0.8 s
     const sb = sn12(s), byB = s < BS.barge ? g.cy : s < BS.grab ? mix(g.cy, 0.42 * H, (sb - BS.barge) / (BS.grab - BS.barge)) : mix(0.42 * H, 330 / 900 * H, clamp((sb - BS.grab) / 0.8, 0, 1));   // follows the hand up, then eases back with the bulge to where the duel holds the tear
     CRK = s < BS.barge ? 0 : clamp((sn12(s) - BS.barge + 1 / 6) / 0.3, 0, 1);   // closed as in the try until the barge; Rex is already 2/12 s into his arrival on the cut frame and rips it to the full cut within 0.15 s
@@ -727,7 +805,7 @@ window.GenRexOut = (function () {
         const fl = s < BS.barge, c = cen(fl ? s : sq, BP);
         if (fl) { const p = smooth(clamp((s - BS.slip) / (WEST - BS.slip), 0, 1)); c.x -= 0.54 * sc * (1 - p); c.y += (0.18 * sc - 0.07 * H) * (1 - p); }   // the flight's head (the path's last point, turned back: 0.16 sc west of and 0.18 sc above its middle) starts at the peek's last head place and loses that offset by WEST, so the head only ever moves west
         if (s < WEST - 0.4 || s >= BS.barge) { obPath(c.x - 0.5 * sc, c.y, sc, 1, fl ? wph(s) : (sq - PH) * 9); if (s < BS.slip + 0.9) obPeekBlend(sc, s); if (s < BS.barge) obWrithe(sc, s); if (s < BS.slip + 1.2) obLip(sc, tx, cy); } else obPose(c, sc, so);
-        OB1.glow = glow; OB1.gait = fl ? gaitAt(s) : sq - PH - OSL; if (s > BS.ob1 && s < BS.barge) { OB1.gait = gaitAt(so) + ROAMP / 1500; OB1.gaitFree = true; OB1.legPh = 0.8; }   // the roam's legs on the continuous clock, a ripple down the body, quicker with the head's travel (darts)
+        OB1.glow = glow; OB1.gait = fl ? gaitAt(s) : sq - PH - OSL; OB1.gaitFree = OB1.legPh = undefined; if (s > BS.ob1 && s < BS.barge) { OB1.gait = gaitAt(so) + ROAMP / 1500; OB1.gaitFree = true; OB1.legPh = 0.8; }   // the roam's legs on the continuous clock, a ripple down the body, quicker with the head's travel (darts)
         OB1.chaos = clamp((s - BS.ob0) / (BS.ob1 - BS.ob0), 0, 1);   // the change runs on the continuous clock
         OB1.fall = 1.5 * H;   // his pieces fall this far, out of the frame
         const fire = fl && s < BS.barge - 0.1;
@@ -947,7 +1025,8 @@ window.GenRexOut = (function () {
       const hv = GenVoidForms.rexVoidAnchors(0, 0, h, { k: VKF, pose: "leap", face: -1 }, AR).handF; DL.hvx = hv.x; DL.hvy = hv.y;   // the hand's offset from the origin; the origin itself moves with the drag
     }
     const Fs = DL.Fs, F1 = DL.F1;
-    DU.chunks = DRY || CH.filter(c => c[0] <= Math.round(q * 12)).map(c => ({ part: c[1], seed: c[2] })); DU.venom = ven; DU.venRest = venRest(Math.round(TL * 12) + vq); DU.venAt = lv => { let c = 0; while (c < 30 && vAt(vq - c) >= lv) c++; return c >= 30 ? 99 : c - 1; }; DU.crack = 1; DU.fist = q >= TM.fall ? 1 : 0; DU.raise = 1; DU.face = -1; DU.cool = 0; DU.pose2 = undefined; DU.mix = 0; DU.rot = true; DU.adj = undefined; delete DU.warm;
+    DU.chunks = DRY || CH.filter(c => c[0] <= Math.round(q * 12)).map(c => ({ part: c[1], seed: c[2] })); DU.venom = ven; { const cr = t => vq >= t - 5 && vq < t ? (vq - t + 6) / 6 : 0; DU.venCr = { farShoulder: cr(65), farUpper: cr(67), farFore: vq >= 67 && vq < 69 ? (vq - 66) / 3 : 0 }; }   // the head's, the last green arm's and its forearm's takeover creeps over the ticks before their level step (65, 67, 69; the forearm starts once the upper arm is whole)
+    DU.venRest = venRest(Math.round(TL * 12) + vq); DU.venAt = lv => { let c = 0; while (c < 30 && vAt(vq - c) >= lv) c++; return c >= 30 ? 99 : c - 1; }; DU.crack = 1; DU.fist = q >= TM.fall ? 1 : 0; DU.raise = 1; DU.face = -1; DU.cool = 0; DU.pose2 = undefined; DU.mix = 0; DU.rot = true; DU.adj = undefined; delete DU.warm;
     /* the drag's plan, from the cut back: the last pull ends with his collar at the cut where drop expects it; each pull moves the origin by what the fixed hand allows */
     const tl = LV.kx * tx + LV.ex;
     const hP = DL.hP, xEnd = tl + 0.02 * h - DL.cPull;
@@ -962,6 +1041,7 @@ window.GenRexOut = (function () {
     CATCH.x = PN.x / W; CATCH.y = PN.y / H;
     DU.face = -1;
     delete DU.reach;   // before any sit(DU): last frame's reach arm, aimed down at the pin, would count as his lowest stone and lift the whole body off the floor
+    const hk = Math.round(q * 12), hv = hk > 18 && hk < 31 ? Math.sin(Math.PI * (hk - 18) / 13) : 0;   // the long hold's living motion: 0 at its start and end poses
     let ax, ay, ob = false, dirf = -1, th = 0;   // th: his pitch about the hip PV (canvas rotate, + = nose up, he faces west); the arm is solved against it and Obrokxus is drawn outside it
     const coilP = (m) => { DU.pose = "kneel"; DU.pose2 = "coil"; DU.mix = m; };
     const an = (p1, p2, m, k) => { RO.pose = p1; RO.pose2 = p2; RO.mix = m; RO.rot = true; RO.face = 1; RO.raise = 1; const a = GenVoidForms.rexVoidAnchors(0, 0, h, RO, AE)[k]; return { x: a.x, y: a.y }; };
@@ -970,18 +1050,27 @@ window.GenRexOut = (function () {
       if (q < TM.recoil) { DU.pose = "clutch"; DU.pose2 = "kneel"; DU.mix = u; } else { DU.pose = "kneel"; DU.pose2 = undefined; DU.mix = 0; }
       ob = q >= TM.grab;   // he is in the hand from the grab on
       ax = rx; ay = Fs - sit(DU) + (q < TM.recoil ? (ry - Fs + DL.sitCl) * (1 - u) : 0);   // frame 0 sits exactly where the burst's last frame stood
+      if (q >= TM.recoil && q < 1.5) ax += (rel("clutch", "kneel", 1, "waist", -1) - rel("kneel", undefined, 0, "waist", -1)) * (1 - smooth((q - TM.recoil) / 0.3));   // the rot blend at mix 1 stands a little west of plain kneel (the 1.25 pop: the body jumped east): the hip keeps its x and eases onto kneel's by 1.5
+      ax += 0.006 * h * hv * Math.sin(Math.round(q * 12) * 1.3 + 1); ay += 0.005 * h * hv * Math.sin(Math.round(q * 12) * 2.3);   // the hold breathes: a small shift on the ticks
     } else {                                                       // coil over the pinned fist, rise and turn, the walk, then the fold into the ball
       ob = true;
       const kq = Math.round(q * 12);
-      if (kq < 35) {   // down into the coil (k31-34): the approved start
+      if (kq < 33) {   // down into the coil (k31-32): the approved start
         coilP(clamp((q - TM.Q0) / (TM.coil - TM.Q0), 0, 1));
         ax = hip0 - rel(DU.pose, DU.pose2, DU.mix, "waist", -1); ay = Fs - sit(DU);
-      } else if (kq <= 44) {   // rise and turn (k35-44): [k, pose1, pose2, mix, hip dy up (h), pitch, face]
-        const RT = [[35, "coil", "crouch", 0.5, 0.06, -0.05, -1], [36, "crouch", undefined, 0, 0, -0.08, -1], [37, "crouch", "wHold", 0.6, 0, -0.03, -1], [38, "wHold", undefined, 0, 0, 0.04, -1], [39, "wHold", undefined, 0, 0, 0, -1], [40, "wHold", undefined, 0, -0.02, 0, -1],
+      } else if (kq <= 44) {   // the yank, pin and hit-stop planted in the crouch (k33-36: both soles on the floor, hips low), then rise and turn (k37-44): [k, pose1, pose2, mix, hip dy up (h), pitch, face]
+        const RT = [[33, "crouch", undefined, 0, 0, 0, -1], [34, "crouch", undefined, 0, 0, 0, -1], [35, "crouch", undefined, 0, 0, 0, -1], [36, "crouch", undefined, 0, 0, 0, -1], [37, "crouch", "wHold", 0.6, 0, -0.03, -1], [38, "wHold", undefined, 0, 0, 0.04, -1], [39, "wHold", undefined, 0, 0, 0, -1], [40, "wHold", undefined, 0, -0.02, 0, -1],
           [41, "wHold", undefined, 0, 0, 0, -1], [42, "wHug", undefined, 0, -0.01, 0, -1], [43, "wHug", undefined, 0, -0.01, 0, 1], [44, "wHug", "wContact", DL.walk ? DL.walk[0].wt : 0.5, -0.02, -0.04, 1]];
-        const c = RT[clamp(kq, 35, 44) - 35];
+        const c = RT[clamp(kq, 33, 44) - 33];
         DU.pose = c[1]; DU.pose2 = c[2]; DU.mix = c[3]; DU.face = c[6]; dirf = c[6]; th = c[5]; DU.fist = 1;
         ax = hip0 - rel(DU.pose, DU.pose2, DU.mix, "waist", c[6]);   // the hip stays at hip0 through the mirror
+        if (kq < 37) { const d = kq < 34 ? 0.165 : 0.19; DU.adj   /* 0.165 holds the hips at the k32 coil's height (0.09 let them pop up 0.16 h at the grab), 0.19 sinks them under the pull */ = J => { ["chest", "waist", "collar", "capB", "capF", "upB", "upF", "foreB", "foreF"].forEach(k => { J[k] = J[k].map((v, i) => i % 2 ? v + d : v); });
+          const leg = (k, fk, s, sg) => {   // a two-bone solve (thigh = shin = 0.25): the hip drops d, the ankle slides s along the floor, the knee goes out to the sg side and up, the foot row follows its ankle
+            const L = J[k], hx = L[0], hy = L[1] + d, fx = L[4] + s, fy = L[5], dx = fx - hx, dy = fy - hy, D = Math.min(0.498, Math.hypot(dx, dy)), p = Math.sqrt(0.0625 - D * D / 4);
+            J[k] = [hx, hy, (hx + fx) / 2 + sg * dy / D * p, (hy + fy) / 2 - sg * dx / D * p, fx, fy]; J[fk] = J[fk].map((v, i) => i % 2 ? v : v + s);
+          };
+          leg("legF", "footF", 0.132, 1); leg("legB", "footB", -0.139, -1);   // 0.132 and -0.139 put both feet where the kneel left them on k32 (kneel to coil 0.25, measured from the hip): no foot moves at the grab
+        }; }   // the weight lands in a wide braced squat: hips down, a knee bent out over each foot, both soles flat on the floor
         ay = Fs - sit(DU) - c[4] * h;
       } else if (kq <= 94) {   // the walk (k45-94): seven plain heavy steps east, a planted foot every cell
         if (DL.wk !== W + "," + H + "," + h + "," + hip0 + "," + tl) {   // solve the stride once per layout: bisect u so the k94 hip lands at the cut
@@ -1079,7 +1168,13 @@ window.GenRexOut = (function () {
       if (q < TM.reach + RB) k = 1;   // the first pulse starts once the arm lies straight
       else if (q < TM.grab) k = 1 + (kNeed - 1) * GenVoidForms.growK(TM.reach + RB, TM.grab, q);
       else k = q >= TM.grab + 1 / 12 && q < TM.grab + 2 / 12 ? 1 + 0.94 * (kNeed - 1) : kNeed;   // the snag: one step short, then out again
-      hp.k = k; hp.ang = ang;
+      hp.k = k; hp.ang = ang + 0.07 * hv * Math.sin(Math.round(q * 12) * 1.9 + 0.6);   // the hold (k18-31): the arm tip sways a few degrees on the ticks, nothing at its ends
+      if (q < TM.Q0) {   // the swing west passes straight down: the long arm would point under the floor and the rig would lift the whole body for it (the 1.25 pop). The arm draws in until it clears the floor, and any lift left is taken back off
+        delete DU.reach; const lp0 = GenVoidForms.rexVoidPolys(DU).lift; DU.reach = hp;
+        let lr = GenVoidForms.rexVoidPolys(DU).lift;
+        for (let it = 0; it < 8 && lr > lp0 + 0.5; it++) { hp.k *= 0.86; lr = GenVoidForms.rexVoidPolys(DU).lift; }
+        ay += (lr - lp0) * h * VKF / 1000;
+      }
       if (q >= TM.Q0) {   // the yank: the fist is hauled in two steps from off screen to the floor west of his feet and stays there (k34-55), then eases back to his own hand (k56-58); the arm is solved to reach it from wherever the body is
         const kq = Math.round(q * 12), ra = v => Math.atan2(v.y, DU.face * v.x), ad = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sl = h * VKF / 1000, ay0 = ay;
         delete DU.reach; const lp = GenVoidForms.rexVoidPolys(DU).lift; GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR);   // the plain pose: its own lift (sit() has it already) and arm lengths
@@ -1173,11 +1268,11 @@ window.GenRexOut = (function () {
     if (s < TL) return s <= BS.grab ? (s < CUT_AT || s >= BS.barge || G.reduced ? camAt(0) : emCam(s)) : tlCam(s);   // wide on the tear up to the grab, then the pull-back to the frame the void Rex needs
     return duelCam(s);
   }
-  function stretchCam(m) {   // m: burst ticks (fractional), 0 to 152: zoom in 12 to 23 (1 to 2.6), 43 to 53 (to 3.0), pull-back 89 to 100 (to 1.4, the focus from following him to fixed together), then 147 to 152 out to the barge's wide frame, all ease in-out
+  function stretchCam(m) {   // m: burst ticks (fractional), 0 to 152: zoom in 12 to 23 (1 to 2.6), 43 to 53 (to 3.0), pull-back 66 to 100 (to 1.4, the focus from following him to fixed together), then 147 to 152 out to the barge's wide frame, all ease in-out
     const e = (a, b, t0, t1) => mix(a, b, smooth(clamp((m - t0) / (t1 - t0), 0, 1)));
-    const z = e(1, 2.6, 12, 23) + e(0, 0.4, 43, 53) + e(0, -1.6, 89, 100) + e(0, -0.4, 147, 152);
+    const z = e(1, 2.6, 12, 23) + e(0, 0.4, 43, 53) + e(0, -1.6, 66, 100) + e(0, -0.4, 147, 152);
     const t = m / 12, A = emCam(t, z, m >= 100), W = G.W, H = G.H;
-    if (m > 89 && m < 100) { const B = emCam(t, z, true), u = smooth((m - 89) / 11); A.fx = mix(A.fx, B.fx, u); A.fy = mix(A.fy, B.fy, u); }
+    if (m > 66 && m < 100) { const B = emCam(t, z, true), u = smooth((m - 66) / 34); A.fx = mix(A.fx, B.fx, u); A.fy = mix(A.fy, B.fy, u); }
     if (m > 147) { const u = smooth(clamp((m - 147) / 5, 0, 1)); A.fx = W / 2 + (1 - u) * (A.fx - W / 2); A.fy = H / 2 + (1 - u) * (A.fy - H / 2); }
     return A;
   }
