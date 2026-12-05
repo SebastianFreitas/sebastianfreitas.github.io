@@ -11,10 +11,10 @@ window.VoidBench = (function () {
   // phone (a portrait box, under 553 px): two stacked bands, each the same B.draw clipped at its own scale.
   // top = modifier rows and picker (bench x 200-500, y 32-220), bottom = type, stats, buttons (x 0-190)
   const TOP = { x: 200, y: 32, w: 300, h: 188 }, LOW = { x: 0, y: 0, w: BTN_W, h: 220 };
-  const GROW = 8, ROW = 44;   // picker hit grown 8 px up and down; button rows at 44 px pitch
+  const ROW = 44, PAD = 10;   // button rows at 44 px pitch; the top band sits 10 px in from the stage frame
 
   let V = null, scale = 1, ox = 0, oy = 0, hover = -1, changed = false;
-  let phone = false, s1 = 1, s2 = 1, a1x = 0, a1y = 0, a2x = 0, a2y = 0;
+  let phone = false, s1 = 1, s2 = 1, a1x = 0, a1y = 0, a2x = 0, a2y = 0, grow = 8;   // grow: the picker hit grown up and down to 44 px
 
   function layout(v) {
     V = v;
@@ -23,9 +23,10 @@ window.VoidBench = (function () {
     oy = Math.round((V.H - B.H * scale) / 2);
     phone = V.H > V.W;
     if (!phone) return;
-    s1 = V.W / TOP.w; s2 = ROW / 28;
+    s1 = (V.W - 2 * PAD) / TOP.w; s2 = ROW / 28;
+    grow = Math.max(8, (ROW - B.pick.h * s1) / 2);
     const gap = Math.max(0, (V.H - TOP.h * s1 - LOW.h * s2) / 3);
-    a1x = 0; a1y = Math.round(gap);
+    a1x = PAD; a1y = Math.round(gap);
     a2x = Math.round((V.W - LOW.w * s2) / 2); a2y = Math.round(V.H - gap - LOW.h * s2);
   }
   // canvas-space hit rectangles on the phone, with the bench-space centre B.hit is called at
@@ -33,7 +34,7 @@ window.VoidBench = (function () {
     const t = [];
     B.bases.forEach((n, i) => {
       const q = pickRect(i);
-      t.push({ k: n, x: a1x + (q.x - TOP.x) * s1, y: a1y + (q.y - TOP.y) * s1 - GROW, w: q.w * s1, h: q.h * s1 + 2 * GROW, lx: q.x + q.w / 2, ly: q.y + q.h / 2 });
+      t.push({ k: n, x: a1x + (q.x - TOP.x) * s1, y: a1y + (q.y - TOP.y) * s1 - grow, w: q.w * s1, h: q.h * s1 + 2 * grow, lx: q.x + q.w / 2, ly: q.y + q.h / 2 });
     });
     BTN.forEach(b => t.push({ k: b.k, x: a2x, y: a2y + (b.y + BTN_H / 2) * s2 - ROW / 2, w: BTN_W * s2, h: ROW, lx: BTN_W / 2, ly: b.y + BTN_H / 2 }));
     return t;

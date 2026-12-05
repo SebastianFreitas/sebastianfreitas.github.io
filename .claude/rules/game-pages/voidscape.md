@@ -16,6 +16,9 @@ Shared rules: `.claude/rules/game-pages.md`. Per-page CSS classes are `vs-*`. Op
 - FIG. 03 (`vs-dmg`): one damage bar, gun segments ended by the item-level tick, an open run of boon blocks, kept and lost brackets. Red: `.vs-tick`, 3 px, from the ITEM LEVEL label down through the gun bar's end.
 - FIG. 04 (`vs-offer`): the offer card, as tall as its three lanes from 1200 px so each leaves its right edge; ACCEPT, DENY, REROLL lanes to three outcomes. Red: one 9 px square before the card's `BOON OFFER` label (`.vs-cl::before`). The `.go` arrows in FIG. 03 and 04 are cream.
 - FIG. 02-04 are pictures of their point, not hub rows (owner's find-faults brief, 2026-12-04; verdict the same day: "All pass"). A per-page body that lays itself out resets the shared `.gp-dia-body` grid `gap` itself.
+- FIG. 02-04 use `gp-dia-body` only as a shell around `vs-board`, `vs-dmg`, `vs-offer`. `.vs-board` is `aria-hidden` (the figure's sr-only sentence is the reading), so its parts carry no `aria-hidden` of their own.
+- The 8 `.vs-f*` meter rules stay (no inline style). Literals that stay literal: 4, 6, 10, 12, 14, 20 px, the rem widths and FIG. 01's `26px 11px 11px` / `9px` (they mirror the shared sheet's lane literals; snapping would move an approved drawing); only exact 8 / 16 / 24 px spacing is on `--gp-1..3`. `.vs-n` 36/28 px and the 1.5rem / 2rem heads are display sizes.
+- FIG. 02 under 1050 px: `.vs-mods li` wraps (the longest line is about 265 px; at viewport 1024 the card inner is 252 px).
 
 ## Kept off the page (owner, 2026-12-04)
 - FIG. 04 names no reroll price ("Stay silent"; the game shows one and never takes it).
@@ -25,4 +28,6 @@ Shared rules: `.claude/rules/game-pages.md`. Per-page CSS classes are `vs-*`. Op
 - Two, the owner's call, which wins over the one-stage rule. Owner, 2026-11-15 (TRACK EVENT 26): "voidscape is suposed to have a weapon crafting thingy a map generator thingy and be able to shoot to feels the bullets and the mechanics".
 - Bench `#vs-bench-stage` (`vs-bench`, `voidscape-bench.js`): two finger-sized bands on a portrait phone stage.
 - Map `#vs-map-stage` (`vs-map`, `voidscape-mapgen.js`): 16:10 with a 2x3 key strip on phones.
+- Bench on a phone: the top band is inset 10 px each side (`PAD`, like the bottom band's 25 px), and the picker hit grows `max(8, (44 - pick height) / 2)` px up and down (computed in `layout`) so it stays 44 px tall.
+- Map status words are `GENERATING` and `READY`, in a `10ch` slot (`.gp-stage-status` min-width) so the head is one line at 390 in both states and the stage never jumps.
 - Script order on the page: `play.js`, forge files, the two toy files, `game-page.js` last (`games.json`).

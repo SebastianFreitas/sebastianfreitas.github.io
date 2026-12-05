@@ -3,7 +3,7 @@ window.VoidMapgen = (function () {
   /* ---- the map stage ("vs-map", figure#vs-map-stage): the floor plan of one level, top-down ----
      ForgeMissions.genPlan gives the cells (start, stairs, corridor, room, boss, side rooms) and the wall plugs.
      Flat squares on a grid, corridor bars, stairs with chevrons, side rooms on a short stub; lighter = higher,
-     the boss room the page's dark red. The cells pop in one by one (GENERATING LEVEL), then rest (LEVEL READY). */
+     the boss room the page's dark red. The cells pop in one by one (GENERATING), then rest (READY). */
   const U = window.Util, P = window.Play;
   const POP = 0.08, BUILD = 1.2;   // seconds between cells while a level builds, and the most a whole build may take
   const RED = "#6e1a1a";
@@ -280,7 +280,7 @@ window.VoidMapgen = (function () {
       }
       sBracket(g, l - m, t - m, r + m, b + m);
     }
-    v.status(sDone(v) ? "LEVEL READY" : "GENERATING LEVEL");
+    v.status(sDone(v) ? "READY" : "GENERATING");
   }
 
   function sClient(px, py) {
