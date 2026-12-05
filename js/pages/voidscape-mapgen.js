@@ -36,7 +36,7 @@ window.VoidMapgen = (function () {
 
   // geometry: two panels side by side (plan left, side view right) with the key strip under both; a label band tops each panel
   function sGeo(v) {
-    const p = sPlan, kh = 22, lh = 14, pw = v.W * 0.4;
+    const p = sPlan, kh = v.W < 380 ? 44 : 22, lh = 14, pw = v.W * 0.4;
     const cols = p.maxX - p.minX + 1, rows = p.maxY - p.minY + 1;
     const s = Math.min((pw - 24) / cols, (v.H - kh - 16 - lh) / rows, 40);
     return {
@@ -214,6 +214,14 @@ window.VoidMapgen = (function () {
   function sKey(g, v, geo) {
     const items = [["start", null], ["room","#e4ddc6"], ["corridor", "#a3ab9f"], ["stairs", "#f1ecd8"], ["side room", "#8a9486"], ["boss", RED]];
     g.font = "11px 'Space Mono', monospace"; g.textBaseline = "middle";
+    if (geo.kh > 22) {   // phones: two rows of three, 44 px of strip
+      items.forEach(([t, col], i) => {
+        const x = Math.round(v.W / 3 * (i % 3) + 14), y = v.H - geo.kh + 11 + 22 * Math.floor(i / 3);
+        if (col) { g.fillStyle = col; g.fillRect(x, y - 4, 8, 8); } else sBracket(g, x - 1, y - 5, x + 9, y + 5, 4);
+        g.fillStyle = "#c9c3ae"; g.fillText(t, x + 14, y);
+      });
+      return;
+    }
     let w = 0;
     for (const [t] of items) w += 14 + g.measureText(t).width + 14;
     let x = (v.W - w) / 2 + 7;
@@ -225,14 +233,7 @@ window.VoidMapgen = (function () {
     }
   }
 
-  function sBracket(g, l, t, r, bt, L = 9) {
-    const T = 2;
-    g.fillStyle = "#f1ecd8";
-    for (const [x, y, dx, dy] of [[l, t, 1, 1], [r, t, -1, 1], [l, bt, 1, -1], [r, bt, -1, -1]]) {
-      g.fillRect(dx > 0 ? x : x - L, dy > 0 ? y : y - T, L, T);
-      g.fillRect(dx > 0 ? x : x - T, dy > 0 ? y : y - L, T, L);
-    }
-  }
+  function sBracket(g, l, t, r, bt, L = 9) { P.bracket(g, l, t, r, bt, { len: L, thick: 2 }); }
 
   let VC = null;   // the tilted view for the current level and size: its geometry, and its picture once the level has popped in
   function sViewGet(v, geo) {
@@ -302,7 +303,6 @@ window.VoidMapgen = (function () {
 
   if (U && P && window.ForgeMissions) {
     P.register({ name: "vs-map", seed: 29, tick: 2147483647, setup: sSetup, draw: sDraw, resize: sResize, atRest: sAtRest, press: sPress, move: sMove });
-    P.stage(document.getElementById("vs-map-stage"), "vs-map");
   }
 
   return { report };

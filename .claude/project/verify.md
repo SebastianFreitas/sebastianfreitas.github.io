@@ -25,6 +25,14 @@
   flows. The full `snap.py` only when page DOM or CSS changes.
 - Games/Work rows, the stage or `js/site/shapes.js` rows: `py -3 tools/workcut.py`
   must pass (installed Firefox, wide windows and page zoom).
+- Game pages (`tools/gp/*`, `css/game-pages*.css`): `py -3 tools/gpbuild.py --check`
+  exits 0 (else run it and commit sources and output together). Landing
+  capture is `snap.py capture <run> --only page`, never a full capture (it
+  hangs on `bridge-void-*`, `genesis-*`); other widths: `--only page-<slug>-phone
+  --phone-width 768`, `--only page-<slug>-desktop --desktop-width 1920`.
+  `py -3 tools/pagecheck.py projects/<slug>.html` and with `--phone` (375
+  wide) print 0; `py -3 tools/toyshot.py <page> --phone` taps the toys at 390.
+  Rules: `.claude/rules/game-pages.md`; spec template: `.claude/project/gp-spec.md`.
 - Anything that paints the homepage or case pages: also shoot it with
   `py -3 tools/ffshot.py` (the owner's installed Firefox); Playwright
   Firefox has missed bugs twice.

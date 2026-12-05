@@ -1,0 +1,30 @@
+---
+paths:
+  - "tools/gp/conclusus.body.html"
+  - "css/game-pages-conclusus.css"
+  - "js/pages/conclusus.js"
+---
+
+# Conclusus record
+
+Shared rules: `.claude/rules/game-pages.md`. Per-page CSS classes are `cc-*`. Opener `--gp-pos` 85% 50% (`games.json` `artPos`; the subject sits in the opaque right of the picture box).
+
+Owner, 2026-12-01: "i kinda wish they all looked as good as that one" (VoidScape's red numerals). So here:
+- every `gp-dia-flow` step number is a red head numeral cut into the card's top line, as the hub's;
+- FIG. 06's first-level cells are red; FIG. 02's jump timings are red numerals;
+- FIG. 07's arrow from the base into its stack is red and its fan line stays hairline (the red fan was "2 much red").
+
+## Figures
+- FIG. 01 "The brief" (`figure.cc-parts`): a no-rail mechanics figure of key, lit platforms, pins, shadow, silhouettes (owner approved 2026-12-01). Its five cards are parts of a level, not steps: no arrows between them and a 1rem card gap, set on `figure.cc-parts div.gp-dia-body` to outrank the five-step `:has()` rule.
+- FIG. 02 jump timings (`cc-jump`): one jump, four timings, red numerals.
+- FIG. 03 pins: one pin, three beats.
+- FIG. 04 the shadow stage: one shadow at a time, from level 7.
+- FIG. 05 (`figure.cc-beat`): two states that alternate are a two-node hub loop in FIG. 01's hub markup: Green, one lane each way ("After 1.2 s"), Silver. Below 1200 px the lanes sit side by side, arrow 1 landing on Silver, arrow 2 on Green.
+- FIG. 06 thirty levels: a row lights the levels a mechanic is in; the red cell is the level it first appears.
+- FIG. 07 "Built on HeavyLight": base-and-stack choice, only the arrow red.
+
+## Stage
+- One, in "The shadow" (`data-toy="conclusus"`, `conclusus.js`): click anywhere teleports the man into a green copy on the nearest ledge. Spec `tick` is 2^31-1 (no at-rest paints); a no-change move returns `false`. The press goes to the nearest ledge, so on a phone the target is the whole 16:9 box at scale 1.
+- Hook `PlayConclusus.report()`; `toyshot.py` beats idle, hover, tp, after.
+
+Copy target: about half the old word count (1285 to 642).

@@ -1,0 +1,102 @@
+/* game pages: rules only the Conclusus page needs, linked after css/game-pages.css by that page only.
+   Every rule sits nested in one block .page-game.page-case:not(.page-404) main.case { &[data-redlines="case-conclusus"] { ... } }, same specificity as the full selectors it replaces; the order within the sheet is the order it had in the shared sheet. Kept outside: none. */
+.page-game.page-case:not(.page-404) main.case {
+  &[data-redlines="case-conclusus"] {
+    /* Conclusus FIG. 06: the level grid. A name column, then one cell per level (1 to 30) on every row; i.on = the mechanic is in that level, .cc-first = the level it first appears (red). */
+    .cc-tl {
+      display: grid; grid-template-columns: 11rem 2rem repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)); gap: var(--gp-1) 2px; align-items: center; margin: 0; padding: 0; list-style: none;
+    }
+    .cc-tl > li { display: contents; }
+    .cc-tl b {
+      padding-right: var(--gp-2); font: 500 var(--gp-fs-2)/1.35 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-lead);
+    }
+    .cc-tl i {
+      display: block; height: 14px; box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.1);
+    }
+    .cc-tl i.on { background: rgba(228, 221, 198, 0.38); box-shadow: none; }
+    .cc-tl small { padding-right: 2px; text-align: right; font: 500 var(--gp-fs-2)/1 var(--type-mono); color: var(--gp-label); }
+    .cc-tl i:nth-of-type(11), .cc-tl-axis span:nth-child(13) { grid-column-start: 14; }
+    .cc-tl i:nth-of-type(21), .cc-tl-axis span:nth-child(23) { grid-column-start: 25; }
+    .cc-tl-axis span {
+      align-self: stretch; padding-top: var(--gp-1); border-top: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); white-space: nowrap; overflow: visible;
+    }
+    .cc-tl-axis span:last-child { direction: rtl; }
+    .cc-tl i.cc-first { background: var(--type-red); }
+    /* Conclusus FIG. 02: one jump drawn side-on (svg lines only), the four timings marked by red head numerals over the drawing, then a key: numeral, mono label, grey line. */
+    .cc-jump { position: relative; }
+    .cc-jump svg { display: block; width: 100%; height: auto; fill: none; stroke: var(--type-cream); stroke-width: 1.5; }
+    .cc-jump .cc-jump-dim { stroke: var(--gp-hair); }
+    .cc-jump .cc-jump-dash { stroke: var(--gp-hair); stroke-dasharray: 4 5; }
+    .cc-jump .cc-jump-hot, .cc-jump .cc-jump-stop { stroke-width: 4; }
+    .cc-jump > i, .cc-jump-key > li::before {
+      font: 700 36px/1 var(--type-head); font-style: normal; color: var(--type-red);
+    }
+    .cc-jump > i { position: absolute; transform: translate(-50%, -50%); }
+    .cc-jump > i:nth-of-type(1) { left: 34.4%; top: 66.7%; }
+    .cc-jump > i:nth-of-type(2) { left: 54.2%; top: 12%; }
+    .cc-jump > i:nth-of-type(3) { left: 77.3%; top: 57.3%; }
+    .cc-jump > i:nth-of-type(4) { left: 88.8%; top: 52%; }
+    /* the two measuring lines' labels: coyote ends at its line's right tick, apex centred under its line */
+    .cc-jump-t { position: absolute; top: 92.5%; font: 500 var(--gp-fs-2)/1 var(--type-mono); color: var(--gp-body); white-space: nowrap; transform: translateX(-50%); }
+    .cc-jump-t:nth-of-type(1) { left: 34.4%; }
+    .cc-jump-t:nth-of-type(2) { left: 45.8%; }
+    .cc-jump-t:nth-of-type(3) { left: 72.9%; }
+    .cc-jump-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-3) 0 0; padding: var(--gp-2) 0 0; border-top: 1px solid var(--gp-hair); list-style: none; counter-reset: cc-jump; }
+    .cc-jump-key > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; counter-increment: cc-jump; }
+    .cc-jump-key > li::before { content: counter(cc-jump); grid-row: 1 / span 2; min-width: 1rem; font-size: 28px; }
+    .cc-jump-key b { font: 500 var(--gp-fs-3)/1.2 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
+    .cc-jump-key em { margin-top: 4px; font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
+    @media (width < 900px) {
+      .cc-jump > i { font-size: var(--gp-fs-5); }
+      .cc-jump > i:nth-of-type(1) { top: 62%; }
+      .cc-jump > i:nth-of-type(2) { top: 11%; }
+      .cc-jump > i:nth-of-type(3) { top: 55%; }
+      .cc-jump > i:nth-of-type(4) { top: 47%; }
+      .cc-jump-key { grid-template-columns: minmax(0, 1fr); }
+      .cc-jump-t { font-size: var(--gp-fs-1); }
+    }
+    @media (width < 600px) {   /* phones: the two left measures would touch; the key under the drawing gives the three times */
+      .cc-jump-t { display: none; }
+    }
+    /* Conclusus diagrams in VoidScape FIG. 01's look (owner 2026-12-01): each step's number is a red head numeral cut into the card's top line, and the first card, where you start, has a cream line. A lone card (FIG. 07's base) keeps the cream line, no number. */
+    .gp-dia-flow > li { padding-top: calc(var(--gp-3) + 0.5rem); }
+    .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
+    .gp-dia-flow > li:only-child::before { display: none; }
+    /* FIG. 07: one red mark, the arrow from the base into what it bought; fan line and stubs stay hairline (owner: fan in red was too much) */
+    .gp-dia-stack::before { background: var(--type-red); }
+    .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); }   /* the number sits over the text edge: cards pad --gp-2 in a five-step flow and at 900-1199 px */
+    @media (width >= 900px) { @container (width < 1050px) {
+      .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); font-size: 30px; }
+    } }
+    @media (width < 900px) {
+      .gp-dia-flow > li { padding-top: calc(var(--gp-2) + 0.75rem); }
+      .gp-dia-flow > li::before { grid-column: auto; font-size: 28px; left: calc(var(--gp-2) - 4px); }   /* grid-column auto: placed from the card edge, not the text column; over the pictogram column, clear of the down arrows in the middle */
+      .gp-figure-body:has(.cc-tl) { padding: var(--gp-3) var(--gp-2); }
+      .cc-tl { grid-template-columns: 7.5rem 1.25rem repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); }
+      .cc-tl b { padding-right: 8px; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-1); }
+      .cc-tl-axis span:nth-child(7), .cc-tl-axis span:nth-child(17), .cc-tl-axis span:nth-child(27) { visibility: hidden; }
+      .cc-tl small { padding-right: 0; }
+      & figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-3); }
+    }
+    /* Conclusus FIG. 01: the five cards are parts of a level, not steps, so no arrows between them */
+    .cc-parts .gp-dia-flow > li + li::after { display: none; }
+    @media (width >= 900px) {
+      & figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-2); }   /* figure/div: outranks the sheet's five-step :has() gap */
+    }
+    /* Conclusus FIG. 05: a hub row of two states, one lane each way, centre column wider for the two labels */
+    @media (width >= 1200px) {
+      .cc-beat .gp-dia-row { grid-template-columns: minmax(0, 1fr) 18rem minmax(0, 1fr); }
+    }
+    @container (width < 1050px) {   /* stacked: the two lanes sit side by side, each arrow the full gap, so 1 lands on Silver and 2 on Green */
+      .cc-beat .gp-dia-pair { flex-direction: row; gap: var(--gp-2); }
+      .cc-beat .gp-dia-lane { flex: 1 1 0; min-width: 0; }
+    }
+    @media (width < 600px) {
+      .cc-beat .gp-dia-pair { gap: var(--gp-1); }
+      .cc-beat .gp-dia-lane { grid-template-columns: 18px 11px minmax(0, 1fr); column-gap: 6px; }
+      .cc-beat .gp-dia-lbl { font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-1); }
+      .cc-beat .gp-dia-lbl > em { font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-1); }
+    }
+
+  }
+}

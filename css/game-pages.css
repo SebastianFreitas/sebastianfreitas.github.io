@@ -1,826 +1,355 @@
 /* game pages: one shared art style for projects/*.html, matching the homepage Games rows (black plate, mono label line, condensed title,
    cream lead, grey detail, mono facts strip, the picture fading into the plate), with one small touch of red and room to breathe.
-   Loaded after play.css. Every rule starts with G = .page-game.page-case:not(.page-404) main.case, which is (0,4,1) like the style.css rules
+   Every rule sits nested in one block G = .page-game.page-case:not(.page-404) main.case (kept outside: the footer and the switcher below, and none else), which is (0,4,1) like the style.css rules
    it replaces (.page-case:not(.page-404) .case p:not(.caption), .case > p:first-of-type, the Conclusus 18vh and h2 margins, the nth-of-type
    widths, the under-900 p margins), and wins them by coming later or by one more type selector. Sections stay flat children of main (toys read
    main.children). Per-page art sits in the "per page" part; .gp-narrow caps 4:3 and taller media. Red only on .gp-det i, .embed-play::after, the existing .go arrows and the VoidScape hub figure's step numerals. Nothing animates at idle. */
 
+/* tokens: one set for the column, the footer and the switcher (type 11 12 13 15 17 20 px, tracking .04 .1 .14 .2em) */
+.page-game {
+  --gp-fs-1: 0.6875rem; --gp-fs-2: 0.75rem; --gp-fs-3: 0.8125rem; --gp-fs-4: 0.9375rem; --gp-fs-5: 1.0625rem; --gp-fs-6: 1.25rem;
+  --gp-tr-1: 0.04em; --gp-tr-2: 0.1em; --gp-tr-3: 0.14em; --gp-tr-4: 0.2em; --gp-measure: 36rem;
+  --gp-label: #8f8878; --gp-body: #bdb59e; --gp-lead: #f1ecd8; --gp-hair: rgba(228, 221, 198, 0.3); --gp-plate: rgb(4 4 5); --gp-ink-deep: #0b0b0b;
+}
+
 .page-game.page-case:not(.page-404) main.case {
   --gp-1: 0.5rem; --gp-2: 1rem; --gp-3: 1.5rem; --gp-4: 2.5rem; --gp-5: 4rem; --gp-6: 7rem;
-  --gp-label: #8f8878; --gp-body: #bdb59e; --gp-lead: #f1ecd8; --gp-hair: rgba(228, 221, 198, 0.3); --gp-plate: rgb(4 4 5);
-  --measure: 36rem; --gp-pad: var(--gutter);
+  --gp-pad: var(--gutter);
   padding-top: calc(clamp(2rem, 6vh, 4rem) + 1.2rem);
   counter-reset: gp;
   margin-inline: auto;
-}
-@media (min-width: 1200px) {   /* the column pulls in to 2.5rem a side; --gp-pad follows so the opener still bleeds to the column edges */
-  .page-game.page-case:not(.page-404) main.case { --gp-pad: var(--gp-4); padding-inline: var(--gp-pad); }
-}
 
-/* ---- opener ---- */
-.page-game.page-case:not(.page-404) main.case > .gp-head {
-  position: relative; isolation: isolate; display: flex; flex-direction: column;
-  margin: var(--gp-2) calc(-1 * var(--gp-pad)) 0; padding: var(--gp-4) var(--gp-pad) var(--gp-3);
-  min-height: min(62vh, 620px);
-  clip-path: polygon(0 6px, 38% 0, 100% 4px, 100% calc(100% - 5px), 55% 100%, 0 calc(100% - 3px));
-}
-.page-game.page-case:not(.page-404) main.case > .gp-head::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--gp-plate); }
-.page-game.page-case:not(.page-404) main.case > .gp-head::after {
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(228, 221, 198, 0.16);
-  clip-path: polygon(0 6px, 38% 0, 100% 4px, 100% 5px, 38% 1px, 0 7px);
-}
-.page-game.page-case:not(.page-404) main.case .gp-art {
-  position: absolute; right: 0; top: 0; width: 58%; height: 100%; object-fit: cover; object-position: var(--gp-pos, center); z-index: -1; max-width: none; margin: 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(0deg, transparent 8%, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(0deg, transparent 8%, #000 30%); -webkit-mask-composite: source-in; mask-composite: intersect;   /* second layer: the picture also fades out towards the bottom edge, so the facts strip always sits on clean plate */
-}
-.page-game.page-case:not(.page-404) main.case .gp-det {
-  display: flex; align-items: center; gap: 12px;
-  font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label);
-}
-.page-game.page-case:not(.page-404) main.case .gp-det i { display: block; width: 9px; height: 9px; background: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case .gp-det s { display: block; width: 1px; height: 12px; background: var(--gp-hair); text-decoration: none; }
-.page-game.page-case:not(.page-404) main.case .gp-head h1 {
-  font-family: var(--type-head); font-weight: 700; text-transform: uppercase; color: var(--type-cream);
-  font-size: clamp(3.2rem, 6vw, 5.75rem); line-height: 0.9; letter-spacing: 0.02em; margin: var(--gp-3) 0;
-}
-.page-game.page-case:not(.page-404) main.case .gp-head p.gp-lead {
-  font: 500 1.25rem/1.4 var(--type-read); color: var(--gp-lead); max-width: 30rem; margin: 0;
-}
-.page-game.page-case:not(.page-404) main.case .gp-meta {
-  display: flex; flex-wrap: wrap; gap: 6px 0; overflow: hidden; margin: auto 0 0; padding-top: var(--gp-4);
-  font: 500 12px/1 var(--type-mono); letter-spacing: 0.06em; text-transform: uppercase;
-}
-.page-game.page-case:not(.page-404) main.case .gp-meta div { position: relative; display: flex; align-items: center; gap: 7px; margin-right: 29px; }
-.page-game.page-case:not(.page-404) main.case .gp-meta div + div::before { content: ""; position: absolute; left: -15px; top: 0; bottom: 0; width: 1px; background: var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case .gp-meta dt { font: inherit; letter-spacing: 0.14em; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case .gp-meta dd { margin: 0; font: inherit; color: var(--type-cream); }
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case > .gp-head { min-height: 0; }
-  .page-game.page-case:not(.page-404) main.case .gp-art {
-    position: static; order: -1; flex: none; width: calc(100% + 2 * var(--gp-pad)); height: clamp(140px, 42vw, 280px); margin: calc(-1 * var(--gp-4)) calc(-1 * var(--gp-pad)) var(--gp-3);
-    /* under 900 px the picture is a band across the top of the plate at full strength, never behind the text; the desktop mask stays (in from the left, out at the bottom) */
+  @media (width >= 1200px) {   /* the column pulls in to 2.5rem a side; --gp-pad follows so the opener still bleeds to the column edges */
+    --gp-pad: var(--gp-4); padding-inline: var(--gp-pad);
   }
-  .page-game.page-case:not(.page-404) main.case .gp-meta { flex-direction: column; flex-wrap: nowrap; gap: var(--gp-1) 0; }
-  .page-game.page-case:not(.page-404) main.case .gp-meta div { display: grid; grid-template-columns: 6.5rem 1fr; align-items: baseline; margin-right: 0; }
-  .page-game.page-case:not(.page-404) main.case .gp-meta div + div::before { content: none; }
-  .page-game.page-case:not(.page-404) main.case .gp-meta dd { line-height: 1.3; }
-}
 
-/* ---- sections ---- */
-.page-game.page-case:not(.page-404) main.case > h2 {
-  counter-increment: gp; font-family: var(--type-head); font-weight: 700; text-transform: uppercase; color: var(--type-cream);
-  font-size: clamp(2rem, 3.2vw, 2.75rem); line-height: 1; letter-spacing: 0.03em; margin: var(--gp-6) 0 var(--gp-3);
-}
-.page-game.page-case:not(.page-404) main.case > h2::before {
-  content: counter(gp, decimal-leading-zero); display: block; width: 3rem; border-top: 1px solid var(--gp-hair);
-  padding-top: var(--gp-2); margin-bottom: var(--gp-2);
-  font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label);
-}
-.page-game.page-case:not(.page-404) main.case > p {
-  font: 400 1.0625rem/1.65 var(--type-read); color: var(--gp-body); max-width: var(--measure); margin: 0 0 var(--gp-2);
-}
-.page-game.page-case:not(.page-404) main.case > .gp-head + p { margin-top: var(--gp-4); }
-.page-game.page-case:not(.page-404) main.case > h2 + p {
-  font: 500 1.25rem/1.4 var(--type-read); color: var(--gp-lead); max-width: var(--measure); margin-bottom: var(--gp-3);
-}
-.page-game.page-case:not(.page-404) main.case > p.caption,
-.page-game.page-case:not(.page-404) main.case > .gp-stage > p.caption {
-  font: 400 0.72rem/1.6 var(--type-mono); letter-spacing: 0; text-transform: none; color: var(--gp-label); max-width: 44rem; margin: 0 0 var(--gp-4);
-}
+  p, ul, li { --measure: var(--gp-measure); }   /* style.css's .case --measure (34rem) must not reach the max-widths on p, ul, li */
 
-/* ---- media ---- */
-.page-game.page-case:not(.page-404) main.case > .clip,
-.page-game.page-case:not(.page-404) main.case > .embed { margin: var(--gp-4) 0 var(--gp-2); }
-.page-game.page-case:not(.page-404) main.case > .clip { outline: 1px solid var(--line); outline-offset: -1px; }
-.page-game.page-case:not(.page-404) main.case > .clip.gp-narrow { max-width: 50rem; }   /* 4:3 and taller media */
-.page-game.page-case:not(.page-404) main.case .embed-shell::before { content: none; }
-.page-game.page-case:not(.page-404) main.case .embed-shell { box-shadow: 0 0 0 1px var(--line); }
-.page-game.page-case:not(.page-404) main.case .embed-play {
-  font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; color: var(--type-cream); text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 14px;   /* square and label centred as one group on the plate */
-}
-.page-game.page-case:not(.page-404) main.case .embed-play::before {
-  width: 15rem; max-width: none; height: 3rem; background: var(--gp-plate); border: 1px solid var(--gp-hair); box-sizing: border-box;
-  clip-path: none; -webkit-mask-image: none; mask-image: none;
-}
-.page-game.page-case:not(.page-404) main.case .embed-play::after {
-  content: ""; order: -1; flex: none; width: 9px; height: 9px;
-  background: var(--type-red);
-}
-.page-game.page-case:not(.page-404) main.case .embed-play:hover,
-.page-game.page-case:not(.page-404) main.case .embed-play:focus-visible { color: var(--type-tag-ink); }
-.page-game.page-case:not(.page-404) main.case .embed-play:hover::before,
-.page-game.page-case:not(.page-404) main.case .embed-play:focus-visible::before { background: var(--type-tag-bg); }
-/* download-only game: <div class="gp-download"><a class="embed-play">…</a><p class="caption">…</p></div>. The plate sits beside its line with no picture behind it (a plate on a picture reads as a video to play) */
-.page-game.page-case:not(.page-404) main.case .gp-download { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-2) var(--gp-3); margin-block: var(--gp-4); }
-.page-game.page-case:not(.page-404) main.case .gp-download .embed-play { position: relative; inset: auto; flex: none; width: 15rem; height: 3rem; background: none; }
-.page-game.page-case:not(.page-404) main.case .gp-download .caption { margin: 0; }
-
-/* ---- per page ---- */
-/* HeavyLight: from 900 px up the title screen is drawn at its own pixel size, anchored right and top, so the lit lamp and crate sit in the opaque half; a third mask layer hides everything left of the picture's own left edge */
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-art {
-    --gp-edge: linear-gradient(270deg, #000 520px, transparent 650px);
-    object-fit: none; object-position: right -928px top -299px;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(0deg, transparent 8%, #000 30%), var(--gp-edge);
-    mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(0deg, transparent 8%, #000 30%), var(--gp-edge);
+  /* ---- opener ---- */
+  > .gp-head {
+    position: relative; isolation: isolate; display: flex; flex-direction: column;
+    margin: var(--gp-2) calc(-1 * var(--gp-pad)) 0; padding: var(--gp-4) var(--gp-pad) var(--gp-3);
+    min-height: min(62vh, 620px);
+    clip-path: polygon(0 6px, 38% 0, 100% 4px, 100% calc(100% - 5px), 55% 100%, 0 calc(100% - 3px));
   }
-}
-/* 900 to 1099 px: the man in red (413 to 452 px from the plate's right edge) would sit under the lead text, so the layer ends earlier and hides him whole */
-@media (min-width: 900px) and (max-width: 1099px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-art { --gp-edge: linear-gradient(270deg, #000 362px, transparent 404px); }
-}
-/* Conclusus FIG. 06: the level grid. A name column, then one cell per level (1 to 30) on every row; i.on = the mechanic is in that level, .cc-first = the level it first appears (red). */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl {
-  display: grid; grid-template-columns: 11rem 2rem repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)); gap: var(--gp-1) 2px; align-items: center; margin: 0; padding: 0; list-style: none;
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl > li { display: contents; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl b {
-  padding-right: var(--gp-2); font: 500 12px/1.35 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gp-lead);
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i {
-  display: block; height: 14px; box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.1);
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i.on { background: rgba(228, 221, 198, 0.38); box-shadow: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl small { padding-right: 2px; text-align: right; font: 500 12px/1 var(--type-mono); color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i:nth-of-type(11), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(13) { grid-column-start: 14; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i:nth-of-type(21), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(23) { grid-column-start: 25; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span {
-  align-self: stretch; padding-top: var(--gp-1); border-top: 1px solid var(--gp-hair); font: 500 12px/1 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); white-space: nowrap; overflow: visible;
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:last-child { direction: rtl; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl i.cc-first { background: var(--type-red); }
-/* Conclusus FIG. 02: one jump drawn side-on (svg lines only), the four timings marked by red head numerals over the drawing, then a key: numeral, mono label, grey line. */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump { position: relative; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump svg { display: block; width: 100%; height: auto; fill: none; stroke: var(--type-cream); stroke-width: 1.5; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-dim { stroke: var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-dash { stroke: var(--gp-hair); stroke-dasharray: 4 5; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-hot, .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump .cc-jump-stop { stroke-width: 4; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i, .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li::before {
-  font: 700 36px/1 var(--type-head); font-style: normal; color: var(--type-red);
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i { position: absolute; transform: translate(-50%, -50%); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { left: 34.4%; top: 66.7%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { left: 54.2%; top: 12%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(3) { left: 77.3%; top: 57.3%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(4) { left: 88.8%; top: 52%; }
-/* the two measuring lines' labels: coyote ends at its line's right tick, apex centred under its line */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { position: absolute; top: 92.5%; font: 500 12px/1 var(--type-mono); color: var(--gp-body); white-space: nowrap; transform: translateX(-50%); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(1) { left: 34.4%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(2) { left: 45.8%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t:nth-of-type(3) { left: 72.9%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-3) 0 0; padding: var(--gp-2) 0 0; border-top: 1px solid var(--gp-hair); list-style: none; counter-reset: cc-jump; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; counter-increment: cc-jump; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key > li::before { content: counter(cc-jump); grid-row: 1 / span 2; min-width: 1rem; font-size: 28px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key b { font: 500 13px/1.2 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key em { margin-top: 4px; font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); }
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i { font-size: 17px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(1) { top: 62%; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(2) { top: 11%; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(3) { top: 55%; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump > i:nth-of-type(4) { top: 47%; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-key { grid-template-columns: minmax(0, 1fr); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { font-size: 9px; }
-}
-@media (max-width: 559px) {   /* phones: the two left measures would touch; the key under the drawing gives the three times */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-jump-t { display: none; }
-}
-/* Conclusus diagrams in VoidScape FIG. 01's look (owner 2026-12-01): each step's number is a red head numeral cut into the card's top line, and the first card, where you start, has a cream line. A lone card (FIG. 07's base) keeps the cream line, no number. */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li { padding-top: calc(var(--gp-3) + 0.5rem); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li::before {
-  content: counter(gp-dia); position: absolute; top: -0.5px; left: calc(var(--gp-3) - 4px); padding: 0 4px; background: var(--gp-plate);
-  font: 700 36px/1 var(--type-head); letter-spacing: 0; color: var(--type-red); transform: translateY(-50%);
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li:only-child::before { display: none; }
-/* FIG. 07: one red mark, the arrow from the base into what it bought; fan line and stubs stay hairline (owner: fan in red was too much) */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-stack::before { background: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); }   /* the number sits over the text edge: cards pad --gp-2 in a five-step flow and at 900-1199 px */
-@media (min-width: 900px) and (max-width: 1199px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); font-size: 30px; }
-}
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li { padding-top: calc(var(--gp-2) + 0.75rem); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-dia-flow > li::before { grid-column: auto; font-size: 28px; left: calc(var(--gp-2) - 4px); }   /* grid-column auto: placed from the card edge, not the text column; over the pictogram column, clear of the down arrows in the middle */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .gp-figure-body:has(.cc-tl) { padding: var(--gp-3) var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl { grid-template-columns: 7.5rem 1.25rem repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl b { padding-right: 8px; font-size: 11px; letter-spacing: 0.06em; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(7), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(17), .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl-axis span:nth-child(27) { visibility: hidden; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-tl small { padding-right: 0; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-3); }
-}
-/* Conclusus FIG. 01: the five cards are parts of a level, not steps, so no arrows between them */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-parts .gp-dia-flow > li + li::after { display: none; }
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-2); }   /* figure/div: outranks the sheet's five-step :has() gap */
-}
-/* Conclusus FIG. 05: a hub row of two states, one lane each way, centre column wider for the two labels */
-@media (min-width: 1200px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-row { grid-template-columns: minmax(0, 1fr) 18rem minmax(0, 1fr); }
-}
-@media (max-width: 1199px) {   /* stacked: the two lanes sit side by side, each arrow the full gap, so 1 lands on Silver and 2 on Green */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-pair { flex-direction: row; gap: var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lane { flex: 1 1 0; min-width: 0; }
-}
-@media (max-width: 559px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-pair { gap: var(--gp-1); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lane { grid-template-columns: 18px 11px minmax(0, 1fr); column-gap: 6px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lbl { font-size: 12px; letter-spacing: 0.04em; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-conclusus"] .cc-beat .gp-dia-lbl > em { font-size: 11px; letter-spacing: 0.04em; }
-}
-/* HeavyLight FIG. 01: three side views of the beam rule; stacked under 900 px */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-beam { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: end; min-height: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg {
-  display: block; width: 100%; max-width: 20rem; height: auto; margin-bottom: var(--gp-2); overflow: visible;
-  fill: none; stroke: var(--type-cream); stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; shape-rendering: crispEdges;
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-dim { stroke: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-fill { fill: var(--gp-plate); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-arrow { fill: var(--type-cream); stroke: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-svg .hl-ghost { stroke: var(--gp-label); stroke-dasharray: 3 3; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel span { font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-beam { grid-template-columns: repeat(3, 1fr); }
-}
-
-/* HeavyLight FIG. 01 numerals; FIG. 02: a two-row time chart of the two lamp kinds; FIG. 03: the shared base-and-stack (Conclusus FIG. 07's arrow) with a header over the stack, so the options read as one pick, not a sequence */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-n { font: 700 36px/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-panel > .gp-dia-n { display: block; margin-bottom: var(--gp-1); }
-/* FIG. 02: <figure class="gp-figure"><div class="gp-figure-body hl-lamps"> two div.hl-lamp (svg.gp-dia-ico, div.hl-lamp-t > b + span, div.hl-bar > div.hl-blocks of i.hl-on / i.hl-off + div.hl-labels of span), then p.hl-time */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-lamps { display: grid; gap: var(--gp-4); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-lamp { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.875rem var(--gp-2); align-items: center; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-lamp .gp-dia-ico { margin: 0; grid-row: 1; }   /* the shared phone rule spans it over three rows, which stretches the text row */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-lamp-t b { display: block; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-lamp-t span { display: block; margin-top: var(--gp-1); font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-bar { --c: 1fr; grid-column: 1 / -1; position: relative; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-bar-sw { --c: 3fr 2fr; padding-top: 2.5rem; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-bar-bl { --c: repeat(6, 1fr); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-blocks, .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-labels { display: grid; grid-template-columns: var(--c); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-blocks > i { display: block; height: 14px; box-sizing: border-box; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-blocks > .hl-on { background: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-blocks > .hl-off { border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-labels { margin-top: var(--gp-1); font: 500 11px/1 var(--type-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gp-label); white-space: nowrap; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-e { position: absolute; left: 0; top: 0; font-size: 30px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-bar-sw::before { content: ""; position: absolute; left: 9px; top: 30px; height: calc(2.5rem - 30px); border-left: 1px solid var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-time { display: flex; justify-content: flex-end; max-width: none; padding: 0; align-items: center; margin: calc(-1 * var(--gp-2)) 0 0; font: 500 11px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-lamp { grid-template-columns: 3rem 15rem minmax(0, 1fr); gap: var(--gp-3); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-bar { grid-column: auto; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-time { margin: calc(-1 * var(--gp-3)) 0 0; }
-}
-/* FIG. 03: base card left, header + three option cards right; the red arrow runs from the base card's edge to the hairline fan line, stubs from the line to each card */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-flow > li::before { display: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-flow > li { border-color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack::before { background: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li:not(.hl-pick) { justify-content: center; min-height: 3.5rem; box-sizing: border-box; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li:not(.hl-pick) > b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick { display: block; padding: 0; border: 0; font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick::before { display: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick > b { display: block; font-weight: inherit; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick > em { display: block; margin-top: 6px; font-style: normal; font-size: 12px; letter-spacing: 0.1em; color: var(--gp-label); }
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) { padding-top: calc(var(--gp-4) + 3rem); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack { align-self: center; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack::before { left: calc(-1 * var(--gp-dia-gap)); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack::after { left: calc(22px - var(--gp-dia-gap)); top: 1.75rem; bottom: 1.75rem; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li::before { width: calc(var(--gp-dia-gap) - 22px); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick { position: absolute; left: 0; bottom: calc(100% + var(--gp-1)); white-space: nowrap; }
-}
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) { --gp-dia-gap: 22px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack::before { top: calc(-1 * var(--gp-dia-gap)); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .gp-dia-body:has(.hl-pick) .gp-dia-stack > li.hl-pick { padding: var(--gp-1) 0 var(--gp-1); text-align: center; }
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1) var(--gp-3); margin-top: var(--gp-2); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-get .caption { margin: 0; padding: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-itch { display: flex; align-items: center; justify-content: center; width: 15rem; max-width: 100%; height: 3rem; box-sizing: border-box; background: var(--gp-plate); border: 1px solid var(--gp-hair); font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-itch:hover, .page-game.page-case:not(.page-404) main.case[data-redlines="case-heavylight"] .hl-itch:focus-visible { background: var(--type-tag-bg); color: var(--type-tag-ink); }
-
-/* Sector Zero FIG. 01: the steps keep their own height, centred on the taller outcome stack (rows: 1fr, steps, 1fr, rail).
-   The stack spans the three top rows and is opaque above the under rail, so the rail's left leg rises to Explore's bottom and its right leg shows only under the stack. */
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-body.gp-dia-widen { grid-template-rows: 1fr auto 1fr var(--gp-dia-rail); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-widen .gp-dia-stack { grid-row: 1 / 4; grid-column: 4; z-index: 1; background: var(--gp-plate); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-widen .gp-dia-rail.gp-dia-under { grid-row: 3 / 5; height: auto; }
-  /* the stack's heading "One edit can": a first li, no card; the fan line starts at the first card (heading 12px + gap .5rem + the usual 1.5rem) */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-stack:has(> .sz-head)::after { top: calc(12px + var(--gp-1) + 1.5rem); }
-  /* FIG. 02, the storm: three columns, the stack as tall as the step cards and its three cards sharing that height */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-body.sz-storm { grid-template-columns: 1fr 1fr 1.8fr; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-storm .gp-dia-stack > li { flex: 1; }
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-stack > li.sz-head { padding: 0; border: 0; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-stack > li.sz-head::before { display: none; }
-/* Sector Zero figures in the look of VoidScape FIG. 01 (owner 2026-12-01): each step's number is a red head numeral cut into its card's top line, like the Hub's 0;
-   the first card (a lone step: its only card, unnumbered) has the full cream line. */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { content: counter(gp-dia); position: absolute; left: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 700 36px/1 var(--type-head); letter-spacing: 0; color: var(--type-red); pointer-events: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
-/* FIG. 06: a step that is planned, not built, gets a dashed card */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li.sz-plan { border-style: dashed; }
-/* "Not built yet", cut into the dashed card's top line at the right like the numeral at the left (<small class="sz-tag"> inside li.sz-plan) */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li.sz-plan > .sz-tag { position: absolute; right: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 500 11px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); pointer-events: none; }
-@media (min-width: 900px) and (max-width: 1199px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li.sz-plan > .sz-tag { right: calc(var(--gp-2) - 4px); }
-}
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li.sz-plan > .sz-tag { grid-column: 2; grid-row: 1; right: -4px; top: calc(-1 * var(--gp-2) - 0.5px); }   /* same pinning as the numeral: against the text column's grid area, which sits the card's padding in */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { grid-column: 1; grid-row: 1; left: -4px; top: calc(-1 * var(--gp-2) - 0.5px); font-size: 28px; }   /* the card is a grid here: an absolute child is placed against its grid area, so pin it to column 1 (the pictogram column) */
-}
-
-/* Sector Zero FIG. 05, Brian's worker record: <figure class="gp-figure sz-rec"><div class="gp-figure-body"><p class="sz-rec-head">path</p><dl class="sz-rec-file"><div><dt>Key:</dt> <dd>value</dd></div>…</dl>
-   <ul class="sz-rec-fx"><li><small>Field</small><svg class="gp-dia-ico" aria-hidden="true">…</svg><span>Effect<em>Second line</em></span></li>×3</ul></div><figcaption>…</figcaption></figure>
-   From 900 px one grid: file card in column 1 (its plate is ::before over all rows), the three effect cards in column 3 on the rows of Weight, Height, Password; each li's ::before/::after draw the hairline and the .go arrow (box shaft + border-triangle head) across column 2. Under 900 px the card is on top and the effects stack under it, each led by its field name (small). */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec .gp-figure-body { display: grid; grid-template-columns: minmax(0, 18rem) 3.5rem minmax(0, 1fr); grid-template-rows: auto repeat(7, minmax(3.5rem, auto)); align-items: center; min-height: 0; }   /* every field row the same height, so the file reads evenly whether or not a row has an effect */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec .gp-figure-body::before { content: ""; grid-column: 1; grid-row: 1 / span 8; align-self: stretch; border: 1px solid var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-head { grid-column: 1; grid-row: 1; margin: 0; padding: var(--gp-2) var(--gp-2) var(--gp-1); font: 400 0.9375rem/1.4 var(--type-mono); color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file { display: contents; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-say { grid-column: 3; grid-row: 2 / 4; align-self: center; margin: 0; padding: 0; font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-say > b { display: block; font-weight: inherit; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-say > em { display: block; margin-top: 6px; font-style: normal; font-size: 12px; letter-spacing: 0.1em; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div { grid-column: 1; margin: 0; padding: 0.3rem var(--gp-2); font: 400 0.9375rem/1.4 var(--type-mono); color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:last-child { padding-bottom: var(--gp-2); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(1) { grid-row: 2; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(2) { grid-row: 3; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(3) { grid-row: 4; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(4) { grid-row: 5; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(5) { grid-row: 6; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(6) { grid-row: 7; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file > div:nth-child(7) { grid-row: 8; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file dt, .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file dd { display: inline; margin: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-file dt { color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx { display: contents; list-style: none; margin: 0; padding: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li { grid-column: 3; position: relative; display: flex; align-items: center; gap: var(--gp-2); max-width: none; margin: 3px 0; padding: 0.35rem var(--gp-2); border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(1) { grid-row: 4; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(2) { grid-row: 5; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(3) { grid-row: 6; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(4) { grid-row: 8; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx .gp-dia-ico { width: 2rem; height: 2rem; margin: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > span { font: 400 0.9375rem/1.3 var(--type-read); color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > span > em { display: block; margin-top: 2px; font-style: normal; font-size: 0.8125rem; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > small { display: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::before {   /* hairline, then the arrow's 12x5 shaft; the head is ::after, tip on the card edge */
-  content: ""; position: absolute; right: 100%; top: calc(50% - 2.5px); width: 3.5rem; height: 5px;
-  background: linear-gradient(var(--gp-hair), var(--gp-hair)) 0 50% / calc(100% - 22px) 1px no-repeat, linear-gradient(var(--sz-arrow, var(--type-cream)), var(--sz-arrow, var(--type-cream))) right 10px center / 12px 5px no-repeat;
-}
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::after { content: ""; position: absolute; right: 100%; top: calc(50% - 6px); width: 0; height: 0; border: 6px solid transparent; border-right: 0; border-left: 10px solid var(--sz-arrow, var(--type-cream)); }
-/* red guides the eye (owner 2026-12-01: "use some red when we can in each graphic", no forced numbers): the field-to-effect arrows are red;
-   on phones, where the arrows are hidden, a small red square leads each field label */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx { --sz-arrow: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > small::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec .gp-figure-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-items: start; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-say { grid-column: 1; grid-row: 9; margin: var(--gp-2) 0 0; }   /* after the file card (rows 1 to 8), the effect cards' own gap */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li:nth-child(n) { grid-column: 1; grid-row: auto; flex-wrap: wrap; margin: var(--gp-2) 0 0; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > span { flex: 1 1 0; min-width: 0; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li > small { display: block; flex: 0 0 100%; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::before, .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-rec-fx > li::after { display: none; }
-}
-
-/* Sector Zero FIG. 04, the shell's commands: <figure class="gp-figure sz-shell"><span class="sr-only">…</span><div class="gp-figure-body"><div class="sz-shell-card"><p class="sz-shell-head">Head</p><dl><div><dt>cmd</dt><dd>Text.</dd></div>×4</dl></div><div class="sz-shell-card sz-shell-game">…×3</div></div><figcaption>…</figcaption></figure>
-   Card 1 is quiet (hairline, body text), card 2 bright (cream line and text); side by side from 900 px, 2 : 3, same height. */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell .gp-figure-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gp-3); min-height: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-game { border-color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-head { margin: 0; padding: var(--gp-2) var(--gp-2) var(--gp-1); font: 400 0.9375rem/1.4 var(--type-mono); color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card dl { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; margin: 0; padding: 0 0 var(--gp-1); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: baseline; margin: 0; padding: 0.3rem var(--gp-2); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card dt, .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card dd { margin: 0; font-size: 0.9375rem; line-height: 1.4; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card dt { font-family: var(--type-mono); color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card dt::before { content: "> "; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-card dd { font-family: var(--type-read); color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-game dd { color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell-game .sz-shell-head::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }   /* the figure's one red mark: look at the game's verbs first (owner 2026-12-04: every figure carries a tiny red detail) */
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-shell .gp-figure-body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gp-4); }
-}
-
-/* Sector Zero FIG. 03, the room plan: <figure class="gp-figure sz-room"><div class="gp-figure-body"><div class="sz-room-plan"><svg viewBox="40 -40 1340 600" aria-hidden="true">…</svg><span class="sz-room-tag">TRM</span>×3</div>
-   <dl class="sz-room-key"><div><dt>TRM</dt><dd><b>Name.</b> One line.</dd></div>×6</dl></div><figcaption>…</figcaption></figure>
-   Svg classes: sz-f solid fill (marks, dots), sz-n zone numerals with sz-w words.
-   Tag n's anchor is the leader's far end (left = (x - 40) / 1340, top = (y + 40) / 600) and the tag's transform picks which corner sits there; svg classes: sz-p wall band, sz-gf/sz-g floor grid, sz-s shelving and furniture, sz-t bay ticks, sz-o object, sz-h halo, sz-f solid mark, sz-b dimension lines and scale bar (text larger under 900 / 600 px). */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room .gp-figure-body { min-height: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan { position: relative; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan svg { display: block; width: 100%; height: auto; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan :is(path, rect, circle) { vector-effect: non-scaling-stroke; fill: none; stroke: var(--type-cream); stroke-width: 1.5px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-o { stroke-width: 2px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-s { stroke: var(--gp-label); stroke-width: 1px; fill: var(--type-cream); fill-opacity: 0.04; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-t, .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-g { stroke: var(--gp-hair); stroke-width: 1px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-g { opacity: 0.6; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-gf { fill: url(#sz-grid); stroke: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-p { fill: var(--type-cream); fill-opacity: 0.85; stroke: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-h { stroke: var(--type-cream); stroke-width: 1px; stroke-dasharray: 3 4; opacity: 0.35; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b text { font: 500 16px var(--type-mono); fill: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-f { fill: var(--type-cream); stroke: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-n text { font: 700 48px var(--type-head); fill: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-n .sz-w { font: 500 13px var(--type-mono); letter-spacing: 0.2em; fill: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port { display: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag { position: absolute; white-space: nowrap; padding: 5px 6px; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--type-cream); background: var(--gp-plate); border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(1) { left: 10.88%; top: 72.23%; transform: translate(-50%, -170%); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(2) { left: 90.00%; top: 30.23%; transform: translate(-50%, calc(-100% - 6px)); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(3) { left: 92.12%; top: 67.01%; transform: translate(calc(-100% - 10px), -50%); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-4) 0 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key dt { margin: 0 0 var(--gp-1); font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key dd { margin: 0; font: 400 0.9375rem/1.5 var(--type-read); color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key dd b { font-weight: 500; color: var(--type-cream); }
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room .gp-figure-body { padding: var(--gp-3) var(--gp-1); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-key { padding: 0 var(--gp-1); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag { padding: 3px 4px; font-size: 10px; letter-spacing: 0.12em; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b text { font-size: 24px; }
-}
-@media (max-width: 599px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b text { font-size: 36px; }
-  /* 6.00 centred on its dimension line (x -60) with a plate knockout: the 20 units left of the line cannot hold 36px glyphs. Moves (-70, 240) to (-60, 240), turned -90. */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b .sz-v { transform-box: view-box; transform-origin: 0 0; transform: translate(-300px, 170px) rotate(-90deg); dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-b .sz-m { display: none; }
-  /* Portrait plan (owner: "can we put it on the vertical on the phone?"): a second svg, the 14.40 m length running down, labels upright. */
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-land { display: none; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port { display: block; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-gf { fill: url(#sz-grid-p); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-b text { font-size: 26px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-b .sz-k { dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-n text { font-size: 64px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-plan .sz-port .sz-n .sz-w { font-size: 20px; letter-spacing: 0.12em; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(1) { left: 40.00%; top: 13.01%; transform: translate(10px, -50%); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(2) { left: 63.78%; top: 88.53%; transform: translate(-50%, calc(-100% - 6px)); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-sector-zero"] .sz-room-tag:nth-of-type(3) { left: 40.00%; top: 92.44%; transform: translate(10px, calc(-100% - 6px)); }
-}
-
-/* ---- end nav ---- */
-.page-game.page-case:not(.page-404) main.case > .case-nav {
-  margin-top: var(--gp-6); padding: var(--gp-4) 0 var(--gp-5); border-top: 1px solid var(--line);   /* bottom room: the links sat 3 px above the footer band */
-  display: flex; justify-content: space-between; align-items: flex-end;
-}
-.page-game.page-case:not(.page-404) main.case .gp-next { text-align: right; }
-.page-game.page-case:not(.page-404) main.case .gp-next small {
-  display: block; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); margin-bottom: var(--gp-1);
-  transition: color 0.2s ease;
-}
-.page-game.page-case:not(.page-404) main.case .gp-next b {
-  font-family: var(--type-head); font-weight: 700; font-size: 2.5rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: var(--type-cream);
-}
-.page-game.page-case:not(.page-404) main.case .gp-next:hover small,
-.page-game.page-case:not(.page-404) main.case .gp-next:focus-visible small, .page-game.page-case:not(.page-404) main.case .gp-next:hover b, .page-game.page-case:not(.page-404) main.case .gp-next:focus-visible b { color: inherit; }   /* the title too: cream on the cream hover paper made it vanish */
-
-/* ---- slots (markup in the comments; none used yet) ---- */
-/* <figure class="gp-figure"><div class="gp-figure-body">…</div><figcaption class="gp-cap"><b>FIG. 01</b> Caption</figcaption></figure> */
-.page-game.page-case:not(.page-404) main.case .gp-figure { margin: var(--gp-5) 0; }
-.page-game.page-case:not(.page-404) main.case .gp-figure-body { background: var(--gp-plate); border: 1px solid var(--line); padding: var(--gp-4); min-height: 12rem; }
-.page-game.page-case:not(.page-404) main.case .gp-cap { font: 400 0.72rem/1.6 var(--type-mono); color: var(--gp-label); margin-top: var(--gp-2); }
-.page-game.page-case:not(.page-404) main.case .gp-cap b { color: var(--type-cream); letter-spacing: 0.2em; font-weight: 500; }
-
-/* ---- diagrams (gp-dia): a gameplay loop as a row of numbered steps, arrows between them, and up to two "back" rails that close the loop.
-   Text is HTML (real type sizes at every width, stacks on phones); only the step pictograms are inline SVG. Nothing animates.
-   <figure class="gp-dia">
-     <div class="gp-dia-body">
-              <ol class="gp-dia-flow">
-         <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true">…</svg><b>Read</b><span>One short line.</span></li>     2 to 6 steps, numbered by the sheet
-       </ol>
-       <div class="gp-dia-rail gp-dia-under gp-dia-from-4 gp-dia-to-1"><span>Next level</span></div>          rail under the row
-     </div>
-     <figcaption class="gp-cap"><b>FIG. 01</b> One sentence.</figcaption>
-   </figure>
-   Rails are back rails (from a later step to an earlier one); the arrow (the site's .go arrow) lands on the earlier step. Under 900 px the steps stack, the arrows point down and the rails become side
-   brackets (above -> left, under -> right) with the label turned along them, so a rail label stays under about 20 characters. */
-.page-game.page-case:not(.page-404) main.case .gp-dia { margin: var(--gp-4) 0 var(--gp-5); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-body {
-  --gp-dia-gap: 3.5rem; --gp-dia-port: 2.25rem; --gp-dia-rail: 2.75rem;
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 var(--gp-dia-gap);
-  background: var(--gp-plate); border: 1px solid var(--line); padding: var(--gp-4); counter-reset: gp-dia;
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia .gp-cap { font-size: 0.8125rem; color: var(--gp-body); }   /* diagram captions: brighter and a touch larger than the plain figure caption */
-@media (min-width: 900px) {   /* Sector Zero's loop: each step's card is wider than the one before, the room opening up */
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body.gp-dia-widen { grid-template-columns: 1.1fr 1.4fr 1.5fr 1.9fr; }
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-flow { display: contents; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-flow > li {
-  grid-row: 2; position: relative; display: flex; flex-direction: column; align-items: flex-start; list-style: none; margin: 0; padding: var(--gp-3);
-  border: 1px solid var(--gp-hair); counter-increment: gp-dia;
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-flow > li::before { content: counter(gp-dia, decimal-leading-zero); font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-flow > li + li::after, .page-game.page-case:not(.page-404) main.case .gp-dia-rail::after {   /* the site's .go arrow, one definition, turned by transforms; origin 0 0 + a translate keeps it on whole pixels so left/top place the box it covers on screen */
-  content: ""; position: absolute; width: 22px; height: 13px; background: var(--type-cream); transform-origin: 0 0;
-  clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%);
-  top: calc(50% - 6.5px); left: calc(-0.5 * var(--gp-dia-gap) - 12px);
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-ico {
-  display: block; flex: none; width: 3rem; height: 3rem; margin: var(--gp-3) 0 var(--gp-2); overflow: visible;
-  fill: none; stroke: var(--type-cream); stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter;
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-ico .gp-dia-dim { stroke: var(--gp-label); }                       /* secondary lines inside a pictogram */
-.page-game.page-case:not(.page-404) main.case .gp-dia-ico .gp-dia-solid { fill: var(--type-cream); stroke: none; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-flow b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-flow li > span { font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail {   /* a three-sided bracket from step "from" back to step "to"; its label sits on the far line */
-  grid-row: 1; grid-column: var(--a, 1) / var(--b, 3); position: relative; height: var(--gp-dia-rail); margin: 0 var(--gp-dia-port);
-  border: 1px solid var(--gp-hair); border-bottom: 0; display: flex; justify-content: center; align-items: flex-start;
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under { grid-row: 3; border: 1px solid var(--gp-hair); border-top: 0; align-items: flex-end; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail > span {
-  display: flex; align-items: center; gap: 9px; padding: 0 var(--gp-2); background: var(--gp-plate); transform: translateY(-50%); white-space: nowrap;
-  font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gp-body);
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under > span { transform: translateY(50%); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail::before, .page-game.page-case:not(.page-404) main.case .gp-dia-rail::after {   /* points down the left leg; the shaft is centred on the hairline; tip on the earlier step. Built from a box (shaft) and a border triangle (head), not a rotated clip-path: those paint on whole pixels, so the head stays one flat colour at any fractional layout position (the rotated clip-path left the wings at 75% in Firefox and Chromium) */
-  content: ""; position: absolute; left: -7px; background: none; clip-path: none; transform: none; width: 0; height: 0; border: 0 solid transparent;
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail::before { left: -3px; top: calc(100% - 22px); width: 5px; height: 12px; background: var(--gp-arrow, var(--type-cream)); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail::after { top: calc(100% - 10px); border-width: 10px 6px 0 7px; border-top-color: var(--gp-arrow, var(--type-cream)); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under::before { top: 10px; }   /* points up */
-.page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under::after { top: 0; border-width: 0 6px 10px 7px; border-bottom-color: var(--gp-arrow, var(--type-cream)); border-top-color: transparent; }
-/* a step that branches out (Sector Zero: Edit): ul.gp-dia-stack after the ol, in the last column, a stack of small outcome cards (pictogram + a few words, optional em second line).
-   Its ::before is the shared arrow from the last step; ::after is the fan's vertical line, each card's ::before a stub into it. A back rail may start at the stack (gp-dia-from-4). */
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack { grid-row: 2; position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--gp-1); margin: 0; padding: 0; list-style: none; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack::before {
-  content: ""; position: absolute; width: 22px; height: 13px; background: var(--type-cream); transform-origin: 0 0;
-  clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%);
-  top: calc(50% - 6.5px); left: calc(-0.5 * var(--gp-dia-gap) - 12px);
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack::after { content: ""; position: absolute; top: 1.5rem; bottom: 1.5rem; left: calc(-0.5 * var(--gp-dia-gap) + 12px); border-left: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack > li { position: relative; display: flex; align-items: center; gap: var(--gp-2); padding: var(--gp-1) var(--gp-2); border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack > li::before { content: ""; position: absolute; top: 50%; right: 100%; width: calc(0.5 * var(--gp-dia-gap) - 12px); border-top: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack .gp-dia-ico { width: 2rem; height: 2rem; margin: 0; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack > li > span { font: 400 0.9375rem/1.3 var(--type-read); color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-stack > li > span > em { display: block; margin-top: 2px; font-style: normal; font-size: 0.8125rem; color: var(--gp-label); }
-@media (max-width: 899px) {   /* under the steps: the arrow points down, no fan */
-  .page-game.page-case:not(.page-404) main.case .gp-dia-stack { grid-row: auto; grid-column: 2; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-stack::before { top: calc(-0.5 * var(--gp-dia-gap) - 12px); left: calc(50% - 6.5px); transform: translateX(13px) rotate(90deg); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-stack::after, .page-game.page-case:not(.page-404) main.case .gp-dia-stack > li::before { display: none; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-stack .gp-dia-ico { grid-column: auto; grid-row: auto; width: 2rem; height: 2rem; }
-}
-.page-game.page-case:not(.page-404) main.case .gp-dia-to-1 { --a: 1; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-from-3 { --b: 4; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-from-4 { --b: 5; }
-@media (min-width: 900px) and (max-width: 1199px) {
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body { --gp-dia-gap: 2.5rem; --gp-dia-port: 1.5rem; padding: var(--gp-3); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li { padding: var(--gp-2); }
-}
-@media (min-width: 900px) {   /* five or more steps (Conclusus FIG. 01): the tighter gap and card padding at every width, so a one-word title fits its card */
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) { --gp-dia-gap: 2.5rem; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li { padding: var(--gp-2); }
-}
-@media (min-width: 900px) and (max-width: 1199px) {
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) { padding: var(--gp-2); --gp-dia-gap: 2rem; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow b { font-size: 1.125rem; }
-}
-@media (max-width: 899px) {   /* stacked: [left bracket] [steps] [right bracket] */
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body {
-    --gp-dia-gap: 2.25rem; --gp-dia-port: 1.5rem; --gp-dia-rail: 1.5rem;
-    grid-auto-flow: row; grid-template-columns: var(--gp-dia-rail) minmax(0, 1fr) var(--gp-dia-rail); grid-auto-columns: auto; gap: var(--gp-dia-gap) 0; padding: var(--gp-3) var(--gp-1);
+  > .gp-head::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--gp-plate); }
+  > .gp-head::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: rgba(228, 221, 198, 0.16);
+    clip-path: polygon(0 6px, 38% 0, 100% 4px, 100% 5px, 38% 1px, 0 7px);
   }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li { grid-row: auto; grid-column: 2; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--gp-2); align-items: start; padding: var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li::before, .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li > b, .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li > span { grid-column: 2; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li > b { margin-top: var(--gp-1); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-ico { grid-column: 1; grid-row: 1 / span 3; width: 2.5rem; height: 2.5rem; margin: 0; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-flow > li + li::after {   /* the arrow points down */
-    top: calc(-0.5 * var(--gp-dia-gap) - 12px); left: calc(50% - 6.5px); transform: translateX(13px) rotate(90deg);
+  .gp-art {
+    position: absolute; right: 0; top: 0; width: 58%; height: 100%; object-fit: cover; object-position: var(--gp-pos, center); z-index: -1; max-width: none; margin: 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(0deg, transparent 8%, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(0deg, transparent 8%, #000 30%); -webkit-mask-composite: source-in; mask-composite: intersect;   /* second layer: the picture also fades out towards the bottom edge, so the facts strip always sits on clean plate */
   }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-rail, .page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under {
-    grid-column: 1; grid-row: var(--a, 1) / var(--b, 3); height: auto; margin: var(--gp-dia-port) 0;
-    border: 1px solid var(--gp-hair); border-right: 0; align-items: center; justify-content: flex-start;
+  .gp-det {
+    display: flex; align-items: center; gap: 12px;
+    font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label);
   }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under { grid-column: 3; border: 1px solid var(--gp-hair); border-left: 0; justify-content: flex-end; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-rail > span { writing-mode: vertical-rl; padding: var(--gp-1) 0; font-size: 10px; letter-spacing: 0.12em; transform: translateX(-50%) rotate(180deg); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under > span { transform: translateX(50%); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-rail::before { display: none; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-rail::after { left: auto; right: 0; top: -7px; width: 22px; height: 13px; border: 0; background: var(--gp-arrow, var(--type-cream)); clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-rail.gp-dia-under::after { right: auto; left: 0; top: -7px; border: 0; transform: translateX(22px) scaleX(-1); }
-  .page-game.page-case:not(.page-404) main.case .gp-stage { display: none; }   /* the play stage is desktop only */
-}
+  .gp-det i { display: block; width: 9px; height: 9px; background: var(--type-red); }
+  .gp-det s { display: block; width: 1px; height: 12px; background: var(--gp-hair); text-decoration: none; }
+  .gp-head h1 {
+    font-family: var(--type-head); font-weight: 700; text-transform: uppercase; color: var(--type-cream);
+    font-size: clamp(3.2rem, 6vw, 5.75rem); line-height: 0.9; letter-spacing: 0.02em; margin: var(--gp-3) 0;
+  }
+  .gp-head p.gp-lead {
+    font: 500 var(--gp-fs-6)/1.4 var(--type-read); color: var(--gp-lead); max-width: 30rem; margin: 0;
+  }
+  .gp-meta {
+    display: flex; flex-wrap: wrap; gap: 6px 0; overflow: hidden; margin: auto 0 0; padding-top: var(--gp-4);
+    font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-1); text-transform: uppercase;
+  }
+  .gp-meta div { position: relative; display: flex; align-items: center; gap: 7px; margin-right: 29px; }
+  .gp-meta div + div::before { content: ""; position: absolute; left: -15px; top: 0; bottom: 0; width: 1px; background: var(--gp-hair); }
+  .gp-meta dt { font: inherit; letter-spacing: var(--gp-tr-3); color: var(--gp-label); }
+  .gp-meta dd { margin: 0; font: inherit; color: var(--type-cream); }
+  @media (width < 900px) {
+    > .gp-head { min-height: 0; }
+    .gp-art {
+      position: static; order: -1; flex: none; width: calc(100% + 2 * var(--gp-pad)); height: clamp(140px, 42vw, 280px); margin: calc(-1 * var(--gp-4)) calc(-1 * var(--gp-pad)) var(--gp-3);
+      /* under 900 px the picture is a band across the top of the plate at full strength, never behind the text; the desktop mask stays (in from the left, out at the bottom) */
+    }
+    .gp-meta { flex-direction: column; flex-wrap: nowrap; gap: var(--gp-1) 0; }
+    .gp-meta div { display: grid; grid-template-columns: 6.5rem 1fr; align-items: baseline; margin-right: 0; }
+    .gp-meta div + div::before { content: none; }
+    .gp-meta dd { line-height: 1.3; }
+  }
 
-/* hub and spokes (VoidScape FIG. 01): figure.gp-dia > div.gp-dia-body.gp-dia-hub > div.gp-dia-row (node, pair, node, pair, node).
-   A node is a box (pictogram, b, span); gp-dia-start (the Hub) has the full cream border. A pair (gp-dia-pair-l / -r) is two div.gp-dia-lane, each a connector: div.gp-dia-top (i.gp-dia-n step number in the left gutter, div.gp-dia-lbl label block: b + em, or b em b em as a two-column grid with gp-dia-grid) and i.gp-dia-ln, a 1px line the full width of the gap ending in an arrowhead on the destination box (gp-dia-lt head on the left, gp-dia-rt head on the right).
-   Phones: boxes stack; each lane is a vertical line (head up for lt, down for rt) between the number gutter and the label. */
-.page-game.page-case:not(.page-404) main.case .gp-dia-body.gp-dia-hub { display: block; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-row { display: grid; grid-template-columns: minmax(0, 1fr) 14.5rem minmax(0, 1fr) 14.5rem minmax(0, 1fr); align-items: stretch; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: var(--gp-3) var(--gp-2); border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node.gp-dia-start { border-color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > span { font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-pair { display: flex; flex-direction: column; justify-content: center; gap: 28px; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lane { display: flex; flex-direction: column; gap: 12px; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-top { position: relative; margin-left: 36px; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl { display: block; text-align: left; white-space: nowrap; font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl > b { display: block; font-weight: inherit; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl > em { display: block; margin-top: 6px; font-style: normal; font-size: 11px; letter-spacing: 0.1em; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl.gp-dia-grid { display: grid; grid-template-columns: auto auto; column-gap: 12px; row-gap: 8px; align-items: baseline; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl.gp-dia-grid > em { margin-top: 0; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-pair-r .gp-dia-lbl > b { letter-spacing: 0.06em; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-ln { position: relative; display: block; height: 1px; background: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-ln::after { content: ""; position: absolute; top: -5px; width: 0; height: 0; border: 0 solid transparent; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lt .gp-dia-ln::after { left: 0; border-width: 5px 10px 6px 0; border-right-color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-rt .gp-dia-ln::after { right: 0; border-width: 5px 0 6px 10px; border-left-color: var(--type-cream); }
-/* step numbers 0-4: the site's one red, bold display face. 1-4 sit in the lane's left gutter, centred on the label block, 10px from the text; 0 is a tag notched into the Hub box's top border over the pictogram's left edge. */
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-n { position: absolute; box-sizing: border-box; font: 700 36px/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-top > .gp-dia-n { right: 100%; margin-right: 10px; width: 26px; text-align: right; top: 50%; transform: translateY(-50%); }
-.page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > .gp-dia-n { left: calc(var(--gp-2) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); }
-@media (max-width: 1199px) {
-  .page-game.page-case:not(.page-404) main.case .gp-dia-body.gp-dia-hub { padding: var(--gp-3); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-row { grid-template-columns: minmax(0, 1fr); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--gp-2); align-items: start; padding: var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > .gp-dia-ico { grid-column: 1; grid-row: 1 / span 2; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > b, .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > span { grid-column: 2; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > b { margin-top: var(--gp-1); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-n { font-size: 28px; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl > em { font-size: 12px; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl.gp-dia-grid { grid-template-columns: max-content max-content; justify-content: start; column-gap: 16px; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-node > .gp-dia-n { left: calc(var(--gp-2) + 2.5rem + var(--gp-2) - 4px); }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-pair { gap: 16px; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lane { display: grid; grid-template-columns: 26px 11px minmax(0, 1fr); column-gap: 10px; align-items: stretch; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-top { display: contents; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-top > .gp-dia-n { position: static; grid-column: 1; grid-row: 1; width: auto; margin: 0; align-self: center; transform: none; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lbl { grid-column: 3; grid-row: 1; align-self: center; padding: 20px 0; white-space: normal; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-ln { grid-column: 2; grid-row: 1; width: 11px; height: auto; background: linear-gradient(var(--type-cream), var(--type-cream)) 5px 0 / 1px 100% no-repeat; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-lt .gp-dia-ln::after { top: 0; left: 0; right: auto; border-width: 0 5px 10px 6px; border-bottom-color: var(--type-cream); border-right-color: transparent; }
-  .page-game.page-case:not(.page-404) main.case .gp-dia-hub .gp-dia-rt .gp-dia-ln::after { top: auto; bottom: 0; left: 0; right: auto; border-width: 10px 5px 0 6px; border-top-color: var(--type-cream); border-left-color: transparent; }
-}
+  /* ---- sections ---- */
+  > h2 {
+    counter-increment: gp; font-family: var(--type-head); font-weight: 700; text-transform: uppercase; color: var(--type-cream);
+    font-size: clamp(2rem, 3.2vw, 2.75rem); line-height: 1; letter-spacing: 0.03em; margin: var(--gp-6) 0 var(--gp-3);
+  }
+  > h2::before {
+    content: counter(gp, decimal-leading-zero); display: block; width: 3rem; border-top: 1px solid var(--gp-hair);
+    padding-top: var(--gp-2); margin-bottom: var(--gp-2);
+    font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label);
+  }
+  > p {
+    font: 400 var(--gp-fs-5)/1.65 var(--type-read); color: var(--gp-body); max-width: var(--gp-measure); margin: 0 0 var(--gp-2);
+  }
+  > .gp-head + p { margin-top: var(--gp-4); }
+  > h2 + p {
+    font: 500 var(--gp-fs-6)/1.4 var(--type-read); color: var(--gp-lead); max-width: var(--gp-measure); margin-bottom: var(--gp-3);
+  }
+  > p.caption,
+  > .gp-stage > p.caption {
+    font: 400 var(--gp-fs-2)/1.6 var(--type-mono); letter-spacing: 0; text-transform: none; color: var(--gp-label); max-width: 44rem; margin: 0 0 var(--gp-4);
+  }
 
-/* VoidScape per page: FIG. 01 lane fixes, FIG. 02 board, FIG. 03 damage bar, FIG. 04 boon offer */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair-r .gp-dia-lbl > b { letter-spacing: 0.14em; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-lbl > em { font-size: 12px; }
-@media (max-width: 1199px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair:has(> .gp-dia-lane:nth-child(2)) { display: grid; grid-template-columns: 26px 11px 11px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 9px; row-gap: 0; justify-content: start; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair:has(> .gp-dia-lane:nth-child(2)) > .gp-dia-lane { display: contents; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair:has(> .gp-dia-lane:nth-child(2)) .gp-dia-lbl { grid-column: 4; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair:has(> .gp-dia-lane:nth-child(2)) .gp-dia-ln { grid-row: 1 / 3; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair > .gp-dia-lane:nth-child(2) .gp-dia-top > .gp-dia-n, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair > .gp-dia-lane:nth-child(2) .gp-dia-lbl { grid-row: 2; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .gp-dia-hub .gp-dia-pair > .gp-dia-lane:nth-child(2) .gp-dia-ln { grid-column: 3; }
-}
-/* FIG. 02, the board: figure.gp-dia > div.gp-dia-body.vs-board > div.vs-mons (three div.vs-mon: div.vs-screen = i.vs-n red count cut into the top line, b.vs-head, ul.vs-mods, div.vs-pays = span.vs-pl + three div.vs-row of span, i.vs-m.vs-fNN meter, b value) + div.vs-arrow (span label, i line). The foot is the .vs-mon's ::before / ::after. Under 1000px the monitors stack, feet hidden, the arrow runs down the left. */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-board { display: block; position: relative; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gp-3); align-items: stretch; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mon { display: flex; flex-direction: column; min-width: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mon::before { content: ""; align-self: center; width: 1px; height: 14px; background: var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mon::after { content: ""; align-self: center; width: 72px; height: 1px; background: var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-screen { position: relative; order: -1; flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; padding: 0 var(--gp-2) var(--gp-2); border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-screen > * { grid-column: 1 / -1; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-n { grid-column: 1; align-self: start; margin: calc(-0.5em - 0.5px) 0 0 -4px; padding: 0 2px 0 4px; background: var(--gp-plate); font: 700 36px/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-head { grid-column: 2; align-self: start; justify-self: start; margin-top: calc(-0.5em - 0.5px); padding: 0 8px 0 4px; background: var(--gp-plate); font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mods { margin: 16px 0 20px; padding: 0; list-style: none; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mods li { font: 400 13px/1.5 var(--type-mono); letter-spacing: 0; color: var(--gp-body); white-space: nowrap; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-pays { align-self: end; padding-top: 12px; border-top: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-pl { display: block; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-row { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr) 2.75rem; column-gap: 10px; align-items: center; margin-top: 12px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-row > span { font: 500 12px/1 var(--type-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gp-body); white-space: nowrap; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-row > b { font: 500 13px/1 var(--type-mono); text-align: right; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-m { position: relative; display: block; height: 3px; background: var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-m::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; background: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f15::after { width: 15%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f35::after { width: 35%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f39::after { width: 39%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f40::after { width: 40%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f50::after { width: 50%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f51::after { width: 51%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f65::after { width: 65%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-f70::after { width: 70%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow { display: flex; flex-direction: column; gap: 12px; margin-top: var(--gp-3); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow > span { font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow > i { position: relative; display: block; height: 1px; background: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow > i::after { content: ""; position: absolute; right: 0; top: -5px; width: 0; height: 0; border: 0 solid transparent; border-width: 5px 0 6px 10px; border-left-color: var(--type-cream); }
-@media (max-width: 1199px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-board { padding-inline: var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mons { gap: var(--gp-2); }
-}
-@media (max-width: 999px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-board { padding: var(--gp-3) var(--gp-3) var(--gp-3) 3.75rem; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mons { grid-template-columns: minmax(0, 1fr); gap: var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mon::before, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mon::after { display: none; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-mods li { white-space: normal; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-n { font-size: 28px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow { position: absolute; left: var(--gp-3); top: var(--gp-3); bottom: var(--gp-3); flex-direction: row; gap: 8px; margin: 0; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow > span { writing-mode: vertical-rl; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow > i { width: 11px; height: auto; background: linear-gradient(var(--type-cream), var(--type-cream)) 5px 0 / 1px 100% no-repeat; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-arrow > i::after { right: auto; top: auto; bottom: 0; left: 0; border-width: 10px 5px 0 6px; border-left-color: transparent; border-top-color: var(--type-cream); }
-}
-/* FIG. 03, the damage bar: figure.gp-dia > div.gp-dia-body.vs-dmg, eight grid items: div.vs-hg and div.vs-hb (head b + span), div.vs-cap (the item level label), i.vs-tick (3px, red: the figure's one red, where reading starts), div.vs-barg (b.vs-seg BASE, ITS MODS), div.vs-barb (b.vs-blk x4, the last .vs-blk-open, then a cream i.go), p.vs-brg and p.vs-brb (the brackets). From 900px two columns, gun 45% / boons 55%, the tick on the column line; the label sits on its own row above the bar (beside the GUN head it never fits, even at 1920). Under 900px the gun part and the boon part stack, the tick on the bar's right end. */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-dmg { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 0; align-items: start; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hg > b, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hb > b { display: block; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hg > span, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hb > span { display: block; margin-top: var(--gp-1); font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cap { justify-self: end; margin-top: 16px; padding-right: 14px; text-align: right; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cap > b { display: block; font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cap > em { display: block; margin-top: 6px; font: 400 12px/1.3 var(--type-mono); font-style: normal; letter-spacing: 0.04em; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cap > em + em { margin-top: 2px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-tick { align-self: stretch; width: 3px; margin-bottom: -10px; background: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barg, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barb { box-sizing: border-box; display: flex; height: 56px; margin-top: 20px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barg { gap: 4px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barb { gap: 6px; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-seg, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-blk { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; font: 500 12px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-seg { border: 1px solid var(--type-cream); color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-seg-base { flex: 1 1 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-seg-mods { flex: 2 1 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-blk { flex: 1 1 0; gap: 0.6em; border: 1px solid var(--gp-hair); color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-blk-open { border-style: dashed; border-right: 0; -webkit-mask-image: linear-gradient(90deg, #000 10%, transparent); mask-image: linear-gradient(90deg, #000 10%, transparent); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barb > .go { flex: none; align-self: center; margin: 0 0 0 4px; top: 0; background: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brg, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brb { position: relative; margin: 12px 0 0; padding-top: 14px; text-align: center; font: 500 12px/1.4 var(--type-mono); letter-spacing: 0.14em; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brg::before, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brb::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px; border: 1px solid var(--gp-hair); border-top: 0; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brb { margin-right: 32px; }
-@media (min-width: 900px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hg { grid-area: 1 / 1; padding-right: 16px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hb { grid-area: 1 / 2; padding-left: 16px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cap { grid-area: 2 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-tick { grid-area: 2 / 2 / 4 / 3; justify-self: start; margin-left: -2px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barg { grid-area: 3 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barb { grid-area: 3 / 2; padding-left: 16px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brg { grid-area: 4 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brb { grid-area: 4 / 2; margin-left: 16px; }
-}
-@media (max-width: 899px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-dmg { grid-template-columns: minmax(0, 1fr); padding: var(--gp-3) var(--gp-2); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hg { grid-area: 1 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cap { grid-area: 2 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-tick { grid-area: 2 / 1 / 4 / 2; justify-self: end; margin-right: -1px; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barg { grid-area: 3 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brg { grid-area: 4 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-hb { grid-area: 5 / 1; margin-top: var(--gp-4); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-barb { grid-area: 6 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-brb { grid-area: 7 / 1; }
-}
-@media (max-width: 599px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-blk > span { display: none; }
-}
-/* FIG. 04, the offer card: figure.gp-dia > div.gp-dia-body.vs-offer > div.vs-card (i.vs-cl label led by a red 9px square, the figure's one red; two b trade lines, span) + three div.vs-opt, each div.vs-lane (aria-hidden: div.vs-lbl b + em, div.vs-run = i.vs-ln hairline + a cream i.go) and div.vs-box (b, span, em.vs-tag; .vs-box-new is dashed). From 1200px three columns: the card fills the three rows (so every lane leaves its right edge), the lane column, the outcome column (vs-opt is display: contents). Under 1200px the card is on top and a hairline trunk runs down its left, each opt a grid: trunk/stub column and the label row over its box. */
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-offer { display: block; padding: var(--gp-3) var(--gp-2); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-card { display: flex; flex-direction: column; align-items: flex-start; padding: var(--gp-3) var(--gp-2); border: 1px solid var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cl { display: block; margin-bottom: var(--gp-2); font: 500 12px/1 var(--type-mono); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-card > b { display: block; font-family: var(--type-head); font-weight: 700; font-size: 2rem; line-height: 1.05; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-card > b.vs-gain { color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-card > span { margin-top: var(--gp-2); font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-opt { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); margin-left: var(--gp-3); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-opt::before { content: ""; grid-area: 1 / 1; border-left: 1px solid var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lane { display: contents; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lbl { grid-area: 1 / 2; padding: 24px 0 8px; font: 500 13px/1 var(--type-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lbl > b { font-weight: inherit; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lbl > em { margin-left: 12px; font-style: normal; font-size: 12px; letter-spacing: 0.1em; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-run { position: relative; grid-area: 2 / 1; display: flex; align-items: center; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-run::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-opt:last-child .vs-run::before { bottom: 50%; }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-ln { flex: 1 1 0; display: block; height: 1px; background: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-run > .go { flex: none; margin: 0; top: 0; background: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-cl::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; background: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-box { grid-area: 2 / 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--gp-2); padding: var(--gp-2); border: 1px solid var(--gp-hair); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-box-new { border-style: dashed; border-color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-box > b { grid-column: 1; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-box > span { grid-column: 1; margin-top: var(--gp-1); font: 400 0.9375rem/1.45 var(--type-read); color: var(--gp-body); }
-.page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-tag { grid-column: 1; margin-top: var(--gp-1); font: 500 12px/1 var(--type-mono); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
-@media (min-width: 1200px) {
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-offer { display: grid; grid-auto-flow: row; grid-template-columns: 18rem 14.5rem minmax(0, 1fr); grid-template-rows: none; gap: var(--gp-3) 0; align-items: stretch; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-card { grid-area: 1 / 1 / 4 / 2; align-self: stretch; justify-content: center; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-opt { display: contents; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-opt::before { display: none; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lane { grid-column: 2; grid-row: auto; display: grid; grid-template-rows: 1fr auto 1fr; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lbl { grid-area: 1 / 1; align-self: end; padding: 0 0 12px 14px; white-space: nowrap; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lbl > b, .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lbl > em { display: block; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-lbl > em { margin: 6px 0 0; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-run { grid-area: 2 / 1; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-run::before { display: none; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-box { grid-area: auto; grid-column: 3; }
-  .page-game.page-case:not(.page-404) main.case[data-redlines="case-voidscape"] .vs-tag { grid-column: 2; grid-row: 1 / span 2; margin: 0; align-self: center; justify-self: end; white-space: nowrap; }
-}
+  /* ---- media ---- */
+  > .clip,
+  > .embed { margin: var(--gp-4) 0 var(--gp-2); }
+  > .clip { outline: 1px solid var(--line); outline-offset: -1px; }
+  > .clip.gp-narrow { max-width: 50rem; }   /* 4:3 and taller media */
+  .embed-shell::before { content: none; }
+  .embed-shell { box-shadow: 0 0 0 1px var(--line); }
+  .embed-play {
+    font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; color: var(--type-cream); text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 14px;   /* square and label centred as one group on the plate */
+  }
+  .embed-play::before {
+    width: 15rem; max-width: none; height: 3rem; background: var(--gp-plate); border: 1px solid var(--gp-hair); box-sizing: border-box;
+    clip-path: none; -webkit-mask-image: none; mask-image: none;
+  }
+  .embed-play::after {
+    content: ""; order: -1; flex: none; width: 9px; height: 9px;
+    background: var(--type-red);
+  }
+  .embed-play:hover,
+  .embed-play:focus-visible { color: var(--type-tag-ink); }
+  .embed-play:hover::before,
+  .embed-play:focus-visible::before { background: var(--type-tag-bg); }
+  /* download-only game: <div class="gp-download"><a class="embed-play">…</a><p class="caption">…</p></div>. The plate sits beside its line with no picture behind it (a plate on a picture reads as a video to play) */
+  .gp-download { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-2) var(--gp-3); margin-block: var(--gp-4); }
+  .gp-download .embed-play { position: relative; inset: auto; flex: none; width: 15rem; height: 3rem; background: none; }
+  .gp-download .caption { margin: 0; }
 
-/* <figure class="gp-stage"><div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: …</span><span class="gp-stage-status"></span></div><div class="gp-stage-box"><canvas></canvas></div><p class="caption">…</p></figure> */
-.page-game.page-case:not(.page-404) main.case > figure.gp-stage { width: 100%; max-width: 72rem; margin: var(--gp-4) 0 0; padding: 0; }
-.page-game.page-case:not(.page-404) main.case .gp-stage-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: var(--gp-2); white-space: nowrap; margin-bottom: var(--gp-2);
-  font: 500 0.72rem/1.6 var(--type-mono); letter-spacing: 0; text-transform: none;
-}
-.page-game.page-case:not(.page-404) main.case .gp-stage-label { display: inline-flex; align-items: center; gap: 14px; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-stage-label > i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
-.page-game.page-case:not(.page-404) main.case .gp-stage-status { color: var(--gp-label); font-variant-numeric: tabular-nums; text-align: right; }
-.page-game.page-case:not(.page-404) main.case .gp-stage-box {
-  position: relative; aspect-ratio: 16 / 9; background: var(--gp-plate); margin: 0 0 var(--gp-2);
-  box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.15); user-select: none;
-}
-.page-game.page-case:not(.page-404) main.case .gp-stage-box > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* Conclusus and Sector Zero diagrams in the look of VoidScape FIG. 01 (owner 2026-12-01): each step's number is a red head numeral cut into its card's top line, like the Hub's 0;
+     the first card (a lone step: its only card, unnumbered) has the full cream line. */
+  &[data-redlines="case-conclusus"] .gp-dia-flow > li::before, &[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { content: counter(gp-dia); position: absolute; left: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 700 36px/1 var(--type-head); letter-spacing: 0; color: var(--type-red); pointer-events: none; }
 
-/* <dl class="gp-facts"><div><dt>Levels</dt><dd>30</dd></div>…</dl> */
-.page-game.page-case:not(.page-404) main.case .gp-facts {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: var(--gp-4) 0;
-}
-.page-game.page-case:not(.page-404) main.case .gp-facts > div { background: var(--gp-plate); padding: var(--gp-3); }
-.page-game.page-case:not(.page-404) main.case .gp-facts dt { font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); }
-.page-game.page-case:not(.page-404) main.case .gp-facts dd { margin: var(--gp-1) 0 0; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1.1; color: var(--type-cream); }
 
-/* <div class="gp-nums"><div><b>30</b><span>Levels</span></div>…</div> */
-.page-game.page-case:not(.page-404) main.case .gp-nums { display: flex; flex-wrap: wrap; gap: var(--gp-4) var(--gp-5); margin: var(--gp-4) 0; }
-.page-game.page-case:not(.page-404) main.case .gp-nums > div b { display: block; font-family: var(--type-head); font-weight: 700; font-size: clamp(3rem, 5vw, 4.5rem); line-height: 0.9; color: var(--type-cream); }
-.page-game.page-case:not(.page-404) main.case .gp-nums > div span { display: block; font: 500 12px/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gp-label); margin-top: var(--gp-1); }
+
+  /* ---- end nav ---- */
+  > .case-nav {
+    margin-top: var(--gp-6); padding: var(--gp-4) 0 var(--gp-5); border-top: 1px solid var(--line);   /* bottom room: the links sat 3 px above the footer band */
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  .gp-next { text-align: right; }
+  .gp-next small {
+    display: block; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); margin-bottom: var(--gp-1);
+    transition: color 0.2s ease;
+  }
+  .gp-next b {
+    font-family: var(--type-head); font-weight: 700; font-size: 2.5rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: var(--type-cream);
+  }
+  .gp-next:hover small,
+  .gp-next:focus-visible small, .gp-next:hover b, .gp-next:focus-visible b { color: inherit; }   /* the title too: cream on the cream hover paper made it vanish */
+
+  /* ---- slots (markup in the comments; none used yet) ---- */
+  /* <figure class="gp-figure"><div class="gp-figure-body">…</div><figcaption class="gp-cap"><b>FIG. 01</b> Caption</figcaption></figure> */
+  .gp-figure { margin: var(--gp-5) 0; container-type: inline-size; }   /* the band rules below are container queries on this width (1050 px: the column is 1032 at a 1199 viewport, 1072 at 1200) */
+  .gp-figure-body { background: var(--gp-plate); border: 1px solid var(--line); padding: var(--gp-4); min-height: 12rem; }
+  .gp-cap { font: 400 var(--gp-fs-2)/1.6 var(--type-mono); color: var(--gp-label); margin-top: var(--gp-2); }
+  .gp-cap b { color: var(--type-cream); letter-spacing: var(--gp-tr-4); font-weight: 500; }
+
+  /* ---- diagrams (gp-dia): a gameplay loop as a row of numbered steps, arrows between them, and up to two "back" rails that close the loop.
+     Text is HTML (real type sizes at every width, stacks on phones); only the step pictograms are inline SVG. Nothing animates.
+     <figure class="gp-dia">
+       <div class="gp-dia-body">
+                <ol class="gp-dia-flow">
+           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true">…</svg><b>Read</b><span>One short line.</span></li>     2 to 6 steps, numbered by the sheet
+         </ol>
+         <div class="gp-dia-rail gp-dia-under gp-dia-from-4 gp-dia-to-1"><span>Next level</span></div>          rail under the row
+       </div>
+       <figcaption class="gp-cap"><b>FIG. 01</b> One sentence.</figcaption>
+     </figure>
+     Rails are back rails (from a later step to an earlier one); the arrow (the site's .go arrow) lands on the earlier step. Under 900 px the steps stack, the arrows point down and the rails become side
+     brackets (above -> left, under -> right) with the label turned along them, so a rail label stays under about 20 characters. */
+  .gp-dia { margin: var(--gp-4) 0 var(--gp-5); container-type: inline-size; }
+  .gp-dia-body {
+    --gp-dia-gap: 3.5rem; --gp-dia-port: 2.25rem; --gp-dia-rail: 2.75rem;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 var(--gp-dia-gap);
+    background: var(--gp-plate); border: 1px solid var(--line); padding: var(--gp-4); counter-reset: gp-dia;
+  }
+  .gp-dia .gp-cap { font-size: var(--gp-fs-3); color: var(--gp-body); }   /* diagram captions: brighter and a touch larger than the plain figure caption */
+  @media (width >= 900px) {   /* Sector Zero's loop: each step's card is wider than the one before, the room opening up */
+    .gp-dia-body.gp-dia-widen { grid-template-columns: 1.1fr 1.4fr 1.5fr 1.9fr; }
+  }
+  .gp-dia-flow { display: contents; }
+  .gp-dia-flow > li {
+    grid-row: 2; position: relative; display: flex; flex-direction: column; align-items: flex-start; list-style: none; margin: 0; padding: var(--gp-3);
+    border: 1px solid var(--gp-hair); counter-increment: gp-dia;
+  }
+  .gp-dia-flow > li::before { content: counter(gp-dia, decimal-leading-zero); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); color: var(--gp-label); }
+  .gp-dia-flow > li + li::after, .gp-dia-rail::after {   /* the site's .go arrow, one definition, turned by transforms; origin 0 0 + a translate keeps it on whole pixels so left/top place the box it covers on screen */
+    content: ""; position: absolute; width: 22px; height: 13px; background: var(--type-cream); transform-origin: 0 0;
+    clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%);
+    top: calc(50% - 6.5px); left: calc(-0.5 * var(--gp-dia-gap) - 12px);
+  }
+  .gp-dia-ico {
+    display: block; flex: none; width: 3rem; height: 3rem; margin: var(--gp-3) 0 var(--gp-2); overflow: visible;
+    fill: none; stroke: var(--type-cream); stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter;
+  }
+  .gp-dia-ico .gp-dia-dim { stroke: var(--gp-label); }                       /* secondary lines inside a pictogram */
+  .gp-dia-ico .gp-dia-solid { fill: var(--type-cream); stroke: none; }
+  .gp-dia-flow b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
+  .gp-dia-flow li > span { font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
+  .gp-dia-rail {   /* a three-sided bracket from step "from" back to step "to"; its label sits on the far line */
+    grid-row: 1; grid-column: var(--a, 1) / var(--b, 3); position: relative; height: var(--gp-dia-rail); margin: 0 var(--gp-dia-port);
+    border: 1px solid var(--gp-hair); border-bottom: 0; display: flex; justify-content: center; align-items: flex-start;
+  }
+  .gp-dia-rail.gp-dia-under { grid-row: 3; border: 1px solid var(--gp-hair); border-top: 0; align-items: flex-end; }
+  .gp-dia-rail > span {
+    display: flex; align-items: center; gap: 9px; padding: 0 var(--gp-2); background: var(--gp-plate); transform: translateY(-50%); white-space: nowrap;
+    font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body);
+  }
+  .gp-dia-rail.gp-dia-under > span { transform: translateY(50%); }
+  .gp-dia-rail::before, .gp-dia-rail::after {   /* points down the left leg; the shaft is centred on the hairline; tip on the earlier step. Built from a box (shaft) and a border triangle (head), not a rotated clip-path: those paint on whole pixels, so the head stays one flat colour at any fractional layout position (the rotated clip-path left the wings at 75% in Firefox and Chromium) */
+    content: ""; position: absolute; left: -7px; background: none; clip-path: none; transform: none; width: 0; height: 0; border: 0 solid transparent;
+  }
+  .gp-dia-rail::before { left: -3px; top: calc(100% - 22px); width: 5px; height: 12px; background: var(--gp-arrow, var(--type-cream)); }
+  .gp-dia-rail::after { top: calc(100% - 10px); border-width: 10px 6px 0 7px; border-top-color: var(--gp-arrow, var(--type-cream)); }
+  .gp-dia-rail.gp-dia-under::before { top: 10px; }   /* points up */
+  .gp-dia-rail.gp-dia-under::after { top: 0; border-width: 0 6px 10px 7px; border-bottom-color: var(--gp-arrow, var(--type-cream)); border-top-color: transparent; }
+  /* a step that branches out (Sector Zero: Edit): ul.gp-dia-stack after the ol, in the last column, a stack of small outcome cards (pictogram + a few words, optional em second line).
+     Its ::before is the shared arrow from the last step; ::after is the fan's vertical line, each card's ::before a stub into it. A back rail may start at the stack (gp-dia-from-4). */
+  .gp-dia-stack { grid-row: 2; position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--gp-1); margin: 0; padding: 0; list-style: none; }
+  .gp-dia-stack::before {
+    content: ""; position: absolute; width: 22px; height: 13px; background: var(--type-cream); transform-origin: 0 0;
+    clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%);
+    top: calc(50% - 6.5px); left: calc(-0.5 * var(--gp-dia-gap) - 12px);
+  }
+  .gp-dia-stack::after { content: ""; position: absolute; top: 1.5rem; bottom: 1.5rem; left: calc(-0.5 * var(--gp-dia-gap) + 12px); border-left: 1px solid var(--gp-hair); }
+  .gp-dia-stack > li { position: relative; display: flex; align-items: center; gap: var(--gp-2); padding: var(--gp-1) var(--gp-2); border: 1px solid var(--gp-hair); }
+  .gp-dia-stack > li::before { content: ""; position: absolute; top: 50%; right: 100%; width: calc(0.5 * var(--gp-dia-gap) - 12px); border-top: 1px solid var(--gp-hair); }
+  .gp-dia-stack .gp-dia-ico { width: 2rem; height: 2rem; margin: 0; }
+  .gp-dia-stack > li > span { font: 400 var(--gp-fs-4)/1.3 var(--type-read); color: var(--type-cream); }
+  .gp-dia-stack > li > span > em { display: block; margin-top: 2px; font-style: normal; font-size: var(--gp-fs-3); color: var(--gp-label); }
+  @media (width < 900px) {   /* under the steps: the arrow points down, no fan */
+    .gp-dia-stack { grid-row: auto; grid-column: 2; }
+    .gp-dia-stack::before { top: calc(-0.5 * var(--gp-dia-gap) - 12px); left: calc(50% - 6.5px); transform: translateX(13px) rotate(90deg); }
+    .gp-dia-stack::after, .gp-dia-stack > li::before { display: none; }
+    .gp-dia-stack .gp-dia-ico { grid-column: auto; grid-row: auto; width: 2rem; height: 2rem; }
+  }
+  .gp-dia-to-1 { --a: 1; }
+  .gp-dia-from-3 { --b: 4; }
+  .gp-dia-from-4 { --b: 5; }
+  @media (width >= 900px) { @container (width < 1050px) {
+    .gp-dia-body { --gp-dia-gap: 2.5rem; --gp-dia-port: 1.5rem; padding: var(--gp-3); }
+    .gp-dia-flow > li { padding: var(--gp-2); }
+  } }
+  @media (width >= 900px) {   /* five or more steps (Conclusus FIG. 01): the tighter gap and card padding at every width, so a one-word title fits its card */
+    .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) { --gp-dia-gap: 2.5rem; }
+    .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li { padding: var(--gp-2); }
+  }
+  @media (width >= 900px) { @container (width < 1050px) {
+    .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) { padding: var(--gp-2); --gp-dia-gap: 2rem; }
+    .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow b { font-size: 1.125rem; }
+  } }
+  @media (width < 900px) {   /* stacked: [left bracket] [steps] [right bracket] */
+    .gp-dia-body {
+      --gp-dia-gap: 2.25rem; --gp-dia-port: 1.5rem; --gp-dia-rail: 1.5rem;
+      grid-auto-flow: row; grid-template-columns: var(--gp-dia-rail) minmax(0, 1fr) var(--gp-dia-rail); grid-auto-columns: auto; gap: var(--gp-dia-gap) 0; padding: var(--gp-3) var(--gp-1);
+    }
+    .gp-dia-flow > li { grid-row: auto; grid-column: 2; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--gp-2); align-items: start; padding: var(--gp-2); }
+    .gp-dia-flow > li::before, .gp-dia-flow > li > b, .gp-dia-flow > li > span { grid-column: 2; }
+    .gp-dia-flow > li > b { margin-top: var(--gp-1); }
+    .gp-dia-ico { grid-column: 1; grid-row: 1 / span 3; width: 2.5rem; height: 2.5rem; margin: 0; }
+    .gp-dia-flow > li + li::after {   /* the arrow points down */
+      top: calc(-0.5 * var(--gp-dia-gap) - 12px); left: calc(50% - 6.5px); transform: translateX(13px) rotate(90deg);
+    }
+    .gp-dia-rail, .gp-dia-rail.gp-dia-under {
+      grid-column: 1; grid-row: var(--a, 1) / var(--b, 3); height: auto; margin: var(--gp-dia-port) 0;
+      border: 1px solid var(--gp-hair); border-right: 0; align-items: center; justify-content: flex-start;
+    }
+    .gp-dia-rail.gp-dia-under { grid-column: 3; border: 1px solid var(--gp-hair); border-left: 0; justify-content: flex-end; }
+    .gp-dia-rail > span { writing-mode: vertical-rl; padding: var(--gp-1) 0; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-2); transform: translateX(-50%) rotate(180deg); }
+    .gp-dia-rail.gp-dia-under > span { transform: translateX(50%); }
+    .gp-dia-rail::before { display: none; }
+    .gp-dia-rail::after { left: auto; right: 0; top: -7px; width: 22px; height: 13px; border: 0; background: var(--gp-arrow, var(--type-cream)); clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%); }
+    .gp-dia-rail.gp-dia-under::after { right: auto; left: 0; top: -7px; border: 0; transform: translateX(22px) scaleX(-1); }
+  }
+
+  /* hub and spokes (VoidScape FIG. 01): figure.gp-dia > div.gp-dia-body.gp-dia-hub > div.gp-dia-row (node, pair, node, pair, node).
+     A node is a box (pictogram, b, span); gp-dia-start (the Hub) has the full cream border. A pair (gp-dia-pair-l / -r) is two div.gp-dia-lane, each a connector: div.gp-dia-top (i.gp-dia-n step number in the left gutter, div.gp-dia-lbl label block: b + em, or b em b em as a two-column grid with gp-dia-grid) and i.gp-dia-ln, a 1px line the full width of the gap ending in an arrowhead on the destination box (gp-dia-lt head on the left, gp-dia-rt head on the right).
+     Phones: boxes stack; each lane is a vertical line (head up for lt, down for rt) between the number gutter and the label. */
+  .gp-dia-body.gp-dia-hub { display: block; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
+  .gp-dia-hub .gp-dia-row { display: grid; grid-template-columns: minmax(0, 1fr) 14.5rem minmax(0, 1fr) 14.5rem minmax(0, 1fr); align-items: stretch; }
+  .gp-dia-hub .gp-dia-node { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: var(--gp-3) var(--gp-2); border: 1px solid var(--gp-hair); }
+  .gp-dia-hub .gp-dia-node.gp-dia-start { border-color: var(--type-cream); }
+  .gp-dia-hub .gp-dia-node > b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
+  .gp-dia-hub .gp-dia-node > span { font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
+  .gp-dia-hub .gp-dia-pair { display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+  .gp-dia-hub .gp-dia-lane { display: flex; flex-direction: column; gap: 12px; }
+  .gp-dia-hub .gp-dia-top { position: relative; margin-left: 36px; }
+  .gp-dia-hub .gp-dia-lbl { display: block; text-align: left; white-space: nowrap; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body); }
+  .gp-dia-hub .gp-dia-lbl > b { display: block; font-weight: inherit; color: var(--type-cream); }
+  .gp-dia-hub .gp-dia-lbl > em { display: block; margin-top: 6px; font-style: normal; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-2); color: var(--gp-label); }
+  .gp-dia-hub .gp-dia-lbl.gp-dia-grid { display: grid; grid-template-columns: auto auto; column-gap: 12px; row-gap: 8px; align-items: baseline; }
+  .gp-dia-hub .gp-dia-lbl.gp-dia-grid > em { margin-top: 0; }
+  .gp-dia-hub .gp-dia-pair-r .gp-dia-lbl > b { letter-spacing: var(--gp-tr-1); }
+  .gp-dia-hub .gp-dia-ln { position: relative; display: block; height: 1px; background: var(--type-cream); }
+  .gp-dia-hub .gp-dia-ln::after { content: ""; position: absolute; top: -5px; width: 0; height: 0; border: 0 solid transparent; }
+  .gp-dia-hub .gp-dia-lt .gp-dia-ln::after { left: 0; border-width: 5px 10px 6px 0; border-right-color: var(--type-cream); }
+  .gp-dia-hub .gp-dia-rt .gp-dia-ln::after { right: 0; border-width: 5px 0 6px 10px; border-left-color: var(--type-cream); }
+  /* step numbers 0-4: the site's one red, bold display face. 1-4 sit in the lane's left gutter, centred on the label block, 10px from the text; 0 is a tag notched into the Hub box's top border over the pictogram's left edge. */
+  .gp-dia-hub .gp-dia-n { position: absolute; box-sizing: border-box; font: 700 36px/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
+  .gp-dia-hub .gp-dia-top > .gp-dia-n { right: 100%; margin-right: 10px; width: 26px; text-align: right; top: 50%; transform: translateY(-50%); }
+  .gp-dia-hub .gp-dia-node > .gp-dia-n { left: calc(var(--gp-2) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); }
+  @container (width < 1050px) {
+    .gp-dia-body.gp-dia-hub { padding: var(--gp-3); }
+    .gp-dia-hub .gp-dia-row { grid-template-columns: minmax(0, 1fr); }
+    .gp-dia-hub .gp-dia-node { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: var(--gp-2); align-items: start; padding: var(--gp-2); }
+    .gp-dia-hub .gp-dia-node > .gp-dia-ico { grid-column: 1; grid-row: 1 / span 2; }
+    .gp-dia-hub .gp-dia-node > b, .gp-dia-hub .gp-dia-node > span { grid-column: 2; }
+    .gp-dia-hub .gp-dia-node > b { margin-top: var(--gp-1); }
+    .gp-dia-hub .gp-dia-n { font-size: 28px; }
+    .gp-dia-hub .gp-dia-lbl > em { font-size: var(--gp-fs-2); }
+    .gp-dia-hub .gp-dia-lbl.gp-dia-grid { grid-template-columns: max-content max-content; justify-content: start; column-gap: 16px; }
+    .gp-dia-hub .gp-dia-node > .gp-dia-n { left: calc(var(--gp-2) + 2.5rem + var(--gp-2) - 4px); }
+    .gp-dia-hub .gp-dia-pair { gap: 16px; }
+    .gp-dia-hub .gp-dia-lane { display: grid; grid-template-columns: 26px 11px minmax(0, 1fr); column-gap: 10px; align-items: stretch; }
+    .gp-dia-hub .gp-dia-top { display: contents; }
+    .gp-dia-hub .gp-dia-top > .gp-dia-n { position: static; grid-column: 1; grid-row: 1; width: auto; margin: 0; align-self: center; transform: none; }
+    .gp-dia-hub .gp-dia-lbl { grid-column: 3; grid-row: 1; align-self: center; padding: 20px 0; white-space: normal; }
+    .gp-dia-hub .gp-dia-ln { grid-column: 2; grid-row: 1; width: 11px; height: auto; background: linear-gradient(var(--type-cream), var(--type-cream)) 5px 0 / 1px 100% no-repeat; }
+    .gp-dia-hub .gp-dia-lt .gp-dia-ln::after { top: 0; left: 0; right: auto; border-width: 0 5px 10px 6px; border-bottom-color: var(--type-cream); border-right-color: transparent; }
+    .gp-dia-hub .gp-dia-rt .gp-dia-ln::after { top: auto; bottom: 0; left: 0; right: auto; border-width: 10px 5px 0 6px; border-top-color: var(--type-cream); border-left-color: transparent; }
+  }
+
+
+  /* <figure class="gp-stage"><div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: …</span><span class="gp-stage-status"></span></div><div class="gp-stage-box"><canvas></canvas></div><p class="caption">…</p></figure> */
+  > figure.gp-stage { width: 100%; max-width: 72rem; margin: var(--gp-4) 0 0; padding: 0; }
+  .gp-stage-head {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--gp-2); margin-bottom: var(--gp-2);
+    font: 500 var(--gp-fs-2)/1.6 var(--type-mono); letter-spacing: 0; text-transform: none;
+  }
+  .gp-stage-label { display: inline-flex; align-items: center; gap: 14px; color: var(--type-cream); min-width: 0; }   /* a long label or status wraps to its own line, never clips or widens the page */
+  .gp-stage-label > i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+  .gp-stage-status { color: var(--gp-label); font-variant-numeric: tabular-nums; text-align: right; }
+  .gp-stage-box {
+    position: relative; aspect-ratio: 16 / 9; background: var(--gp-plate); margin: 0 0 var(--gp-2);
+    box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.15); user-select: none;
+  }
+  .gp-stage-box > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
+
+  /* keyboard focus: the switcher's ring (1 px cream, 2 px off) on the play plate, the column's links and the stage */
+  a:focus-visible, .embed-play:focus-visible, .gp-stage canvas:focus-visible { outline: 1px solid var(--type-cream); outline-offset: 2px; }
+}
 
 /* ---- footer: the homepage's sign-off (footer.xp-foot from style.css) on the game column, and the same fade to near-black ----
    The flat #0a0d10 body ended at the footer's grey --ground band; the homepage's page darkens to rgb(4 4 5). The fade is anchored to the page bottom so it ends in that near-black. */
-body.page-game.page-case { background: linear-gradient(0deg, rgb(4 4 5) 0, rgb(4 4 5) 12rem, #0a0d10 44rem) bottom / 100% 44rem no-repeat, #0a0d10; }
+body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, var(--gp-plate) 12rem, #0a0d10 44rem) bottom / 100% 44rem no-repeat, #0a0d10; }
 .page-game footer.xp-foot { zoom: 1; box-sizing: border-box; width: auto; max-width: 72rem; margin: 3rem auto 0; padding: 0 var(--gutter) calc(4rem + 4.5rem); }
-@media (min-width: 1200px) {   /* the same 2.5rem a side as the column, so the name sits on its left edge */
+@media (width >= 1200px) {   /* the same 2.5rem a side as the column, so the name sits on its left edge */
   .page-game footer.xp-foot { padding-inline: 2.5rem; }
 }
 
 /* ---- switcher (round 5: lists all four; the current game is .gp-sw-here, a span, brighter text with a cream rule, no arrow; the others rest grey, text level, and turn with their plate on hover) ----
    nav.gp-switch is fixed at the right edge and lists all four games ----
-   Sits after </main> (toys read main.children), so it is not under G; tokens are redeclared. Each entry is a cream torn banner (.gp-sw-bn, shown only on hover or focus; at rest just cream text, painted by js/site/banner.js on its ::before)
+   Sits after </main> (toys read main.children), so it is not under G; tokens come from .page-game. Each entry is a cream torn banner (.gp-sw-bn, shown only on hover or focus; at rest just cream text, painted by js/site/banner.js on its ::before)
    with ink text, tilted a little; the .go arrow sits outside it, cream at rest and red on hover or focus. Under 1500 px the banner is a small chip with the two-letter code; hover or focus shows the title. */
 .page-game .gp-switch {
-  --gp-label: #8f8878;
   position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 2;
   display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
 }
@@ -829,7 +358,7 @@ body.page-game.page-case { background: linear-gradient(0deg, rgb(4 4 5) 0, rgb(4
 .page-game .gp-switch .gp-sw-item:nth-child(3) { margin-right: 0.15rem; }
 .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn i { display: block; }
 .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn b { display: none; }
-@media (min-width: 1500px) { .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn i { display: none; } .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn b { display: block; } }
+@media (width >= 1500px) { .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn i { display: none; } .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn b { display: block; } }
 /* the tilt is baked into each banner's mask (data-banner-tilt); only the text is turned by the same angle */
 .page-game .gp-switch [data-banner-seed="sw-sz"] { --tilt: -3deg; }
 .page-game .gp-switch [data-banner-seed="sw-vs"] { --tilt: 2deg; }
@@ -842,9 +371,9 @@ body.page-game.page-case { background: linear-gradient(0deg, rgb(4 4 5) 0, rgb(4
 .page-game .gp-switch .gp-sw-bn i, .page-game .gp-switch .gp-sw-bn b { transform: none; }
 .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn i, .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn b, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn i, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn b { transform: rotate(calc(var(--tilt) * var(--k))); }
 .page-game .gp-switch .gp-sw-bn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--type-tag-bg); opacity: 0; }
-.page-game .gp-switch .gp-sw-item:hover .gp-sw-bn, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn { color: #0b0b0b; }
+.page-game .gp-switch .gp-sw-item:hover .gp-sw-bn, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn { color: var(--gp-ink-deep); }
 .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn::before, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn::before { opacity: 1; }
-.page-game .gp-switch .gp-sw-bn i { font: 500 12px/1 var(--type-mono); font-style: normal; letter-spacing: 0.1em; }
+.page-game .gp-switch .gp-sw-bn i { font: 500 var(--gp-fs-2)/1 var(--type-mono); font-style: normal; letter-spacing: var(--gp-tr-2); }
 .page-game .gp-switch .gp-sw-bn b { display: none; font-family: var(--type-head); font-weight: 700; font-size: 1rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; }
 .page-game .gp-switch .gp-sw-item .go { display: none; margin: 0 0.6rem 0 0.5rem; background: var(--type-cream); }
 .page-game .gp-switch .gp-sw-item:hover .go, .page-game .gp-switch .gp-sw-item:focus-visible .go { background: var(--type-red); }
@@ -853,11 +382,11 @@ body.page-game.page-case { background: linear-gradient(0deg, rgb(4 4 5) 0, rgb(4
 .page-game .gp-switch .gp-sw-item:hover .go, .page-game .gp-switch .gp-sw-item:focus-visible .go { display: inline-block; }
 .page-game .gp-switch .gp-sw-item:focus-visible { outline: none; }
 .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn { outline: 1px solid var(--type-cream); outline-offset: 2px; }
-@media (max-width: 600px) {
+@media (width < 600px) {
   .page-game .gp-switch .gp-sw-item { --k: 0.5; }
   .page-game .gp-switch .gp-sw-bn { min-width: 2.25rem; padding: 0 0.5rem; }
 }
-@media (min-width: 1500px) {
+@media (width >= 1500px) {
   .page-game .gp-switch .gp-sw-bn { min-width: 8.5rem; padding: 0 1rem; }
   .page-game .gp-switch .gp-sw-bn i { display: none; }
   .page-game .gp-switch .gp-sw-bn b { display: block; }
@@ -876,31 +405,26 @@ body.page-game.page-case { background: linear-gradient(0deg, rgb(4 4 5) 0, rgb(4
 .page-game .gp-switch .gp-sw-here .gp-sw-bn { color: var(--type-cream); }
 .page-game .gp-switch .gp-sw-here .gp-sw-bn::after { content: ""; position: absolute; left: 0.7rem; right: 0.7rem; bottom: 0.15rem; height: 1px; background: var(--type-cream); }
 .page-game .gp-switch .gp-sw-here::after { content: ""; flex: none; width: 22px; margin: 0 0.6rem 0 0.5rem; display: none; }
-@media (min-width: 1500px) { .page-game .gp-switch .gp-sw-here::after { display: block; } }
+@media (width >= 1500px) { .page-game .gp-switch .gp-sw-here::after { display: block; } }
 @media (hover: hover) { .page-game .gp-switch .gp-sw-bn i, .page-game .gp-switch .gp-sw-bn b { transition: transform 0.15s ease; } }
 .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn { color: var(--type-cream); transform: none; }
 .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn::before { opacity: 0; }
 .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn i, .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn b { transform: none; }
 
-/* HeavyLight's phone sketch of the switcher, meant to become the shared rule once the owner approves: one level row on the back link's line, scrolls with the page, no plate (the touched code turns cream) */
-@media (max-width: 600px) {
-  /* the one rule here not on the switcher itself: the nav is a sibling after main, so its wrapper must be the positioned box for the row to sit on the back link's line and scroll with the page */
-  .page-game .folder-body:has(> main.case[data-redlines="case-heavylight"]) { position: relative; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch {
-    position: absolute; top: calc(clamp(2rem, 6vh, 4rem) + 1.2rem - 4px); right: var(--gutter); transform: none;
-    flex-direction: row; align-items: center; gap: 0.1rem;
-  }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item { margin-right: 0; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-bn { height: 2.5rem; min-width: 2rem; padding: 0; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-here .gp-sw-bn::after { left: 0.3rem; right: 0.3rem; bottom: 0.6rem; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:hover .gp-sw-bn,
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:focus-visible .gp-sw-bn { color: var(--type-cream); transform: none; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:hover .gp-sw-bn::before,
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:focus-visible .gp-sw-bn::before { opacity: 0; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:hover .gp-sw-bn i,
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:focus-visible .gp-sw-bn i { display: block; transform: none; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:hover .gp-sw-bn b,
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:focus-visible .gp-sw-bn b { display: none; }
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:hover .go,
-  .page-game main.case[data-redlines="case-heavylight"] ~ .gp-switch .gp-sw-item:focus-visible .go { display: none; }
+/* phones: the switcher is one row of code chips on the back link's line, scrolling with the page (the nav is a sibling after main, so .folder-body is the positioned box); a chip is 44 px tall on a touch screen; no banner unless hovered */
+@media (width < 600px) {
+  .page-game .folder-body:has(> main.case) { position: relative; }
+  .page-game .gp-switch { position: absolute; top: calc(clamp(2rem, 6vh, 4rem) + 1.2rem - 4px); right: var(--gutter); transform: none; flex-direction: row; align-items: center; gap: 0.1rem; }
+  .page-game .gp-switch .gp-sw-item { margin-right: 0; }
+  .page-game .gp-switch .gp-sw-bn { height: 2.5rem; min-width: 2rem; padding: 0; }
+  .page-game .gp-switch .gp-sw-here .gp-sw-bn::after { left: 0.3rem; right: 0.3rem; bottom: 0.6rem; }
+  .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn { color: var(--type-cream); transform: none; }
+  .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn::before, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn::before { opacity: 0; }
+  .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn i, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn i { display: block; transform: none; }
+  .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn b, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn b { display: none; }
+  .page-game .gp-switch .gp-sw-item:hover .go, .page-game .gp-switch .gp-sw-item:focus-visible .go { display: none; }
+}
+@media (width < 600px) and (pointer: coarse) {
+  .page-game .gp-switch .gp-sw-bn { height: 44px; min-width: 44px; }
+  .page-game .gp-switch .gp-sw-here .gp-sw-bn::after { bottom: 0.8rem; }
 }

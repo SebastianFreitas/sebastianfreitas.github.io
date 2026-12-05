@@ -36,7 +36,7 @@ Owner's words → code names. Add a line when the owner uses a word the code doe
 - the bench, the run console (VoidScape): js/forge/forge.js, forge-guns.js, forge-missions.js
 - Work row preview: `a.obj` rows in section#work on index.html show a clip and a game-page button on hover (js/site/work-preview.js, css/style.css)
 - Sector Zero storm (archived): archive/gamedev/js/gamedev/storm.js
-- the case pages, a page's toy: standalone pages `projects/<key>.html`; toy js/pages/<page>.js registers on js/pages/play.js, css/play.css
+- the case pages, a page's toy: standalone pages `projects/<key>.html`; toy js/pages/<page>.js registers on js/pages/play.js
 - the cutscene, the Genesis: js/genesis/ (BEATS in genesis-state.js, overlay css in css/bridge.css)
 - the span, the live span: js/genesis/genesis-void.js (monumental span, far realms)
 - the sea, the river (the banded strip at the genesis frame bottom): js/genesis/genesis-elements.js (seaK, drawSea; drawn every frame from genesis.js)
@@ -524,32 +524,23 @@ only ever read `V` from `Play` and never reach into the bridge.
 
 | File | Purpose | Publishes |
 |---|---|---|
-| `play.js` | Shared play layer, now a registry: canvas, view `V`, tiles, sprites, inline stages, a no-op `award` | `window.Play {register (start alias), open, stage, close, mount, handle, current, painted(toy), sprite, blit, glow, award, MIN_W}` |
+| `play.js` | Shared stage layer: toy registry, inline stages (`Play.stage`), sprite cache, corner brackets | `window.Play {register, stage, sprite, blit, bracket}` |
 | `conclusus.js` | Conclusus toy on the inline stage (`Play.stage`): ledges over the whole plate; the man teleports into a green copy on the ledge nearest the pointer (the game's shadow) | `window.PlayConclusus {report}` (with `targets`; `move` returns `false` on no change) |
-| `sector-zero.js` | Viewport space; registers `zero` | `window.PlayZero {report, thunder}` |
-| `sector-zero-records.js` | The ten record files and mails (Brian, Amy, Laura, Jason, Obscura) | `window.ZeroRecords {RECORDS}` |
-| `voidscape-mapgen.js` | The map stage toy `vs-map` (`#vs-map-stage`): top-down level plan from `ForgeMissions.genPlan` (the game's room rules), a press generates a new level | `window.VoidMapgen {report}` |
+| `game-page.js` | Boots a game page's stages from markup: each `figure.gp-stage[data-toy]` runs `Play.stage(el, data-toy)`; last, deferred script of the two stage pages | `window.GamePage {boot}` |
+| `voidscape-mapgen.js` | The map stage toy `vs-map` (`#vs-map-stage`): top-down level plan from `ForgeMissions.genPlan` (the game's room rules), a press generates a new level; booted by `game-page.js` | `window.VoidMapgen {report}` |
 | `voidscape-bench.js` | The crafting bench as the stage toy `vs-bench` (`#vs-bench-stage`): paints `Forge.bench` with unlimited parts and a four-tile base picker, fires `voidbench:gun` | `window.VoidBench {gun, report}` |
 
-- `play.js`: `Play.start(spec)` mounts one fixed canvas behind the page (`.play`, z -1, pointer-events none; input is read on `window`, only presses on `body`/`html`/`main.case` count, panels are `.play-ui`),
-- `play.js`: builds the view `V` (`W H top sy t dt pointer rnd blocks vis band main gutter free blockAt cursor wake`;
-- `play.js`: `blocks` = document-space rects of every child of `main.case` plus the footer, `vis` the visible ones in viewport space, `band` the free strip right of the text column), runs a `Pacer` loop (`scrollWake` for `doc: true` toys),
-- `play.js`: re-measures on load/resize and a 150 ms-debounced ResizeObserver on `main`; no layout read inside rAF (`V.sy` from a passive scroll listener cache, topbar rect on resize only);
-- `play.js`: a toy with `doc: true` also gets `.play-tiles` (absolute, z -1 after the canvas, x from `spec.docX0` or `band.x0 - 128` to the viewport right, page-height tall): a fixed pool of 1024 px canvases repositioned by `translateY` over the viewport ±200 px,
-- `play.js`: each cleared and painted per frame through `spec.drawDoc(ctx, V)` in page coordinates;
-- `play.js`: `sprite(pal, def, scale)` pixel-sprite cache (2x default), `blit`, `glow` (with a `doc: true` toy: 4 px radius buckets drawn at the exact radius, 128-entry oldest-first cache), `award` (a no-op now: only the bridge gives XP). Desktop only (`min-width: 900px`);
-- `play.js`: a still frame under reduced motion
+- `play.js`: `sprite(pal, def, scale)` pixel-sprite cache (2x default), `blit`, `bracket(ctx, l, t, r, b, {len, thick})` the four cream corner marks (Conclusus, bench and map use it)
+- `play.js`: each stage canvas has `tabindex="0"`; Enter or Space presses the first point of the toy's `report().targets` (same `spec.press` path as a pointer press)
 - `play.js`: `Play.stage(figureEl, name)` runs a registered toy in an inline `figure.gp-stage` canvas sized by `.gp-stage-box` (stage-local input, frames only on screen, `spec.tick` 250 ms at rest, dt capped at 1 s);
-  returns null under the toy's registered `spec.minW` (default 900 px) and builds once if the window widens
-- `play.js`: a stage handler (`move`, `press`) returning `false` changed nothing, so `Play.stage` skips the wake and the paint; any other return paints. `award` stays a no-op: owner, 2026-11-16, "Should game-page toys and reading give XP again?": "Bridge only"
+  builds at any width (no phone gate); touch shows hover on `pointerdown` and acts on `pointerup` unless `pointercancel` came
+- `play.js`: a stage handler (`move`, `press`) returning `false` changed nothing, so `Play.stage` skips the wake and the paint; any other return paints. Game-page toys give no XP: owner, 2026-11-16, "Should game-page toys and reading give XP again?": "Bridge only"
 - `play.js`: a stage toy may set `spec.tick` to 2^31-1 for no at-rest paints (Conclusus); a pointer event paints one frame unless the handler returned `false`
 - `conclusus.js`: 7-8 ledges on three tiers (`cc_plat_*`, 256x144 grid); hover = a dim green copy (`cc_greenA`) on the nearest ledge; click = the man teleports into it, green bursts at both ends, no cooldown; cream marker on the top-left ledge until the first teleport
-- `conclusus.js`: spec `tick` 2^31-1, so no at-rest paints (frames only while a burst lives or on a pointer event); the first teleport calls `P.award('play-conclusus')` (a no-op); the status slot stays empty
+- `conclusus.js`: spec `tick` 2^31-1, so no at-rest paints (frames only while a burst lives or on a pointer event); the status slot stays empty
 - `conclusus.js`: `report()` = man, ghost, marker, teleports, bursts, draws, ledges, `targets {tl, tr, ledges}`, all viewport px; toyshot beats idle, hover, tp, after
-- `sector-zero.js`: the room's objects float in the strip right of the text (terminal, chair, bucket, screwdriver, lantern, four crates, light switch; flat lit/shade boxes, scale 1.3); click = the record types out in a `.play-ui.record` card at 0.03 s/char;
-- `sector-zero.js`: the thunder loop (lower of two d100, losers drift, one turns red and creeps to the pointer, spring home, 0.5 s blackout; stronger comes back sooner); lantern flicker layers, screwdriver charge/throw/return, chair spin, the switch dims the room
 - `voidscape-bench.js`: `report()` gives gun (with base), parts (null), marker and `targets {add, remove, scrap, basic, shotgun, machinegun, sniper}`; the cream marker sits on ADD NEW MODIFIER until the gun first changes
-- `voidscape-mapgen.js`: two panels, PLAN left (top-down `ForgeMissions.genPlan`, the RoomGenerator port, no bars) and a wider VIEW right (the same plan leaning back, lifted by z, boss red on top); a press builds a new level, both views revealed together in at most 1.2 s; no `Play.award`
+- `voidscape-mapgen.js`: two panels, PLAN left (top-down `ForgeMissions.genPlan`, the RoomGenerator port, no bars) and a wider VIEW right (the same plan leaning back, lifted by z, boss red on top); a press builds a new level, both views revealed together in at most 1.2 s
 - `voidscape-mapgen.js`: VIEW lays each cell out on the game's tiles at the game's scale (k = 1/24): open rooms, 2-wide corridors, 12-step stair flights, raised rooms with entry steps, real-height walls on closed edges, a faint floor shadow; the key starts with start
 - `voidscape-mapgen.js`: `report()` gives `cells` (type, main, gx, gy, z, client x, y), `side` (main cells' client x, y in the tilted view), `panels` (both rects), VIEW's drawing `footW`, `footH` and fit `f`, `rooms`, `builds`, `marker`, `draws`, `done`, `targets {generate}`
 
@@ -572,8 +563,11 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `css/gate.css` | The entry gate: dim scrim over the bridge, the centred name, line and 2 px bar (cream fill on a faint track, `scaleX` transition). index only |
 | `css/bridge.css` | Everything hero/cockpit: HUD, notes (see bullet below), the shared HUD scale (`--hud-label-size`, `--hud-value-size`, `--hud-quiet-a`...) and clickable class `.hud-click`, setting panel, boot terminal, genesis overlay (slim top controls, no bars). index only |
 | `css/beacon.css` | Level chip and pips, surge burst, rank card |
-| `css/game-pages.css` | Shared game-page art style, loaded after `play.css`: tokens, `header.gp-head` opener, section counters, media, end `nav.case-nav`, CSS-only slots (`gp-figure`, `gp-facts`, `gp-nums`). Rules prefixed `.page-game.page-case main.case`. Game pages only |
-| `css/play.css` | The case-page play layer: `.play` canvas (z -1, under the ladder), `.play-tiles` page-coordinate canvases (same z, above it), `.play-ui` panels (z 2) and `.play-hint`; all hidden under 900 px. Game pages only |
+| `css/game-pages.css` | Shared game-page art style, loaded after `style.css`: tokens, `header.gp-head` opener, section counters, media, end `nav.case-nav`, CSS-only slot `gp-figure`. Rules prefixed `.page-game.page-case main.case`. Game pages only |
+| `css/game-pages-conclusus.css` | Conclusus's own rules, keyed `main.case[data-redlines="case-conclusus"]`; linked after `css/game-pages.css` by that page only. Game pages only |
+| `css/game-pages-heavylight.css` | HeavyLight's own rules, keyed `main.case[data-redlines="case-heavylight"]`; linked after `css/game-pages.css` by that page only. Game pages only |
+| `css/game-pages-sector-zero.css` | Sector Zero's own rules, keyed `main.case[data-redlines="case-sector-zero"]`; linked after `css/game-pages.css` by that page only. Game pages only |
+| `css/game-pages-voidscape.css` | VoidScape's own rules, keyed `main.case[data-redlines="case-voidscape"]`; linked after `css/game-pages.css` by that page only. Game pages only |
 | `css/art/dirt-a.webp` | Static transparent dirt tile (1440x1280, repeat-y): dry-brush, scratches, big ink marks; tokens `--dirt-a`, `--dirt-size` in style.css `:root`; used by the wall only (veils), never a plate. Gate detail in the bullet below |
 | `wash.webp`, `folder-glow.webp` (were in `css/art/`) | Archived outside the repo under `portfolio-archive/2026-11-18-review/`; no longer used |
 | `index.html` | Homepage; Experience plate (G.Round, DF Block); footer has the education line; the four Work rows under the bridge (a red line closes the bridge box, css/bridge.css); see bullet below |
@@ -581,7 +575,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `ground-certificate.pdf` | G.Round certificate, beside `cv.pdf`; linked as `a.xp-cert` "Certificate (PDF)" in the G.Round Experience row |
 | `section#experience[data-red-line]` | `off` hides the tall red line on the Experience plate (`.xp-shape > .xp-red`); `on` shows it (css/style.css, comment in index.html) |
 | `projects/conclusus.html` | Case page for Conclusus, a precision platformer on the HeavyLight base (thirty levels, a planted shadow you teleport back to, pins that launch you, safe/deadly silhouettes; Unity, WebGL); toy `js/pages/conclusus.js` |
-| `projects/sector-zero.html` | Case page for Sector Zero, a horror prototype where a text file is the physics engine (Unreal 5); toy `js/pages/sector-zero.js` |
+| `projects/sector-zero.html` | Case page for Sector Zero, a horror prototype where a text file is the physics engine (Unreal 5) |
 | `projects/voidscape.html` | Case page for VoidScape, a first-person roguelike where the player rolls their own difficulty (Unity, C#); two stages (`#vs-bench-stage`, `#vs-map-stage`), the bench started by `Play.stage(...)` in the page script, the map from its own JS |
 | `projects/heavylight.html` | Case page for HeavyLight, a 2D puzzle platformer where light carries momentum (Unity, WebGL); no stage toy |
 | `404.html` | Not-found page (root-absolute `/css/…` and `/js/…` paths) |
@@ -610,9 +604,13 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/ceilsheet.py` | `py -3 tools/ceilsheet.py <out_dir> [--family f] [--seed n]`: labelled sheet of every GenCeilKinds kind fully grown on the ceiling wash, one PNG per family plus all-silhouettes.png; exit 1 on console error or blank cell |
 | `tools/ffshot.py` | Shots in the installed Firefox (Selenium, headless): `--path`, `--size WxH`, `--scroll SEL`, `--hover SEL`, `--wait ms`, `--out png`; `--games` shoots each Work row at rest and hovered, plus 390x844; exit 1 on errors |
 | `tools/workcut.py` | Games rows cut check in the installed Firefox: every Work row's slab inside its clipping box and the window, text inside the slab, detail line hidden at rest/shown on hover, level, unmoved, no side scroll; exit 1 on a fail |
+| `tools/gpbuild.py` | Game page generator: `py -3 tools/gpbuild.py` writes `projects/<slug>.html` and the `index.html` Work rows between `<!-- gp:rows -->` markers from `tools/gp/`; `--check` exits 1 naming differing files; `?v=` kept |
+| `tools/gp/games.json` | The four games' data (shared fields, `page`, `card`, `switch`), ring order SZ VS CN HL, `switchOrder` SZ VS HL CN; read by `tools/gpbuild.py` |
+| `tools/gp/page.html` | Game page template (head with `{{social}}` og/twitter block, top bar, `main`, `a.back`, `{{opener}}` (`header.gp-head`), `{{body}}`, `{{endnav}}` (`nav.case-nav`), switcher, footer, scripts); filled by `tools/gpbuild.py` |
+| `tools/gp/<slug>.body.html` | Per-game page body between the opener and the end nav (both built from `games.json`) (four files: sector-zero, voidscape, conclusus, heavylight); edit these, not `projects/` |
 | `tools/board.py` | Coordinator board: `record(event)` (called by board-hook), `--peek`, `--as`, `selftest`; each coordinator sees only rows it `add`ed (`owner` = its branch via `me()`) plus no-owner rows; state in `.claude/board.json` / `board.md` (gitignored), `BOARD_FILE` overrides |
 | `tools/usage-log.py` | Usage meter: `--week N --fable N` appends one line to `~/.claude/usage-readings.tsv` (spend, calls, over-150k spend since the last line); `--show [n]` prints recent lines with points per $100 |
-| `tools/scrollperf.py` | Scroll-jank measure (finds the toy canvas `figure.gp-stage canvas` or `canvas.play`) |
+| `tools/scrollperf.py` | Scroll-jank measure (finds the toy canvas `figure.gp-stage canvas`) |
 | `.claude/agents/researcher.md` | Shared (synced). Lean agent (Read, Grep, Glob, Bash, Write, WebSearch, WebFetch; no CLAUDE.md): research across files and the web, writes a report to a named file; replaces general-purpose in research and writing briefs |
 | `.claude/agents/reviewer-light.md` | Shared (synced). Sonnet copy of reviewer for diffs under 150 lines |
 | `tools/cleanup.py` | Shared (synced). Deletes landed session branches and their worktrees |
@@ -630,18 +628,19 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `css/game-pages.css`: gp-dia is on VoidScape and Sector Zero (FIG. 01 loop + FIG. 02 each); HeavyLight has one (FIG. 03, on the shared `gp-dia-flow` + `gp-dia-stack`); Conclusus has none (cut 2026-11-21).
 - `css/game-pages.css`: `ul.gp-dia-stack > li` = outcome cards a step branches into (Sector Zero FIG. 01, Edit); ::before arrow, ::after fan line, li::before stubs
 - `css/game-pages.css`: `nav.gp-switch` = fixed right-edge switcher listing the 3 other games as damaged cream banners (generator mask, per-entry data-banner-seed/data-title/data-banner-tilt; cream arrow, red on hover), outside main (after `</main>`), on the 4 game pages
-- `css/game-pages.css`: `figure.gp-stage` = the inline toy stage `Play.stage` fills (label row with its `.gp-stage-status` slot, `.gp-stage-box` sizes the canvas, caption); hidden under 900 px. `projects/conclusus.html` uses it in "The shadow"
+- `css/game-pages.css`: `figure.gp-stage` = the inline toy stage `Play.stage` fills (label row with its `.gp-stage-status` slot, `.gp-stage-box` sizes the canvas, caption); shown at 390. `projects/conclusus.html` uses it in "The shadow"
 - `projects/heavylight.html`: uses `media/heavylight/lamps.jpg`
 - `css/bridge.css`: the notes' reading-window override block (bezel, `.nhead`, HUD palette) sits under the `---- reading window` comment.
 - `tools/workcut.py`: sizes are `WxH`, `@z` opens at zoom, `~z` zooms while open.
 - `index.html`: `.obj-ghost` is a hidden measuring copy of main's layout. div.stage holds the Work rows (own zoom by --stage-s); each Work row has its hover clip (`video.obj-clip`) and button (`span.obj-go`). Inline head script is only the service-worker purge
 - `hudshot.py`: `--x <world x>`, `--site <SITES id>` (implies `--claimed`), `--read <n>`, `--burn <s>`, `--touch` (phone check, no shot); imports `tools/snap.py`
 
-- `tools/snap.py`: `capture`, `compare`, `list`; `page-<name>-toy` scenes shoot each case-page toy canvas in the viewport at three scroll stops (`TOY_STOPS`; `toy_frame`, `toy_ink`, whose `TOY_INK` counts `canvas.play` plus every shown `.play-tiles canvas`);
+- `tools/snap.py`: `capture`, `compare`, `list`; `page-<name>-toy` scenes shoot each case-page stage canvas in the viewport at three scroll stops (`TOY_STOPS`; `toy_frame`, `toy_ink`, whose `TOY_INK` counts the stage canvas);
 - `tools/snap.py`: imports `start_server` from nav-flows; reads scene ids from `js/bridge/marks.js` and `js/genesis/genesis-state.js`
 - `tools/nav-flows.test.py`: Conclusus flows `cc-read-xp`, `cc-scroll-pays-nothing`, `cc-teleport`, `cc-idle`; `cc-read-xp` expects no XP on game pages (owner: "Bridge only")
-- `tools/nav-flows.test.py`: VoidScape flows `vs-map-generate` (boss last, 10..19 rooms, no overlap, a press differs), `vs-bench` (base pick changes type, parts stay null), `vs-idle` (idle paint, hidden at 390 wide); no flow expects XP
-- `tools/toyshot.py`: `py -3 tools/toyshot.py <page> [--out PATH.png] [--t MS] [--y PX\|FRAC] [--beat idle|hover|tp|after]` writes a viewport shot (default `snapshots/toys/<page>-<y>.png`, or `<page>-beat-<kind>.png`), prints the inked px count;
+- `tools/nav-flows.test.py`: VoidScape flows `vs-map-generate` (boss last, 10..19 rooms, a press differs), `vs-bench` (base pick changes type), `vs-idle` (idle paint, both stages inked at 390); `cc-teleport`, `vs-map-generate`, `vs-bench` also pass a 390 tap
+- `tools/toyshot.py`: `py -3 tools/toyshot.py <page> [--out PATH.png] [--t MS] [--y PX\|FRAC] [--beat idle|hover|tp|after] [--phone]` (`--phone` = 390 x 844 touch, beats tapped, `<page>-0-phone.png`)
+  writes a viewport shot (default `snapshots/toys/<page>-<y>.png`, or `<page>-beat-<kind>.png`), prints the inked px count;
 - `tools/toyshot.py`: conclusus beats `idle hover tp after` from `PlayConclusus.report().targets` (hover = mouse on tl, tp = click tr, shot mid-burst, after = 1500 ms later); a missing report or target exits 1; exits 1 on a blank/missing toy or a console error; imports `tools/snap.py`
 - `tools/toyshot.py`: heavylight has no stage: it loads the page, writes no shot, prints one line and exits 0 (FAIL, exit 1, on a console or page error)
 - `media/genesis-ceiling/`: removed 2026-11-15, nothing loaded it (owner's OK; restore with `git show aac55d87:<path>`): `back-cloud.png`, `back-cloud-gold.png` (rejected band), `layers.png` (layered try), `sprites/`, `ceil72-*.webp`, `ceil72.json`.
@@ -714,7 +713,7 @@ multiply at draw time. `Util.clamp` has no default bounds: always pass
 
 Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, lib/pacer, site/lazy-video, pages/play`, the page's toy files, then `site/banner, site/shapes, site/barwear, site/redlines, site/back`; grep `<script` for exact order.
 
-- Game page toy files, voidscape: `forge/{forge-guns, forge-missions, forge}` then `pages/{voidscape-bench, voidscape-mapgen}`. Sector-zero: `sector-zero-records` then `sector-zero`.
+- Game page toy files, voidscape: `forge/{forge-guns, forge-missions, forge}` then `pages/{voidscape-bench, voidscape-mapgen}`.
 - Game page extras: Conclusus adds `site/embed`, then `bridge/lamp` before its toy; HeavyLight adds `site/embed` only (no toy, and no `pages/play`).
 
 ### Where things live
@@ -764,15 +763,17 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, lib/pacer, 
 - Shared workflow (synced with the owner's other projects): synced paths and hashes in `.claude/workflow.lock`; the shared rules are `.claude/rules/workflow.md`; `session-start.py` `workflow_sync_lines` prints `WORKFLOW SYNC:` on drift;
 - Shared workflow (synced with the owner's other projects): the project's half (never synced) is `.claude/project/`: `modes/<mode>.md` (printed after the shared mode file), `playbook.md`, `implementer.md`, `reviewer.md`,
 - `.claude/project/cutscene.md`: rules for a cutscene round (scene ledger, rough pass first, pictures in the real scene, `tools/cshot.py`, landing per approved beat); project-only. `sub-chat.md`, `verify.md` and `coordinator.md` point to it. Ledgers: `.claude/cutscene/<scene>.md` (`rex.md`).
+- `.claude/rules/game-pages.md`: shared game-page rules (generator, components, tokens, red, diagrams, stage toys); `.claude/rules/game-pages/<slug>.md` (four: sector-zero, voidscape, conclusus, heavylight): each page's figures, red details, kept-off copy, stage, owner quotes
+- `.claude/project/gp-spec.md`: the spec template the game-page chats copy (worktree line, Read first, fixed Acceptance, fault checklist); project-only
 - `.claude/project/verify.md`: the portfolio's Verify steps (sketch round, flows, snap.py landing capture, toyshot, workcut, ffshot); project-only, never in workflow.lock. `CLAUDE.md` Verify points to it.
   `coordinator.md` (the coordinator window's procedure; it keeps no state, the board does), `sub-chat.md` (rules for a chat the coordinator started; its first line goes to the board),
 - Shared workflow (synced with the owner's other projects): optional `settings.json` (merged into `.claude/settings.json` by `sync.py push`) and `file-guard.json`, plus `tools/try_project.py`; hooks: `git-guard.py`, `file-guard.py`, `context-watch.py`, `stop-guard.py`, `session-start.py`
 - `.claude/hooks/board-hook.py`: UserPromptSubmit and Stop hook; loads the checkout's `tools/board.py` and calls `record(event)` (prompt = working, turn end = first line); silent, always exits 0
 - `.claude/project/settings.json`: project hook fragment (board-hook on UserPromptSubmit and Stop) that `sync.py push` appends to `.claude/settings.json`
 - `.claude/hooks/hooks_test.py`: `py -3 .claude/hooks/hooks_test.py [-k name]` runs the hook cases (blocking hooks, then prompt and session hooks)
-- Case-page toys (lamps, the stage toy, records): shared layer `js/pages/play.js`, styles `css/play.css`; desktop only (≥ 900 px);
-- Case-page toys (lamps, the stage toy, records): give no XP (`Play.award` is a no-op). Conclusus: the stage's teleport toy, a green copy of the man on the nearest ledge, a click teleports him into it
-- Conclusus toy: resize only rescales (the man's spot, facing, marker and teleport count survive); cached glow sprites in `play.js`
+- Case-page toys (lamps, the stage toy, records): shared layer `js/pages/play.js`; stages show at 390, touch acts on `pointerup`;
+- Case-page toys (lamps, the stage toy, records): give no XP. Conclusus: the stage's teleport toy, a green copy of the man on the nearest ledge, a click teleports him into it
+- Conclusus toy: resize only rescales (the man's spot, facing, marker and teleport count survive)
 
 ### Storage keys
 

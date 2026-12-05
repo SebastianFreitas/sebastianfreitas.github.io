@@ -1,6 +1,6 @@
 """One case-page toy, shot in seconds.
-usage: py -3 tools/toyshot.py <page> [--out PATH.png] [--t MS] [--y PX|FRAC] [--beat KIND]
-Loads /#<page> (the open folder) at 1440x900 on snap.py's stopped clock, scrolls to
+usage: py -3 tools/toyshot.py <page> [--out PATH.png] [--t MS] [--y PX|FRAC] [--beat KIND] [--phone]
+Loads /#<page> (the open folder) at 1440x900 (--phone: 390x844 with touch, beats pressed by tap) on snap.py's stopped clock, scrolls to
 --y (pixels, or a fraction of the folder's extent when it is between 0 and 1 and
 has a decimal point; default 0), runs --t ms of frames (default snap.TOY_MS)
 and writes a viewport shot, by default to snapshots/toys/<page>-<y>.png.
@@ -39,7 +39,7 @@ def beat_scroll(page, beat):
     return max(0, min(round(beat["y"] - ih / 2), max(0, sh - ih)))
 
 
-def run_beat(page, kind):
+def run_beat(page, kind, phone=False):
     """Drive one Conclusus beat on the settled stage; returns a failure string or None."""
     r = page.evaluate(REPORT)
     if not r or not r.get("targets"):
@@ -52,14 +52,20 @@ def run_beat(page, kind):
         pt = r["targets"].get("tr")
     if not pt:
         return f"beat {kind} has no target"
-    page.mouse.move(pt["x"], pt["y"])
+    if phone and kind == "hover":
+        return "hover needs a mouse (not on --phone)"
+    if not phone:
+        page.mouse.move(pt["x"], pt["y"])
     if kind == "hover":
         page.wait_for_timeout(snap.OBSERVE)
         page.clock.run_for(150)
         r = page.evaluate(REPORT)
         return None if r and r.get("ghost") else "hover: report().ghost is null"
-    page.mouse.down()
-    page.mouse.up()
+    if phone:
+        page.touchscreen.tap(pt["x"], pt["y"])
+    else:
+        page.mouse.down()
+        page.mouse.up()
     page.wait_for_timeout(snap.OBSERVE)
     if kind == "tp":
         page.clock.run_for(150)
@@ -78,6 +84,7 @@ def main(argv):
     t_arg = None
     ys = None
     beat = None
+    phone = False
 
     i = 0
     while i < len(argv):
@@ -94,12 +101,14 @@ def main(argv):
         elif arg == "--beat":
             i += 1
             beat = argv[i]
+        elif arg == "--phone":
+            phone = True
         elif name is None:
             name = arg
         i += 1
 
     if name is None:
-        print("usage: py -3 tools/toyshot.py <page> [--out PATH.png] [--t MS] [--y PX|FRAC] [--beat KIND]")
+        print("usage: py -3 tools/toyshot.py <page> [--out PATH.png] [--t MS] [--y PX|FRAC] [--beat KIND] [--phone]")
         return 2
 
     if beat is not None and beat not in BEATS:
@@ -123,6 +132,8 @@ def main(argv):
         out = Path(out_arg)
     else:
         label = f"beat-{beat}" if beat else (ys or "0")
+        if phone:
+            label += "-phone"
         out = ROOT / "snapshots" / "toys" / f"{page_name}-{label}.png"
     if out.suffix != ".png":
         print("--out must end in .png")
@@ -136,7 +147,10 @@ def main(argv):
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(args=snap.CHROME)
-            ctx, page = snap.new_ctx(browser, snap.nav.DESKTOP, reduced_motion="no-preference")
+            if phone:
+                ctx, page = snap.new_ctx(browser, snap.nav.PHONE, reduced_motion="no-preference", has_touch=True, is_mobile=True)
+            else:
+                ctx, page = snap.new_ctx(browser, snap.nav.DESKTOP, reduced_motion="no-preference")
             page.goto(f"{base}/projects/{page_name}.html")
             page.wait_for_load_state("load")
             snap.settle(page, 1000)
@@ -149,7 +163,7 @@ def main(argv):
                     "(() => { const r = document.querySelector('figure.gp-stage').getBoundingClientRect(); return r.top + r.height / 2 + scrollY; })()")})
                 if beat is not None:
                     snap.toy_frame(page, y, 900)
-                    failure = run_beat(page, beat)
+                    failure = run_beat(page, beat, phone)
             elif beat is not None:
                 failure = "--beat needs a page with figure.gp-stage and no --y"
             elif ys is None:

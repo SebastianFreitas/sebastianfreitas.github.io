@@ -1,0 +1,217 @@
+{
+ "games": [
+  {
+   "slug": "sector-zero",
+   "title": "Sector Zero",
+   "code": "SZ",
+   "obj": "OBJ_0001",
+   "status": "Proof of concept",
+   "engine": "Unreal 5",
+   "language": "C++ / Blueprint",
+   "switchOrder": 0,
+   "page": {
+    "description": "A horror prototype where a text file is the physics engine. Unreal 5.",
+    "lead": "A first-person horror game set in a single room. A text file is the physics engine. You play\n       <span class=\"key\">Brian</span>, sent into a dead research site with no memory of arriving. The terminal, <span class=\"key\">RealityTXT</span>,\n       keeps a <span class=\"key\">record</span> of every object in the room, and whatever the record says, reality obeys.\n       Brian has a record too.",
+    "genre": "First-person horror",
+    "meta": [
+     [
+      "Build",
+      "Not public yet"
+     ]
+    ],
+    "art": "sector-zero/frontPage.webp",
+    "artPos": "34% 0%",
+    "role": "Solo",
+    "css": [],
+    "scripts": [
+     "site/lazy-video.js"
+    ],
+    "gap2": true
+   },
+   "card": {
+    "seed": 2675088853,
+    "dataSeed": 21,
+    "dataTitle": 1,
+    "picture": "frontPage.webp",
+    "clip": "login.mp4",
+    "flip": false,
+    "role": "Solo, everything",
+    "hook": "A horror game where the debug console is the main mechanic.",
+    "line": "Full in-game Linux-style terminal with command history; edit any object's properties at runtime — set weight negative and it leaves the floor.",
+    "ghostLine": "A horror game where the debug console is the main mechanic. Full in-game Linux-style terminal with command history; edit any object's properties at runtime — set weight negative and it leaves the floor.",
+    "ghostProps": []
+   },
+   "switch": {
+    "seed": "sw-sz",
+    "dataTitle": 1,
+    "tilt": -3
+   }
+  },
+  {
+   "slug": "voidscape",
+   "title": "VoidScape",
+   "code": "VS",
+   "obj": "OBJ_0002",
+   "status": "Playable, 2 bosses",
+   "engine": "Unity",
+   "language": "C#",
+   "switchOrder": 1,
+   "page": {
+    "description": "A first-person roguelike where the player rolls their own difficulty and the game pays proportionally. Unity, C#.",
+    "lead": "A first-person roguelike where the player writes their own difficulty and the game pays out in\n       proportion. <span class=\"key\">Boons</span> are lost on death or a new mission. The guns you built and the <span class=\"key\">skill tree</span>\n       stay.",
+    "genre": "First-person roguelike",
+    "meta": [],
+    "art": "voidscape/enemy.webp",
+    "artPos": "40% 45%",
+    "role": "Solo",
+    "css": [],
+    "scripts": [
+     "site/lazy-video.js",
+     "pages/play.js",
+     "forge/forge-guns.js",
+     "forge/forge-missions.js",
+     "forge/forge.js",
+     "pages/voidscape-bench.js",
+     "pages/voidscape-mapgen.js",
+     "pages/game-page.js"
+    ],
+    "gap2": false
+   },
+   "card": {
+    "seed": 2624755996,
+    "dataSeed": 22,
+    "dataTitle": 2,
+    "picture": "voidscapeFrontPage.webp",
+    "clip": "missions.mp4",
+    "flip": true,
+    "role": "Solo, everything",
+    "hook": "First-person roguelike.",
+    "line": "The special run scales on player skill instead of stats, so a lucky build can't delete a boss in one shot. 50+ boons, craftable weapons that persist between runs.",
+    "ghostLine": "First-person roguelike. The special run scales on player skill instead of stats, so a lucky build can't delete a boss in one shot. 50+ boons, craftable weapons that persist between runs.",
+    "ghostProps": [
+     [
+      "Play",
+      "Download on itch.io"
+     ]
+    ]
+   },
+   "switch": {
+    "seed": "sw-vs",
+    "dataTitle": 3,
+    "tilt": 2
+   }
+  },
+  {
+   "slug": "conclusus",
+   "title": "Conclusus",
+   "code": "CN",
+   "obj": "OBJ_0003",
+   "status": "Shipped, playable",
+   "engine": "Unity 2021, WebGL",
+   "language": "C#",
+   "switchOrder": 3,
+   "page": {
+    "description": "Precision platformer on the HeavyLight base: thirty levels, a shadow you plant and teleport back to, pins that launch you, and silhouettes that switch between safe and deadly. Unity, WebGL.",
+    "lead": "A precision platformer on the <a href=\"heavylight.html\">HeavyLight</a> base. Thirty short levels, one hit kills, and four mechanics to combine: pins, a <span class=\"key\">shadow</span> you teleport back to, silhouettes and lit platforms.",
+    "genre": "Precision platformer",
+    "meta": [],
+    "art": "conclusus/conclususFrontPage.webp",
+    "artPos": "85% 50%",
+    "role": "Solo",
+    "css": [],
+    "scripts": [
+     "site/embed.js",
+     "site/lazy-video.js",
+     "pages/play.js",
+     "pages/conclusus.js",
+     "pages/game-page.js"
+    ],
+    "gap2": true
+   },
+   "card": {
+    "seed": 2641533615,
+    "dataSeed": 23,
+    "dataTitle": 3,
+    "picture": "conclususFrontPage.webp",
+    "clip": "pieces.mp4",
+    "flip": false,
+    "role": "Solo",
+    "hook": "A precision platformer on the HeavyLight base.",
+    "line": "Thirty levels, pins, a shadow you plant and teleport back to, and silhouettes that switch between safe and deadly. Four new mechanics, built in less time than the original.",
+    "ghostLine": "A precision platformer on the HeavyLight base: thirty levels, pins, a shadow you plant and teleport back to, and silhouettes that switch between safe and deadly. Four new mechanics, built in less time than the original.",
+    "ghostProps": [
+     [
+      "Year",
+      "2022"
+     ],
+     [
+      "Base",
+      "HeavyLight"
+     ],
+     [
+      "Music",
+      "George Tantchev"
+     ]
+    ]
+   },
+   "switch": {
+    "seed": "sw-cn",
+    "dataTitle": 6,
+    "tilt": 1
+   }
+  },
+  {
+   "slug": "heavylight",
+   "title": "HeavyLight",
+   "code": "HL",
+   "obj": "OBJ_0004",
+   "status": "Shipped, playable",
+   "engine": "Unity, WebGL",
+   "language": "C#",
+   "switchOrder": 2,
+   "page": {
+    "description": "2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Unity, WebGL.",
+    "lead": "A 2D puzzle platformer built on one rule: <span class=\"key\">light has weight</span>. Lamps push whatever stands in their beam, crates and you&nbsp;included.",
+    "genre": "2D puzzle platformer",
+    "meta": [],
+    "art": "heavylight/heavylightFrontPage.webp",
+    "artPos": "50% 100%",
+    "role": "Solo",
+    "css": [],
+    "scripts": [
+     "site/embed.js",
+     "site/lazy-video.js"
+    ],
+    "gap2": true
+   },
+   "card": {
+    "seed": 2725421710,
+    "dataSeed": 24,
+    "dataTitle": 4,
+    "picture": "heavylightFrontPage.webp",
+    "clip": "lamps.mp4",
+    "flip": true,
+    "role": "Solo",
+    "hook": "2D puzzle platformer built around one rule: light carries momentum.",
+    "line": "It pushes crates, and it pushes you. Shipped for WebGL and reused as the base for Conclusus.",
+    "ghostLine": "2D puzzle platformer built around one rule: light carries momentum. It pushes crates, and it pushes you. Shipped for WebGL and reused as the base for Conclusus.",
+    "ghostProps": [
+     [
+      "Year",
+      "2022"
+     ],
+     [
+      "Time",
+      "Under four weeks"
+     ]
+    ],
+    "engine": "Unity — WebGL"
+   },
+   "switch": {
+    "seed": "sw-hl",
+    "dataTitle": 4,
+    "tilt": -1.5
+   }
+  }
+ ]
+}

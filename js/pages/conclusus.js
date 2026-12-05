@@ -95,7 +95,7 @@
     man.x = s.x; man.y = s.y;
     ghost = null;                      // used up; the next hover on a new spot makes a new copy
     ghostKey = s.ledge + ":" + s.x;
-    if (teleports++ === 0 && P.award) P.award('play-conclusus', 'Conclusus shadow', x, y);
+    teleports++;
     V.cursor(true);
     return true;
   }
@@ -124,13 +124,7 @@
   }
 
   function bracket(ctx, r) {
-    const L = 3 * S, T = Math.max(1, Math.round(S / 2));
-    const l = OX + r.l * S, t = OY + r.t * S, rr = OX + r.r * S, b = OY + r.b * S;
-    ctx.fillStyle = "#f1ecd8";
-    for (const [x, y, dx, dy] of [[l, t, 1, 1], [rr, t, -1, 1], [l, b, 1, -1], [rr, b, -1, -1]]) {
-      ctx.fillRect(dx > 0 ? x : x - L, dy > 0 ? y : y - T, L, T);
-      ctx.fillRect(dx > 0 ? x : x - T, dy > 0 ? y : y - L, T, L);
-    }
+    P.bracket(ctx, OX + r.l * S, OY + r.t * S, OX + r.r * S, OY + r.b * S, { len: 3 * S, thick: Math.max(1, Math.round(S / 2)) });
   }
 
   function draw(ctx) {

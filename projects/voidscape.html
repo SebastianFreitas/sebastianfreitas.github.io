@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=425">
-<link rel="stylesheet" href="../css/beacon.css?v=425">
-<link rel="stylesheet" href="../css/play.css?v=425">
-<link rel="stylesheet" href="../css/game-pages.css?v=425">
+<link rel="stylesheet" href="../css/style.css?v=426">
+<link rel="stylesheet" href="../css/beacon.css?v=426">
+<link rel="stylesheet" href="../css/game-pages.css?v=426">
+<link rel="stylesheet" href="../css/game-pages-voidscape.css?v=426">
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -39,13 +39,18 @@
 <main class="case" id="main" data-redlines="case-voidscape">
   <a class="back" data-banner="tab" data-banner-on="before" data-wear="button" href="../#voidscape"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>
   <header class="gp-head">
-    <img class="gp-art" src="../media/voidscape/enemy.webp" alt="" style="--gp-pos:40% 45%">
+    <img class="gp-art" src="../media/voidscape/enemy.webp" alt="" fetchpriority="high" style="--gp-pos:40% 45%">
     <div class="gp-det"><i></i><span>OBJ_0002</span><s></s><span>Playable, 2 bosses</span></div>
     <h1>VoidScape</h1>
     <p class="gp-lead">A first-person roguelike where the player writes their own difficulty and the game pays out in
        proportion. <span class="key">Boons</span> are lost on death or a new mission. The guns you built and the <span class="key">skill tree</span>
        stay.</p>
-    <dl class="gp-meta"><div><dt>Genre</dt><dd>First-person roguelike</dd></div><div><dt>Engine</dt><dd>Unity</dd></div><div><dt>Language</dt><dd>C#</dd></div><div><dt>Role</dt><dd>Solo</dd></div></dl>
+    <dl class="gp-meta">
+      <div><dt>Genre</dt><dd>First-person roguelike</dd></div>
+      <div><dt>Engine</dt><dd>Unity</dd></div>
+      <div><dt>Language</dt><dd>C#</dd></div>
+      <div><dt>Role</dt><dd>Solo</dd></div>
+    </dl>
   </header>
 
     <div class="gp-download">
@@ -107,14 +112,14 @@
       <figcaption class="gp-cap"><b>FIG. 02</b> More modifiers, more of all three.</figcaption>
     </figure>
 
-    <video class="clip" data-wear="image" aria-label="Choosing a run: every modifier raises the payout" src="../media/voidscape/missions.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Choosing a run: every modifier raises the payout" src="../media/voidscape/missions.mp4" poster="../media/voidscape/missions.jpg" width="1104" height="620" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Choosing a mission on the board.</p>
 
     <h2>The special run</h2>
     <p>Bridge pieces out in the void, tilted, some missing, a boss group on the last. Each level of depth is
        longer and harder and pays one <span class="key">skill point</span>.</p>
 
-    <video class="clip" data-wear="image" aria-label="Attempting the special run" src="../media/voidscape/deeper.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Attempting the special run" src="../media/voidscape/deeper.mp4" poster="../media/voidscape/deeper.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Attempting the special run.</p>
 
     <h2>Two progressions</h2>
@@ -152,7 +157,7 @@
       <figcaption class="gp-cap"><b>FIG. 04</b> Accepted or denied, a boon leaves the pool.</figcaption>
     </figure>
 
-    <video class="clip" data-wear="image" aria-label="A boon offer: take it, refuse it, or reroll" src="../media/voidscape/boons.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="A boon offer: take it, refuse it, or reroll" src="../media/voidscape/boons.mp4" poster="../media/voidscape/boons.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">A boon offer in the game.</p>
     <p>Some change what the gun is: one turns your own fire blast into a speed buff, so shooting the floor
        is travel.</p>
@@ -167,18 +172,18 @@
     <h2>The bench</h2>
     <p><span class="key">Gun parts</span> drop from enemies and pay for adding or removing mods, at a price that climbs with every
        use. Destroying a gun pays parts back.</p>
-    <figure class="gp-stage" id="vs-bench-stage">
+    <figure class="gp-stage" id="vs-bench-stage" data-toy="vs-bench">
       <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: pick a base, then add mods</span><span class="gp-stage-status" aria-live="polite"></span></div>
       <div class="gp-stage-box"><canvas role="img" aria-label="A gun bench: pick one of four bases, then add mods, remove mods or destroy the gun."></canvas></div>
       <p class="caption">Add mods, remove them or destroy the gun, and watch the stats change.</p>
     </figure>
 
-    <video class="clip" data-wear="image" aria-label="Adding and removing mods at the bench" src="../media/voidscape/crafting.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Adding and removing mods at the bench" src="../media/voidscape/crafting.mp4" poster="../media/voidscape/crafting.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Adding and removing mods at the bench.</p>
 
     <h2>The map only goes up</h2>
     <p>Every step of a run climbs: stairs, a corridor, a room, joined doorway to doorway, the boss last.</p>
-    <figure class="gp-stage" id="vs-map-stage">
+    <figure class="gp-stage" id="vs-map-stage" data-toy="vs-map">
       <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: click to generate a level</span><span class="gp-stage-status" aria-live="polite"></span></div>
       <div class="gp-stage-box"><canvas role="img" aria-label="A level plan from above beside the same level tilted: rooms, corridors and stairs joined doorway to doorway, climbing to the boss room; click to generate a new one."></canvas></div>
       <p class="caption">The game's own rules: 10 to 19 rooms, the boss last.</p>
@@ -200,7 +205,7 @@
     <p>Playable through two bosses; my first project, written without AI tools. The generators are done, so
        what is missing is content.</p>
 
-    <video class="clip" data-wear="image" aria-label="One full run on a short mission, uncut" src="../media/voidscape/run.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="One full run on a short mission, uncut" src="../media/voidscape/run.mp4" poster="../media/voidscape/run.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">One full run, uncut.</p>
 
     <nav class="case-nav" aria-label="More work">
@@ -226,22 +231,22 @@
   </div>
 </footer>
 
-<script src="../js/lib/util.js?v=425"></script>
-<script src="../js/site/xp.js?v=425"></script>
-<script src="../js/site/surge.js?v=425"></script>
-<script src="../js/lib/pacer.js?v=425"></script>
-<script src="../js/site/lazy-video.js?v=425"></script>
-<script src="../js/pages/play.js?v=425"></script>
-<script src="../js/forge/forge-guns.js?v=425"></script>
-<script src="../js/forge/forge-missions.js?v=425"></script>
-<script src="../js/forge/forge.js?v=425"></script>
-<script src="../js/pages/voidscape-bench.js?v=425"></script>
-<script src="../js/pages/voidscape-mapgen.js?v=425"></script>
-<script src="../js/site/banner.js?v=425"></script>
-<script src="../js/site/shapes.js?v=425"></script>
-<script src="../js/site/barwear.js?v=425"></script>
-<script src="../js/site/redlines.js?v=425"></script>
-<script src="../js/site/back.js?v=425"></script>
-<script>if (window.Play) { Play.stage(document.getElementById("vs-bench-stage"), "vs-bench"); }</script>
+<script defer src="../js/lib/util.js?v=426"></script>
+<script defer src="../js/site/xp.js?v=426"></script>
+<script defer src="../js/site/surge.js?v=426"></script>
+<script defer src="../js/lib/pacer.js?v=426"></script>
+<script defer src="../js/site/lazy-video.js?v=426"></script>
+<script defer src="../js/pages/play.js?v=426"></script>
+<script defer src="../js/forge/forge-guns.js?v=426"></script>
+<script defer src="../js/forge/forge-missions.js?v=426"></script>
+<script defer src="../js/forge/forge.js?v=426"></script>
+<script defer src="../js/pages/voidscape-bench.js?v=426"></script>
+<script defer src="../js/pages/voidscape-mapgen.js?v=426"></script>
+<script defer src="../js/site/banner.js?v=426"></script>
+<script defer src="../js/site/shapes.js?v=426"></script>
+<script defer src="../js/site/barwear.js?v=426"></script>
+<script defer src="../js/site/redlines.js?v=426"></script>
+<script defer src="../js/site/back.js?v=426"></script>
+<script defer src="../js/pages/game-page.js?v=426"></script>
 </body>
 </html>

@@ -345,20 +345,16 @@ def shot(page, out_dir, name, full_page=False):
                     caret="hide", full_page=full_page)
 
 
-# Inked (non-transparent) pixels on the case-page toy canvas (the inline stage's, else the page strip's) plus its page tiles, or null with no toy.
-TOY_INK = """() => { const c = document.querySelector('figure.gp-stage canvas') || document.querySelector('canvas.play');
+# Inked (non-transparent) pixels on the case-page stage canvas, or null with no stage.
+TOY_INK = """() => { const c = document.querySelector('figure.gp-stage canvas');
   if (!c || c.hidden || !c.offsetWidth) return null;
   const count = k => { const d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data;
     let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
-  let n = count(c);
-  const layer = document.querySelector('.play-tiles');
-  if (layer && !layer.hidden) for (const t of layer.querySelectorAll('canvas'))
-    if (t.style.display !== 'none' && t.width > 0 && t.height > 0) n += count(t);
-  return { w: c.width, h: c.height, ink: n }; }"""
+  return { w: c.width, h: c.height, ink: count(c) }; }"""
 
 
 def toy_ink(page):
-    """The toy canvas's size and inked pixel count (page tiles included), or None when the page has no toy."""
+    """The stage canvas's size and inked pixel count, or None when the page has no stage."""
     return page.evaluate(TOY_INK)
 
 
@@ -714,7 +710,7 @@ def scenes():
     for name in PROJECTS:
         out.append((f"page-{name}-desktop", project_page(name, "desktop", nav.DESKTOP)))
         out.append((f"page-{name}-phone", project_page(name, "phone", nav.PHONE)))
-        if name != "heavylight":  # its page has no stage toy
+        if name not in ("heavylight", "sector-zero"):  # these pages have no stage toy
             out.append((f"page-{name}-toy", toy_page(name)))
     out.append(("work-hover", work_hover_scene))
     for section in ("work", "experience"):
@@ -847,7 +843,7 @@ def compare(a, b, threshold):
 # ------------------------------------------------------------------ cli
 
 USAGE = """usage:
-  py -3 tools/snap.py capture <name> [--only <substring>] [--phone-width <px>] [--reduced-motion] [--root <dir>]
+  py -3 tools/snap.py capture <name> [--only <substring>] [--phone-width <px>] [--desktop-width <px>] [--reduced-motion] [--root <dir>]
   py -3 tools/snap.py compare <a> <b> [--threshold 0.5]
   py -3 tools/snap.py list"""
 
@@ -869,6 +865,10 @@ def main():
         if "--phone-width" in rest:
             i = rest.index("--phone-width")
             nav.PHONE = {"width": int(rest[i + 1]), "height": 667}
+            del rest[i:i + 2]
+        if "--desktop-width" in rest:
+            i = rest.index("--desktop-width")
+            nav.DESKTOP = {"width": int(rest[i + 1]), "height": nav.DESKTOP["height"]}
             del rest[i:i + 2]
         root = None
         if "--root" in rest:

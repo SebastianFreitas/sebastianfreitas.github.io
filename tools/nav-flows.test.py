@@ -163,6 +163,14 @@ def new_page(browser, viewport=DESKTOP):
     return ctx, ctx.new_page()
 
 
+def new_touch_page(browser):
+    """A 390 x 844 phone page with touch: the stages are tapped there, not clicked."""
+    ctx = browser.new_context(viewport=PHONE, has_touch=True, is_mobile=True)
+    ctx.set_default_timeout(8000)
+    ctx.add_init_script(INIT)
+    return ctx, ctx.new_page()
+
+
 def scroll_to(page, element_id):
     page.evaluate(f"window.scrollTo({{ top: document.getElementById('{element_id}')"
                   f".getBoundingClientRect().top + scrollY, behavior: 'instant' }})")
@@ -1123,8 +1131,8 @@ def cc_stage_view(page):
     page.wait_for_timeout(700)
 
 
-def cc_click(page, kind):
-    """Click a stage target (report().targets[kind], viewport coordinates), polling up to 4 s for it; None (a failed check) when there is none."""
+def cc_click(page, kind, tap=False):
+    """Click (or tap) a stage target (report().targets[kind], viewport coordinates), polling up to 4 s for it; None (a failed check) when there is none."""
     r = None
     for _ in range(80):
         r = page.evaluate(CC_REPORT)
@@ -1135,40 +1143,44 @@ def cc_click(page, kind):
     if not t:
         check(f"cc: stage target {kind} available to click", False, r)
         return None
-    page.mouse.click(t["x"], t["y"])
+    if tap:
+        page.touchscreen.tap(t["x"], t["y"])
+    else:
+        page.mouse.click(t["x"], t["y"])
     return t
 
 
 def flow_cc_teleport(browser, base):
-    """Conclusus teleport toy: a click on a ledge puts the man there, facing the way he went; the award fires once; no XP."""
-    ctx, page = new_page(browser, DESKTOP)
+    """Conclusus teleport toy: a click (at 390, a tap) on a ledge puts the man there, facing the way he went; no XP."""
+    for tap in (False, True):
+        cc_teleport_pass(browser, base, tap)
+
+
+def cc_teleport_pass(browser, base, tap):
+    lab = "cc-teleport" + (" (390, tap)" if tap else "")
+    ctx, page = new_touch_page(browser) if tap else new_page(browser, DESKTOP)
     goto_cc(page, base)
     cc_stage_view(page)
 
     r = page.evaluate(CC_REPORT)
-    check("cc-teleport: stage built, 0 teleports, marker shown", r is not None and r["teleports"] == 0 and r["marker"] is True, r)
-    page.evaluate("() => { window.__awards = []; const a = Play.award; Play.award = function (id) { window.__awards.push(id); return a.apply(this, arguments); }; }")
+    check(f"{lab}: stage built, 0 teleports, marker shown", r is not None and r["teleports"] == 0 and r["marker"] is True, r)
 
-    t = cc_click(page, "tl")
+    t = cc_click(page, "tl", tap)
     page.wait_for_timeout(150)
     r = page.evaluate(CC_REPORT)
     if t and r:
         m = r["man"]
-        check("cc-teleport: click tl puts the man on it, facing left, 1 teleport, marker gone",
+        check(f"{lab}: click tl puts the man on it, facing left, 1 teleport, marker gone",
               abs(m["x"] - t["x"]) <= 4 and abs(m["y"] - t["y"]) <= 4 and m["face"] == -1 and r["teleports"] == 1 and r["marker"] is False, [m, t, r["teleports"]])
-        check("cc-teleport: the teleport draws a burst", r["bursts"] > 0, r["bursts"])
-    awards = page.evaluate("() => window.__awards")
-    check("cc-teleport: Play.award called once with play-conclusus", awards == ["play-conclusus"], awards)
+        check(f"{lab}: the teleport draws a burst", r["bursts"] > 0, r["bursts"])
 
-    t = cc_click(page, "tr")
+    t = cc_click(page, "tr", tap)
     page.wait_for_timeout(150)
     r = page.evaluate(CC_REPORT)
     if t and r:
         m = r["man"]
-        check("cc-teleport: click tr puts the man on it, facing right, 2 teleports",
+        check(f"{lab}: click tr puts the man on it, facing right, 2 teleports",
               abs(m["x"] - t["x"]) <= 4 and abs(m["y"] - t["y"]) <= 4 and m["face"] == 1 and r["teleports"] == 2, [m, t, r["teleports"]])
-    awards = page.evaluate("() => window.__awards")
-    check("cc-teleport: still one award call after the second teleport", awards == ["play-conclusus"], awards)
     ctx.close()
 
 
@@ -1274,8 +1286,7 @@ def flow_game_page_loads(browser, base):
         back = page.locator("a.back")
         if c == "conclusus":
             stage = page.evaluate("() => { const c = document.querySelector('figure.gp-stage canvas'); return !!c && c.getContext('2d') !== null; }")
-            check(f"game-page: {c} has the stage canvas, not canvas.play",
-                  stage and page.locator("canvas.play").count() == 0, stage)
+            check(f"game-page: {c} has the stage canvas", stage, stage)
         if c == "heavylight":
             n = page.locator("canvas").count()
             check(f"game-page: {c} has no toy canvas (stage removed 2026-12-04)", n == 0, n)
@@ -1422,51 +1433,73 @@ def vs_stage_view(page, stage_id):
     page.wait_for_timeout(700)
 
 
+def page_click(page, t):
+    page.mouse.click(t["x"], t["y"])
+
+
+def page_press(page, t):
+    page.touchscreen.tap(t["x"], t["y"])
+
+
 def flow_vs_map_generate(browser, base):
-    """VoidScape map stage: the top-down plan follows the game's rules; a press generates a different level."""
-    ctx, page = new_page(browser, DESKTOP)
+    """VoidScape map stage: the top-down plan follows the game's rules; a press (at 390, a tap) generates a different level."""
+    for tap in (False, True):
+        vs_map_generate_pass(browser, base, tap)
+
+
+def vs_map_generate_pass(browser, base, tap):
+    lab = "vs-map-generate" + (" (390, tap)" if tap else "")
+    press = page_press if tap else page_click
+    ctx, page = new_touch_page(browser) if tap else new_page(browser, DESKTOP)
     goto_vs(page, base)
     vs_stage_view(page, "vs-map-stage")
     r0 = page.evaluate("() => VoidMapgen.report()")
     t = r0["targets"]["generate"]
-    page.mouse.move(t["x"], t["y"])
-    page.wait_for_timeout(150)
-    page.mouse.click(t["x"], t["y"])
+    if not tap:
+        page.mouse.move(t["x"], t["y"])
+        page.wait_for_timeout(150)
+    press(page, t)
     page.wait_for_timeout(2500)
     r1 = page.evaluate("() => VoidMapgen.report()")
-    check("vs-map-generate: builds grows after the press", r1["builds"] > r0["builds"], [r0["builds"], r1["builds"]])
+    check(f"{lab}: builds grows after the press", r1["builds"] > r0["builds"], [r0["builds"], r1["builds"]])
     key = lambda r: [(c["gx"], c["gy"], c["type"]) for c in r["cells"]]
-    check("vs-map-generate: the plan differs", key(r1) != key(r0), [len(r0["cells"]), len(r1["cells"])])
+    check(f"{lab}: the plan differs", key(r1) != key(r0), [len(r0["cells"]), len(r1["cells"])])
     for r in (r0, r1):
         main = [c for c in r["cells"] if c["main"]]
-        check("vs-map-generate: the boss is the last main-path cell", main[-1]["type"] == "boss" and sum(c["type"] == "boss" for c in r["cells"]) == 1, main[-1])
-        check("vs-map-generate: 10..19 rooms", 10 <= r["rooms"] <= 19, r["rooms"])
+        check(f"{lab}: the boss is the last main-path cell", main[-1]["type"] == "boss" and sum(c["type"] == "boss" for c in r["cells"]) == 1, main[-1])
+        check(f"{lab}: 10..19 rooms", 10 <= r["rooms"] <= 19, r["rooms"])
         sq = [(c["gx"], c["gy"]) for c in r["cells"]]
-        check("vs-map-generate: no two cells overlap", len(sq) == len(set(sq)), len(sq) - len(set(sq)))
-    check("vs-map-generate: the second build finished", r1["done"])
+        check(f"{lab}: no two cells overlap", len(sq) == len(set(sq)), len(sq) - len(set(sq)))
+    check(f"{lab}: the second build finished", r1["done"])
     reports = [r0, r1]
     for _ in range(3):
-        page.mouse.click(t["x"], t["y"])
+        press(page, t)
         page.wait_for_timeout(2500)
         reports.append(page.evaluate("() => VoidMapgen.report()"))
     for r in reports:
         mz = [c["z"] for c in r["cells"] if c["main"]]
         boss = [c["z"] for c in r["cells"] if c["main"] and c["type"] == "boss"]
-        check("vs-map-generate: z never goes down along the main path, the boss is the highest",
+        check(f"{lab}: z never goes down along the main path, the boss is the highest",
               all(a <= b for a, b in zip(mz, mz[1:])) and boss and boss[0] == max(mz), mz)
         pn = r["panels"][1]
         px = page.evaluate("""(p) => { const c = document.getElementById('vs-map-stage').querySelector('canvas'), k = c.width / c.getBoundingClientRect().width, b = c.getBoundingClientRect();
             const x = (p.x - b.left + 3) * k, y = (p.y - b.top + 22) * k;   // inside the model area: past the hairline and the label band
             const d = c.getContext('2d').getImageData(x, y, (p.w - 6) * k, (p.h - 22) * k).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 60) n++; return n; }""", pn)
-        check("vs-map-generate: the tilted view is drawn, not blank", px > 500, px)
-        check("vs-map-generate: the drawing fills at least 80% of VIEW's width or height",
+        check(f"{lab}: the tilted view is drawn, not blank", px > 500, px)
+        check(f"{lab}: the drawing fills at least 80% of VIEW's width or height",
               r["footW"] >= 0.8 * pn["w"] or r["footH"] >= 0.8 * pn["h"], [r["footW"], pn["w"], r["footH"], pn["h"], r["f"]])
     ctx.close()
 
 
 def flow_vs_bench(browser, base):
-    """VoidScape bench: the base picker switches the gun type; parts never run out."""
-    ctx, page = new_page(browser, DESKTOP)
+    """VoidScape bench: the base picker (at 390, by tap) switches the gun type; parts never run out."""
+    for tap in (False, True):
+        vs_bench_pass(browser, base, tap)
+
+
+def vs_bench_pass(browser, base, tap):
+    lab = "vs-bench" + (" (390, tap)" if tap else "")
+    ctx, page = new_touch_page(browser) if tap else new_page(browser, DESKTOP)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     goto_vs(page, base)
@@ -1475,29 +1508,32 @@ def flow_vs_bench(browser, base):
 
     def click(name):
         t = page.evaluate(rep)["targets"][name]
-        page.mouse.move(t["x"], t["y"])
-        page.wait_for_timeout(100)
-        page.mouse.click(t["x"], t["y"])
+        if tap:
+            page_press(page, t)
+        else:
+            page.mouse.move(t["x"], t["y"])
+            page.wait_for_timeout(100)
+            page_click(page, t)
         page.wait_for_timeout(150)
 
     r0 = page.evaluate(rep)
-    check("vs-bench: starts on the basic gun with a marker", r0["gun"]["type"] == "basic" and r0["marker"], r0["gun"])
+    check(f"{lab}: starts on the basic gun with a marker", r0["gun"]["type"] == "basic" and r0["marker"], r0["gun"])
     for name in ("shotgun", "sniper"):
         click(name)
         r = page.evaluate(rep)
-        check(f"vs-bench: picking {name} changes the gun type", r["gun"]["type"] == name and r["gun"]["level"] == r0["gun"]["level"], r["gun"])
-    check("vs-bench: the marker is gone after a pick", page.evaluate(rep)["marker"] is False)
+        check(f"{lab}: picking {name} changes the gun type", r["gun"]["type"] == name and r["gun"]["level"] == r0["gun"]["level"], r["gun"])
+    check(f"{lab}: the marker is gone after a pick", page.evaluate(rep)["marker"] is False)
     for _ in range(20):
         click("add")
         click("remove")
     r = page.evaluate(rep)
-    check("vs-bench: no parts limit after 40 add/remove presses", r["parts"] is None, r["parts"])
-    check("vs-bench: no console error", errors == [], errors)
+    check(f"{lab}: no parts limit after 40 add/remove presses", r["parts"] is None, r["parts"])
+    check(f"{lab}: no console error", errors == [], errors)
     ctx.close()
 
 
 def flow_vs_idle(browser, base):
-    """VoidScape stages: with no pointer they paint only on the at-rest tick; no console error; hidden at 390 wide."""
+    """VoidScape stages: with no pointer they paint only on the at-rest tick; no console error; both visible and inked at 390 wide."""
     ctx, page = new_page(browser, DESKTOP)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -1519,8 +1555,11 @@ def flow_vs_idle(browser, base):
     ctx.close()
     ctx, page = new_page(browser, PHONE)
     goto_vs(page, base)
-    boxes = page.evaluate("() => [...document.querySelectorAll('figure.gp-stage')].map(f => { const r = f.getBoundingClientRect(); return [r.width, r.height]; })")
-    check("vs-idle: at 390 wide both figure.gp-stage are hidden", len(boxes) == 2 and all(w == 0 or h == 0 for w, h in boxes), boxes)
+    boxes = page.evaluate("""() => [...document.querySelectorAll('figure.gp-stage')].map(f => {
+        const r = f.getBoundingClientRect(), c = f.querySelector('canvas'); let n = 0;
+        if (c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; }
+        return [r.width, r.height, n]; })""")
+    check("vs-idle: at 390 wide both figure.gp-stage are visible and inked", len(boxes) == 2 and all(w > 0 and h > 0 and n > 0 for w, h, n in boxes), boxes)
     ctx.close()
 
 

@@ -8,14 +8,37 @@ window.VoidBench = (function () {
   const BTN = [{ k: "add", y: 140 }, { k: "remove", y: 168 }, { k: "scrap", y: 196 }];   // bench-space button rows (forge.js)
   const BTN_W = 190, BTN_H = 24;
 
+  // phone (a portrait box, under 553 px): two stacked bands, each the same B.draw clipped at its own scale.
+  // top = modifier rows and picker (bench x 200-500, y 32-220), bottom = type, stats, buttons (x 0-190)
+  const TOP = { x: 200, y: 32, w: 300, h: 188 }, LOW = { x: 0, y: 0, w: BTN_W, h: 220 };
+  const GROW = 8, ROW = 44;   // picker hit grown 8 px up and down; button rows at 44 px pitch
+
   let V = null, scale = 1, ox = 0, oy = 0, hover = -1, changed = false;
+  let phone = false, s1 = 1, s2 = 1, a1x = 0, a1y = 0, a2x = 0, a2y = 0;
 
   function layout(v) {
     V = v;
     scale = Math.min(V.W * 0.86 / B.W, V.H * 0.8 / B.H, 2.4);
     ox = Math.round((V.W - B.W * scale) / 2);
     oy = Math.round((V.H - B.H * scale) / 2);
+    phone = V.H > V.W;
+    if (!phone) return;
+    s1 = V.W / TOP.w; s2 = ROW / 28;
+    const gap = Math.max(0, (V.H - TOP.h * s1 - LOW.h * s2) / 3);
+    a1x = 0; a1y = Math.round(gap);
+    a2x = Math.round((V.W - LOW.w * s2) / 2); a2y = Math.round(V.H - gap - LOW.h * s2);
   }
+  // canvas-space hit rectangles on the phone, with the bench-space centre B.hit is called at
+  function phoneTargets() {
+    const t = [];
+    B.bases.forEach((n, i) => {
+      const q = pickRect(i);
+      t.push({ k: n, x: a1x + (q.x - TOP.x) * s1, y: a1y + (q.y - TOP.y) * s1 - GROW, w: q.w * s1, h: q.h * s1 + 2 * GROW, lx: q.x + q.w / 2, ly: q.y + q.h / 2 });
+    });
+    BTN.forEach(b => t.push({ k: b.k, x: a2x, y: a2y + (b.y + BTN_H / 2) * s2 - ROW / 2, w: BTN_W * s2, h: ROW, lx: BTN_W / 2, ly: b.y + BTN_H / 2 }));
+    return t;
+  }
+  const phoneAt = (x, y) => phoneTargets().findIndex(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
   function setup(v) { layout(v); }
 
   function step(dt) { B.step(dt); }
@@ -23,16 +46,32 @@ window.VoidBench = (function () {
 
   function bracket(ctx) {
     const b = BTN[0], L = 8, T = 2, pad = 4;
+    if (phone) {
+      const q = phoneTargets()[B.bases.length];
+      P.bracket(ctx, q.x - pad, q.y, q.x + q.w + pad, q.y + q.h, { len: L, thick: T });
+      return;
+    }
     const l = ox + (-pad) * scale, t = oy + (b.y - pad) * scale;
     const r = ox + (BTN_W + pad) * scale, bt = oy + (b.y + BTN_H + pad) * scale;
-    ctx.fillStyle = "#f1ecd8";
-    for (const [x, y, dx, dy] of [[l, t, 1, 1], [r, t, -1, 1], [l, bt, 1, -1], [r, bt, -1, -1]]) {
-      ctx.fillRect(dx > 0 ? x : x - L, dy > 0 ? y : y - T, L, T);
-      ctx.fillRect(dx > 0 ? x : x - T, dy > 0 ? y : y - L, T, L);
-    }
+    P.bracket(ctx, l, t, r, bt, { len: L, thick: T });
+  }
+
+  function band(ctx, R, ax, ay, s) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ax, ay, R.w * s, R.h * s); ctx.clip();
+    ctx.translate(ax - R.x * s, ay - R.y * s);
+    ctx.scale(s, s);
+    B.draw(ctx, 0, 0);
+    ctx.restore();
   }
 
   function draw(ctx) {
+    if (phone) {
+      band(ctx, TOP, a1x, a1y, s1);
+      band(ctx, LOW, a2x, a2y, s2);
+      if (!changed) bracket(ctx);
+      return;
+    }
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(scale, scale);
@@ -46,13 +85,17 @@ window.VoidBench = (function () {
   const local =(x, y) => ({ x: (x - ox) / scale, y: (y - oy) / scale });
 
   function press(x, y) {
+    if (phone) {
+      const q = phoneTargets()[phoneAt(x, y)];
+      return !!q && !!B.hit(q.lx, q.ly);
+    }
     const p = local(x, y);
     return !!B.hit(p.x, p.y);
   }
   function move(x, y) {
     const p = local(x, y);
-    const h = buttonAt(x, y);
-    V.cursor(B.over(p.x, p.y));
+    const h = phone ? phoneAt(x, y) : buttonAt(x, y);
+    V.cursor(phone ? h >= 0 : B.over(p.x, p.y));
     if (h === hover) return false;
     hover = h;
     return true;
@@ -71,6 +114,11 @@ window.VoidBench = (function () {
     const pickAt = i => { const q = pickRect(i); return { x: r.left + (ox + (q.x + q.w / 2) * scale) * k, y: r.top + (oy + (q.y + q.h / 2) * scale) * k, w: q.w * scale * k, h: q.h * scale * k }; };
     const picker = {};
     if (r) B.bases.forEach((n, i) => { picker[n] = pickAt(i); });
+    if (r && phone) {
+      const t = {};
+      phoneTargets().forEach(q => { t[q.k] = { x: r.left + (q.x + q.w / 2) * k, y: r.top + (q.y + q.h / 2) * k, w: q.w * k, h: q.h * k }; });
+      return { gun: { type: g.type, level: g.level, mods: g.mods.length, base: B.baseOf(g.type) }, parts: null, marker: !changed, targets: t };
+    }
     return {
       gun: { type: g.type, level: g.level, mods: g.mods.length, base: B.baseOf(g.type) },
       parts: null,

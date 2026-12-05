@@ -16,10 +16,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=425">
-<link rel="stylesheet" href="../css/beacon.css?v=425">
-<link rel="stylesheet" href="../css/play.css?v=425">
-<link rel="stylesheet" href="../css/game-pages.css?v=425">
+<link rel="stylesheet" href="../css/style.css?v=426">
+<link rel="stylesheet" href="../css/beacon.css?v=426">
+<link rel="stylesheet" href="../css/game-pages.css?v=426">
+<link rel="stylesheet" href="../css/game-pages-sector-zero.css?v=426">
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -39,12 +39,21 @@
 <main class="case" id="main" data-redlines="case-sector-zero">
   <a class="back" data-banner="tab" data-banner-on="before" data-wear="button" href="../#sector-zero"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>
   <header class="gp-head">
-    <img class="gp-art" src="../media/sector-zero/frontPage.webp" alt="" style="--gp-pos:34% 0%">
-
-    <div class="gp-det"><i></i><span>OBJ_0001</span><s></s><span>Proof of concept</span></div> <h1>Sector Zero</h1> <p class="gp-lead">A first-person horror game set in a single room. A text file is the physics engine. You play
+    <img class="gp-art" src="../media/sector-zero/frontPage.webp" alt="" fetchpriority="high" style="--gp-pos:34% 0%">
+    <div class="gp-det"><i></i><span>OBJ_0001</span><s></s><span>Proof of concept</span></div>
+    <h1>Sector Zero</h1>
+    <p class="gp-lead">A first-person horror game set in a single room. A text file is the physics engine. You play
        <span class="key">Brian</span>, sent into a dead research site with no memory of arriving. The terminal, <span class="key">RealityTXT</span>,
        keeps a <span class="key">record</span> of every object in the room, and whatever the record says, reality obeys.
-       Brian has a record too.</p> <dl class="gp-meta"><div><dt>Genre</dt><dd>First-person horror</dd></div><div><dt>Engine</dt><dd>Unreal 5</dd></div><div><dt>Language</dt><dd>C++ / Blueprint</dd></div><div><dt>Role</dt><dd>Solo</dd></div><div><dt>Build</dt><dd>Not public yet</dd></div></dl> </header>
+       Brian has a record too.</p>
+    <dl class="gp-meta">
+      <div><dt>Genre</dt><dd>First-person horror</dd></div>
+      <div><dt>Engine</dt><dd>Unreal 5</dd></div>
+      <div><dt>Language</dt><dd>C++ / Blueprint</dd></div>
+      <div><dt>Role</dt><dd>Solo</dd></div>
+      <div><dt>Build</dt><dd>Not public yet</dd></div>
+    </dl>
+  </header>
 
     <h2>Taking the room back</h2>
     <p>Brian starts with reach over only part of the room. The game is finding how to <span class="key">reach further</span>
@@ -69,7 +78,7 @@
       </div>
       <figcaption class="gp-cap"><b>FIG. 01</b> The room opens a little wider with each edit.</figcaption>
     </figure>
-    <video class="clip" data-wear="image" aria-label="Create an object as a text file by typing its ID" src="../media/sector-zero/createEntryFinal.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Create an object as a text file by typing its ID" src="../media/sector-zero/createEntryFinal.mp4" poster="../media/sector-zero/createEntryFinal.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Look at an object, read its ID, type create: the object is now a text file.</p>
 
     <h2>Obscura Dynamics</h2>
@@ -351,20 +360,20 @@
 
     <h2>The chair</h2>
     <p>The <span class="key">office chair</span> sets the bar: built until a chair was fun to play with.</p>
-    <video class="clip" data-wear="image" aria-label="Tank controls on an office chair" src="../media/sector-zero/chairUseFinal.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Tank controls on an office chair" src="../media/sector-zero/chairUseFinal.mp4" poster="../media/sector-zero/chairUseFinal.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Kick, slide, spin, bounce: tank controls on an office chair.</p>
     <p>Forward is a kick in three beats. The chair brakes hard after each kick, so it never feels like ice, and bounces off walls. You can work the whole room sitting down.</p>
 
     <h2>Say nothing</h2>
     <p>Sector Zero is a <span class="key">sandbox</span>. It explains almost nothing and never waits for the one thing it
        wanted.</p>
-    <video class="clip" data-wear="image" aria-label="Every object has an ID and a note from whoever handled it last" src="../media/sector-zero/checkItemsFinal.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Every object has an ID and a note from whoever handled it last" src="../media/sector-zero/checkItemsFinal.mp4" poster="../media/sector-zero/checkItemsFinal.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Every object has a three-character ID and a note from whoever handled it last.</p>
     <p>Most problems have more than one solution, and missing the intended one is still playing correctly. A floppy disk could be a teleporter, so every ordinary object is worth a second look.</p>
 
     <h2>A real shell</h2>
     <p><span class="key">RealityTXT</span> is a working shell over a <span class="key">virtual filesystem</span>, not a menu dressed as one.</p>
-    <video class="clip" data-wear="image" aria-label="Credentials come off a note in the room" src="../media/sector-zero/login.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Credentials come off a note in the room" src="../media/sector-zero/login.mp4" poster="../media/sector-zero/login.jpg" width="1104" height="620" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Credentials come off a note in the room, and a bad path gets a real error.</p>
     <figure class="gp-figure sz-shell">
       <span class="sr-only">RealityTXT runs four commands any shell has, ls, cd, cat and rm, and three that are the game: create registers an object, edit rewrites it, and mail doubles as the hint system.</span>
@@ -421,7 +430,7 @@
       </div>
       <figcaption class="gp-cap"><b>FIG. 05</b> Brian's record is a file like any other. Save it and he changes.</figcaption>
     </figure>
-    <video class="clip" data-wear="image" aria-label="Save the player file and Brian changes" src="../media/sector-zero/editplayerFinal.mp4" muted loop playsinline preload="none" data-lazy></video>
+    <video class="clip" data-wear="image" aria-label="Save the player file and Brian changes" src="../media/sector-zero/editplayerFinal.mp4" poster="../media/sector-zero/editplayerFinal.jpg" width="1280" height="720" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Weight, height, sex, age, password: save the file and Brian changes.</p>
     <p>It is the same rule as every object in the room, applied to the player.</p>
 
@@ -448,7 +457,8 @@
     <p>Next: the creature, the traps, the tools that automate registering, the medical records. Prove one room can carry a game, then fill it.</p>
 
     <nav class="case-nav" aria-label="More work">
-      <a class="gp-up" data-banner="tab" data-banner-on="before" data-wear="button" href="../#sector-zero"><span class="go go-back" aria-hidden="true"></span>Back to Work</a> <a class="next gp-next" data-banner="tab" data-banner-on="before" data-wear="button" rel="next" href="voidscape.html"><small>Next game</small><b>VoidScape</b><span class="go" aria-hidden="true"></span></a>
+      <a class="gp-up" data-banner="tab" data-banner-on="before" data-wear="button" href="../#sector-zero"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>
+      <a class="next gp-next" data-banner="tab" data-banner-on="before" data-wear="button" rel="next" href="voidscape.html"><small>Next game</small><b>VoidScape</b><span class="go" aria-hidden="true"></span></a>
     </nav>
 </main>
 <nav class="gp-switch" aria-label="Games">
@@ -470,19 +480,15 @@
 </footer>
 
 
-<script src="../js/lib/util.js?v=425"></script>
-<script src="../js/site/xp.js?v=425"></script>
-<script src="../js/site/surge.js?v=425"></script>
-<script src="../js/lib/pacer.js?v=425"></script>
-<script src="../js/site/lazy-video.js?v=425"></script>
-<script src="../js/pages/play.js?v=425"></script>
-<script src="../js/pages/sector-zero-records.js?v=425"></script>
-<script src="../js/pages/sector-zero.js?v=425"></script>
-<script src="../js/site/banner.js?v=425"></script>
-<script src="../js/site/shapes.js?v=425"></script>
-<script src="../js/site/barwear.js?v=425"></script>
-<script src="../js/site/redlines.js?v=425"></script>
-<script src="../js/site/back.js?v=425"></script>
-<script>if (window.Play) { var mq = matchMedia("(min-width: 900px)"), go = function () { if (mq.matches) { mq.removeEventListener("change", go); Play.open(document.getElementById("main"), "zero"); } }; go(); mq.addEventListener("change", go); }</script>
+<script defer src="../js/lib/util.js?v=426"></script>
+<script defer src="../js/site/xp.js?v=426"></script>
+<script defer src="../js/site/surge.js?v=426"></script>
+<script defer src="../js/lib/pacer.js?v=426"></script>
+<script defer src="../js/site/lazy-video.js?v=426"></script>
+<script defer src="../js/site/banner.js?v=426"></script>
+<script defer src="../js/site/shapes.js?v=426"></script>
+<script defer src="../js/site/barwear.js?v=426"></script>
+<script defer src="../js/site/redlines.js?v=426"></script>
+<script defer src="../js/site/back.js?v=426"></script>
 </body>
 </html>
