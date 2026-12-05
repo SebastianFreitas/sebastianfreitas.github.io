@@ -1,6 +1,6 @@
 # game-pages-refactor
 
-Stage: ready
+Stage: done (closed 2026-12-05)
 Started: 2026-12-04
 Procedure: `.claude/skills/plan/interview.md` (the interview), then `run.md` (state in `.claude/plans/<name>.state.md` while running).
 Path: light (D5)
@@ -78,11 +78,11 @@ Initial idea skipped (light path).
 | 2 | Shared · stylesheet system | code | 1 | D3, D4, D6, D11, D13, D16, D17 | done (sheets: owner "Pass", 2026-12-05) |
 | 3 | Shared · play layer and page boot | code | 1, 2 | D2, D4, D6, D7, D14 | done |
 | 4 | Shared · rules and process | doc | 1, 2, 3 | D4, D5, D6 | done |
-| 5 | Page · HeavyLight | code | 1-4 | D3, D4, D10 | pending |
-| 6 | Page · Sector Zero | code | 1-4 | D3, D4, D10, D12 | pending |
-| 7 | Page · Conclusus | code | 1-4 | D3, D4, D7, D10 | pending |
-| 8 | Page · VoidScape | code | 1-4 | D3, D4, D7, D10 | pending |
-| 9 | Close | review | 5-8 | D5 | pending |
+| 5 | Page · HeavyLight | code | 1-4 | D3, D4, D10 | done (0cd2384a) |
+| 6 | Page · Sector Zero | code | 1-4 | D3, D4, D10, D12 | done (db7e5d2c) |
+| 7 | Page · Conclusus | code | 1-4 | D3, D4, D7, D10 | done (65d2b44a) |
+| 8 | Page · VoidScape | code | 1-4 | D3, D4, D7, D10 | done (95d83102; red pass ae87e035) |
+| 9 | Close | review | 5-8 | D5 | done (2026-12-05) |
 
 ## Phases
 
@@ -208,3 +208,4 @@ Verification: the implementer reports each Pass test command with its exit code 
 - (each phase adds what the next must know: measured thresholds, run names of the approved after-captures, anything a check showed that the plan did not expect)
 - Phase 1 (2026-12-05, fe1dbf84): before runs `gpr-before`, `gpr-before-768`, `gpr-before-1920` from a detached 9ae036c6 worktree at `C:/Users/Traff/AppData/Local/Temp/gpr-before`. Template links each page sheet as `game-pages-{{slug}}.css?v=0` (gpbuild fills the number). `games.json` has `page.gap2` (blank lines before scripts) and inline boots as `page.scripts` entries starting `<`. VoidScape desktop differs from before only in one `video.clip` box (poster).
 - Phase 2 (2026-12-05, d47b1e31..e8eee3c1): Pass-test grep is 2 per sheet (block + top comment), 0 rules kept outside in all five. Container thresholds measured: figure 899.1/900 at viewport 999/1000 -> `@container (width < 900px)`; 1032.1/1072 at 1199/1200 -> `(width < 1050px)`. Not tokenized on purpose: display sizes (1, 1.125, 1.5, 2, 2.5rem, clamp headings, 28-64 px numerals, SVG text) and 0.02/0.03/0.16em display tracking. `--gp-ink-deep: #0b0b0b` added. Figure `p, ul, li` take `--gp-measure` (style.css's 34rem would shrink them). Last after-run of phase 2: `gpr-p2e` (390/1440), `gpr-p2e-768`.
+- Phase 9 (2026-12-05, close): baseline = main ae87e035 (pages landed plus the red pass). Sweep: 231 class names in the five sheets, none unused (generator and `404.html` count as users), no CSS deleted. Leftover grep 0 after dropping `gp-facts`/`gp-nums` from `rules/game-pages.md`; MAP toy wording fixed, every file has a row. gpbuild --check, pagecheck x8, nav-flows (11 flows), toyshot x4: all 0 failures; Pass-test grep 2 per sheet. Snap `gpr-p9-base` vs `gpr-p9-after`: 16/16 and 4/4 same, 1920 3 same plus `page-voidscape-desktop` 0.01% (no source change: clip timing). No pixel changed, nothing for the owner to judge.

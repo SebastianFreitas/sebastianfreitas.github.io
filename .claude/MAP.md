@@ -751,7 +751,7 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 | Reduced motion | `Util.reduced()`; read in `bridge.js` top, `genesis-state.js`, `intro.js`, `lazy-video.js`; global collapse in `css/style.css` |
 | Levels, ranks, rank card | `js/site/xp.js` `RANKS`/`rankOf`/`ceremony`/`onRankUp`; burst and card `js/site/surge.js`; styles `css/beacon.css`; freeze listener `bridge.js` (`xp:freeze`); future boons: Roadmap at the end of this file |
 | Dev URL params | `?reset=1` in `xp.js`; `?genesis=1`, `?gbeat=<name>` and `?gscene=<id>` in `genesis-state.js` |
-| Case-page toys (lamps, the stage toy, records) | `js/pages/<page>.js` |
+| Case-page toys (the Conclusus stage toy, the VoidScape map and bench) | `js/pages/<page>.js` |
 
 - Environment model / place readings: one entry per place in `js/bridge/bridge-sites.js` (`SITES`, `GD_SITES`, gated by the depth node in `gate`); alarms in `js/hud/instruments.js` `tickAlarms`/`arbitrate`; the four Game Dev sites' physics and their `lines()` live in `bridge-sites.js` `GD_SITES`
 - Cutscene: cast painters `genesis-figures.js` + `genesis-titans.js`, the five gods `genesis-gods.js`, Obrokxus's later forms `genesis-obrok.js`; the old ones `genesis-oldones.js`;
@@ -772,8 +772,8 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 - `.claude/hooks/board-hook.py`: UserPromptSubmit and Stop hook; loads the checkout's `tools/board.py` and calls `record(event)` (prompt = working, turn end = first line); silent, always exits 0
 - `.claude/project/settings.json`: project hook fragment (board-hook on UserPromptSubmit and Stop) that `sync.py push` appends to `.claude/settings.json`
 - `.claude/hooks/hooks_test.py`: `py -3 .claude/hooks/hooks_test.py [-k name]` runs the hook cases (blocking hooks, then prompt and session hooks)
-- Case-page toys (lamps, the stage toy, records): shared layer `js/pages/play.js`; stages show at 390, touch acts on `pointerup`;
-- Case-page toys (lamps, the stage toy, records): give no XP. Conclusus: the stage's teleport toy, a green copy of the man on the nearest ledge, a click teleports him into it
+- Case-page toys (the Conclusus stage toy, the VoidScape map and bench): shared layer `js/pages/play.js`; stages show at 390, touch acts on `pointerup`;
+- Case-page toys (the Conclusus stage toy, the VoidScape map and bench): give no XP. Conclusus: the stage's teleport toy, a green copy of the man on the nearest ledge, a click teleports him into it
 - Conclusus toy: resize only rescales (the man's spot, facing, marker and teleport count survive)
 
 ### Storage keys

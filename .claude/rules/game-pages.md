@@ -30,7 +30,7 @@ The four pages look like the homepage Games rows, "my game boxes": black plate, 
 - Media: `.clip` (1 px `--line` outline; `.clip.gp-narrow` for 4:3 or taller, capped 50rem), `.embed` (`.embed-shell`, `.embed-play`: flex row, the red square is `::after` with `order: -1`, never absolute).
 - End `nav.case-nav`: `a.gp-up` ("Back to Work") and `a.next.gp-next` (`rel="next"`). `.gp-next b` takes `color: inherit` on hover and focus; any new coloured text inside either needs the same rule.
 - Switcher `nav.gp-switch`, fixed at the right edge, all four games in site order, the current one `span.gp-sw-here[aria-current=page]`. The other three are damaged cream banners from `js/site/banner.js`, shown only on hover or focus (owner 2026-12-01: no banner unless mouse over). Block at the end of the sheet, scoped `.page-game .gp-switch`. No figure may sit under it on a phone.
-- Slots: `figure.gp-figure`, `figure.gp-stage` (markup in the sheet's comment block), `dl.gp-facts`, `div.gp-nums`.
+- Slots: `figure.gp-figure`, `figure.gp-stage` (markup in the sheet's comment block).
 - Per-page rules live in `css/game-pages-<slug>.css`, keyed `G[data-redlines="case-<slug>"]`; the shared sheet has none.
 
 ## Tokens and scale
