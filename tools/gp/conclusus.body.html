@@ -9,9 +9,9 @@
 
     <h2>The brief</h2>
     <p>HeavyLight ran on one mechanic, so its levels carried the whole game. <span class="key">Conclusus</span> does the opposite: four mechanics players already understand, combined a new way in every level.</p>
-    <figure class="gp-dia cc-parts">
+    <figure class="gp-dia">
       <span class="sr-only">A level is built from a key and four mechanics: the key, in three pieces in ten levels; lit platforms in twenty levels, all lit before each fades in five seconds; pins, which snap you in, launch you and hold your fall a second; the shadow from level 7, planted and teleported back to; and silhouettes from level 25, green safe and silver deadly.</span>
-      <div class="gp-dia-body">
+      <div class="gp-dia-body cc-parts">
         <ol class="gp-dia-flow">
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l10 12H14z"/><path class="gp-dia-dim" d="M12 24h10l-4 8zM26 24h10l-6 8z"/><path d="M8 42h32"/><rect class="gp-dia-solid" x="22" y="34" width="4" height="4"/></svg><b>Key</b><span>Every level. Ten split it in three.</span></li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect class="gp-dia-solid" x="5" y="33" width="14" height="4"/><rect x="17" y="21" width="14" height="4"/><rect class="gp-dia-dim" x="29" y="9" width="14" height="4"/><path class="gp-dia-dim" d="M12 28v-4M7 28l-2-3M17 28l2-3"/></svg><b>Lit platforms</b><span>Twenty levels. Light all; each fades in five seconds.</span></li>
@@ -84,7 +84,7 @@
     <h2>The shadow</h2>
     <p>The main mechanic: a checkpoint you place yourself.</p>
     <figure class="gp-stage" data-toy="conclusus">
-      <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: click anywhere to teleport</span><span class="gp-stage-status"></span></div>
+      <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: click anywhere to teleport</span><span class="gp-stage-status" aria-live="polite"></span></div>
       <div class="gp-stage-box"><canvas role="img" aria-label="A shadow stands on the ledge nearest the pointer; click anywhere to teleport into it."></canvas></div>
       <p class="caption">The shadow stands on the ledge nearest the pointer, and a click teleports you into it.</p>
     </figure>
@@ -105,9 +105,9 @@
 
     <h2>The silhouettes</h2>
     <p>Figures shaped like your shadow, all switching together every 1.2 seconds.</p>
-    <figure class="gp-dia cc-beat">
+    <figure class="gp-dia">
       <span class="sr-only">Every silhouette is green for 1.2 seconds, then silver for 1.2 seconds, all switching together on a beat that never changes. Touch a green one to teleport into it; touching a silver one kills you.</span>
-      <div class="gp-dia-body gp-dia-hub">
+      <div class="gp-dia-body gp-dia-hub cc-beat">
         <div class="gp-dia-row">
           <div class="gp-dia-node gp-dia-start"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="10" r="4"/><path d="M24 14v14M24 28l-5 12M24 28l5 12M18 20h12"/><rect class="gp-dia-solid" x="22" y="42" width="4" height="4"/></svg><b>Green</b><span>Safe. Touch one to teleport in.</span></div>
           <div class="gp-dia-pair gp-dia-pair-r"><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">1</i><div class="gp-dia-lbl"><b>After 1.2 s</b><em>all switch together</em></div></div><i class="gp-dia-ln"></i></div><div class="gp-dia-lane gp-dia-lt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">2</i><div class="gp-dia-lbl"><b>After 1.2 s</b><em>same beat, every time</em></div></div><i class="gp-dia-ln"></i></div></div>

@@ -111,6 +111,9 @@
     return was || !!ghost;
   }
 
+  // a pointercancel (a scroll took the touch) calls this with -1, -1: drop the ghost, teleport nothing
+  function release(x, y) { if (x < 0 && y < 0) return move(x, y); }
+
   // at rest nothing moves: only live bursts need frames
   function atRest() { return bursts.length === 0; }
 
@@ -170,6 +173,6 @@
     };
   }
 
-  P.register({ name: "conclusus", seed: 17, tick: 2147483647, setup, step, draw, resize: layout, atRest, press, move });
+  P.register({ name: "conclusus", seed: 17, tick: 2147483647, setup, step, draw, resize: layout, atRest, press, move, release });
   window.PlayConclusus = { report };
 })();

@@ -1123,6 +1123,40 @@ def flow_cc_scroll_pays_nothing(browser, base):
     r = page.evaluate(CC_REPORT)
     check("cc-scroll-pays-nothing: no teleport, marker still shown", r is not None and r["teleports"] == 0 and r["marker"] is True, r)
     ctx.close()
+    cc_touch_cancel_pass(browser, base)
+
+
+CC_TOUCH = """([type, x, y]) => { const c = document.querySelector('figure.gp-stage canvas');
+    c.dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: 7, isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerdown' ? 1 : 0 })); }"""
+
+
+def cc_touch_cancel_pass(browser, base):
+    """At 390 with touch: a finger down shows the ghost, a pointercancel (a scroll took over) teleports nothing, a lift teleports."""
+    lab = "cc-scroll-pays-nothing (390, touch)"
+    ctx, page = new_touch_page(browser)
+    goto_cc(page, base)
+    cc_stage_view(page)
+    r = page.evaluate(CC_REPORT)
+    t = r and r["targets"].get("tl")
+    check(f"{lab}: stage built, tl target, 0 teleports", t is not None and r["teleports"] == 0 and r["ghost"] is None, r)
+    if not t:
+        ctx.close()
+        return
+    page.evaluate(CC_TOUCH, ["pointerdown", t["x"], t["y"]])
+    page.wait_for_timeout(150)
+    r = page.evaluate(CC_REPORT)
+    check(f"{lab}: the ghost shows while the finger is down, no teleport", r["ghost"] is not None and r["teleports"] == 0, r)
+    page.evaluate(CC_TOUCH, ["pointercancel", t["x"], t["y"]])
+    page.wait_for_timeout(150)
+    r = page.evaluate(CC_REPORT)
+    check(f"{lab}: pointercancel teleports nothing and drops the ghost", r["ghost"] is None and r["teleports"] == 0, r)
+    page.evaluate(CC_TOUCH, ["pointerdown", t["x"], t["y"]])
+    page.evaluate(CC_TOUCH, ["pointerup", t["x"], t["y"]])
+    page.wait_for_timeout(150)
+    r = page.evaluate(CC_REPORT)
+    m = r["man"]
+    check(f"{lab}: a lift teleports to the ledge", r["teleports"] == 1 and abs(m["x"] - t["x"]) <= 4 and abs(m["y"] - t["y"]) <= 4, [m, t, r["teleports"]])
+    ctx.close()
 
 
 def cc_stage_view(page):

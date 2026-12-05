@@ -76,12 +76,12 @@
       .cc-tl b { padding-right: 8px; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-1); }
       .cc-tl-axis span:nth-child(7), .cc-tl-axis span:nth-child(17), .cc-tl-axis span:nth-child(27) { visibility: hidden; }
       .cc-tl small { padding-right: 0; }
-      & figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-3); }
+      & div.gp-dia-body.cc-parts { --gp-dia-gap: var(--gp-3); }
     }
     /* Conclusus FIG. 01: the five cards are parts of a level, not steps, so no arrows between them */
     .cc-parts .gp-dia-flow > li + li::after { display: none; }
     @media (width >= 900px) {
-      & figure.cc-parts div.gp-dia-body { --gp-dia-gap: var(--gp-2); }   /* figure/div: outranks the sheet's five-step :has() gap */
+      & div.gp-dia-body.cc-parts { --gp-dia-gap: var(--gp-2); }   /* the div adds the type count that ties the sheet's five-step :has() gap; this sheet loads later, so it wins */
     }
     /* Conclusus FIG. 05: a hub row of two states, one lane each way, centre column wider for the two labels */
     @media (width >= 1200px) {
