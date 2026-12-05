@@ -11,7 +11,8 @@ Shared rules: `.claude/rules/game-pages.md`. Per-page CSS classes are `sz-*`. Op
 ## Figures (numbered in page order)
 - FIG. 01 "Taking the room back": the Edit loop (`gp-dia`), one under rail (`gp-dia-under`, `gp-dia-from-4`, `gp-dia-to-1`) and an outcome stack after the `ol` (`ul.gp-dia-stack`, owner's design, 2026-11-21), the stack's cards small pictogram + 2 to 6 words. The back rail may start at the stack (`gp-dia-from-4`). Register's span runs to 12 words because the owner's wording needs it.
 - FIG. 02 "The storm": thunder rolls and every loose object answers.
-- FIG. 03 "One room, on purpose": the room measured from the game's level, in metres; `.sz-room-plan` SVG, its red is the `.sz-n` numerals. Owner, 2026-12-04: "the top down room can be lef thow i is" (kept).
+- FIG. 03 "One room, on purpose": the room measured from the game's level, in metres; `.sz-room-plan` SVG, its red is the `.sz-n` numerals. Owner, 2026-12-04: "the top down room can be lef thow i is" (kept). Drawn twice on purpose (`svg.sz-land`, and `svg.sz-port` under 600): shapes in a `<defs>` drawn through `<use>` lost every class rule and rendered black (phase 6, 2026-12-05), so both copies stay; an edit to one shape is made in both.
+- Figure bodies: the page classes `sz-room`, `sz-shell`, `sz-rec` sit on `div.gp-figure-body`, as on the other pages. The room tags (`.sz-room-tag`, 11 px under 900) measured inside the plan at 390.
 - FIG. 04 "A real shell": four commands any shell has and three that are the game, as `sz-shell-card` cards. Its one red mark is the square before the game card's head (`.sz-shell-game .sz-shell-head::before`).
 - FIG. 05 "Brian is an object": Brian's record as a file (`sz-rec-*`); the effects list is red (`.sz-rec-fx` arrow and `small::before` square).
 - FIG. 06 "The dark": the plan, an enemy stays until Brian finds the tool that removes it.
@@ -22,3 +23,4 @@ Shared rules: `.claude/rules/game-pages.md`. Per-page CSS classes are `sz-*`. Op
 - FIG. 03's top-down room (`.sz-room-plan`) stays as it is (owner, 2026-12-04: "the top down room can be lef thow i is").
 - The phone switcher chips must not cover a figure's right edge (16 px was too tight).
 - Copy facts stay as the game has them; the build is "Not public yet" (`games.json` meta).
+- Share card `media/sector-zero/og.jpg`: 1200 x 630 crop of the top of the page at 1200 wide (`snap.py ... --desktop-width 1200`); gpbuild adds the `og:image` tags.

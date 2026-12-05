@@ -10,16 +10,20 @@
 <meta property="og:title" content="Sector Zero — Sebastião Freitas">
 <meta property="og:description" content="A horror prototype where a text file is the physics engine. Unreal 5.">
 <meta property="og:url" content="https://sebastianfreitas.github.io/projects/sector-zero.html">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://sebastianfreitas.github.io/media/sector-zero/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sector Zero">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d1114">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230d1114'/><text x='32' y='42' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='30' fill='%23f5d06b'>SF</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=427">
-<link rel="stylesheet" href="../css/beacon.css?v=427">
-<link rel="stylesheet" href="../css/game-pages.css?v=427">
-<link rel="stylesheet" href="../css/game-pages-sector-zero.css?v=427">
+<link rel="stylesheet" href="../css/style.css?v=428">
+<link rel="stylesheet" href="../css/beacon.css?v=428">
+<link rel="stylesheet" href="../css/game-pages.css?v=428">
+<link rel="stylesheet" href="../css/game-pages-sector-zero.css?v=428">
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -105,9 +109,9 @@
 
     <h2>One room, on purpose</h2>
     <p>The whole game happens in <span class="key">one room</span>. That is the design, not a limit.</p>
-    <figure class="gp-figure sz-room">
+    <figure class="gp-figure">
       <span class="sr-only">Top-down plan of the one room, 14.4 by 6 metres: the terminal table at one end, two shelf rows cutting it into three reaches, a second terminal and a shut door at the far end.</span>
-      <div class="gp-figure-body">
+      <div class="gp-figure-body sz-room">
         <div class="sz-room-plan">
           <svg class="sz-land" viewBox="-80 -125 1320 710" aria-hidden="true">
           <defs><pattern id="sz-grid" x="16" y="16" width="80" height="80" patternUnits="userSpaceOnUse"><path class="sz-g" d="M80 0H0V80"/></pattern></defs>
@@ -326,35 +330,20 @@
           <g class="sz-b"><path class="sz-s" d="M-180 1232H-20M-180 1232v-12M-20 1232v-12M-100 1232v-8"/><text x="-180" y="1212">0</text><text x="-20" y="1212" text-anchor="end">2 M</text><text class="sz-k" x="90" y="576" text-anchor="middle">14.40</text><text class="sz-k" x="45" y="222.4" text-anchor="middle">5.16</text><text class="sz-k" x="45" y="634.8" text-anchor="middle">5.15</text><text class="sz-k" x="45" y="988.4" text-anchor="middle">3.69</text><text class="sz-k" x="-240" y="-60" text-anchor="middle">6.00</text><text class="sz-k" x="-413.6" y="428.8" text-anchor="middle">1.26</text><text class="sz-k" x="-65.2" y="840.8" text-anchor="middle">1.23</text><text class="sz-k" x="-350.8" y="1196" text-anchor="middle">1.17</text></g>
           <g class="sz-n"><text x="-540" y="226.4" text-anchor="middle">1</text><text class="sz-w" x="-540" y="256.4" text-anchor="middle">START</text><text x="-540" y="638.8" text-anchor="middle">2</text><text class="sz-w" x="-540" y="668.8" text-anchor="middle">REACH</text><text x="-540" y="992.4" text-anchor="middle">3</text><text class="sz-w" x="-540" y="1022.4" text-anchor="middle">DEEP</text></g>
           </svg>
-
           <span class="sz-room-tag">TRM</span>
-
           <span class="sz-room-tag">T-02</span>
-
           <span class="sz-room-tag">DOR</span>
-
         </div>
-
         <dl class="sz-room-key">
-
           <div><dt>01</dt><dd><b>Start.</b> The table: terminal, note, chair.</dd></div>
-
           <div><dt>02</dt><dd><b>Reach.</b> Edit by edit, the floor opens up.</dd></div>
-
           <div><dt>03</dt><dd><b>Deep.</b> The second terminal, and the door, still shut.</dd></div>
-
           <div><dt>TRM</dt><dd><b>Terminal.</b> Every edit starts here.</dd></div>
-
           <div><dt>T-02</dt><dd><b>Second terminal.</b> Reached last.</dd></div>
-
           <div><dt>DOR</dt><dd><b>Door.</b> You can touch it. It never opens.</dd></div>
-
         </dl>
-
       </div>
-
       <figcaption class="gp-cap"><b>FIG. 03</b> The room, measured from the game's level, in metres.</figcaption>
-
     </figure>
     <p>A big map spreads a solo budget thin. One room gives each object its time, down to an ID and a note of <span class="key">lore</span> from whoever handled it before you.</p>
 
@@ -375,9 +364,9 @@
     <p><span class="key">RealityTXT</span> is a working shell over a <span class="key">virtual filesystem</span>, not a menu dressed as one.</p>
     <video class="clip" data-wear="image" aria-label="Credentials come off a note in the room" src="../media/sector-zero/login.mp4" poster="../media/sector-zero/login.jpg" width="1104" height="620" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Credentials come off a note in the room, and a bad path gets a real error.</p>
-    <figure class="gp-figure sz-shell">
+    <figure class="gp-figure">
       <span class="sr-only">RealityTXT runs four commands any shell has, ls, cd, cat and rm, and three that are the game: create registers an object, edit rewrites it, and mail doubles as the hint system.</span>
-      <div class="gp-figure-body">
+      <div class="gp-figure-body sz-shell">
         <div class="sz-shell-card">
           <p class="sz-shell-head">Any shell</p>
           <dl>
@@ -407,9 +396,9 @@
     <h2>Brian is an object</h2>
     <p><span class="key">Brian</span> is heavy, out of shape and slow. That is not a movement setting, it is his
        <span class="key">worker record</span>.</p>
-    <figure class="gp-figure sz-rec">
+    <figure class="gp-figure">
       <span class="sr-only">Brian's worker record: weight sets speed, jump and gravity, height rescales him, age sets speed and size, the password changes the login.</span>
-      <div class="gp-figure-body">
+      <div class="gp-figure-body sz-rec">
         <p class="sz-rec-head">/home/staff/entry.txt</p>
         <dl class="sz-rec-file">
           <div><dt>ID:</dt> <dd>OBJ_0001</dd></div>
@@ -480,15 +469,15 @@
 </footer>
 
 
-<script defer src="../js/lib/util.js?v=427"></script>
-<script defer src="../js/site/xp.js?v=427"></script>
-<script defer src="../js/site/surge.js?v=427"></script>
-<script defer src="../js/lib/pacer.js?v=427"></script>
-<script defer src="../js/site/lazy-video.js?v=427"></script>
-<script defer src="../js/site/banner.js?v=427"></script>
-<script defer src="../js/site/shapes.js?v=427"></script>
-<script defer src="../js/site/barwear.js?v=427"></script>
-<script defer src="../js/site/redlines.js?v=427"></script>
-<script defer src="../js/site/back.js?v=427"></script>
+<script defer src="../js/lib/util.js?v=428"></script>
+<script defer src="../js/site/xp.js?v=428"></script>
+<script defer src="../js/site/surge.js?v=428"></script>
+<script defer src="../js/lib/pacer.js?v=428"></script>
+<script defer src="../js/site/lazy-video.js?v=428"></script>
+<script defer src="../js/site/banner.js?v=428"></script>
+<script defer src="../js/site/shapes.js?v=428"></script>
+<script defer src="../js/site/barwear.js?v=428"></script>
+<script defer src="../js/site/redlines.js?v=428"></script>
+<script defer src="../js/site/back.js?v=428"></script>
 </body>
 </html>

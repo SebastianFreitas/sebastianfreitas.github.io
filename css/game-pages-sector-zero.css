@@ -30,11 +30,11 @@
       .gp-dia-flow > li::before { grid-column: 1; grid-row: 1; left: -4px; top: calc(-1 * var(--gp-2) - 0.5px); font-size: 28px; }   /* the card is a grid here: an absolute child is placed against its grid area, so pin it to column 1 (the pictogram column) */
     }
 
-    /* Sector Zero FIG. 05, Brian's worker record: <figure class="gp-figure sz-rec"><div class="gp-figure-body"><p class="sz-rec-head">path</p><dl class="sz-rec-file"><div><dt>Key:</dt> <dd>value</dd></div>…</dl>
+    /* Sector Zero FIG. 05, Brian's worker record: <figure class="gp-figure"><div class="gp-figure-body sz-rec"><p class="sz-rec-head">path</p><dl class="sz-rec-file"><div><dt>Key:</dt> <dd>value</dd></div>…</dl>
        <ul class="sz-rec-fx"><li><small>Field</small><svg class="gp-dia-ico" aria-hidden="true">…</svg><span>Effect<em>Second line</em></span></li>×3</ul></div><figcaption>…</figcaption></figure>
        From 900 px one grid: file card in column 1 (its plate is ::before over all rows), the three effect cards in column 3 on the rows of Weight, Height, Password; each li's ::before/::after draw the hairline and the .go arrow (box shaft + border-triangle head) across column 2. Under 900 px the card is on top and the effects stack under it, each led by its field name (small). */
-    .sz-rec .gp-figure-body { display: grid; grid-template-columns: minmax(0, 18rem) 3.5rem minmax(0, 1fr); grid-template-rows: auto repeat(7, minmax(3.5rem, auto)); align-items: center; min-height: 0; }   /* every field row the same height, so the file reads evenly whether or not a row has an effect */
-    .sz-rec .gp-figure-body::before { content: ""; grid-column: 1; grid-row: 1 / span 8; align-self: stretch; border: 1px solid var(--type-cream); }
+    .gp-figure-body.sz-rec { display: grid; grid-template-columns: minmax(0, 18rem) 3.5rem minmax(0, 1fr); grid-template-rows: auto repeat(7, minmax(3.5rem, auto)); align-items: center; min-height: 0; }   /* every field row the same height, so the file reads evenly whether or not a row has an effect */
+    .gp-figure-body.sz-rec::before { content: ""; grid-column: 1; grid-row: 1 / span 8; align-self: stretch; border: 1px solid var(--type-cream); }
     .sz-rec-head { grid-column: 1; grid-row: 1; margin: 0; padding: var(--gp-2) var(--gp-2) var(--gp-1); font: 400 var(--gp-fs-4)/1.4 var(--type-mono); color: var(--gp-label); }
     .sz-rec-file { display: contents; }
     .sz-rec-say { grid-column: 3; grid-row: 2 / 4; align-self: center; margin: 0; padding: 0; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
@@ -71,7 +71,7 @@
     .sz-rec-fx { --sz-arrow: var(--type-red); }
     .sz-rec-fx > li > small::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }
     @media (width < 900px) {
-      .sz-rec .gp-figure-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-items: start; }
+      .gp-figure-body.sz-rec { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-items: start; }
       .sz-rec-say { grid-column: 1; grid-row: 9; margin: var(--gp-2) 0 0; }   /* after the file card (rows 1 to 8), the effect cards' own gap */
       .sz-rec-fx > li:nth-child(n) { grid-column: 1; grid-row: auto; flex-wrap: wrap; margin: var(--gp-2) 0 0; }
       .sz-rec-fx > li > span { flex: 1 1 0; min-width: 0; }
@@ -79,9 +79,9 @@
       .sz-rec-fx > li::before, .sz-rec-fx > li::after { display: none; }
     }
 
-    /* Sector Zero FIG. 04, the shell's commands: <figure class="gp-figure sz-shell"><span class="sr-only">…</span><div class="gp-figure-body"><div class="sz-shell-card"><p class="sz-shell-head">Head</p><dl><div><dt>cmd</dt><dd>Text.</dd></div>×4</dl></div><div class="sz-shell-card sz-shell-game">…×3</div></div><figcaption>…</figcaption></figure>
+    /* Sector Zero FIG. 04, the shell's commands: <figure class="gp-figure"><span class="sr-only">…</span><div class="gp-figure-body sz-shell"><div class="sz-shell-card"><p class="sz-shell-head">Head</p><dl><div><dt>cmd</dt><dd>Text.</dd></div>×4</dl></div><div class="sz-shell-card sz-shell-game">…×3</div></div><figcaption>…</figcaption></figure>
        Card 1 is quiet (hairline, body text), card 2 bright (cream line and text); side by side from 900 px, 2 : 3, same height. */
-    .sz-shell .gp-figure-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gp-3); min-height: 0; }
+    .gp-figure-body.sz-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gp-3); min-height: 0; }
     .sz-shell-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--gp-hair); }
     .sz-shell-game { border-color: var(--type-cream); }
     .sz-shell-head { margin: 0; padding: var(--gp-2) var(--gp-2) var(--gp-1); font: 400 var(--gp-fs-4)/1.4 var(--type-mono); color: var(--gp-label); }
@@ -94,14 +94,14 @@
     .sz-shell-game dd { color: var(--type-cream); }
     .sz-shell-game .sz-shell-head::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }   /* the figure's one red mark: look at the game's verbs first (owner 2026-12-04: every figure carries a tiny red detail) */
     @media (width >= 900px) {
-      .sz-shell .gp-figure-body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gp-4); }
+      .gp-figure-body.sz-shell { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gp-4); }
     }
 
-    /* Sector Zero FIG. 03, the room plan: <figure class="gp-figure sz-room"><div class="gp-figure-body"><div class="sz-room-plan"><svg viewBox="40 -40 1340 600" aria-hidden="true">…</svg><span class="sz-room-tag">TRM</span>×3</div>
+    /* Sector Zero FIG. 03, the room plan: <figure class="gp-figure"><div class="gp-figure-body sz-room"><div class="sz-room-plan"><svg viewBox="40 -40 1340 600" aria-hidden="true">…</svg><span class="sz-room-tag">TRM</span>×3</div>
        <dl class="sz-room-key"><div><dt>TRM</dt><dd><b>Name.</b> One line.</dd></div>×6</dl></div><figcaption>…</figcaption></figure>
        Svg classes: sz-f solid fill (marks, dots), sz-n zone numerals with sz-w words.
        Tag n's anchor is the leader's far end (left = (x - 40) / 1340, top = (y + 40) / 600) and the tag's transform picks which corner sits there; svg classes: sz-p wall band, sz-gf/sz-g floor grid, sz-s shelving and furniture, sz-t bay ticks, sz-o object, sz-h halo, sz-f solid mark, sz-b dimension lines and scale bar (text larger under 900 / 600 px). */
-    .sz-room .gp-figure-body { min-height: 0; }
+    .gp-figure-body.sz-room { min-height: 0; }
     .sz-room-plan { position: relative; }
     .sz-room-plan svg { display: block; width: 100%; height: auto; }
     .sz-room-plan :is(path, rect, circle) { vector-effect: non-scaling-stroke; fill: none; stroke: var(--type-cream); stroke-width: 1.5px; }
@@ -126,7 +126,7 @@
     .sz-room-key dd { margin: 0; font: 400 var(--gp-fs-4)/1.5 var(--type-read); color: var(--gp-body); }
     .sz-room-key dd b { font-weight: 500; color: var(--type-cream); }
     @media (width < 900px) {
-      .sz-room .gp-figure-body { padding: var(--gp-3) var(--gp-1); }
+      .gp-figure-body.sz-room { padding: var(--gp-3) var(--gp-1); }
       .sz-room-key { padding: 0 var(--gp-1); }
       .sz-room-tag { padding: 3px 4px; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-2); }
       .sz-room-plan .sz-b text { font-size: 24px; }
