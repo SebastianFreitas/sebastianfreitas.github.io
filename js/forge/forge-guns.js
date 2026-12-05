@@ -133,5 +133,5 @@ window.ForgeGuns = (function () {
     ];
   }
 
-  return { rnd, rint, pick, MAX_MODS, MAX_PATH_MODS, MAX_EMPOWER, GUN_TYPES, ELEMENTS, MODS, rollMod, makeGun, randomGun, stats };
+  return { rnd, rint, pick, MAX_MODS, MODS, rollMod, makeGun, randomGun, stats };
 })();

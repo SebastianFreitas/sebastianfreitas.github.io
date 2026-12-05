@@ -105,7 +105,6 @@ window.VoidBench = (function () {
   // a finished bench change
   document.addEventListener("forge:gun", function () {
     changed = true;
-    document.dispatchEvent(new CustomEvent("voidbench:gun"));
   });
 
   function report() {
@@ -129,5 +128,5 @@ window.VoidBench = (function () {
   }
 
   P.register({ name: "vs-bench", seed: 9, tick: 250, setup, step, draw, resize: layout, atRest, press, move });
-  return { gun: () => F.gun(), report };
+  return { report };
 })();

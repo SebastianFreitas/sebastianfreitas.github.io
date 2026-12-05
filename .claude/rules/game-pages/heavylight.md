@@ -9,9 +9,9 @@ paths:
 Shared rules: `.claude/rules/game-pages.md`. Per-page CSS classes are `hl-*`. Opener `--gp-pos` 50% 100% (`games.json` `artPos`). The page loads `site/embed.js` and `site/lazy-video.js`, no page JS.
 
 ## Figures
-- FIG. 01 `hl-beam` ("The rule"): light has weight, a beam moves whatever stands in it. Its red is the shared `.gp-dia-n` numerals (`css/game-pages-heavylight.css`).
-- FIG. 02 `hl-lamps` ("Lamps"): a two-row time chart, two kinds of lamp on two clocks. Its one red mark is the E press (`.hl-bar-sw::before`). The lamps clip sits under Lamps (owner, round 5, `hl-r6-handoff.md`: "Stays under Lamps"). Verdict on the figures, same round: "Right as they are".
-- FIG. 03 `hl-pick` ("The clues"): a base-and-stack choice (`gp-dia-flow` + `gp-dia-stack`, header `li.hl-pick`), one red arrow from the base into the stack, as Conclusus FIG. 07. The page-only look hangs on one modifier class on the figure, `figure.gp-dia.hl-choice`; no `:has()`.
+- FIG. 01 `hl-beam` ("The rule"): light has weight, a beam moves whatever stands in it. The three panels are alternatives, so no step numerals: its red is one kind, a 9 px square before each panel title (`.hl-panel b::before`; the pictograms stay red-free, the rider head is cream). Under 900 px each panel is a row (picture left, text right), not a column.
+- FIG. 02 `hl-lamps` ("Lamps"): a two-row time chart, two kinds of lamp on two clocks. Its one red mark is the E press numeral (`.hl-e`); its tick (`.hl-bar-sw::before`) is `--gp-label` grey. The last label of each bar ("off") is right-aligned to the bar's end. The lamps clip sits under Lamps (owner, round 5, `hl-r6-handoff.md`: "Stays under Lamps"). Verdict on the figures, same round: "Right as they are".
+- FIG. 03 `hl-pick` ("The clues"): a base-and-stack choice (`gp-dia-flow` + `gp-dia-stack`, header `li.hl-pick`), one red arrow from the base into the stack, as Conclusus FIG. 07. The base card's content is centred (the pictogram's shared top margin is zeroed). The page-only look hangs on one modifier class on the figure, `figure.gp-dia.hl-choice`; no `:has()`.
 - Figures are numbered FIG. 01-03 in page order (an earlier round numbered the time chart first; the round-5 revert restored this list).
 
 ## Opener picture

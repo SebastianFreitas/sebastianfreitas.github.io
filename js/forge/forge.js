@@ -45,13 +45,6 @@ window.Forge = (function () {
   let armUntil = 0;
   let gone = 0;
   let timesUsed = 1;
-  let benchParts = null;   // null: the bench is free (the sector panel); a number: the standalone bench pays from this pool
-  function benchPay(key) {
-    if (benchParts === null) return true;
-    if (cost() > benchParts) { benchErr(key, "NEED PARTS"); return false; }
-    benchParts -= cost();
-    return true;
-  }
 
   function gunChanged() { document.dispatchEvent(new CustomEvent("forge:gun")); }
 
@@ -65,7 +58,6 @@ window.Forge = (function () {
     if (gun.mods.length >= MAX_MODS) { benchErr("add", "FULL CAPACITY"); return; }
     const m = rollMod(gun, 10);
     if (!m) { benchErr("add", "FULL CAPACITY"); return; }
-    if (!benchPay("add")) return;
     gun.mods.push(m);
     timesUsed++;
     benchOk("add");
@@ -74,7 +66,6 @@ window.Forge = (function () {
   function benchRemove() {
     if (gone > 0) return;
     if (gun.mods.length === 0) { benchErr("remove", "NO MODIFIERS"); return; }
-    if (!benchPay("remove")) return;
     gun.mods.splice(rint(0, gun.mods.length), 1);
     timesUsed++;
     benchOk("remove");
@@ -84,7 +75,6 @@ window.Forge = (function () {
     if (gone > 0) return;
     if (armUntil <= t) { armUntil = t + ARM; return; }
     armUntil = 0;
-    if (benchParts !== null) benchParts += cost();
     gone = 0.7;
     benchOk("destroy");
   }
@@ -233,6 +223,6 @@ window.Forge = (function () {
 
   return {
     gun: () => gun,
-    bench: { bases: BASES, pick: PICK, baseOf, W: PANEL_W, H: BENCH_H, step: benchStep, draw: benchDraw, hit: benchHit, over: benchOver, lively: benchLively, parts: n => { if (n !== undefined) benchParts = n; return benchParts; } },
+    bench: { bases: BASES, pick: PICK, baseOf, W: PANEL_W, H: BENCH_H, step: benchStep, draw: benchDraw, hit: benchHit, over: benchOver, lively: benchLively },
   };
 })();

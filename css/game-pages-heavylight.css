@@ -28,17 +28,24 @@
     }
     .hl-svg .hl-dim { stroke: var(--gp-label); }
     .hl-svg .hl-fill { fill: var(--gp-plate); }
+    .hl-panel b::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; background: var(--type-red); vertical-align: 2px; }   /* FIG. 01 red: one kind, a square before each panel title, outside the pictogram */
     .hl-svg .hl-arrow { fill: var(--type-cream); stroke: none; }
     .hl-svg .hl-ghost { stroke: var(--gp-label); stroke-dasharray: 3 3; }
     .hl-panel b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
     .hl-panel span { font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
+    @media (width < 900px) {
+      .hl-beam { gap: var(--gp-3); }
+      .hl-panel { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); column-gap: var(--gp-2); align-content: center; align-items: end; }
+      .hl-panel .hl-svg { grid-row: 1 / span 2; margin-bottom: 0; }
+      .hl-panel b { align-self: end; }
+      .hl-panel span { align-self: start; }
+    }
     @media (width >= 900px) {
       .hl-beam { grid-template-columns: repeat(3, 1fr); }
     }
 
     /* HeavyLight FIG. 01 numerals; FIG. 02: a two-row time chart of the two lamp kinds; FIG. 03: the shared base-and-stack (Conclusus FIG. 07's arrow) with a header over the stack, so the options read as one pick, not a sequence */
     .gp-dia-n { font: 700 2.25rem/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
-    .hl-panel > .gp-dia-n { display: block; margin-bottom: var(--gp-1); }
     /* FIG. 02: <figure class="gp-figure"><div class="gp-figure-body hl-lamps"> two div.hl-lamp (svg.gp-dia-ico, div.hl-lamp-t > b + span, div.hl-bar > div.hl-blocks of i.hl-on / i.hl-off + div.hl-labels of span), then p.hl-time */
     .hl-lamps { display: grid; gap: var(--gp-4); }
     .hl-lamp { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.875rem var(--gp-2); align-items: center; }
@@ -53,8 +60,9 @@
     .hl-blocks > .hl-on { background: var(--type-cream); }
     .hl-blocks > .hl-off { border: 1px solid var(--gp-hair); }
     .hl-labels { margin-top: var(--gp-1); font: 500 var(--gp-fs-1)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); white-space: nowrap; }
+    .hl-labels > :last-child { grid-column: 2 / -1; justify-self: end; }
     .hl-e { position: absolute; left: 0; top: 0; font-size: 1.875rem; }
-    .hl-bar-sw::before { content: ""; position: absolute; left: 9px; top: 30px; height: calc(2.5rem - 30px); border-left: 1px solid var(--type-red); }
+    .hl-bar-sw::before { content: ""; position: absolute; left: 9px; top: 30px; height: calc(2.5rem - 30px); border-left: 1px solid var(--gp-label); }
     .hl-time { display: flex; justify-content: flex-end; max-width: none; padding: 0; align-items: center; margin: calc(-1 * var(--gp-2)) 0 0; font: 500 var(--gp-fs-1)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
     @media (width >= 900px) {
       .hl-lamp { grid-template-columns: 3rem var(--hl-card) minmax(0, 1fr); gap: var(--gp-3); }
@@ -64,8 +72,8 @@
     /* FIG. 03: figure.gp-dia.hl-choice: base card left, header + three option cards right; the red arrow runs from the base card's edge to the hairline fan line, stubs from the line to each card */
     .gp-dia.hl-choice {
       .gp-dia-flow > li::before { display: none; }
-      .gp-dia-flow > li { border-color: var(--type-cream); }
-      .gp-dia-stack::before { background: var(--type-red); }
+      .gp-dia-flow > li { border-color: var(--type-cream); justify-content: center; }
+      .gp-dia-flow > li > .gp-dia-ico { margin-top: 0; }   /* the shared 24px top margin made the card top-heavy */
       .gp-dia-stack > li:not(.hl-pick) { justify-content: center; min-height: 3.5rem; box-sizing: border-box; }
       .gp-dia-stack > li:not(.hl-pick) > b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
       .gp-dia-stack > li.hl-pick { display: block; padding: 0; border: 0; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body); }
@@ -88,7 +96,5 @@
     }
     .hl-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1) var(--gp-3); margin-top: var(--gp-2); }
     .hl-get .caption { margin: 0; padding: 0; }
-    .hl-itch { display: flex; align-items: center; justify-content: center; width: var(--hl-card); max-width: 100%; height: 3rem; box-sizing: border-box; background: var(--gp-plate); border: 1px solid var(--gp-hair); font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--type-cream); }
-    .hl-itch:hover, .hl-itch:focus-visible { background: var(--type-tag-bg); color: var(--type-tag-ink); }
   }
 }

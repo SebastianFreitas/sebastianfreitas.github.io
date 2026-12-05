@@ -157,7 +157,7 @@
       settle();
     }
 
-    if (!size()) { V.W = box.clientWidth; V.H = box.clientHeight; }
+    if (!size()) { V.W = box.clientWidth || 1; V.H = box.clientHeight || 1; }
     spec.setup && spec.setup(V);
     paint(0);
 
@@ -167,7 +167,7 @@
       if (reduced || live()) paint(0);
     }
     if (window.ResizeObserver) new ResizeObserver(refit).observe(box);
-    addEventListener("resize", refit);
+    else addEventListener("resize", refit);
 
     if (!still) {
     pacer = Pacer.create({

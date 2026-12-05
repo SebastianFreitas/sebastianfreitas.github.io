@@ -36,17 +36,17 @@ The four pages look like the homepage Games rows, "my game boxes": black plate, 
 ## Tokens and scale
 
 - Spacing `--gp-1`..`--gp-6` = .5, 1, 1.5, 2.5, 4, 7rem. `--gp-pad` = `--gutter` under 1200 px, 2.5rem from 1200. G padding-top = `calc(clamp(2rem,6vh,4rem) + 1.2rem)`.
-- Breakpoints 600, 900, 1200, 1500, written `(width < 900px)` / `(width >= 900px)`.
+- Breakpoints 600, 900, 1200, 1500, written `(width < 900px)` / `(width >= 900px)`. Figures also use a container band at 1050 px (`@container (width < 1050px)`, the column is 1032 at a 1199 viewport) and HeavyLight one at 990.
 - Type `--gp-fs-1..6` = 11, 12, 13, 15, 17, 20 px (in rem); tracking `--gp-tr-1..4` = 0.04, 0.1, 0.14, 0.2em. No other px size or tracking.
 - Roles: label mono 500 `--gp-fs-2` .2em uppercase `--gp-label` (#8f8878); title `--type-head` 700 uppercase cream (h1 `clamp(3.2rem,6vw,5.75rem)`/.9, h2 `clamp(2rem,3.2vw,2.75rem)`/1); lead `--type-read` 500 1.25rem/1.4 `--gp-lead` (#f1ecd8); body 1.0625rem/1.65 `--gp-body` (#bdb59e); caption mono 400 `--gp-fs-2`/1.6 `--gp-label`.
 
 ## Red
 
-Red is `var(--type-red)` and appears only in this list, at most one detail per figure, placed where reading starts, never where it ends (owner, 2026-12-04: "eveyr graph should have a tiny red detail to convey where they user shuld look first"):
+Red is `var(--type-red)` and appears only in this list, one category of detail per figure (all items of that kind may be red, e.g. all step numerals), placed where reading starts, never where it ends (owner, 2026-12-04: "eveyr graph should have a tiny red detail to convey where they user shuld look first"; owner, 2026-12-05: "the whole only oen thing sis red i meant, one category of thigns, for exmapel all nnumebrds can be red thats cool, the goal is jsut to keep the viuals by adding a bit red on eveyr graph wich we did alreayd, and make it so that it helps the player slook into what matter sfirst yeah?"):
 - `.gp-det i`, `.embed-play::after`, `.gp-stage-label i` (the 9 px squares); the `.go` arrows in the end nav, and the switcher's `.go` on hover or focus only.
 - Diagram step numerals `.gp-dia-n` (VoidScape FIG. 01's style, owner 2026-11-23; owner 2026-12-01: "if you look at one of the graphics on voidscape i believe we use a tiny bit of red, i kinda wish they all looked as good as that one"). Never forced numbers on alternatives.
-- One per-page mark per figure, recorded in the page's file. Pictograms stay red-free. Inside a stage canvas, red only where the game's own sprites carry it.
-- Every diagram arrow is the cream `.go`, or a hub lane's triangle head; never a new arrow shape, size or colour. Listed exception: a stack figure's first arrow (base into stack, `.gp-dia-stack::before`) is `var(--type-red)` as that figure's one red mark (Conclusus FIG. 07, HeavyLight FIG. 03).
+- One per-page kind of mark per figure (every item of that kind may be red), recorded in the page's file. Pictograms stay red-free. Inside a stage canvas, red only where the game's own sprites carry it.
+- Every diagram arrow is the cream `.go`, or a hub lane's triangle head; never a new arrow shape, size or colour. Listed exception: a stack figure's first arrow (base into stack, `.gp-dia-stack::before`) is `var(--type-red)` as that figure's red category (Conclusus FIG. 07, HeavyLight FIG. 03).
 
 ## Diagrams (`gp-dia`)
 

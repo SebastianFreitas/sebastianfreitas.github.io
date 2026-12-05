@@ -5,10 +5,14 @@
    widths, the under-900 p margins), and wins them by coming later or by one more type selector. Sections stay flat children of main (toys read
    main.children). Per-page art sits in the "per page" part; .gp-narrow caps 4:3 and taller media. Red only on .gp-det i, .embed-play::after, the existing .go arrows and the VoidScape hub figure's step numerals. Nothing animates at idle. */
 
+/* a local fallback shaped like Source Sans 3 (narrower than Arial), so the lead and body do not reflow when the web font lands (phone CLS) */
+@font-face { font-family: "Source Sans Fallback"; src: local("Arial"), local("Helvetica"); size-adjust: 92%; ascent-override: 109%; descent-override: 43%; line-gap-override: 0%; }
+
 /* tokens: one set for the column, the footer and the switcher (type 11 12 13 15 17 20 px, tracking .04 .1 .14 .2em) */
 .page-game {
   --gp-fs-1: 0.6875rem; --gp-fs-2: 0.75rem; --gp-fs-3: 0.8125rem; --gp-fs-4: 0.9375rem; --gp-fs-5: 1.0625rem; --gp-fs-6: 1.25rem;
   --gp-tr-1: 0.04em; --gp-tr-2: 0.1em; --gp-tr-3: 0.14em; --gp-tr-4: 0.2em; --gp-measure: 36rem;
+  --gp-num: 36px; --gp-num-sm: 28px;   /* the red head numeral: the one px display size, and its small step */
   --gp-label: #8f8878; --gp-body: #bdb59e; --gp-lead: #f1ecd8; --gp-hair: rgba(228, 221, 198, 0.3); --gp-plate: rgb(4 4 5); --gp-ink-deep: #0b0b0b;
 }
 
@@ -27,7 +31,7 @@
 
   /* ---- opener ---- */
   > .gp-head {
-    position: relative; isolation: isolate; display: flex; flex-direction: column;
+    position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center;   /* text and facts strip centred as one block on the plate, no empty band between them */
     margin: var(--gp-2) calc(-1 * var(--gp-pad)) 0; padding: var(--gp-4) var(--gp-pad) var(--gp-3);
     min-height: min(62vh, 620px);
     clip-path: polygon(0 6px, 38% 0, 100% 4px, 100% calc(100% - 5px), 55% 100%, 0 calc(100% - 3px));
@@ -55,7 +59,7 @@
     font: 500 var(--gp-fs-6)/1.4 var(--type-read); color: var(--gp-lead); max-width: 30rem; margin: 0;
   }
   .gp-meta {
-    display: flex; flex-wrap: wrap; gap: 6px 0; overflow: hidden; margin: auto 0 0; padding-top: var(--gp-4);
+    display: flex; flex-wrap: wrap; gap: 6px 0; overflow: hidden; margin: 0; padding-top: var(--gp-4);
     font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-1); text-transform: uppercase;
   }
   .gp-meta div { position: relative; display: flex; align-items: center; gap: 7px; margin-right: 29px; }
@@ -122,12 +126,8 @@
   .gp-download { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-2) var(--gp-3); margin-block: var(--gp-4); }
   .gp-download .embed-play { position: relative; inset: auto; flex: none; width: 15rem; height: 3rem; background: none; }
   .gp-download .caption { margin: 0; }
-
-  /* Conclusus and Sector Zero diagrams in the look of VoidScape FIG. 01 (owner 2026-12-01): each step's number is a red head numeral cut into its card's top line, like the Hub's 0;
-     the first card (a lone step: its only card, unnumbered) has the full cream line. */
-  &[data-redlines="case-conclusus"] .gp-dia-flow > li::before, &[data-redlines="case-sector-zero"] .gp-dia-flow > li::before { content: counter(gp-dia); position: absolute; left: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 700 36px/1 var(--type-head); letter-spacing: 0; color: var(--type-red); pointer-events: none; }
-
-
+  .gp-btn { display: flex; align-items: center; justify-content: center; width: 15rem; max-width: 100%; height: 3rem; box-sizing: border-box; background: var(--gp-plate); border: 1px solid var(--gp-hair); font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--type-cream); }
+  .gp-btn:hover, .gp-btn:focus-visible { background: var(--type-tag-bg); color: var(--type-tag-ink); }
 
   /* ---- end nav ---- */
   > .case-nav {
@@ -135,6 +135,11 @@
     display: flex; justify-content: space-between; align-items: flex-end;
   }
   .gp-next { text-align: right; }
+  @media (width < 600px) {   /* phones: label and title on one left edge, Back and Next on the 20 px text column (the links' own padding is cancelled) */
+    > .case-nav { flex-direction: column; align-items: flex-start; gap: var(--gp-2); }
+    > .case-nav a { padding-inline: 0; }
+    .gp-next { text-align: left; }
+  }
   .gp-next small {
     display: block; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); margin-bottom: var(--gp-1);
     transition: color 0.2s ease;
@@ -181,6 +186,7 @@
     border: 1px solid var(--gp-hair); counter-increment: gp-dia;
   }
   .gp-dia-flow > li::before { content: counter(gp-dia, decimal-leading-zero); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); color: var(--gp-label); }
+  .gp-dia-flow:where(.gp-dia-num) > li::before { content: counter(gp-dia); position: absolute; left: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 700 var(--gp-num)/1 var(--type-head); letter-spacing: 0; color: var(--type-red); pointer-events: none; }   /* each step's number is a red head numeral cut into its card's top line, like VoidScape FIG. 01's Hub */
   .gp-dia-flow > li + li::after, .gp-dia-rail::after {   /* the site's .go arrow, one definition, turned by transforms; origin 0 0 + a translate keeps it on whole pixels so left/top place the box it covers on screen */
     content: ""; position: absolute; width: 22px; height: 13px; background: var(--type-cream); transform-origin: 0 0;
     clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%);
@@ -219,6 +225,7 @@
     clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%);
     top: calc(50% - 6.5px); left: calc(-0.5 * var(--gp-dia-gap) - 12px);
   }
+  .gp-dia-stack.gp-dia-red::before { background: var(--type-red); }   /* the listed exception: a stack figure's first arrow, its one red mark */
   .gp-dia-stack::after { content: ""; position: absolute; top: 1.5rem; bottom: 1.5rem; left: calc(-0.5 * var(--gp-dia-gap) + 12px); border-left: 1px solid var(--gp-hair); }
   .gp-dia-stack > li { position: relative; display: flex; align-items: center; gap: var(--gp-2); padding: var(--gp-1) var(--gp-2); border: 1px solid var(--gp-hair); }
   .gp-dia-stack > li::before { content: ""; position: absolute; top: 50%; right: 100%; width: calc(0.5 * var(--gp-dia-gap) - 12px); border-top: 1px solid var(--gp-hair); }
@@ -293,7 +300,7 @@
   .gp-dia-hub .gp-dia-lt .gp-dia-ln::after { left: 0; border-width: 5px 10px 6px 0; border-right-color: var(--type-cream); }
   .gp-dia-hub .gp-dia-rt .gp-dia-ln::after { right: 0; border-width: 5px 0 6px 10px; border-left-color: var(--type-cream); }
   /* step numbers 0-4: the site's one red, bold display face. 1-4 sit in the lane's left gutter, centred on the label block, 10px from the text; 0 is a tag notched into the Hub box's top border over the pictogram's left edge. */
-  .gp-dia-hub .gp-dia-n { position: absolute; box-sizing: border-box; font: 700 36px/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
+  .gp-dia-hub .gp-dia-n { position: absolute; box-sizing: border-box; font: 700 var(--gp-num)/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
   .gp-dia-hub .gp-dia-top > .gp-dia-n { right: 100%; margin-right: 10px; width: 26px; text-align: right; top: 50%; transform: translateY(-50%); }
   .gp-dia-hub .gp-dia-node > .gp-dia-n { left: calc(var(--gp-2) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); }
   @container (width < 1050px) {
@@ -303,7 +310,7 @@
     .gp-dia-hub .gp-dia-node > .gp-dia-ico { grid-column: 1; grid-row: 1 / span 2; }
     .gp-dia-hub .gp-dia-node > b, .gp-dia-hub .gp-dia-node > span { grid-column: 2; }
     .gp-dia-hub .gp-dia-node > b { margin-top: var(--gp-1); }
-    .gp-dia-hub .gp-dia-n { font-size: 28px; }
+    .gp-dia-hub .gp-dia-n { font-size: var(--gp-num-sm); }
     .gp-dia-hub .gp-dia-lbl > em { font-size: var(--gp-fs-2); }
     .gp-dia-hub .gp-dia-lbl.gp-dia-grid { grid-template-columns: max-content max-content; justify-content: start; column-gap: 16px; }
     .gp-dia-hub .gp-dia-node > .gp-dia-n { left: calc(var(--gp-2) + 2.5rem + var(--gp-2) - 4px); }
@@ -340,6 +347,7 @@
 /* ---- footer: the homepage's sign-off (footer.xp-foot from style.css) on the game column, and the same fade to near-black ----
    The flat #0a0d10 body ended at the footer's grey --ground band; the homepage's page darkens to rgb(4 4 5). The fade is anchored to the page bottom so it ends in that near-black. */
 body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, var(--gp-plate) 12rem, #0a0d10 44rem) bottom / 100% 44rem no-repeat, #0a0d10; }
+@media (width <= 640px) { .page-game .topbar > .xp-slot { min-height: 27px; } }   /* the phone bar's XP row is empty until xp.js inserts the chip: reserve its height so the page does not drop 27 px */
 .page-game footer.xp-foot { zoom: 1; box-sizing: border-box; width: auto; max-width: 72rem; margin: 3rem auto 0; padding: 0 var(--gutter) calc(4rem + 4.5rem); }
 @media (width >= 1200px) {   /* the same 2.5rem a side as the column, so the name sits on its left edge */
   .page-game footer.xp-foot { padding-inline: 2.5rem; }
@@ -398,7 +406,6 @@ body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, 
   .page-game .gp-switch .gp-sw-item .go { transition: background-color 0.15s ease, transform 0.2s ease; }
   .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn { transform: translateX(-3px); }
 }
-@media (prefers-reduced-motion: reduce) { .page-game .gp-switch .gp-sw-bn, .page-game .gp-switch .gp-sw-bn::before, .page-game .gp-switch .gp-sw-item .go { transition: none; } }
 
 .page-game .gp-switch .gp-sw-bn { color: var(--gp-label); }
 .page-game .gp-switch .gp-sw-here { cursor: default; }
@@ -427,4 +434,10 @@ body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, 
 @media (width < 600px) and (pointer: coarse) {
   .page-game .gp-switch .gp-sw-bn { height: 44px; min-width: 44px; }
   .page-game .gp-switch .gp-sw-here .gp-sw-bn::after { bottom: 0.8rem; }
+}
+
+/* last in the sheet so no later transition outranks it */
+@media (prefers-reduced-motion: reduce) {
+  .page-game .gp-switch .gp-sw-bn, .page-game .gp-switch .gp-sw-bn::before, .page-game .gp-switch .gp-sw-item .go, .page-game .gp-switch .gp-sw-bn i, .page-game .gp-switch .gp-sw-bn b, .page-game .gp-next small { transition: none; }
+  .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn { transform: none; }
 }

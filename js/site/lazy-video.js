@@ -42,7 +42,12 @@
  
   const reduced = Util.reduced();
   if (!("IntersectionObserver" in window) || reduced) {
-    videos.forEach((v) => { v.controls = true; if (!v.closest(".folder-body[hidden]")) v.preload = "metadata"; });
+    const sd = guessTier() === "sd";
+    videos.forEach((v) => {
+      const src = v.getAttribute("src");
+      if (sd && src && !src.includes("/" + SD_DIR)) v.setAttribute("src", src.replace(/([^/]+\.mp4)$/, SD_DIR + "$1"));
+      v.controls = true; if (!v.closest(".folder-body[hidden]")) v.preload = "metadata";
+    });
     return;
   }
  
@@ -109,13 +114,14 @@
     const done = () => {
       v.removeEventListener("canplaythrough", done);
       v.removeEventListener("error", done);
+      clearTimeout(timer);
       measure(v);
       loading = null;
       pump();
     };
     v.addEventListener("canplaythrough", done);
     v.addEventListener("error", done);
-    setTimeout(() => { if (loading === v) done(); }, LOAD_TIMEOUT);
+    const timer = setTimeout(() => { if (loading === v) done(); }, LOAD_TIMEOUT);
   }
  
   const io = new IntersectionObserver(

@@ -268,11 +268,10 @@ The VoidScape bench/console/floor plan; only `projects/voidscape.html` loads it 
 
 | File | Purpose | Publishes |
 |---|---|---|
-| `forge-guns.js` | The one `rnd`/`rint`/`pick`, `MAX_MODS`/`MAX_PATH_MODS`/`MAX_EMPOWER`, weapon tables, `rollMod`, `makeGun`, `randomGun`, `stats` | `window.ForgeGuns` |
+| `forge-guns.js` | The one `rnd`/`rint`/`pick`, `MAX_MODS`, weapon tables, `rollMod`, `makeGun`, `randomGun`, `stats` | `window.ForgeGuns` |
 | `forge-missions.js` | The floor plan `genPlan` | `window.ForgeMissions {genPlan}`; uses `ForgeGuns` |
 | `forge.js` | Bench and console state, `tile`, `drawBench`, `cellColor`/`drawPlanArea`, `drawConsole`; `bench` seam | `window.Forge {gun, bench {W, H, step, draw, hit, over, lively, parts}}`; driven by `voidscape-bench.js` |
 
-- `forge.js`: optional parts pool `Forge.bench.parts(n)`: add and remove charge `cost()`, scrap refunds it, "NEED PARTS" when short; `null` keeps the sector bench free
 
 ### Archived (archive/gamedev/, loaded by no page)
 
@@ -529,7 +528,7 @@ only ever read `V` from `Play` and never reach into the bridge.
 | `conclusus.js` | Conclusus toy on the inline stage (`Play.stage`): ledges over the whole plate; the man teleports into a green copy on the ledge nearest the pointer (the game's shadow) | `window.PlayConclusus {report}` (with `targets`; `move` returns `false` on no change) |
 | `game-page.js` | Boots a game page's stages from markup: each `figure.gp-stage[data-toy]` runs `Play.stage(el, data-toy)`; last, deferred script of the two stage pages | `window.GamePage {boot}` |
 | `voidscape-mapgen.js` | The map stage toy `vs-map` (`#vs-map-stage`): top-down level plan from `ForgeMissions.genPlan` (the game's room rules), a press generates a new level; booted by `game-page.js` | `window.VoidMapgen {report}` |
-| `voidscape-bench.js` | The crafting bench as the stage toy `vs-bench` (`#vs-bench-stage`): paints `Forge.bench` with unlimited parts and a four-tile base picker, fires `voidbench:gun` | `window.VoidBench {gun, report}` |
+| `voidscape-bench.js` | The crafting bench as the stage toy `vs-bench` (`#vs-bench-stage`): paints `Forge.bench` with unlimited parts and a four-tile base picker | `window.VoidBench {report}` |
 
 - `play.js`: `sprite(pal, def, scale)` pixel-sprite cache (2x default), `blit`, `bracket(ctx, l, t, r, b, {len, thick})` the four cream corner marks (Conclusus, bench and map use it)
 - `play.js`: each stage canvas has `tabindex="0"`; Enter or Space presses the first point of the toy's `report().targets` (same `spec.press` path as a pointer press)
@@ -712,7 +711,7 @@ multiply at draw time. `Util.clamp` has no default bounds: always pass
 `0, 1`. Scripts carry `?v=N` cache-busters; bump them with
 `py -3 tools/bump.py`.
 
-Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, lib/pacer, site/lazy-video, pages/play`, the page's toy files, then `site/banner, site/shapes, site/barwear, site/redlines, site/back`; grep `<script` for exact order.
+Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer if pages/play], site/lazy-video, pages/play`, the page's toy files, then `site/banner, site/shapes, site/barwear, site/redlines, site/back`; grep `<script` for exact order.
 
 - Game page toy files, voidscape: `forge/{forge-guns, forge-missions, forge}` then `pages/{voidscape-bench, voidscape-mapgen}`.
 - Game page extras: Conclusus adds `site/embed`, then `bridge/lamp` before its toy; HeavyLight adds `site/embed` only (no toy, and no `pages/play`).

@@ -17,17 +17,16 @@
     .gp-dia-stack > li.sz-head { padding: 0; border: 0; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
     .gp-dia-stack > li.sz-head::before { display: none; }
     .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
-    /* FIG. 06: a step that is planned, not built, gets a dashed card */
-    .gp-dia-flow > li.sz-plan { border-style: dashed; }
-    /* "Not built yet", cut into the dashed card's top line at the right like the numeral at the left (<small class="sz-tag"> inside li.sz-plan) */
-    .gp-dia-flow > li.sz-plan > .sz-tag { position: absolute; right: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 500 var(--gp-fs-1)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); pointer-events: none; }
     @media (width >= 900px) { @container (width < 1050px) {
       .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); }
-      .gp-dia-flow > li.sz-plan > .sz-tag { right: calc(var(--gp-2) - 4px); }
     } }
+    /* phone: no one-word last lines in the step cards, and the back rail's vertical label kept off the figure's right edge */
+    @media (width < 600px) {
+      .gp-dia-flow > li > span, .gp-dia-stack > li > span, .sz-rec-fx > li > span { text-wrap: balance; }
+      .gp-dia-body { padding-right: var(--gp-2); }
+    }
     @media (width < 900px) {
-      .gp-dia-flow > li.sz-plan > .sz-tag { grid-column: 2; grid-row: 1; right: -4px; top: calc(-1 * var(--gp-2) - 0.5px); }   /* same pinning as the numeral: against the text column's grid area, which sits the card's padding in */
-      .gp-dia-flow > li::before { grid-column: 1; grid-row: 1; left: -4px; top: calc(-1 * var(--gp-2) - 0.5px); font-size: 28px; }   /* the card is a grid here: an absolute child is placed against its grid area, so pin it to column 1 (the pictogram column) */
+      .gp-dia-flow > li::before { grid-column: 1; grid-row: 1; left: -4px; top: calc(-1 * var(--gp-2) - 0.5px); font-size: var(--gp-num-sm); }   /* the card is a grid here: an absolute child is placed against its grid area, so pin it to column 1 (the pictogram column) */
     }
 
     /* Sector Zero FIG. 05, Brian's worker record: <figure class="gp-figure"><div class="gp-figure-body sz-rec"><p class="sz-rec-head">path</p><dl class="sz-rec-file"><div><dt>Key:</dt> <dd>value</dd></div>…</dl>
@@ -66,8 +65,8 @@
       background: linear-gradient(var(--gp-hair), var(--gp-hair)) 0 50% / calc(100% - 22px) 1px no-repeat, linear-gradient(var(--sz-arrow, var(--type-cream)), var(--sz-arrow, var(--type-cream))) right 10px center / 12px 5px no-repeat;
     }
     .sz-rec-fx > li::after { content: ""; position: absolute; right: 100%; top: calc(50% - 6px); width: 0; height: 0; border: 6px solid transparent; border-right: 0; border-left: 10px solid var(--sz-arrow, var(--type-cream)); }
-    /* red guides the eye (owner 2026-12-01: "use some red when we can in each graphic", no forced numbers): the field-to-effect arrows are red;
-       on phones, where the arrows are hidden, a small red square leads each field label */
+    /* red guides the eye (owner 2026-12-01: "use some red when we can in each graphic", no forced numbers): one category of red where reading starts, every field-to-effect arrow;
+       on phones, where the arrows are hidden, a small red square leads the first field label only */
     .sz-rec-fx { --sz-arrow: var(--type-red); }
     .sz-rec-fx > li > small::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }
     @media (width < 900px) {
@@ -141,7 +140,7 @@
       .sz-room-plan .sz-port { display: block; }
       .sz-room-plan .sz-port .sz-gf { fill: url(#sz-grid-p); }
       .sz-room-plan .sz-port .sz-b text { font-size: 26px; }
-      .sz-room-plan .sz-port .sz-b .sz-k { dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
+      .sz-room-plan .sz-port .sz-b .sz-k { dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 18px; stroke-linejoin: round; }
       .sz-room-plan .sz-port .sz-n text { font-size: 64px; }
       .sz-room-plan .sz-port .sz-n .sz-w { font-size: var(--gp-fs-6); letter-spacing: var(--gp-tr-2); }
       .sz-room-tag:nth-of-type(1) { left: 40.00%; top: 13.01%; transform: translate(10px, -50%); }

@@ -19,7 +19,7 @@ OPEN, CLOSE = "<!-- gp:rows -->", "<!-- /gp:rows -->"
 VER = re.compile(r"([\w./-]+)\?v=(\d+)")
 BOOT = "pages/game-page.js"
 # scripts every page loads, before and after its own
-PRE = ["lib/util.js", "site/xp.js", "site/surge.js", "lib/pacer.js"]
+PRE = ["lib/util.js", "site/xp.js", "site/surge.js"]
 POST = ["site/banner.js", "site/shapes.js", "site/barwear.js", "site/redlines.js", "site/back.js"]
 
 
@@ -105,7 +105,8 @@ def scripts(g):
     src = [s for s in own if not s.startswith("<") and s != BOOT]
     last = [s for s in own if s == BOOT]   # the stage boot runs after every other script
     inline = [s for s in own if s.startswith("<")]
-    tags = ['<script defer src="../js/%s?v=0"></script>' % s for s in PRE + src + POST + last]
+    pre = PRE + ["lib/pacer.js"] if "pages/play.js" in src else PRE   # pacer only where play.js uses it
+    tags = ['<script defer src="../js/%s?v=0"></script>' % s for s in pre + src + POST + last]
     return "\n".join(tags + inline) + "\n"
 
 
