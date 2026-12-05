@@ -208,7 +208,7 @@ window.GenOld = (function () {
     const held = emerge < 8.4 + GenTitanFight.ADD;
     o.wake = (emerge >= upT || rdTrade) ? 1 : 0;
     // the walk is read at half the frame: they grow through it and settle back for the root
-    const scale = 1 + 0.5 * smooth(G.since("walk")) * (1 - clamp(G.linear("root") / 0.1, 0, 1));   // back to 1x within ~0.6 s of root
+    const scale = G.beat > G.idxOf("walk") ? 1 : 1 + 0.5 * smooth(G.since("walk")) * (1 - clamp(G.linear("root") / 0.1, 0, 1));   // from root on: 1x from the first frame
     const rot = 0;
 
     /* 2. split to the deck */
@@ -247,8 +247,17 @@ window.GenOld = (function () {
       x = mix(part.x, x, rise); y = mix(part.gr + 1.3 * o.hf * H, y, rise);
     }
 
-    /* 4. cling to the body */
-    if (o.side > 0 && flesh && cling > 0.05) {
+    /* 4. cling to the body (root and enter: instead glide closer along the bridge, in x only, the leader first and the line closing up behind it) */
+    const rootId = G.BEATS[G.beat].id;
+    if (o.side > 0 && flesh && (rootId === "root" || rootId === "enter")) {
+      const T = rootId === "root" ? G.secs("root") : G.BEATS[G.idxOf("root")].dur + G.secs("enter");
+      const u = G.reduced ? 0 : smooth(clamp((T - 3.0) / (G.BEATS[G.idxOf("root")].dur + 2.6 - 3.0), 0, 1));
+      const baseX = r => mix(sx(r.side * (0.15 + 0.08 * hash1(r.idx * 7 + 1))), sx(ROOT_U - 0.06 - 0.10 * hash1(r.idx * 13 + 3)), clamp(walk * (0.70 + 0.14 * r.gait), 0, 1));
+      let lead = -Infinity;
+      for (const r of ROSTER) if (r.side > 0 && !CUT[r.kind]) lead = Math.max(lead, baseX(r));
+      const tx = (flesh.cx - flesh.rx - 0.03 * W) - 0.6 * (lead - baseX(o));
+      x = mix(x, tx, u);
+    } else if (o.side > 0 && flesh && cling > 0.05) {
       const ca = o.clingAng + G.t * o.spin * (1 - 0.85 * still);
       const bite = mix(1.08, 0.86, clamp(cling * 1.4, 0, 1));
       const back = mix(1, 1.18, still);

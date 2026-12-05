@@ -209,7 +209,14 @@ window.GenCorrupt = (function () {
     ctx.fillRect(shadeX0, shadeY0, W - shadeX0, shadeY1 - shadeY0);
   }
 
+  // ROUGH r1: the tree, the tumour and the zoom-out live in GenChains.scene (time 8 + local).
+  // The hex field below is kept for now, unused.
   function draw(ctx, W, H, t, reduced) {
+    if (window.GenChains) { GenChains.scene(ctx, W, H, 8 + Math.max(0, t), reduced); return; }
+    drawHex(ctx, W, H, t, reduced);
+  }
+
+  function drawHex(ctx, W, H, t, reduced) {
     if (!W || !H) return;
     if (reduced) t = 99;
     if (t < 0) t = 0;

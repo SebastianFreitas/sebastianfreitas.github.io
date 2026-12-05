@@ -271,8 +271,10 @@ window.GenCircle = (function () {
     ctx.beginPath();
     ctx.arc(C.x, C.y, R, 0, Math.PI * 2);
     ctx.clip();
-    ctx.fillStyle = "#6e5e60";
-    ctx.fillRect(C.x - R, C.y - R, 0.64 * R, 2 * R);
+    if (!flatDisc) {
+      ctx.fillStyle = "#6e5e60";
+      ctx.fillRect(C.x - R, C.y - R, 0.64 * R, 2 * R);
+    }
     if (window.GenChains) GenChains.drawIn(ctx, C.x, C.y, R, Math.max(0, Math.min(1, (t - 3.2) / 4.3)), false);
     ctx.restore();
   }
@@ -315,5 +317,7 @@ window.GenCircle = (function () {
     if (t >= 3.7) drawRedMigrate(ctx, geo, t);
   }
 
-  return { draw, drawUniverse };
+  // the chains scene sets this while its camera is inside the disc: one flat floor tone, no lit band
+  let flatDisc = false;
+  return { draw, drawUniverse, setFlat: (v) => { flatDisc = !!v; } };
 })();

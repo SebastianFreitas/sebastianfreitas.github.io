@@ -59,7 +59,7 @@ window.Genesis = (function () {
     return hitG;
   }
   let broke = false;
-  let impOn = false;   // the overlay carries .flat: an impact frame is showing
+  let impOn = false;   // the overlay carries .flat: an impact frame or root's one-tone floor is showing
   let warming = false;   // warm() draws on a throwaway canvas: no caption, no bar
   function paintCopy(immediate) {
     const b = BEATS[G.beat];
@@ -657,8 +657,15 @@ window.Genesis = (function () {
     const b = BEATS[G.beat];
     if (b && G.local >= b.dur) {
       if (G.beat >= BEATS.length - 1) { finish(); return false; }
+      const cut = G.beat === G.idxOf("enter") && !G.reduced;
       if (!seg && G.sceneOf(G.beat + 1) !== G.sceneOf(G.beat)) seam(G.beat + 1);
       else go(G.beat + 1);
+      if (cut && G.beat === G.idxOf("enter") + 1) {   // enter ends in a hard cut: the next beat starts at its own zoom (as a seek does), never easing back out of the push-in
+        const a2 = camAim();
+        G.cam = G.camTarget = a2.target;
+        G.zoom = G.zoomTarget = a2.zoom;
+        G.zoomKick = 0;
+      }
     }
     return true;
   }
@@ -808,8 +815,7 @@ window.Genesis = (function () {
       const cling = clamp(uRoot * 0.25 + uSwarm * 0.9, 0, 1);
       const still = uWomb;
       const watch = clamp(uBirth * 0.4 + uFight, 0, 1);
-      const tE = G.beat === idxOf("enter") && !G.reduced ? G.secs("enter") : 0;   // enter's clock: from 2.5 s the old gentleman leaps into the mass (reduced motion: no leap)
-      const leapEnv = { emerge: tTrade, walk: march, cling, still, watch, flesh: geom, look: geom.cx - geom.rx };
+      const tE = G.beat === idxOf("enter") && !G.reduced ? G.secs("enter") : 0;   // enter's clock: the debris of the titans' burst stops at 2.5 s
       const flesh = rootWomb ? GenRootWomb.draw(ctx, geom, fleshVis) : GenFlesh.drawFlesh(ctx, fleshVis, pain, uWomb, calmOn, G.beat >= G.idxOf("burst"), plain);   // no eyes or mouths from the Rex scene on
       const cryAmt = fleshVis * clamp(0.5 * uRoot + 1.0 * uSwarm * (1 - uWomb) + 0.15 * uWomb, 0, 1) * (1 - calmOn) * (1 - plain);
       if (!rootWomb) GenFlesh.drawCry(ctx, flesh, cryAmt);
@@ -820,8 +826,7 @@ window.Genesis = (function () {
       /* the old ones climb out of the mass one by one through the trade beat, and start
          down the span before it ends, so the procession never stops */
       if (tE < 2.5) gated(() => GenRockTitans.drawDebris(ctx, tTrade));   // deck and float chips of the titans' burst, behind the front old ones
-      if (tE >= 2.5) { if (tE < 3.4) drawLeaper(ctx, leapEnv, tE); }   // the leap, then landed in front of the storm and swallowed: only the gentleman is drawn
-      else if (G.beat < idxOf("burst")) GenOld.drawOldOnes(ctx, { emerge: tTrade, walk: march, cling, still, watch, flesh, look: flesh ? flesh.cx - flesh.rx : sx(0) });
+      if (G.beat < idxOf("burst")) GenOld.drawOldOnes(ctx, { emerge: tTrade, walk: march, cling, still, watch, flesh, look: flesh ? flesh.cx - flesh.rx : sx(0) });
 
       G.t = gtRaw;
       if (window.GenRexOut) GenRexOut.draw(ctx);   // burst, duel and drop: Rex and Obrokxus out of the womb, in front of it
@@ -918,7 +923,8 @@ window.Genesis = (function () {
     ctx.restore();
 
     const imp = !!(window.GenRexOut && G.beat >= idxOf("burst") && G.beat <= idxOf("drop") && GenRexOut.impact(ctx));   // the Rex stretch's two impact frames: flat field and flat figures over everything above
-    if (overlay && !warming && imp !== impOn) { impOn = imp; overlay.classList.toggle("flat", imp); }   // the overlay's soft dark scrim (bridge.css .genesis) would show on the flat field: off for those frames
+    const noScrim = imp || !!(window.GenChains && (G.beat === idxOf("chains") || G.beat === idxOf("corrupt")) && GenChains.flatFloor());   // root's one-tone floor inside the grey circle is a flat field too
+    if (overlay && !warming && noScrim !== impOn) { impOn = noScrim; overlay.classList.toggle("flat", noScrim); }   // the overlay's soft dark scrim (bridge.css .genesis) would show on the flat field: off for those frames
 
     if (G.beat === idxOf("trade") && !G.reduced && !warming) GenTitanFight.warp(ctx, G.secs("trade"), sx(0), (0.64 - 0.3) * G.H, G.W, G.H);   // the end of reality warps: the painted scene breaks up round the hit point, before the fades; the caption and controls are not on this canvas
 
@@ -943,49 +949,6 @@ window.Genesis = (function () {
     ctx.translate(-G.W * 0.5, -G.H * 0.5);
   }
 
-  /* enter, 2.5 s on: the tall old gentleman (the grey one at the bridge left of the mass) crouches, leaps in a high arc
-     and dives into the mass. Only he is drawn (the other kinds are cut for the call); his own drawing, moved and tipped by transform. */
-  function drawLeaper(ctx, env, t) {
-    const o = GenOld.ROSTER.find(r => r.kind === "gentleman");
-    if (!o) return;
-    GenOld.place(o, env);
-    const H = G.H, p = o.p, tq = Math.floor(t * 12) / 12;   // held steps
-    const u = clamp((tq - 2.7) / 0.3, 0, 1);   // lands at 3.0, in front of the storm
-    const righted = clamp((tq - 2.85) / 0.15, 0, 1);   // tipped in the air, upright by the landing
-    const crouch = smooth(clamp((tq - 2.5) / 0.2, 0, 1)) * (1 - smooth(clamp((tq - 2.65) / 0.05, 0, 1)));
-    const z = G.zoomDraw || G.zoom || 1;
-    const tx = G.W * 0.5 - 0.1 * G.W / z, ty = G.H * 0.62;   // screen x 0.4W, feet at 0.62H (body about mid-frame), undone through the camera zoom about the centre
-    const dx = (tx - p.x) * u;
-    const dy = (ty - p.y) * u - Math.sin(Math.PI * u) * 0.4 * H + 0.025 * H * crouch;
-    const px = p.x, py = p.y - 0.13 * H;
-    const cut = GenOld.CUT, saved = {};
-    GenOld.ROSTER.forEach(r => { if (r.kind !== "gentleman" && !(r.kind in saved)) { saved[r.kind] = cut[r.kind]; cut[r.kind] = 1; } });
-    ctx.save();
-    ctx.globalAlpha *= 1 - clamp((tq - 3.3) / 0.1, 0, 1);   // gone by 3.4
-    ctx.translate(dx, dy);
-    ctx.translate(px, py); ctx.rotate(1.9 * u * (1 - righted)); ctx.translate(-px, -py);
-    GenOld.drawOldOnes(ctx, env);
-    ctx.restore();
-    if (tq >= 3.0) {   // swallowed from the feet up: flat dark-red pieces grow over his lower body (a third at 3.0 s, half at 3.15, head and shoulders left at 3.3)
-      const f = clamp(0.33 + (tq - 3.0) * 1.55, 0, 0.82), bh = 0.32 * H, fy = ty + 0.04 * H, top = fy - f * bh, cols = ["#4a141c", "#6b2029", "#2a0a10", "#4a141c", "#6b2029", "#2a0a10", "#4a141c", "#6b2029"];
-      const rnd = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
-      ctx.save();
-      ctx.globalAlpha *= 1 - clamp((tq - 3.3) / 0.1, 0, 1);
-      for (let i = 0; i < 8; i++) {   // irregular flat pieces lapping in from both sides and below, tilted each their own way
-        const cx = tx + (i % 2 ? 0.05 : -0.05) * H * (0.4 + rnd(i + 1)), cy = top + (fy - top) * (i / 7) + 0.03 * H, r = 0.075 * H * (0.9 + 0.5 * rnd(i + 9)), tilt = rnd(i + 20) * 6.28, n = 5 + (i % 3);
-        ctx.fillStyle = cols[i];
-        ctx.beginPath();
-        for (let j = 0; j < n; j++) {
-          const a = tilt + j * 6.2832 / n, rr = r * (0.6 + 0.7 * rnd(i * 7 + j + 3)) * (j % 2 ? 1 : 1.25);
-          ctx[j ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr * 1.3, cy + Math.sin(a) * rr * 0.8);
-        }
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    }
-    for (const k in saved) { if (saved[k] === undefined) delete cut[k]; else cut[k] = saved[k]; }
-  }
-
   function drawInsidePlaceholder(ctx) {
     const a = idxOf("enter"), b = idxOf("corrupt");
     if (!(a < BEATS.length && G.beat >= a && G.beat <= b)) return;
@@ -996,7 +959,7 @@ window.Genesis = (function () {
     const pr = ctx.canvas.width / G.W;
     ctx.setTransform(pr, 0, 0, pr, 0, 0);
     ctx.globalAlpha = cover;
-    const e = smooth(clamp((tEn - 4.5) / 0.45, 0, 1));   // 4.5 s on: ease the two ellipses to soup's opening lens
+    const e = smooth(clamp((tEn - 4.5) / 0.45, 0, 1));   // 4.5 s on: ease the two ellipses onto soup's inside
     const body = () => {
       const W = G.W, H = G.H, m = (a, b) => a + (b - a) * e;
       ctx.fillStyle = "#2a0a10";
@@ -1017,9 +980,19 @@ window.Genesis = (function () {
         ctx.clip();
         ctx.fillStyle = "#8e3037";
         ctx.beginPath();
-        ctx.ellipse(cx - rx * 0.62, H * 0.5, rx * 0.50, ry * 1.05, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - rx * m(0.62, 0.43), H * 0.5, rx * m(0.50, 0.45), ry * 1.05, 0, 0, Math.PI * 2);   // its edge ends on the soup wall's lit arc (0.47 W)
         ctx.fill();
         ctx.restore();
+        if (window.GenSoup) {   // soup's inside (wall and sheets of flesh) comes up over the oval, growing to soup's own zoom so the cut to soup does not jump
+          const z = 1 + (ZOOM.soup[0] - 1) * e;
+          ctx.save();
+          ctx.globalAlpha = cover * e;
+          ctx.translate(W * 0.5, H * 0.5);
+          ctx.scale(z, z);
+          ctx.translate(-W * 0.5, -H * 0.5);
+          GenSoup.drawBackdrop(ctx, W, H);
+          ctx.restore();
+        }
       }
     };
     if (rushing && window.GenRootWomb) { ctx.globalAlpha = 1; GenRootWomb.rush(ctx, G.W, G.H, (tEn - 3.4) / 0.5); }

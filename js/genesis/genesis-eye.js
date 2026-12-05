@@ -277,7 +277,7 @@ window.GenEye = (function () {
         continue;
       }
       if (t < it.td) {
-        GenSoup.shaded(ctx, it.x, it.y, it.r, GenSoup.PAL.rose, GenSoup.PAL.mid, m);
+        GenSoup.shaded(ctx, it.x, it.y, it.r, GenSoup.PAL.rose, GenSoup.PAL.roseShade, m);
         continue;
       }
 
