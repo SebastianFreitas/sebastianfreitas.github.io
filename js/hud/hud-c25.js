@@ -18,7 +18,7 @@ window.HudC25 = (function () {
   const WSTEPS = [1, 1.25, 1.5, 1.75];
   let wsv = WSTEPS.indexOf(+Util.read(localStorage, Util.KEYS.HUD_WING)) >= 0 ? +Util.read(localStorage, Util.KEYS.HUD_WING) : 1, wk = wsv, hov = -1;   // wing scale: the stored step, and the drawn one (the largest step <= it that fits this screen)
   let cv = null, c = null, W = 0, H = 0, dpr = 1, s = 1, sB = 1, ts = 1, barB = BAR_B;
-  let stat = null, ph = "d", D = null, LF = null, RF = null, dirty = false, lastSpan = null, lastLog = null, beadSig = "", lay = "s", cvF = null, cF = null, lastSlow = -1e9, fN = null, fE = {};
+  let stat = null, ph = "d", D = null, LF = null, RF = null, dirty = false, lastSpan = null, lastLog = null, beadSig = "", lay = "s", cvF = null, cF = null, lastSlow = -1e9, fN = null, fB = [], fE = {};
   let painted = false;   // true once a frame has painted since mount
   let probe = false;   // true only while report() repaints the live layer to record text boxes
   let txS = [], txD = [], shS = [], shD = [], spanLine = null;   // every drawn text with its screen box (static kept, live per frame), and the span line's screen extent, for report().textMin / textHits / paint
@@ -338,7 +338,7 @@ window.HudC25 = (function () {
     dyn(() => ["n", "e", "s", "w", "n"].forEach((str, i) => { const x = CL + CW * i / 4, near = i === Math.round(brgM * 4); mic(str, x + (i === 4 ? -3 : 3), yL(x), near ? { align: i === 4 ? "right" : "left", col: C_TOP, a: 1 } : { align: i === 4 ? "right" : "left", a: 0.65 }); }));
     /* SKETCH v57: labelled boxes under the compass, in the right bus rail's box style: the contacts sorted by bearing, each run of one kind (id prefix ns / orr / vael / kth) is one box;
        widths follow the bearing span, a box under its label is pinned to the label (water-filling as the bus rail does) so the widths sum to the tape */
-    dyn(() => { const T0 = CL, TW = CW, yb = x => ycL(x) - 6 + 17, Hh = 10, ids = ((LF.bid || []).length ? LF.bid : (LF.sig || []).filter(r => r.slot >= 0).sort((p, q) => q.s - p.s).map(r => r.id)).concat((LF.more || []).map(m => m.id));   // the nearest two blips carry the bid ids (a fixture without them: the strongest sig rows, same order)
+    dyn(() => { const T0 = CL, TW = CW, yb = x => ycL(x) - 6 + 20, Hh = 8, ids = ((LF.bid || []).length ? LF.bid : (LF.sig || []).filter(r => r.slot >= 0).sort((p, q) => q.s - p.s).map(r => r.id)).concat((LF.more || []).map(m => m.id));   // the nearest two blips carry the bid ids (a fixture without them: the strongest sig rows, same order)
       const cs = LF.blips.concat((LF.more || []).map(m => m.b)).map((b, i) => ({ k: String(ids[i] || "").replace(/-.*/, ""), a: brgOf(b) })).filter(o => o.k).sort((p, q) => p.a - q.a);
       const runs = []; cs.forEach(o => { const r = runs[runs.length - 1]; if (r && r.k === o.k) r.hi = o.a; else runs.push({ k: o.k, lo: o.a, hi: o.a }); });
       if (!runs.length) return;
@@ -350,7 +350,7 @@ window.HudC25 = (function () {
         if (!ch) break; }
       const box = (xa, xb, a) => poly([[xa, yb(xa)], [xb, yb(xb)], [xb, yb(xb) + Hh], [xa, yb(xa) + Hh], [xa, yb(xa)]], C_HULL, a);
       let xc = T0; runs.forEach((r, i) => { const w = ws[i], xa = xc + 0.5, xb = xc + w - 1.5; box(xa, xb, 0.42); const xm = (xa + xb) / 2;
-        mic(r.k, xm - W_(r.k, LBL()) / 2, Math.round(yb(xm) + 8), { a: 0.8 }); xc += w; }); });
+        mic(r.k, xm - W_(r.k, LBL()) / 2, Math.round(yb(xm) + 7), { a: 0.8 }); xc += w; }); });
     dyn(() => { const pad = Math.max(0, (12 - (214 - 204)) / 2);   // the two rail labels keep 12 px between them, each slid toward its own rail end
       const n0 = lbD.length;   // str label above its rail, brg label below its rail
       noseNB = [0, 1, 2, 3, 4].map(i => { const x = CL + CW * i / 4, w = W_(["n", "e", "s", "w", "n"][i], LBL()), l = x + (i === 4 ? -3 - w : 3), y = yL(x); return [l, l + w, y - 0.75 * LBL(), y + 0.22 * LBL()]; });
@@ -360,7 +360,7 @@ window.HudC25 = (function () {
       const bq = [[sd, 1]]; if (wd) bq.push([wd, 1]); if (b1 != null) { bq.push(["2nd", 0]); bq.push([String(brgInt(b1)).padStart(3, "0"), 1]); }   // SKETCH v66b: the bearing row ends at the compass piece's right end (396), 2nd beside it
       /* SKETCH v66c: the bearing row is two small right-aligned lines at 396, right of the locator's top arc: "045 +-13" then "2nd 238" (one line touched the arc / the vael box) */
       const VLr = 11, LBr = LBL();
-      [[[["brg", 0]].concat(bq.filter((q, i) => i < (wd ? 2 : 1))), 767.5 /* SKETCH v69e: brg baseline 767.5 */], [bq.filter((q, i) => i >= (wd ? 2 : 1)), 825]].forEach(rw => { const qs = rw[0], y = rw[1]; if (!qs.length) return;   // SKETCH v69a: brg row up to baseline 768.5 (ink bottom 3.3 px over the compass marks), 2nd row down to 825 (top 4 px under the id boxes)
+      [[[["brg", 0]].concat(bq.filter((q, i) => i < (wd ? 2 : 1))), 767.5 /* SKETCH v69e: brg baseline 767.5 */], [bq.filter((q, i) => i >= (wd ? 2 : 1)), 827]].forEach(rw => { const qs = rw[0], y = rw[1]; if (!qs.length) return;   // SKETCH v69a: brg row up to baseline 768.5 (ink bottom 3.3 px over the compass marks), 2nd row down to 825 (top 4 px under the id boxes)
         const x0 = 394 - qs.reduce((a, q) => a + W_(q[0], q[1] ? VLr : LBr) + SP, -SP); let px = x0;
         qs.forEach(q => { text(q[0], px, y, q[1] ? { size: VLr, col: C_HULL_GLOW, a: BRIGHT } : { size: LBr, col: GREY, a: 1 }); px += W_(q[0], q[1] ? VLr : LBr) + SP; });
         noseNB.push([x0, px - SP, y - 0.75 * VLr, y + 0.22 * VLr]); });
@@ -460,7 +460,7 @@ window.HudC25 = (function () {
       const sw = LF.sweep, TAU = 2 * PI, PUR = C_HULL_GLOW, b0 = LF.blips[0], f0 = -PI, f1 = 0;
       const sa = -PI / 2 + (PI / 2) * Math.sin(sw), dir = Math.cos(sw) >= 0 ? 1 : -1;   // the scan sweeps back and forth across the half-disc
       const pt = (r, a) => [CX + Math.cos(a) * r * LRX / HR, CY + Math.sin(a) * r * LRY / HR];   // SKETCH v67b: on the shape's stretch
-      c.save(); c.beginPath(); shp(1).forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.clip();   // SKETCH v67b: the sweep is clipped to the shape (restored after the purple spoke)
+      c.save(); c.beginPath(); shp(1).forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.rect(168, 913, 94, 16); c.clip("evenodd");   // r9a: the readout sits on the base line, the sweep leaves that strip bare. SKETCH v67b: the sweep is clipped to the shape (restored after the purple spoke)
       { const N = 12, dA = (35 * PI / 180) / N; let a1 = Math.max(f0, Math.min(f1, sa)); for (let i = 0; i < N; i++) { const a2 = Math.max(f0, Math.min(f1, sa - dir * (i + 1) * dA)); if (a1 !== a2) { c.beginPath(); c.moveTo(CX, CY); c.lineTo(CX + Math.cos(a1) * LRX, CY + Math.sin(a1) * LRY); c.lineTo(CX + Math.cos(a2) * LRX, CY + Math.sin(a2) * LRY); c.closePath(); c.fillStyle = rgba(C_HULL_GLOW, 0.3 * Math.pow(1 - i / N, 1.4)); c.fill(); } a1 = a2; } }   // SKETCH r4a: the trail is a wedge fading to nothing over 35 deg (12 slices), not cut around the text boxes (a hole reads as a plate)
       { const hb = Object.values(fanBox); if (hb.length) { c.save(); c.beginPath(); hb.forEach(q => c.rect(q[0], q[2], q[1] - q[0], q[3] - q[2])); c.clip(); c.globalAlpha *= 0.45; line(CX, CY, CX + Math.cos(sa) * LRX, CY + Math.sin(sa) * LRY, C_HULL_GLOW, BRIGHT, STRONG); c.restore(); } }   // SKETCH r5b: over a text box the lead edge is dim (0.45, no glow), as the contacts are
       c.save(); { const hb = Object.values(fanBox); if (hb.length) { c.beginPath(); c.rect(0, 0, 600, 1100); hb.forEach(q => c.rect(q[0], q[2], q[1] - q[0], q[3] - q[2])); c.clip("evenodd"); } }   // the lead edge and spoke break around the label boxes
@@ -516,7 +516,7 @@ window.HudC25 = (function () {
       const PUR = C_HULL_GLOW, all = LF.blips.concat((LF.more || []).map(m => m.b)), nW = all.filter(b => b[0] < 0).length, nE = all.length - nW;
       /* SKETCH v63: E text and bar 4 px left (right end 418; the id column starts at 423) */
       /* SKETCH v67b: W n / E n sit on the base ends inside the shape (text on the foot, bar just above it) */
-      [["W", nW, CX - LRX + 4, "left"], ["E", nE, CX + LRX - 4, "right"]].forEach(q => { const t = q[0] + " " + q[1], w = W_(t, LBL()), bw = Math.min(6, q[1]) * 3, bx = q[3] === "left" ? q[2] : q[2] - bw;
+      [["W", nW, CX - LRX + 4, "left"], ["E", nE, CX + LRX - 6, "right"]].forEach(q => { const t = q[0] + " " + q[1], w = W_(t, LBL()), bw = Math.min(6, q[1]) * 3, bx = q[3] === "left" ? q[2] : q[2] - bw;
         { const x0 = q[2] + (q[3] === "left" ? 6 : -6) - (q[3] === "left" ? 0 : w); text(q[0], x0, CY - 6, { size: LBL(), col: PUR, a: QUIET, align: "left" }); text(String(q[1]), x0 + w, CY - 6, { size: LBL(), col: PUR, a: 1, align: "right" }); }   // SKETCH r5b: the letter dim, the count full
         const tx = q[2] + (q[3] === "left" ? 6 : -6); fb(q[0], q[3] === "left" ? tx : tx - w, q[3] === "left" ? tx + w : tx, CY - 6); });   // SKETCH v68a: the 3 x 3 count squares are deleted
     });
@@ -544,15 +544,14 @@ window.HudC25 = (function () {
     dynF(() => {
       const lat = LF.lat, vert = LF.vert;
       const mv = Math.hypot(lat, vert) * 5, mt = mv >= 9.95 ? "9.9+" : mv.toFixed(1);   // over the slot clamps to its max text
-      const E = [];
+      const E = [], VR = 130, SX0 = Math.round(24 + W_("drift", LBL())) + 4, SX1 = VR - W_("+0.00", LBL()) - 4;   // SKETCH r8c: three fixed columns that grow with the text: labels from 24 (the longest, drift), the scales from SX0 (4 after it) to SX1, the values (label size) right-aligned at VR, left of the signature strip's rule (135), with 4 clear before them
       /* SKETCH v66c: the dotted pad is gone */
       { const hs = paintDrift.h || (paintDrift.h = { a: [], t: 0 }), now_ = performance.now() / 1000;   // SKETCH v29: the slip magnitude over the last 5 s as a continuous gold polyline, older fainter, the newest point a dot; the sketch's fake data wanders
         const smp = t => Math.min(1, Math.hypot(lat, vert) * (0.75 + 0.35 * Math.sin(t * 1.7) + 0.2 * Math.sin(t * 4.3 + 1)) / 0.6);
         if (!hs.a.length) for (let k = 49; k >= 0; k--) hs.a.push(smp(now_ - k * 0.1));
         if (now_ - hs.t >= 0.1) { hs.t = now_; hs.a.push(smp(now_)); if (hs.a.length > 50) hs.a.shift(); }
         /* SKETCH v70b: the 5 s trace sits on the drift row, 61-gx1 x 991-999 (bottom on the line's top side); SKETCH v70c: its right end comes from the longest value "9.9+ m" (4 px gap, 2 px dot radius), computed once */
-        if (paintDrift.gx1 === undefined) paintDrift.gx1 = 124 - W_("9.9+", 11) - 4 - 2;
-        const gx0 = Math.round(24 + W_("drift", LBL())) + 4 /* SKETCH v72a: 4 px after the label's right end */, gx1 = paintDrift.gx1, gy0 = 989, gy1 = 999;
+        const gx0 = SX0 /* SKETCH v72a: 4 px after the label's right end */, gx1 = SX1 - 3, gy0 = 989, gy1 = 999;
         const hn = hs.a.length, tx = i => gx1 - (hn - 1 - i) * (gx1 - gx0) / 49, ty = i => gy1 - Math.max(0, Math.min(1, hs.a[i])) * (gy1 - gy0);   /* SKETCH v73a: absolute scale, 0 = no slip on the base line, band 989-999 */
         for (let i = 1; i < hn; i++) line(tx(i - 1), ty(i - 1), tx(i), ty(i), C_MID, 0.45 + 0.5 * i / hn, 1.3);
         dot(tx(hn - 1), ty(hn - 1), 2.0, C_MID, 1);
@@ -561,12 +560,13 @@ window.HudC25 = (function () {
       /* SKETCH v70b: lat / vert / drift as scale rows 20 px apart like the right's temp / p / rh: label, hair line 58-130 at +4.5, a +-1 scale (zero mark at 94, STRONG value tick), the value at the row's end */
       [["lat", lat, 956], ["vert", vert, 976], ["drift", null, 996]].forEach(k => { const nm = k[0], v = k[1], y = k[2];
         const lw = mic(nm, 24, y);   // SKETCH v73a: grey label   // SKETCH v72a2: drift has no unit
-        line(58, y + 4.5, 124, y + 4.5, C_MID, 0.3); line(123.5, y + 2.5, 123.5, y + 6.5, C_MID, 0.45);   /* SKETCH v74a: the line ends at 124 */   // SKETCH v72b: the end tick is a major (4 px, alpha 0.45)
-        if (v === null) { text(mt, 124, y, { size: 11, col: C_MID, a: BRIGHT, align: "right" }); return; }
-        line(91, y + 2.5, 91, y + 6.5, C_MID, 0.45);   // SKETCH v72b: the zero mark is a major
-        const x = 91 + Math.max(-1, Math.min(1, v)) * 32.5;
+        const lx0 = SX0, lx1 = SX1, lz = (lx0 + lx1) / 2, lh = (lx1 - lx0) / 2 - 2.5;   // SKETCH r8b: the scale line stops short of the value column (wide enough for the longest claimed "+0.00") and starts after its label
+        line(lx0, y + 4.5, lx1, y + 4.5, C_MID, 0.3); line(lx1 - 0.5, y + 2.5, lx1 - 0.5, y + 6.5, C_MID, 0.45);   /* SKETCH v74a: the line ends at 124 */   // SKETCH v72b: the end tick is a major (4 px, alpha 0.45)
+        if (v === null) { text(mt, VR, y, { size: LBL(), col: C_MID, a: BRIGHT, align: "right" }); return; }
+        line(lz, y + 2.5, lz, y + 6.5, C_MID, 0.45);   // SKETCH v72b: the zero mark is a major
+        const x = lz + Math.max(-1, Math.min(1, v)) * lh;
         glow(C_MID, () => line(x, y + 2.5, x, y + 6.5, C_TOP, BRIGHT, STRONG));
-        text(sgn(v), 124, y, { size: 11, col: C_MID, a: BRIGHT, align: "right" }); });
+        text(sgn(v), VR, y, { size: LBL(), col: C_MID, a: BRIGHT, align: "right" }); });
       const sg = v => (v >= 0 ? "+" : "\u2212") + (Math.abs(v) >= 9.995 ? "9.9+" : Math.abs(v).toFixed(2));
       if (blk === 1 && LF.rep) LF.rep.drift = { raw: 0, hits: 0 };   // SKETCH v3: no readout hole, the clip cuts nothing (raw 0, hits 0)
       if (blk === 1 && LF.rep) LF.rep.driftTxt = { main: mt, lat: sg(lat), vert: sg(vert) };
@@ -597,7 +597,7 @@ window.HudC25 = (function () {
         if (hol) { c.strokeStyle = rgba(C_HULL_GLOW, QUIET); c.lineWidth = HAIR; c.stroke(); } else { c.fillStyle = rgba(C_HULL_GLOW, QUIET); c.fill(); } };
       if (G.sig) { const g = G.sig;
         if (g.n === 0) dia(g.x, g.y, 4.3, false); else if (g.n === 1) dia(g.x, g.y, 4.3, true); else { c.beginPath(); c.arc(g.x, g.y, 2.1, 0, 2 * PI); c.fillStyle = rgba(C_HULL_GLOW, QUIET); c.fill(); } }
-      if (G.site) dia(G.site.x, G.site.y, 3.2, G.site.met);
+      if (G.site) { dia(G.site.x, G.site.y, 3.2, G.site.met); if (!G.site.hide) { const q = G.site; line(q.x - q.sd * 2, q.y - 5, q.tx + q.sd * 3, q.ty + 1.5, C_HULL_GLOW, QUIET, HAIR); } }   // SKETCH r8b: a hairline leader seats the range text on its rim diamond
     });
     dyn(() => {   // the rim texts; one dropped for overlap is listed in report()
       const G = rimGeo(); if (LF.rep) LF.rep.rimDrop = G.drop;
@@ -685,12 +685,12 @@ window.HudC25 = (function () {
       const RY = Math.round(yT(220) + 32) + 17.5 - 833.8 + 14;   // SKETCH v33: with unread gone the three rows close up under the bearing row (ring top 4 px under its box), same pitch
       /* SKETCH v66b: the blue rows are gone; their values sit on the locator: ring 1.85 on a ring inside it, "3 sites · 3 met" just above it, near at its top right */
       /* SKETCH v67b: the load ring is the 10-sided shape at LOAD/4 of the outline; its label sits on its top; the sites text sits on top of the outline */
-      { const lf = Math.min(0.94, LOAD / 4); const bx = trip(["ring", LOAD.toFixed(2)], CX, CY - LRY * Math.max(lf, 0.30) - 3 /* SKETCH v69e: never on the base */, "center", 11, [GREY, C_HULL_GLOW, 1, QUIET], LBL());   // SKETCH r5b: the value full, the word dim
+      { const lf = Math.min(0.94, LOAD / 4), ryy = 925, rw = W_("ring", LBL()) + W_(" ", LBL()) + W_(LOAD.toFixed(2), 11), cpL = LF._cp ? LF._cp() : [];   // SKETCH r8b: the readout slides along the ring top off any contact mark, so its two words stay together
+        const rcx = [-50, -42].map(o => CX + o).find(x0 => !cpL.some(q => q.x > x0 - rw / 2 - 7 && q.x < x0 + rw / 2 + 7 && q.y > ryy - 13 && q.y < ryy + 6)) || CX; const bx = trip(["ring", LOAD.toFixed(2)], rcx, ryy /* SKETCH v69e: never on the base */, "center", 11, [GREY, C_HULL_GLOW, 1, QUIET], LBL());   // SKETCH r5b: the value full, the word dim
         if (LOAD >= 0.02) { c.save(); c.beginPath(); c.rect(0, 0, 600, 1100); c.rect(bx[0] - 2, bx[2] - 2, bx[1] - bx[0] + 4, bx[3] - bx[2] + 4); c.clip("evenodd"); poly(shp(lf), C_HULL, 0.5, 1, true); c.restore(); } /* SKETCH r5b: the load ring breaks around its own text */ SB.push({ s: "ringText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); fb("ring", bx[0], bx[1], 0, bx[2], bx[3]); }
-      { const bx = trip(["sites", String(CONT), "· met", String(IDS)], 134, 816, "left", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "sitesText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); }   // SKETCH v69a: baseline 816: top 4 px under the id boxes (was 814)
-      { const nq = String(LF.near).split(" "), cc = [GREY, C_HULL_GLOW, NORMAL, BRIGHT];   /* SKETCH v66c: near in two lines right of the arc, right-aligned at 396: "near e" over "1,440 m"; sites moved inside the arc (was above it, over the compass boxes) */
-        /* SKETCH v67b: one line "near 1,440 m" in the corner right of the shape, hung on a leader from the locked contact (drawn with the contact) */
-        const vt = nearDm > 0 ? nearDm.toLocaleString("en-US") + " m" : null, b1 = vt ? (() => { const w1 = W_(vt, 11); text(vt, 134, 830, { size: 11, col: cc[1], a: cc[2] }); return [134, 134 + w1, 830 - 0.75 * 11, 830 + 0.22 * 11]; })() : trip(["none"], 134, 830, "left", 11, cc, LBL());   /* SKETCH v69c: no "near" word: the value alone (clears the outline's NE edge), "none" in the label colour */ SB.push({ s: "nearText", l: b1[0], r: b1[1], t: b1[2], b: b1[3] }); }   // SKETCH v69a: near baseline 837 (was 826), under the 2nd row, clear of the id boxes
+      { const bx = trip(["sites", String(CONT), "· met", String(IDS)], 134, 818, "left", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "sitesText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); }   // SKETCH v69a: baseline 816: top 4 px under the id boxes (was 814)
+      { const nq = String(LF.near).split(" "), cc = [GREY, C_HULL_GLOW, NORMAL, BRIGHT];
+        const vt = nearDm > 0 ? nearDm.toLocaleString("en-US") + " m" : null, b1 = vt ? (() => { const w1 = W_(vt, 11); text(vt, 134, 832, { size: 11, col: cc[1], a: cc[2] }); return [134, 134 + w1, 832 - 0.75 * 11, 832 + 0.22 * 11]; })() : trip(["none"], 134, 832, "left", 11, cc, LBL()); SB.push({ s: "nearText", l: b1[0], r: b1[1], t: b1[2], b: b1[3] }); }
       /* one id label per bar row, right-aligned 4 px left of the bar's left end and centred on it: a contact shows its id (the lit, else the strongest, with its ".86" value, bright), an ambient row its fixed pseudo-id;
          never slid: the other things make room, and report() flags a label that meets other text or a sail */
       const ovl = (bx, o) => Math.min(bx[1], o.r) - Math.max(bx[0], o.l) > -1 && Math.min(bx[3], o.b) - Math.max(bx[2], o.t) > -1;
@@ -742,7 +742,8 @@ window.HudC25 = (function () {
       dynF(() => { if (ok) [LF.rec.c, LF.rec.u].forEach((buf, i) => { if (!rowOk(i)) return; const top = 830 + i * PT, bot = top + h, bh = bot - (top + 14), n = buf.length; let ex = 0, ey = 0;
         text(i ? "unfrm" : "chaos", x0, top + 9, { size: LBL(), col: GREY, a: 0.78 }); text(((i ? LF.rec.uv : LF.rec.cv) || 0).toFixed(2), x1, top + 9, { size: LBL(), col: REDT, a: 1, align: "right" });   // SKETCH r5c: values full red   // hc5: the texts ride the fast pass, which knows this frame's plates (the slow pass runs before them)
         c.strokeStyle = rgba(REDT, NORMAL); c.lineWidth = HAIR; c.beginPath();
-        buf.forEach((v, k) => { const x = x0 + k * 83 / (n - 1), y = bot - Math.max(0, Math.min(1, v)) * bh; k ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; }); c.stroke(); dot(ex, ey, 2.0, REDT, BRIGHT); }); }); }
+        const vl = x1 - W_("0.00", LBL()) - 4;   // SKETCH r8c: the value sits right-aligned at x1; the trace breaks where it would enter the value's box (4 clear)
+        let br = true; buf.forEach((v, k) => { const x = x0 + k * 83 / (n - 1), y = bot - Math.max(0, Math.min(1, v)) * bh, hit = x >= vl && y < top + 14; if (hit) br = true; else { br ? c.moveTo(x, y) : c.lineTo(x, y); br = false; } ex = x; ey = y; }); c.stroke(); dot(ex, ey, 2.0, REDT, BRIGHT); }); }); }
   }
   function paintOutside() {
     
@@ -758,7 +759,8 @@ window.HudC25 = (function () {
       dynF(() => {
         glow(C_TOP, () => line(cx + 0.5, cy, cx + 0.5, cy - a, C_TOP, 1, STRONG));
         ext.g = [cx - 4, cx + 4, cy - Math.abs(a) - 1, cy + Math.abs(a) + 1];
-        dot(cx, cy, 1.6, C_TOP, 0.9); lv("g", LF.g, cx); }); }
+        dot(cx, cy, 1.6, C_TOP, 0.9); });
+      dyn(() => lv("g", LF.g, cx)); }   // SKETCH r8b: label and value on the slow layer with rad's, the fast layer dropped the value
     { const cx = 752, n = 4, f = (LF.hullTv + 100) / 200, lit = Math.round(f * n);   // 5f: 4 steps, 3 units each with 1 unit gaps, in the 962-977 box
       stat_(() => line(cx + 0.5, yF, cx + 0.5, 960, GOLD, 0.3));
       dyn(() => {
@@ -828,7 +830,8 @@ window.HudC25 = (function () {
         line(xb + 1, Math.round(Y(21)) + 0.5, xb + 5, Math.round(Y(21)) + 0.5, C_TOP, 0.9); mic("30m", xa - (ts > s + 1e-6 ? 6 : 0), yB + 13, { a: 0.7 }); });
       dynF(() => { const raw = RF.cabTrace, n = raw.length - 1, pts = raw.map((v, i) => { let a = 0, m = 0; for (let j = Math.max(0, i - 7); j <= Math.min(n, i + 7); j++) { a += raw[j]; m++; } return a / m; });   /* 15-sample mean: the 30 s samples read as a slow wave, not a zigzag */
         glow(C_TOP, () => poly(pts.map((v, i) => [xa + (xb - xa) * i / n, Y(v)]), C_TOP, NORMAL, 1));
-        dot(xb, Y(pts[n]), 1.6, C_TOP, 1); mic("set " + RF.cabSet.toFixed(1), xb + (ts > s + 1e-6 ? 6 : 0), yB + 13, { align: "right", a: 0.7 }); }); }
+        dot(xb, Y(pts[n]), 1.6, C_TOP, 1); });
+      dyn(() => mic("set " + RF.cabSet.toFixed(1), xb + 6, yB + 13, { align: "right", a: 0.7 })); }   // the slow layer: the fast layer's label boxes pile up per frame and shove a right-aligned text off the wing
     /* fuel on the slope */
     dyn(() => {
       poly(sub(RS, RT * (1 - RF.fuel), RT).map(p => p[1] < 802.88 ? [1513.77, 802.88] : p).concat([[x0f, FL + 0.5]]), GOLD, BRIGHT, STRONG);   // SKETCH r4b fix: the fuel line stops at the chamfer's slope-side end, so no sharp old corner shows outside the chamfer
@@ -1087,14 +1090,18 @@ window.HudC25 = (function () {
       /* the edges measure from each gas's calm value and ignore its calm swing, so the bars sit still until a site disturbs the air */
       const dz = (v, c0, w) => { const d = v - c0; return Math.abs(d) <= w ? 0 : d - Math.sign(d) * w; };
       const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = 8, NV = 10, LA = ts > s + 1e-6 ? 9.1 : 8.3, LB = ts > s + 1e-6 ? 19.5 : 18.6;   // the two baselines: the text grows where a small screen scales it, so its pair sits lower; about 10 apart is 2 clear between the 9 and 10 px lines, centred in the bar (report() counts less as a hit) and keeps text()'s block-clear from pushing the value onto the bottom edge
+      const cellUp = (y, txt, col) => { const tw = W_(txt, NS), xl = BXR + 1 - tw - 8, fT = -14 / BH;   // co2 / h2so4: a slanted hairline cell stood on the bar's top edge (the o2 cell's weight and alpha), the number inside it
+        c.beginPath(); c.moveTo(lean(xl, 0), y); c.lineTo(lean(xl, fT), y - 14); c.lineTo(lean(BXR, fT), y - 14); c.lineTo(lean(BXR, 0), y);
+        c.fillStyle = rgba(col, 0.2); c.fill(); c.strokeStyle = rgba(col, NORMAL); c.lineWidth = HAIR; c.stroke();
+        text(txt, BXR + 1, y - 5, { size: NS, col, a: BRIGHT, align: "right", ls: 0 }); };
       /* human: n2 | o2 | trace */
       const o2 = 20.95 + dz(RF.o2n, 20.95, 0.05), n2 = 78, xo = BX0 + pc(n2), xt = BX0 + pc(n2 + o2), y0 = BY[0];
-      box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BXR - xt, C_TOP, 0.12);
+      box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BXR - xt, C_TOP, 0.2);
       [xo, xt].forEach(x => pline(x, y0, C_TOP, 0.9));
       outl(y0, C_TOP);
       text("human", TX, y0 + LA, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
       text("n2 78", TX, y0 + LB, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
-      text("co2 " + (RF.co2n / 1e4).toFixed(2), BX1, y0 - 6, { size: NS, col: C_TOP, a: BRIGHT, align: "right", ls: 0 });
+      cellUp(y0, "co2 " + (RF.co2n / 1e4).toFixed(2), C_TOP);
       text("o2", lean((xo + xt) / 2, (LA - 3) / BH), y0 + LA, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });   // centred between the leaning edges at each text's own mid-height
       text(Math.round(RF.o2n) + "", lean((xo + xt) / 2, (LB - 3.5) / BH), y0 + LB, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
       /* lower: co2 | h2so4 | trace */
@@ -1104,13 +1111,12 @@ window.HudC25 = (function () {
       outl(y1, C_HULL);
       text("lower", TX, y1 + LA, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
       text("co2 " + Math.round(RF.co2L), TX, y1 + LB, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
-      text("h2so4 " + RF.h2so4.toFixed(1), BX1, y1 - 6, { size: NS, col: C_HULL, a: BRIGHT, align: "right", ls: 0 });
+      cellUp(y1, "h2so4 " + RF.h2so4.toFixed(1), C_HULL);
       /* the safe band under the breathed segment: o2 19.5 to 23.5, h2so4 2.0 to 4.5 */
       [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(lean(Math.min(BXR - 1, b[1] + pc(v)), 1)) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
       tick(0, RF.cabin, C_TOP, String(Math.round(RF.cabin))); tick(0, RF.tL, C_HULL, String(Math.round(RF.tL)), 1);
       tick(1, RF.kpaN, C_TOP, String(Math.round(RF.kpaN))); tick(1, RF.kpaL, C_HULL, String(Math.round(RF.kpaL)), 1);
       tick(2, RF.rhN, C_TOP, String(Math.round(RF.rhN))); tick(2, RF.rhL, C_HULL, String(Math.round(RF.rhL)), 1);
-      rv("g", RF.g, BX1, 857, "right");
     });
   }
 
@@ -1355,7 +1361,7 @@ window.HudC25 = (function () {
     o.cabTrace = (() => { const a = []; for (let i = 0; i <= 30; i++) a.push(21 + 0.32 * Math.sin(i * 0.52 - 1.2));
       const fix = D.cabin - a[30]; return a.map((v, i) => v + fix * i / 30); })();
     o.rep = null;
-    o.kpaN = 101; o.rhN = 41; o.tL = 462; o.kpaL = 9200; o.rhL = 0; o.h2so4 = 3.2; o.co2L = 96; o.g = "0.00"; o.o2n = 20.88; o.co2n = 615;   // the life corner's raw numbers (the fallback)
+    o.kpaN = 101; o.rhN = 41; o.tL = 462; o.kpaL = 9200; o.rhL = 0; o.h2so4 = 3.2; o.co2L = 96; o.o2n = 20.88; o.co2n = 615;   // the life corner's raw numbers (the fallback)
     return o;
   }
   /* the right wing each frame, live from HudModels, the ship stats and tiles-sys */
@@ -1381,7 +1387,7 @@ window.HudC25 = (function () {
     o.p = sys.kpa.toFixed(1); o.rh = String(Math.round(sys.rh)); o.rhv = sys.rh / 100;
     o.o2 = sys.o2.toFixed(2); o.co2 = String(Math.round(sys.co2));
     o.o2v = Math.max(0, Math.min(1, (sys.o2 - 19) / 2.9)); o.co2v = Math.max(0, Math.min(1, sys.co2 / 1600));
-    o.kpaN = sys.kpa; o.rhN = sys.rh; o.tL = sys.tL; o.kpaL = sys.kpaL; o.rhL = sys.rhL; o.h2so4 = sys.h2so4; o.co2L = sys.co2L; o.g = (e.g || 0).toFixed(2); o.o2n = sys.o2; o.co2n = sys.co2;
+    o.kpaN = sys.kpa; o.rhN = sys.rh; o.tL = sys.tL; o.kpaL = sys.kpaL; o.rhL = sys.rhL; o.h2so4 = sys.h2so4; o.co2L = sys.co2L; o.o2n = sys.o2; o.co2n = sys.co2;
     const si = { thrust: th, wear: sys.wear || 0, impact: sys.lastImpact, now: now, sway: e.sway || 0, jitter: e.jitter || 0 };
     o.stress = Array.from({ length: 157 }, (_, i) => HM.stress(-0.52 + i * 0.01, si));
     const ls = HM.rightLamps({ burning: st.burning, thrust: th, wear: sys.wear || 0, jet: st.jet, courseMark: st.courseMark, o2: sys.o2, co2: sys.co2, kpa: sys.kpa,
@@ -1526,8 +1532,8 @@ window.HudC25 = (function () {
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
       if (stat) c.drawImage(stat, 0, 0);
       bxD = []; lbD = []; rbD = []; txD = []; shD = []; ext = {}; paintAll();
-      fN = [bxD.length, lbD.length, rbD.length, txD.length, shD.length]; fE = Object.assign({}, ext); }
-    else { bxD.length = fN[0]; lbD.length = fN[1]; rbD.length = fN[2]; txD.length = fN[3]; shD.length = fN[4]; ext = Object.assign({}, fE); }   // the fast pass adds to the slow pass's report lists
+      fN = [bxD.length, lbD.length, rbD.length, txD.length, shD.length]; fB = bxD.map(a => a.length); fE = Object.assign({}, ext); }
+    else { bxD.length = fN[0]; bxD.forEach((a, i) => { a.length = fB[i] || 0; }); lbD.length = fN[1]; rbD.length = fN[2]; txD.length = fN[3]; shD.length = fN[4]; ext = Object.assign({}, fE); }   // the fast pass adds to the slow pass's report lists   // SKETCH r8c: the fast pass's own label boxes are dropped too (they piled up frame on frame and pushed every claimed fast-pass label away from its anchor)
     const live = c; lay = "f"; c = cF;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cvF.width, cvF.height);
     paintAll();
