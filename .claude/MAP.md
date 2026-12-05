@@ -413,6 +413,7 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 | `genesis-armies.js` | the war simulation | `window.GenArmies` |
 | `genesis-orb.js` | `drawRip lightsAt` (titan keyframe paths) `pushTrail drawTrail drawOrb drawRings drawBeam drawTintBeam yWob drawName` | extends `window.GenVoid` |
 | `genesis-rex.js` | Rex chase, fight and the ending | `window.GenRex` |
+| `genesis-valkhar.js` | Valkhar scene beats gods..stalemate inside Rex (rough): five gods from the left, form 2 right, battle, wall + city + meat land, war and stalemate figures, form 2 breaks, form 3 beams out | `window.GenValkhar` |
 | `genesis-depths.js` | `drawDepths`: rock, ribs, stalactites, the pocket, Obrokxus in Rex's grip, three gods (almur, maelu, ulden) striking him (deep and slip; no army, D38), the year counter | `window.GenDepths` |
 | `genesis-saga-state.js` | `sagaAt` | extends `window.GenSaga` |
 | `genesis-ritual.js` | the warlock births and the Hound's ritual | `window.GenRitual` |
@@ -762,7 +763,8 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, lib/pacer, 
 - Plan phase state (one phase per session): headless sessions follow `.claude/skills/plan/unattended.md`
 - Shared workflow (synced with the owner's other projects): synced paths and hashes in `.claude/workflow.lock`; the shared rules are `.claude/rules/workflow.md`; `session-start.py` `workflow_sync_lines` prints `WORKFLOW SYNC:` on drift;
 - Shared workflow (synced with the owner's other projects): the project's half (never synced) is `.claude/project/`: `modes/<mode>.md` (printed after the shared mode file), `playbook.md`, `implementer.md`, `reviewer.md`,
-- `.claude/project/cutscene.md`: rules for a cutscene round (scene ledger, rough pass first, pictures in the real scene, `tools/cshot.py`, landing per approved beat); project-only. `sub-chat.md`, `verify.md` and `coordinator.md` point to it. Ledgers: `.claude/cutscene/<scene>.md` (`rex.md`).
+- `.claude/project/cutscene.md`: rules for a cutscene round (scene ledger, rough pass first, pictures in the real scene, `tools/cshot.py`, landing per approved beat); project-only. `sub-chat.md`, `verify.md` and `coordinator.md` point to it.
+- Cutscene ledgers: `.claude/cutscene/<scene>.md` (`rex.md`, `valkhar.md`).
 - `.claude/rules/game-pages.md`: shared game-page rules (generator, components, tokens, red, diagrams, stage toys); `.claude/rules/game-pages/<slug>.md` (four: sector-zero, voidscape, conclusus, heavylight): each page's figures, red details, kept-off copy, stage, owner quotes
 - `.claude/project/gp-spec.md`: the spec template the game-page chats copy (worktree line, Read first, fixed Acceptance, fault checklist); project-only
 - `.claude/project/verify.md`: the portfolio's Verify steps (sketch round, flows, snap.py landing capture, toyshot, workcut, ffshot); project-only, never in workflow.lock. `CLAUDE.md` Verify points to it.

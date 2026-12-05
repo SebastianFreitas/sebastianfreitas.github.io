@@ -731,7 +731,9 @@ window.Genesis = (function () {
     const covered = G.beat > G.idxOf("enter") && G.beat <= G.idxOf("corrupt")
       || (G.beat === G.idxOf("enter") && linear("enter") >= 0.78);
     let L = null;
-    if (!covered) {
+    const vk = !!window.GenValkhar && G.beat >= idxOf("gods") && G.beat <= idxOf("stalemate");   // inside Rex at the Valkhar spot: its own drawing, no outside landscape
+    if (vk) GenValkhar.draw(ctx);
+    if (!covered && !vk) {
       fillBg(ctx);
       if (window.GenTier3) GenTier3.draw(ctx, G.W, G.H, z, sxh, syh);
       const bl = G.BEATS[G.beat].id === "break" && window.GenTier3 ? GenTier3.offset("brim") : null;
