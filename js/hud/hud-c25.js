@@ -306,7 +306,7 @@ window.HudC25 = (function () {
         redEnd = [q[0], q[1], (q[1] - o[1]) / dl, -(q[0] - o[0]) / dl]; } else redEnd = null;   // SKETCH r53: the one measurement: the nose marker sits where the red ends (x, y, normal toward the text side)
     });
     stat_(() => {
-      line(HB0 + 10, FL + 0.5, XL, FL + 0.5, GOLD, STRUCT); line(XL, FL + 0.5, XL + 4, FL + 9.5, GOLD, STRUCT);   // SKETCH r6b: a slanted end leaning as the slope foot does
+      line(HB0 + 10, FL + 0.5, XL - 4, FL + 0.5, GOLD, STRUCT); line(XL - 4, FL + 0.5, XL, FL + 9.5, GOLD, STRUCT);   // SKETCH r6b: a slanted end leaning as the slope foot does
     });
     /* SKETCH v19: no mirror of the right wing: the rise, rail, scale, marker and speed trace are gone; the speed reading is a compact gold movement block (rows 788 / 800 / 812, under cap A; drift and lat rows in paintDrift) */
     dyn(() => { const sT = Math.round(LF.speedAt * 100) + " %";   // SKETCH v70a: the speed reading sits above its rail like "cabin 21.4°" on the right (baseline 763 at x 24)   // SKETCH v54: the speed reading sits on its own piece clear of the size control, like "bus 3.6 kW" on the right
@@ -422,8 +422,8 @@ window.HudC25 = (function () {
     /* SKETCH v21b: the sound monitor, bottom-left corner. Open frame: chamfered top-left, top line, right edge parallel to the nose slope (dx/dy 0.186) landing on the fan's left-side end (280, 931). Inside: the 28 signal bins as white bars on a baseline, the slow peak-hold ticks, "str N" over the peak bar, the nearest mark's voice (purple when a contact is the source), the live envelope, and 5 s of str along the bottom */
     const SM = { x0: 24, x1: 124, base: 920, hmax: 36, hy0: 923, hy1: 930 }; /* SKETCH v74a: column A ends at 124; the sound block is 12 px higher (chart 868-932) */ /* SKETCH v70a: framed chart 24-130 x 880-944 with a head row; SKETCH v66c: the sound monitor in 24-130 x 850-940 */   // SKETCH v35: from the wing's left edge down to the diamond rows   // SKETCH v26: column A under the pad row: x 26-200, y 858-950
     stat_(() => { /* SKETCH v26: no frame, no dividers: columns are separated by spacing only */
-     poly([[123.5, 868.5], [31.5, 868.5], [24.5, 875.5], [24.5, 930]], GOLD, 0.3, HAIR, false, true); line(SM.x0, SM.base, SM.x1, SM.base, GOLD, 0.3, 1);   // SKETCH r6b: the box is open on the right, its top-left corner chamfered; its foot is the sonar's foot line (one line, gold cross-fading into hull)
-      fadeLine(24, CY, CX - LRX + 8, CY, GOLD, 0.3, "b"); });   // SKETCH v70a: the frame (as the right's life boxes) and one base line; was two floor lines
+     poly([[123.5, 868.5], [31.5, 868.5], [24.5, 875.5], [24.5, 930]], GOLD, 0.3, HAIR, false, true); line(SM.x0, SM.base, SM.x1, SM.base, GOLD, 0.3, 1);   // SKETCH r7b review: the bins keep their own base at 920 (on the 930 foot the 5 s str trace, y 923-930, ran through them)   // SKETCH r6b: the box is open on the right, its top-left corner chamfered; its foot is the sonar's foot line (one line, gold cross-fading into hull)
+      fadeLine(24, CY, CX - LRX + 12, CY, GOLD, 0.3, "b"); });   // SKETCH r7b: the gold fades out over the same 12 units the sonar's hull foot fades in   // SKETCH v70a: the frame (as the right's life boxes) and one base line; was two floor lines
     dyn(() => {
       const bars = LF.bars || [], pks = LF.peaks || [], n = bars.length || 1, pitch = (SM.x1 - SM.x0) / n, bw = Math.max(3, pitch - 3);
       let pk = 0; bars.forEach((v, i) => { if (v > bars[pk]) pk = i; });
@@ -439,7 +439,7 @@ window.HudC25 = (function () {
         hs.forEach((v, i) => { const x = SM.x0 + i * (SM.x1 - SM.x0) / (hn - 1), y = SM.hy1 - Math.max(0, Math.min(1, v / 100)) * (SM.hy1 - SM.hy0); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
     });
     /* SKETCH v24a: the half-disc. Centre = the ship on the foot line, radius HR = the outer range ring. x = east-west offset (east right), height = the north offset (LF blips are [east, south], so height = -b[1]); contacts south of the ship sit on the base with a small tick down. Sweep covers 180 deg (-PI = west, 0 = east) */
-    stat_(() => { poly(shp(1), C_HULL, 0.75, STRONG); line(CX - LRX, CY, CX + LRX, CY, C_HULL, 0.5, 1); line(CX - LRX + 0.5, CY - 5, CX - LRX + 0.5, CY, C_HULL, 0.75, 1); line(CX + LRX - 0.5, CY - 5, CX + LRX - 0.5, CY, C_HULL, 0.75, 1); dot(CX, CY, 1.6, C_HULL, 0.6);   // SKETCH r4a: the rim is the strongest line, the foot line next, the same small foot up on both ends   // SKETCH v67b: the hard-edged half shape (outline + base) and 11 ticks, one per 18 deg from W to E, 4 px out
+    stat_(() => { poly(shp(1), C_HULL, 0.75, STRONG); fadeLine(CX - LRX, CY, CX + LRX, CY, C_HULL, 0.5, "a"); line(CX - LRX + 0.5, CY - 5, CX - LRX + 0.5, CY, C_HULL, 0.75, 1); line(CX + LRX - 0.5, CY - 5, CX + LRX - 0.5, CY, C_HULL, 0.75, 1); dot(CX, CY, 1.6, C_HULL, 0.6);   // SKETCH r4a: the rim is the strongest line, the foot line next, the same small foot up on both ends   // SKETCH v67b: the hard-edged half shape (outline + base) and 11 ticks, one per 18 deg from W to E, 4 px out
       shp(1).forEach((p, k) => { if (k === 0 || k === 10) return; const a = (-180 + 18 * k) * PI / 180, ex = Math.cos(a) * LRX, ey = Math.sin(a) * LRY, l = Math.hypot(ex, ey) || 1, tl = k === 5 ? 7 : k % 2 ? 3 : 5; line(p[0], p[1], p[0] - ex / l * tl, p[1] - ey / l * tl, C_HULL, 0.6, 1); }); /* SKETCH v68a: ticks point in */ });
     /* r55: the layout of every contact, once per frame (cached on LF). Side = west left / east right; elevation = the mark's own vertical place (oy: higher on screen = higher on the disc), 12 to 78 deg, fixed per contact; radius = an inner "here" ring (0.28 HR) + sqrt of the distance, so near ones spread; marks closer than 4 px are nudged apart along their arc */
     const cposAll = () => {
@@ -602,7 +602,7 @@ window.HudC25 = (function () {
     dyn(() => {   // the rim texts; one dropped for overlap is listed in report()
       const G = rimGeo(); if (LF.rep) LF.rep.rimDrop = G.drop;
       delete fanBox.sig; delete fanBox.site;
-      const rimT = (str, xl, y, w) => { const k = str.indexOf(" "), o = { size: LBL(), col: C_HULL_GLOW, align: "left" }; if (k < 0) { text(str, xl, y, Object.assign(o, { a: 1 })); return; } text(str.slice(0, k), xl, y, Object.assign({}, o, { a: 1 })); text(str.slice(k + 1), xl + w, y, Object.assign({}, o, { a: QUIET, align: "right" })); };   // SKETCH r5b: the value full, its unit dim
+      const rimT = (str, xl, y, w) => { const k = str.indexOf(" "), o = { size: LBL(), col: C_HULL_GLOW, align: "left" }; if (k < 0) { text(str, xl, y, Object.assign(o, { a: 1 })); return; } text(str.slice(0, k), xl, y, Object.assign({}, o, { a: 1 })); text(str.slice(k + 1), xl + w, y, Object.assign({}, o, { a: NORMAL, align: "right" })); };   // SKETCH r5b: the value full, its unit dim   // SKETCH r7b: the unit one step up (NORMAL), still under the value
       if (G.sig && !G.sig.hide) { { const w = W_(G.sig.label, LBL()); rimT(G.sig.label, G.sig.tx - w / 2, G.sig.ty + 3, w); } const w = W_(G.sig.label, LBL()); fb("sig", G.sig.tx - w / 2, G.sig.tx + w / 2, G.sig.ty + 3); }
       if (G.site && !G.site.hide) { const w = W_(G.site.text, LBL()); rimT(G.site.text, G.site.east ? G.site.tx - w : G.site.tx, G.site.ty, w); fb("site", G.site.east ? G.site.tx - w : G.site.tx, G.site.east ? G.site.tx : G.site.tx + w, G.site.ty); }
     });
@@ -730,7 +730,7 @@ window.HudC25 = (function () {
           poly([[xa + 0.5, y(xa) + 6], [xa + 0.5, y(xa)], [xb + 0.5, y(xb)], [xb + 0.5, y(xb) + 6], [xa + 0.5, y(xa) + 6]], on ? CREAM : C_NOSE, on ? BRIGHT : 0.55);   // SKETCH v73b: unlit cells are nose red
           if (on) { c.fillStyle = rgba(REDT, 1); c.beginPath(); c.moveTo(xa + 1.5, y(xa + 1.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 5); c.lineTo(xa + 1.5, y(xa + 1.5) + 5); c.closePath(); c.fill(); } });   // the fill follows the sloped top
         bx(UCB.l, UCB.r, UCB.t, UCB.b);
-        { const nt = String(nU), wn = W_(nt, 10), wu = W_("unread", LBL()), tw = wn + 4 + wu, yb = Math.round(yT(476) - 4), al = nU ? 1 : 0.5;
+        { const nt = String(nU), wn = W_(nt, 10), wu = W_("unread", LBL()), tw = wn + 4 + wu, yb = Math.round(yT(476) - 7), al = nU ? 1 : 0.5;
           text(nt, 474 - tw, yb, { size: 10, col: CREAM, a: BRIGHT * al }); mic("unread", 474 - tw + wn + 4, yb, { a: 0.8 * al });
           bx(474 - tw, 474, yb - 0.75 * 10, yb + 0.22 * 10); }
         const tb = bars[0], tr = rowsL[0], p = g0 ? g0.pat : null, per = p ? Math.max(0.2, p[0]) : 1;   // the pulse trace rides inside the top (strongest contact's) bar
@@ -778,7 +778,7 @@ window.HudC25 = (function () {
       line(sl[sl.length - 1][0], sl[sl.length - 1][1], tp[0], tp[1], GOLD, STRUCT + 0.08);   // SKETCH r5d: the chamfer is as bright as the rail it joins
       /* SKETCH r4b fix: no inner hairline at the slope's top: the battery cells start 3 units off the slope, so every arm there would run through them or the slope's ticks */
       inl([[x0f + 0.5 - 8, FL + 0.5], [x0f + 0.5, FL + 0.5], [sl[1][0] - 2.5, sl[1][1] + 0.8]], GOLD);   // the foot's inner hairline, hugging the bend and fading out 2 units before the "0" leader tick
-      line(x0f, FL + 0.5, XR, FL + 0.5, GOLD, STRUCT); line(XR, FL + 0.5, XR - 4, FL + 9.5, GOLD, STRUCT);   // SKETCH r6b: mirrored slanted end
+      line(x0f, FL + 0.5, XR + 4, FL + 0.5, GOLD, STRUCT); line(XR + 4, FL + 0.5, XR, FL + 9.5, GOLD, STRUCT);   // SKETCH r6b: mirrored slanted end
       for (let i = 0; i <= 10; i++) tickAt(RS, -1, i / 10, i % 5 === 0 ? 7 : 3, GOLD, i % 5 === 0 ? 0.6 : 0.3);
       scaleLab(RS, -1, 1, "100", 26); scaleLab(RS, -1, 0.5, "50"); scaleLab(RS, -1, 0, "0", 0);
     });
@@ -1069,7 +1069,7 @@ window.HudC25 = (function () {
 
   /* life corner: one air-mix bar per crew (each = 100 % of that crew's air), then the paired temp / p / rh scales */
   function paintLife() {
-    const BX0 = 1870, BX1 = 1976, BW = BX1 - BX0, BY = [880, 922], BH = 22, SX0 = 1858;   // 1976: 24 from the right edge, the margin the left wing keeps from the left
+    const BX0 = 1870, BX1 = 1976, BXR = BX1 - LEAN / 2, BW = BXR - BX0, BY = [880, 922], BH = 22, SX0 = 1858;   // 1976: 24 from the right edge, the margin the left wing keeps from the left
     const SY = [956, 976, 996], SL = [["temp", 500], ["p", 10000], ["rh", 100]];
     stat_(() => {
       head("life", SX0, 871, { a: 0.85 });
@@ -1081,7 +1081,7 @@ window.HudC25 = (function () {
       text(txt, right ? BX1 : SX0, y, { size: 11, col, a: BRIGHT, align: right ? "right" : "left" }); };
     const box = (x, y, w, col, a) => { c.fillStyle = rgba(col, a); c.beginPath(); c.moveTo(lean(x, 0), y); c.lineTo(lean(x + w, 0), y); c.lineTo(lean(x + w, 1), y + BH); c.lineTo(lean(x, 1), y + BH); c.closePath(); c.fill(); };
     const pline = (x, y, col, a) => line(lean(x, 0), y, lean(x, 1), y + BH, col, a);
-    const outl = (y, col) => { c.strokeStyle = rgba(col, NORMAL); c.lineWidth = HAIR; c.beginPath(); c.moveTo(lean(BX0, 0), y + 0.5); c.lineTo(lean(BX1, 0), y + 0.5); c.lineTo(lean(BX1, 1), y + BH - 0.5); c.lineTo(lean(BX0, 1), y + BH - 0.5); c.closePath(); c.stroke(); };
+    const outl = (y, col) => { c.strokeStyle = rgba(col, NORMAL); c.lineWidth = HAIR; c.beginPath(); c.moveTo(lean(BX0, 0), y + 0.5); c.lineTo(lean(BXR, 0), y + 0.5); c.lineTo(lean(BXR, 1), y + BH - 0.5); c.lineTo(lean(BX0, 1), y + BH - 0.5); c.closePath(); c.stroke(); };
     const TX = BX0 + 6;   // text clears the leaning left edge by 2 at its top line
     dyn(() => {
       /* the edges measure from each gas's calm value and ignore its calm swing, so the bars sit still until a site disturbs the air */
@@ -1089,24 +1089,24 @@ window.HudC25 = (function () {
       const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = 8, NV = 10, LA = ts > s + 1e-6 ? 9.1 : 8.3, LB = ts > s + 1e-6 ? 19.5 : 18.6;   // the two baselines: the text grows where a small screen scales it, so its pair sits lower; about 10 apart is 2 clear between the 9 and 10 px lines, centred in the bar (report() counts less as a hit) and keeps text()'s block-clear from pushing the value onto the bottom edge
       /* human: n2 | o2 | trace */
       const o2 = 20.95 + dz(RF.o2n, 20.95, 0.05), n2 = 78, xo = BX0 + pc(n2), xt = BX0 + pc(n2 + o2), y0 = BY[0];
-      box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BX1 - xt, C_TOP, 0.12);
+      box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BXR - xt, C_TOP, 0.12);
       [xo, xt].forEach(x => pline(x, y0, C_TOP, 0.9));
       outl(y0, C_TOP);
       text("human", TX, y0 + LA, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
       text("n2 78", TX, y0 + LB, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
       text("co2 " + (RF.co2n / 1e4).toFixed(2), BX1, y0 - 6, { size: NS, col: C_TOP, a: BRIGHT, align: "right", ls: 0 });
-      text("o2", (xo + xt) / 2, y0 + LA, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });
-      text(Math.round(RF.o2n) + "", (xo + xt) / 2, y0 + LB, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
+      text("o2", lean((xo + xt) / 2, (LA - 3) / BH), y0 + LA, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });   // centred between the leaning edges at each text's own mid-height
+      text(Math.round(RF.o2n) + "", lean((xo + xt) / 2, (LB - 3.5) / BH), y0 + LB, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
       /* lower: co2 | h2so4 | trace */
       const co = 96 + dz(RF.co2L, 96, 0.5), hs = 3.2 + dz(RF.h2so4, 3.2, 0.08), xh = BX0 + pc(co), xe = BX0 + pc(co + hs), y1 = BY[1];
-      box(BX0, y1, xh - BX0, C_HULL, 0.12); box(xh, y1, xe - xh, C_HULL, 0.2); box(xe, y1, BX1 - xe, C_HULL, 0.12);
+      box(BX0, y1, xh - BX0, C_HULL, 0.12); box(xh, y1, xe - xh, C_HULL, 0.2); box(xe, y1, BXR - xe, C_HULL, 0.12);
       [xh, xe].forEach(x => pline(x, y1, C_HULL, 0.9));
       outl(y1, C_HULL);
       text("lower", TX, y1 + LA, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
       text("co2 " + Math.round(RF.co2L), TX, y1 + LB, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
       text("h2so4 " + RF.h2so4.toFixed(1), BX1, y1 - 6, { size: NS, col: C_HULL, a: BRIGHT, align: "right", ls: 0 });
       /* the safe band under the breathed segment: o2 19.5 to 23.5, h2so4 2.0 to 4.5 */
-      [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(lean(Math.min(BX1 - 1, b[1] + pc(v)), 1)) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
+      [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(lean(Math.min(BXR - 1, b[1] + pc(v)), 1)) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
       tick(0, RF.cabin, C_TOP, String(Math.round(RF.cabin))); tick(0, RF.tL, C_HULL, String(Math.round(RF.tL)), 1);
       tick(1, RF.kpaN, C_TOP, String(Math.round(RF.kpaN))); tick(1, RF.kpaL, C_HULL, String(Math.round(RF.kpaL)), 1);
       tick(2, RF.rhN, C_TOP, String(Math.round(RF.rhN))); tick(2, RF.rhL, C_HULL, String(Math.round(RF.rhL)), 1);
