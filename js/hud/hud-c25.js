@@ -85,8 +85,18 @@ window.HudC25 = (function () {
     c.lineCap = "butt"; c.strokeStyle = g; c.lineWidth = HAIR;
     c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
   }
-  function poly(pts, col, a, w, close) {
-    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR; c.lineJoin = c.lineCap = "round";
+  function inl(P, col) {   // SKETCH r4b: a hairline 4 units inside the wing along the path P (the wing is on the left of travel's normal (-dy, dx)), mitred at the bends, fading out at both ends; static layer only
+    const N = P.length - 1, D = [], A = [];
+    for (let i = 0; i < N; i++) { const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], l = Math.hypot(dx, dy); D.push([dx, dy]); A.push([P[i][0] - dy / l * 4, P[i][1] + dx / l * 4]); }
+    const Q = [A[0]];
+    for (let j = 1; j < N; j++) { const r = D[j - 1], s = D[j], k = r[0] * s[1] - r[1] * s[0];
+      if (Math.abs(k) < 1e-6) { Q.push([A[j][0], A[j][1]]); continue; }
+      const t = ((A[j][0] - A[j - 1][0]) * s[1] - (A[j][1] - A[j - 1][1]) * s[0]) / k; Q.push([A[j - 1][0] + r[0] * t, A[j - 1][1] + r[1] * t]); }
+    Q.push([A[N - 1][0] + D[N - 1][0], A[N - 1][1] + D[N - 1][1]]);
+    for (let i = 0; i < N; i++) fadeLine(Q[i][0], Q[i][1], Q[i + 1][0], Q[i + 1][1], col, QUIET, N === 1 ? "ab" : i === 0 ? "a" : i === N - 1 ? "b" : "");
+  }
+  function poly(pts, col, a, w, close, bevel) {
+    c.strokeStyle = rgba(col || GOLD, a == null ? STRUCT : a); c.lineWidth = w || HAIR; c.lineJoin = bevel ? "bevel" : "round"; c.lineCap = bevel ? "butt" : "round";
     c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]));
     if (close) c.closePath(); c.stroke();
   }
@@ -182,6 +192,7 @@ window.HudC25 = (function () {
   /* ---------- shared wing geometry ---------- */
   const LS = [[486, RAIL], [491, 820], [504, 890], [525, 937], [556, 950]];   // resonance slope (left), top -> foot
   const RS = LS.map(p => [2000 - p[0], p[1]]);                                  // fuel slope (right)
+  const LEAN = 5.5, lean = (x, f) => x + LEAN * (0.5 - f);   // right wing boxes lean like the fuel slope: the top edge sits LEAN/2 right of the footprint, the foot LEAN/2 left (f: 0 top to 1 foot)
   const KS = 24 / 462, ycL = x => TOP + (x - 24) * KS, ycR = x => TOP + (1976 - x) * KS;
   const half = p => p.map(q => [q[0] + 0.5, q[1] + 0.5]);
   const resN = v => Math.min(resF(v), 1 - Math.hypot(LS[1][0] - LS[0][0], LS[1][1] - LS[0][1]) / len(LS));   // SKETCH v6: the nose starts at the slope's first vertex, so the corner and its grey drop stay visible above it
@@ -190,7 +201,14 @@ window.HudC25 = (function () {
   function edge(x0, x1, yc, o) {
     const off = o.off || 0, y = x => yc(x) + off, X = t => x0 + (x1 - x0) * t, ec = o.col || GOLD;
     if (ph === "s") {
-      poly([[x0, y(x0) + (o.join === "L" || o.noEnd ? 0 : o.cap ? 12 : 7)], [x0, y(x0)], [x1, y(x1)], [x1, y(x1) + (o.join === "R" || o.noEnd ? 0 : o.cap ? 12 : 7)]], ec, STRUCT + 0.08);   // SKETCH v7: o.cap = the end ticks drop 12 px
+      if (o.cham) {   // SKETCH r4b: the outer end (o.cham "L" = left end, "R" = right end): a 7 unit chamfer, then a drop of 17 more that fades out, with the inner hairline following both
+        const xc = o.cham === "L" ? x0 + 7 : x1 - 7, xe = o.cham === "L" ? x0 : x1, ye = y(xe), top = [xc, y(xc)], cor = [xe, ye + 7], end = [xe, ye + 24];
+        if (o.cham === "L") poly([cor, top, [x1, y(x1)]].concat(o.noR ? [] : [[x1, y(x1) + 7]]), ec, STRUCT + 0.08, 1, false, true); else poly((o.noL ? [] : [[x0, y(x0) + 7]]).concat([[x0, y(x0)], top, cor]), ec, STRUCT + 0.08, 1, false, true);
+        fadeLine(cor[0], cor[1], end[0], end[1], ec, STRUCT + 0.08, "b");
+        const tp = [cor[0] + (top[0] - cor[0]) * 0.4, cor[1] + (top[1] - cor[1]) * 0.4];   // SKETCH r4b fix: the hairline stops round the chamfer, 2 units under the needle's travel and the scale's ticks, and never runs along the rail
+        inl(o.cham === "L" ? [[xe, ye + 24], cor, tp] : [tp, cor, [xe, ye + 24]], ec);
+      } else
+      poly([[x0, y(x0) + (o.join === "L" || o.noEnd || o.noL ? 0 : o.cap ? 12 : 7)], [x0, y(x0)], [x1, y(x1)], [x1, y(x1) + (o.join === "R" || o.noEnd || o.noR ? 0 : o.cap ? 12 : 7)]], ec, STRUCT + 0.08);   // SKETCH v7: o.cap = the end ticks drop 12 px
       for (let i = 0; i <= o.n; i++) { const x = Math.round(X(i / o.n)) + 0.5, M = i % o.maj === 0, m2 = o.mid && i % o.mid === 0, yy = y(x);
         line(x, yy + 1.5, x, yy + (M ? 6 : m2 ? 4 : 2.5) + 0.5, o.tick || ec, M ? 0.45 : m2 ? 0.28 : 0.16); }
     } else if (lay === "f") {
@@ -205,7 +223,7 @@ window.HudC25 = (function () {
       glow(ec, () => line(X(ab[0]), y(X(ab[0])), X(ab[1]), y(X(ab[1])), ec, BRIGHT, STRONG));
       if (o.pip != null) { const xp = X(o.pip), yp = y(xp); line(xp, yp - 1, xp, yp - 5, GREY, 0.7, STRONG); }
       const xm = X(o.mark), ym = y(xm);
-      glow(C_TOP, () => poly([[xm - 4, ym - 6], [xm, ym - 1.5], [xm + 4, ym - 6]], C_TOP, BRIGHT, STRONG));
+      glow(C_TOP, () => poly([[xm - 4, ym - (o.hc || 6)], [xm, ym - 1.5], [xm + 4, ym - (o.hc || 6)]], C_TOP, BRIGHT, STRONG));
     }
     return y;
   }
@@ -222,7 +240,7 @@ window.HudC25 = (function () {
     const g = (col, a, w) => { pth(); c.strokeStyle = rgba(col, a); c.lineWidth = w; c.lineJoin = "round"; c.stroke(); };
     const grown = ts > s + 1e-6;   // grown text: tag starts just past the glyph and drops the letter spacing so it clears the next lamp
     const tag = o => text(str, x + (grown ? 14 : 16), ty, Object.assign({ size: grown ? 8 : LABEL, col: GREY, a: 0.5 }, grown ? { ls: 0 } : {}, o));
-    if (!on) { g(lc === C_HULL ? C_HULL_GLOW : lc || GOLD, shape === "d" ? 0.17 : 0.34, 1); tag({ a: shape === "d" ? 0.28 : 0.55 }); return; }   // SKETCH v50: the diamond grid: unlit about half as bright
+    if (!on) { g(lc === C_HULL ? C_HULL_GLOW : lc || GOLD, shape === "d" ? 0.17 : 0.5, 1); tag(shape === "d" ? { a: 0.28 } : { col: C_TOP, a: 0.7 }); return; }   // SKETCH r5b: unlit ring 0.5, unlit tag 0.7 (C_TOP, not GREY, so the 0.55 grey scale does not eat it)   // SKETCH v50: the diamond grid: unlit about half as bright
     const col = red ? RED : lc || CREAM, hi = red ? REDT : lc || CREAM;
     c.save(); c.shadowColor = rgba(hi, 0.8); c.shadowBlur = 8 * s; g(hi, 1, STRONG); c.restore();
     c.save(); c.shadowColor = rgba(hi, 0.7); c.shadowBlur = 6 * s; pth(); c.fillStyle = rgba(col, red ? 0.4 : shape === "d" ? 0.75 : 0.55); c.fill(); c.restore();
@@ -288,23 +306,27 @@ window.HudC25 = (function () {
         redEnd = [q[0], q[1], (q[1] - o[1]) / dl, -(q[0] - o[0]) / dl]; } else redEnd = null;   // SKETCH r53: the one measurement: the nose marker sits where the red ends (x, y, normal toward the text side)
     });
     stat_(() => {
-      line(HB0 + 10, FL + 0.5, XL, FL + 0.5, GOLD, STRUCT); line(XL + 0.5, FL, XL + 0.5, FL + 9, GOLD, STRUCT);
+      line(HB0 + 10, FL + 0.5, XL, FL + 0.5, GOLD, STRUCT); line(XL, FL + 0.5, XL + 4, FL + 9.5, GOLD, STRUCT);   // SKETCH r6b: a slanted end leaning as the slope foot does
     });
     /* SKETCH v19: no mirror of the right wing: the rise, rail, scale, marker and speed trace are gone; the speed reading is a compact gold movement block (rows 788 / 800 / 812, under cap A; drift and lat rows in paintDrift) */
     dyn(() => { const sT = Math.round(LF.speedAt * 100) + " %";   // SKETCH v70a: the speed reading sits above its rail like "cabin 21.4°" on the right (baseline 763 at x 24)   // SKETCH v54: the speed reading sits on its own piece clear of the size control, like "bus 3.6 kW" on the right
       rd([["speed", "m"], [sT, "n"]], 24, ycL, 0, "left", C_MID);
       /* SKETCH v70a: the speed history as a quiet cabin-style trace, 30-118 x 790-806: a 15-sample running mean on the history's own range, 2.0 dot at the newest point, base line 806.5, 7 ticks, hangers at 819 */
-      const sh = LF.speed || [], sn = sh.length, T0 = 790, T1 = 806; line(30, 806.5, 118, 806.5, C_MID, 0.3, 1); for (let i = 0; i < 7; i++) line(30 + i * 88 / 6, 807, 30 + i * 88 / 6, 806 + (i % 3 ? 2.5 : 4), C_MID, i % 3 ? 0.2 : 0.45, 1);   /* SKETCH v72b: the cabin trace's ticks: major 4 / minor 2.5, alpha 0.45 / 0.2 */
-      if (sn > 1) { const sm = sh.map((v, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - 14); j <= i; j++) { a += sh[j]; k++; } return a / k; }), mn = Math.min(...sm), mx = Math.max(...sm), mean = sm.reduce((a, b) => a + b, 0) / sm.length, flat = mx - mn < 0.02, lo = flat ? mean - 0.01 : mn, hi = flat ? mean + 0.01 : Math.max(mx, lo + 0.02); c.strokeStyle = rgba(C_MID, 0.8); c.lineWidth = HAIR; c.beginPath();
+      const sh = LF.speed || [], sn = sh.length, T0 = 790, T1 = 806; line(30, 806.5, 118, 806.5, C_MID, 0.5, 1); for (let i = 0; i < 7; i++) line(30 + i * 88 / 6, 807, 30 + i * 88 / 6, 806 + (i % 3 ? 2.5 : 4), C_MID, i % 3 ? 0.35 : 0.65, 1);   /* SKETCH v72b: the cabin trace's ticks: major 4 / minor 2.5, alpha 0.45 / 0.2 */
+      if (sn > 1) { const sm = sh.map((v, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - 14); j <= i; j++) { a += sh[j]; k++; } return a / k; }), mn = Math.min(...sm), mx = Math.max(...sm), mean = sm.reduce((a, b) => a + b, 0) / sm.length, flat = mx - mn < 0.02, lo = flat ? mean - 0.01 : mn, hi = flat ? mean + 0.01 : Math.max(mx, lo + 0.02); c.strokeStyle = rgba(C_MID, 1); c.lineWidth = 1.3; c.beginPath();
         let ex = 0, ey = 0, yl = 1e9, yh = -1e9; sm.forEach((v, i) => { const x = 30 + i * 88 / (sn - 1), y = T1 - (v - lo) / (hi - lo) * (T1 - T0); i ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; yl = Math.min(yl, y); yh = Math.max(yh, y); }); c.stroke(); dot(ex, ey, 2.0, C_TOP, 0.9); }
       text("9 s", 30, 820, { size: LBL(), col: GREY, a: 0.8, align: "left" }); text("top 100", 118, 820, { size: LBL(), col: GREY, a: 0.8, align: "right" }); });
-    stat_(() => poly([[376 + SH, yT(376 + SH)], [480, yT(480)], [486, yT(480) + 6], [486, RAIL]], C_TOP, 0.6, STRONG));   // SKETCH v34: white like the slope edge, only the slope carries red   // SKETCH v9: red, same as the slope   // SKETCH v8: no left tick, a 6 px chamfer, the drop runs on into the slope   // SKETCH v7: cap C, the nose piece over the bar ids, ends in the v6 corner
+    stat_(() => { poly([[376 + SH, yT(376 + SH)], [480, yT(480)], [486, yT(480) + 6], [486, RAIL]], C_TOP, 0.6, STRONG, false, true);
+      inl([[480, yT(480)], [486, yT(480) + 6], [486.5, 796.5], [491.5, 820.5], [494.4, 836.2]], C_TOP);   // SKETCH r4b: the nose cap's inside corner is a bevelled chamfer with its inner hairline 4 units in, round the chamfer and down the slope side (the arm along the cap is dropped: under 6 units clear of the unread cells)
+      const E = footR(half(LS.concat([[HB0, FL]])), 1); inl(E.slice(3).concat([[E[E.length - 1][0] + 40, E[E.length - 1][1]]]), C_TOP);   // SKETCH r4b: the slope foot's inner hairline hugs the bend and fades out along the floor
+    });   // SKETCH v34: white like the slope edge, only the slope carries red   // SKETCH v9: red, same as the slope   // SKETCH v8: no left tick, a 6 px chamfer, the drop runs on into the slope   // SKETCH v7: cap C, the nose piece over the bar ids, ends in the v6 corner
     /* signal strength rail, bearing tape */
     /* the pointers run the full rail (95 = 95% along); the readings sit under the rail ends, clear of the pointer track */
     const dz = LF.dz, strD = dz ? dz.str * 8 : 0, strM = Math.max(0, Math.min(1, LF.str / 100)), strU = Math.max(0, Math.min(1, (LF.str + strD) / 100)), spM = Math.max(0, Math.min(1, LF.speedAt));   // the fill flickers, the pointer stays true
     const brgS = String(brgInt(b0)).padStart(3, "0"), brgM = b0 / 360, WD = parseFloat(String(LF.width).replace(/[^0-9.]/g, "")) || 0;
-    /* SKETCH v66a: speed piece 24-120, own end feet */ const CL = 130, CR = 396, CW = CR - CL; edge(24, 120, ycL, { col: C_MID, off: 0, n: 20, maj: 5, v: spM, mark: spM });   // SKETCH v24c: cap A's ruler is the speed scale (lit to the speed, marker on it); the str tick is drawn below
-    /* SKETCH v66a: compass piece 130-396, own end feet */ edge(CL, CR, ycL, { col: C_HULL, tick: C_HULL, loc: [C_HULL_GLOW, C_HULL_GLOW], off: -6, n: 24, maj: 6, mid: 3, win: [Math.max(0, brgM - WD / 360), Math.min(1, brgM + WD / 360)], mark: brgM, pip: b1 == null ? null : b1 / 360 });
+    /* SKETCH v66a: speed piece 24-120, own end feet */ const CL = 130, CR = 396, CW = CR - CL; edge(24, 120, ycL, { col: C_MID, cham: "L", noR: true, off: 0, n: 20, maj: 5, v: spM, mark: spM, hc: 4.5 });   // SKETCH r5a: hc = a lower pointer chevron, 2+ units under the label's descender   // SKETCH v24c: cap A's ruler is the speed scale (lit to the speed, marker on it); the str tick is drawn below
+    /* SKETCH v66a: compass piece 130-396, own end feet */ edge(CL, CR, ycL, { col: C_HULL, tick: C_HULL, noL: true, noR: true, loc: [C_HULL_GLOW, C_HULL_GLOW], off: -6, n: 24, maj: 6, mid: 3, win: [Math.max(0, brgM - WD / 360), Math.min(1, brgM + WD / 360)], mark: brgM, pip: b1 == null ? null : b1 / 360 });
+    stat_(() => { poly([[120, ycL(120)], [130, ycL(130) - 6]], C_MID, STRUCT + 0.08, 1, false, true); fadeLine(CR, yT(CR), 376 + SH, yT(376 + SH), C_HULL, STRUCT + 0.08, "b"); fadeLine(CR, yT(CR), 376 + SH, yT(376 + SH), C_TOP, 0.6, "a"); });   // SKETCH r6a: the joints, speed to compass one bevelled link, compass to nose cap a cross-fade, no end ticks
     stat_(() => { const yR = x => ycL(x) - 13, yC = x => ycL(x) - 6;   // SKETCH v66a: the v65 join is gone, three separate pieces; was: one stepped top outline: the speed rail (high level) ends at 206, a 45 degree riser steps down to the compass level at 214, the compass line runs on through the tape to the nose cap at 410, no gaps
       });
     dyn(() => { { const xs = 24 + 96 * strM, ys = ycL(xs) - 0; /* SKETCH v66a: rail 24-120 */ line(xs, ys + 1, xs, ys + 5, C_TOP, BRIGHT, STRONG); /* SKETCH v67a: the pointer hangs under the line (above it was out of the box) */ }
@@ -312,7 +334,8 @@ window.HudC25 = (function () {
       const px = (x0, x1, m, off, dn) => { const x = x0 + (x1 - x0) * m, y = ycL(x) + off; return dn ? { l: x - 4, r: x + 4, t: y + 1.5, b: y + 6 } : { l: x - 4, r: x + 4, t: y - 6, b: y - 1.5 }; };   // SKETCH v67a: dn = the pointer hangs under its line
       if (blk === 1) { lbD.push(Object.assign({ s: "strptr" }, px(24, 120, spM, 0, true)), Object.assign({ s: "brgptr" }, px(CL, CR, brgM, -6)));
         if (LF.rep) LF.rep.strFrac = strM; } });
-    stat_(() => ["n", "e", "s", "w", "n"].forEach((str, i) => { const x = CL + CW * i / 4; mic(str, x + (i === 4 ? -3 : 3), ycL(x) - 6 + 12, { align: i === 4 ? "right" : "left", a: 0.6 }); }));
+    const yL = x => ycL(x) + 2.5 + 0.72 * LBL();   // SKETCH r5a: the letters' tops sit 2 units under the ticks' ends (ycL + 0.5)
+    dyn(() => ["n", "e", "s", "w", "n"].forEach((str, i) => { const x = CL + CW * i / 4, near = i === Math.round(brgM * 4); mic(str, x + (i === 4 ? -3 : 3), yL(x), near ? { align: i === 4 ? "right" : "left", col: C_TOP, a: 1 } : { align: i === 4 ? "right" : "left", a: 0.65 }); }));
     /* SKETCH v57: labelled boxes under the compass, in the right bus rail's box style: the contacts sorted by bearing, each run of one kind (id prefix ns / orr / vael / kth) is one box;
        widths follow the bearing span, a box under its label is pinned to the label (water-filling as the bus rail does) so the widths sum to the tape */
     dyn(() => { const T0 = CL, TW = CW, yb = x => ycL(x) - 6 + 17, Hh = 10, ids = ((LF.bid || []).length ? LF.bid : (LF.sig || []).filter(r => r.slot >= 0).sort((p, q) => q.s - p.s).map(r => r.id)).concat((LF.more || []).map(m => m.id));   // the nearest two blips carry the bid ids (a fixture without them: the strongest sig rows, same order)
@@ -330,7 +353,7 @@ window.HudC25 = (function () {
         mic(r.k, xm - W_(r.k, LBL()) / 2, Math.round(yb(xm) + 8), { a: 0.8 }); xc += w; }); });
     dyn(() => { const pad = Math.max(0, (12 - (214 - 204)) / 2);   // the two rail labels keep 12 px between them, each slid toward its own rail end
       const n0 = lbD.length;   // str label above its rail, brg label below its rail
-      noseNB = [0, 1, 2, 3, 4].map(i => { const x = CL + CW * i / 4, w = W_(["n", "e", "s", "w", "n"][i], LBL()), l = x + (i === 4 ? -3 - w : 3), y = ycL(x) + 6; return [l, l + w, y - 0.75 * LBL(), y + 0.22 * LBL()]; });
+      noseNB = [0, 1, 2, 3, 4].map(i => { const x = CL + CW * i / 4, w = W_(["n", "e", "s", "w", "n"][i], LBL()), l = x + (i === 4 ? -3 - w : 3), y = yL(x); return [l, l + w, y - 0.75 * LBL(), y + 0.22 * LBL()]; });
       const n1 = lbD.length;
       const LB = 11, VL = 14;   // SKETCH v20b: locator rows: labels 11 px, values 14 px
       let yR = Math.round(yT(220) + 38 - 6) + 14, SP = W_(" ", LB), sd = String(brgInt(b0)).padStart(3, "0"), wd = LF.width === "—" ? "" : LF.width;   // SKETCH v19c: one row under the tape "045 ±13°  ·  2nd 238", the range "1,440 m e" after it
@@ -360,7 +383,8 @@ window.HudC25 = (function () {
       /* SKETCH v9: the slope is drawn red in full by the static layer, so no second red stroke here */
       /* SKETCH v8 blade edge: a dim hairline 3 px inside the slope, a notch every 12 px of slope length between the two */
       { const LL = LS.concat([[HB0, FL]]), d0 = FT * (1 - uR), d1 = len(LL) - 10, ip = d => { const q = at(LL, d); return [q[0] + q[3] * 4, q[1] - q[2] * 4]; }, inn = [];
-        for (let d = d0; d < d1; d += 2) inn.push(ip(d)); inn.push(ip(d1)); poly(inn, GREY, 0.3);
+        const dR = len(LL) - (LF.redPoly ? len(LF.redPoly) : 0), d2 = Math.min(d1, dR);   // SKETCH r5c: the hairline stops where the red overlay begins
+        for (let d = d0; d < d2; d += 2) inn.push(ip(d)); if (d2 > d0) { inn.push(ip(d2)); poly(inn, GREY, 0.3); }
       }   // SKETCH v61: the notches on the plate side are gone (the scale's minor ticks replace them)
       if (!redEnd) return;
       const t = redEnd, x = t[0], y = t[1]; if (t[3] < 0.5) line(x + t[2], y + t[3], x + t[2] * 10, y + t[3] * 10, CREAM, BRIGHT);   // SKETCH r53: same tick as tickAt drew, now at the red's end; on the flat foot it would run into the lowest plate, so it is left out there
@@ -398,24 +422,25 @@ window.HudC25 = (function () {
     /* SKETCH v21b: the sound monitor, bottom-left corner. Open frame: chamfered top-left, top line, right edge parallel to the nose slope (dx/dy 0.186) landing on the fan's left-side end (280, 931). Inside: the 28 signal bins as white bars on a baseline, the slow peak-hold ticks, "str N" over the peak bar, the nearest mark's voice (purple when a contact is the source), the live envelope, and 5 s of str along the bottom */
     const SM = { x0: 24, x1: 124, base: 920, hmax: 36, hy0: 923, hy1: 930 }; /* SKETCH v74a: column A ends at 124; the sound block is 12 px higher (chart 868-932) */ /* SKETCH v70a: framed chart 24-130 x 880-944 with a head row; SKETCH v66c: the sound monitor in 24-130 x 850-940 */   // SKETCH v35: from the wing's left edge down to the diamond rows   // SKETCH v26: column A under the pad row: x 26-200, y 858-950
     stat_(() => { /* SKETCH v26: no frame, no dividers: columns are separated by spacing only */
-     c.strokeStyle = rgba(GOLD, 0.5); c.lineWidth = HAIR; c.strokeRect(24.5, 868.5, 99, 63); line(SM.x0, SM.base, SM.x1, SM.base, GOLD, 0.3, 1); });   // SKETCH v70a: the frame (as the right's life boxes) and one base line; was two floor lines
+     poly([[123.5, 868.5], [31.5, 868.5], [24.5, 875.5], [24.5, 930]], GOLD, 0.3, HAIR, false, true); line(SM.x0, SM.base, SM.x1, SM.base, GOLD, 0.3, 1);   // SKETCH r6b: the box is open on the right, its top-left corner chamfered; its foot is the sonar's foot line (one line, gold cross-fading into hull)
+      fadeLine(24, CY, CX - LRX + 8, CY, GOLD, 0.3, "b"); });   // SKETCH v70a: the frame (as the right's life boxes) and one base line; was two floor lines
     dyn(() => {
       const bars = LF.bars || [], pks = LF.peaks || [], n = bars.length || 1, pitch = (SM.x1 - SM.x0) / n, bw = Math.max(3, pitch - 3);
       let pk = 0; bars.forEach((v, i) => { if (v > bars[pk]) pk = i; });
       const vm = Math.max(0.02, ...bars, ...pks), hh = (v, i) => Math.min(1, v / vm) * SM.hmax;   // SKETCH v21c: the tallest bin or hold fills the monitor up to the 'str' label, the rest scale with it
-      bars.forEach((v, i) => { const x = SM.x0 + i * pitch + (pitch - bw) / 2, h = Math.max(1, hh(v, i)); c.fillStyle = rgba(C_TOP, 0.16); const bs = SM.base; c.fillRect(x, bs - h, bw, h);
+      bars.forEach((v, i) => { const x = SM.x0 + i * pitch + (pitch - bw) / 2, h = Math.max(1, hh(v, i)); c.fillStyle = rgba(C_TOP, 0.32); const bs = SM.base; c.fillRect(x, bs - h, bw, h);
         const ph_ = hh(Math.max(v, pks[i] || 0), i), pyk = Math.max(884, bs - ph_ - 2); /* SKETCH v70a: no tick above 896 (3 px under the env label, bottom 893; the spec said 895, which leaves 2.2) */ line(x, pyk, x + bw, pyk, C_TOP, 0.85, 1); });
       const px = SM.x0 + pk * pitch + pitch / 2, pt_ = hh(Math.max(bars[pk] || 0, pks[pk] || 0), pk), sv = "str " + LF.str, sw = W_(sv, 11);
-      const sy = SM.base - Math.max(0, Math.min(1, LF.str / 100)) * SM.hmax; line(SM.x0 + 1, sy, SM.x1 - 1, sy, C_TOP, 0.85, 1); rd([["str", "m"], [String(LF.str), "n"]], 24, () => 855, 0, "left", C_TOP); head("sound", 124 - W_("sound", LBL()), 846, { a: 0.85, col: GREY });   // SKETCH v70a: head row: "str N" left, "sound" right, baseline 858; the old "str N" over the chart is gone   // SKETCH v45: str is the sound monitor's peak strength: a thin white level line at str/100 of hmax from the base, "str N" at its right end
+      const sy = SM.base - Math.max(0, Math.min(1, LF.str / 100)) * SM.hmax; line(SM.x0 + 1, sy, SM.x1 - 1, sy, C_TOP, 0.85, 1); mic("str", 24, 846, { a: 0.5 }); text(String(LF.str), 24 + W_("str", LBL()) + 4, 846, { size: 10, col: C_TOP, a: BRIGHT, align: "left" }); head("sound", 124 - W_("sound", LBL()), 846, { a: 1, col: C_TOP });   // SKETCH r5a: "sound" is the title, "str" a dim label with a bright value, both on baseline 846   // SKETCH v70a: head row: "str N" left, "sound" right, baseline 858; the old "str N" over the chart is gone   // SKETCH v45: str is the sound monitor's peak strength: a thin white level line at str/100 of hmax from the base, "str N" at its right end
       const nb = !!LF.blips[0], vc = LF.voice || "void";
-      mic("voice", SM.x0, 858, { align: "left" }); text(vc, SM.x0 + W_("voice ", LBL()), 858, { size: LBL(), col: nb ? C_HULL_GLOW : C_TOP, a: nb ? 0.95 : BRIGHT, align: "left" });   // SKETCH v73b: "voice" is a grey label, its word the accent
+      mic("voice", SM.x0, 858, { align: "left", a: 0.5 }); text(vc, SM.x0 + W_("voice ", LBL()), 858, { size: LBL(), col: nb ? C_HULL_GLOW : C_TOP, a: nb ? 0.95 : BRIGHT, align: "left" });   // SKETCH v73b: "voice" is a grey label, its word the accent
       if (LF.envName) text("env " + LF.envName, 29, 879, { size: 9 /* SKETCH v72a2 */, col: GREY, a: 0.8, align: "left" });   // SKETCH v70a: inside the frame's top-left corner (was 867, outside)   // SKETCH v66c: env under voice
       const hs = LF.strH || [], hn = hs.length; if (hn > 1) { c.strokeStyle = rgba(C_TOP, 0.7); c.lineWidth = HAIR; c.beginPath();
         hs.forEach((v, i) => { const x = SM.x0 + i * (SM.x1 - SM.x0) / (hn - 1), y = SM.hy1 - Math.max(0, Math.min(1, v / 100)) * (SM.hy1 - SM.hy0); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); }
     });
     /* SKETCH v24a: the half-disc. Centre = the ship on the foot line, radius HR = the outer range ring. x = east-west offset (east right), height = the north offset (LF blips are [east, south], so height = -b[1]); contacts south of the ship sit on the base with a small tick down. Sweep covers 180 deg (-PI = west, 0 = east) */
-    stat_(() => { poly(shp(1), C_HULL, 0.45, 1, true); dot(CX, CY, 1.6, C_HULL, 0.6);   // SKETCH v67b: the hard-edged half shape (outline + base) and 11 ticks, one per 18 deg from W to E, 4 px out
-      shp(1).forEach((p, k) => { const a = (-180 + 18 * k) * PI / 180, ex = Math.cos(a) * LRX, ey = Math.sin(a) * LRY, l = Math.hypot(ex, ey) || 1; line(p[0], p[1], p[0] - ex / l * 4, p[1] - ey / l * 4, C_HULL, 0.6, 1); }); /* SKETCH v68a: ticks point in */ });
+    stat_(() => { poly(shp(1), C_HULL, 0.75, STRONG); line(CX - LRX, CY, CX + LRX, CY, C_HULL, 0.5, 1); line(CX - LRX + 0.5, CY - 5, CX - LRX + 0.5, CY, C_HULL, 0.75, 1); line(CX + LRX - 0.5, CY - 5, CX + LRX - 0.5, CY, C_HULL, 0.75, 1); dot(CX, CY, 1.6, C_HULL, 0.6);   // SKETCH r4a: the rim is the strongest line, the foot line next, the same small foot up on both ends   // SKETCH v67b: the hard-edged half shape (outline + base) and 11 ticks, one per 18 deg from W to E, 4 px out
+      shp(1).forEach((p, k) => { if (k === 0 || k === 10) return; const a = (-180 + 18 * k) * PI / 180, ex = Math.cos(a) * LRX, ey = Math.sin(a) * LRY, l = Math.hypot(ex, ey) || 1, tl = k === 5 ? 7 : k % 2 ? 3 : 5; line(p[0], p[1], p[0] - ex / l * tl, p[1] - ey / l * tl, C_HULL, 0.6, 1); }); /* SKETCH v68a: ticks point in */ });
     /* r55: the layout of every contact, once per frame (cached on LF). Side = west left / east right; elevation = the mark's own vertical place (oy: higher on screen = higher on the disc), 12 to 78 deg, fixed per contact; radius = an inner "here" ring (0.28 HR) + sqrt of the distance, so near ones spread; marks closer than 4 px are nudged apart along their arc */
     const cposAll = () => {
       if (LF._lay) return LF._lay;
@@ -430,21 +455,23 @@ window.HudC25 = (function () {
       return (LF._lay = out);
     };
     const cpos = (b, i) => cposAll()[i]; LF._cp = cposAll; const rk = b => { const r = Math.min(1, Math.hypot(b[0], b[1])); return r > 0.94 ? QUIET / BRIGHT + (1 - QUIET / BRIGHT) * (1 - r) / 0.06 : 1; };   // hc-p4: _cp lets the rim texts read the drawn blips; rk fades a blip into the rim (1 at r 0.94, QUIET/BRIGHT at 1.0)
+    const inTx = (x, y, r) => Object.values(fanBox).some(q => x > q[0] - r && x < q[1] + r && y > q[2] - r && y < q[3] + r), glw = (x, y, r, col, f) => { if (inTx(x, y, r)) { c.save(); c.globalAlpha *= 0.45; f(); c.restore(); } else glow(col, f); };   // SKETCH r4a fix: a contact on a text box gets no glow and goes see-through, so the number reads (paintLeft scope: the sweep block and the contacts block both use it)
     dynF(() => {
       const sw = LF.sweep, TAU = 2 * PI, PUR = C_HULL_GLOW, b0 = LF.blips[0], f0 = -PI, f1 = 0;
       const sa = -PI / 2 + (PI / 2) * Math.sin(sw), dir = Math.cos(sw) >= 0 ? 1 : -1;   // the scan sweeps back and forth across the half-disc
       const pt = (r, a) => [CX + Math.cos(a) * r * LRX / HR, CY + Math.sin(a) * r * LRY / HR];   // SKETCH v67b: on the shape's stretch
       c.save(); c.beginPath(); shp(1).forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.clip();   // SKETCH v67b: the sweep is clipped to the shape (restored after the purple spoke)
-      { const hb = Object.values(fanBox); if (hb.length) { c.beginPath(); c.rect(0, 0, 600, 1100); hb.forEach(q => c.rect(q[0], q[2], q[1] - q[0], q[3] - q[2])); c.clip("evenodd"); } }   // the fan breaks around the label boxes
-      { let tn = 0; for (let i = 0; i < 12; i++) { const a = Math.max(f0, Math.min(f1, sa - dir * i * (PI / 2) / 12)), q = pt(HR, a); line(CX, CY, q[0], q[1], C_HULL_GLOW, 0.35 * Math.pow(1 - i / 12, 1.6), HAIR); tn++; } }   /* SKETCH v72b: 12 hairlines, alpha 0.35 */   // the trail: 90 deg of fading wedge behind the sweep
-      { const q = pt(HR, sa); line(CX, CY, q[0], q[1], C_HULL_GLOW, NORMAL); }
+      { const N = 12, dA = (35 * PI / 180) / N; let a1 = Math.max(f0, Math.min(f1, sa)); for (let i = 0; i < N; i++) { const a2 = Math.max(f0, Math.min(f1, sa - dir * (i + 1) * dA)); if (a1 !== a2) { c.beginPath(); c.moveTo(CX, CY); c.lineTo(CX + Math.cos(a1) * LRX, CY + Math.sin(a1) * LRY); c.lineTo(CX + Math.cos(a2) * LRX, CY + Math.sin(a2) * LRY); c.closePath(); c.fillStyle = rgba(C_HULL_GLOW, 0.3 * Math.pow(1 - i / N, 1.4)); c.fill(); } a1 = a2; } }   // SKETCH r4a: the trail is a wedge fading to nothing over 35 deg (12 slices), not cut around the text boxes (a hole reads as a plate)
+      { const hb = Object.values(fanBox); if (hb.length) { c.save(); c.beginPath(); hb.forEach(q => c.rect(q[0], q[2], q[1] - q[0], q[3] - q[2])); c.clip(); c.globalAlpha *= 0.45; line(CX, CY, CX + Math.cos(sa) * LRX, CY + Math.sin(sa) * LRY, C_HULL_GLOW, BRIGHT, STRONG); c.restore(); } }   // SKETCH r5b: over a text box the lead edge is dim (0.45, no glow), as the contacts are
+      c.save(); { const hb = Object.values(fanBox); if (hb.length) { c.beginPath(); c.rect(0, 0, 600, 1100); hb.forEach(q => c.rect(q[0], q[2], q[1] - q[0], q[3] - q[2])); c.clip("evenodd"); } }   // the lead edge and spoke break around the label boxes
+      glow(C_HULL_GLOW, () => line(CX, CY, CX + Math.cos(sa) * LRX, CY + Math.sin(sa) * LRY, C_HULL_GLOW, BRIGHT, STRONG));   // the one bright leading edge
       if (b0) { const q = pt(HR, cpos(b0, 0).ang); line(CX, CY, q[0], q[1], PUR, 0.22, 1); }   // faint purple spoke on the nearest source's bearing
-      c.restore();   // SKETCH v67b
+      c.restore(); c.restore();   // SKETCH v67b
       LF.blips.forEach((b, i) => { const p = cpos(b, i), x = p.x, y = p.y, r = Math.min(0.94, Math.hypot(b[0], b[1])), ag = Math.abs(sa - p.ang), fade = Math.exp(-ag * 0.9), near = 1 - 0.6 * r;
         if (ag < 0.5) { const k = 3.2 + 2.6 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(i ? GREY : PUR, 0.5 * (1 - ag / 0.5)); c.lineWidth = HAIR; c.stroke(); }   // SKETCH v68a: the flare is the diamond's own outline 2 px larger, fading (no circle)
         if (p.below) line(x, y, x, y + 4, i ? GREY : PUR, 0.8, 1);
         if (i) { }   // the 2nd is drawn as a hollow diamond by the content block
-        else { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.fillStyle = rgba(C_TOP, Math.min(1, 0.5 + 0.5 * fade) * rk(b)); c.fill(); } });
+        else { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.fillStyle = rgba(C_TOP, Math.min(1, 0.5 + 0.5 * fade) * rk(b)); glw(x, y, k, C_TOP, () => c.fill()); } });
       if (LF.dz && LF.dz.radar) LF.dz.radar.forEach((r, j) => { const st = Math.floor(LF.sigT * r.pat[0] * 2), w = r.a * (0.15 + 0.85 * r.s), n = r.s > 0.5 ? 2 : 1;   // faint ghosts that hop at the pattern's rate
         for (let q = 0; q < n; q++) { const h = Math.sin(st * 12.9898 + q * 78.233 + j * 37.7) * 43758.5453, u = h - Math.floor(h), h2 = Math.sin(st * 4.1414 + q * 19.19 + j) * 24634.63, v = h2 - Math.floor(h2), rr = 8 + (HR - 14) * u, an = -PI + v * PI;
           dot(CX + Math.cos(an) * rr * LRX / HR, CY + Math.sin(an) * rr * LRY / HR, 1.6, C_TOP, Math.min(0.6, 0.1 + 0.5 * w) * (0.6 + 0.4 * Math.sin(LF.sigT * r.pat[0] * 6))); } });
@@ -452,12 +479,13 @@ window.HudC25 = (function () {
     dyn(() => {   // range arcs (half circles) at nice distances, the outer one the smallest nice value that holds the nearest source; the 9 px labels sit on the base, right-aligned just inside each arc's east end
       const b0 = LF.blips[0], ru = b0 ? Math.hypot(b0[0], b0[1]) : 0, dm = parseFloat(String(String(LF.near).split(" ")[1] || "").replace(/,/g, "")), mpu = ru > 0.05 && dm > 0 ? dm / ru : 22000;
       let top = 500; [500, 1000, 2000, 5000, 10000, 20000].some(v => { top = v; return v >= (ru > 0.05 && dm > 0 ? dm : mpu * 0.5); }); nearTop = top; nearDm = dm > 0 ? dm : 0;
+      c.save(); c.beginPath(); c.rect(0, 0, 600, 1100); Object.values(fanBox).forEach(q => c.rect(q[0], q[2], q[1] - q[0], q[3] - q[2])); c.clip("evenodd");   // SKETCH r4a: the rings break around every text in the disc
+      [top / 4, top / 2, top].forEach((v, i) => poly(shp(Math.min(0.86, v / mpu)), C_HULL, i === 2 ? 0.3 : 0.22, 1, true)); c.restore();
       [top / 4, top / 2, top].forEach((v, i) => { const f = Math.min(0.86, v / mpu), lab = (v >= 1000 ? v / 1000 + "k" : String(v)) + (i === 2 ? " m" : ""), lr = LRX * f;   // SKETCH v67b: rings are the 10-sided shape at f, not arcs
-        poly(shp(f), C_HULL, i === 2 ? 0.2 : 0.14, 1, true);
         const prev = i ? LRX * Math.min(0.86, [top / 4, top / 2][i - 1] / mpu) : 8, w = W_(lab, LBL());   // the label needs 4 px before the next arc inward (the centre for the first), else it is dropped
         const nWE = LF.blips.concat((LF.more || []).map(m => m.b)).filter(b => b[0] < 0).length, nEE = LF.blips.length + (LF.more || []).length - nWE;   // SKETCH v69d: the W n / E n boxes (drawn in the shoulders block), a label within 4 px of one is dropped
         const wwe = W_("W " + nWE, LBL()), wee = W_("E " + nEE, LBL()), lL = CX + lr - 3 - w, lR = CX + lr - 3;
-        const hitWE = lL - 4 < CX - LRX + 4 + wwe && lR + 4 > CX - LRX + 4 || lL - 4 < CX + LRX - 4 && lR + 4 > CX + LRX - 4 - wee;
+        const hitWE = lL - 6 < CX - LRX + 10 + wwe && lR + 6 > CX - LRX + 10 || lL - 6 < CX + LRX - 10 && lR + 6 > CX + LRX - 10 - wee;   // SKETCH r5b: the real W / E text boxes (left end CX-LRX+10, right end CX+LRX-10), 6 clear
         if (CX + lr - 3 - w >= CX + prev + 4 && !hitWE) { text(lab, CX + lr - 3, CY - 3, { size: LBL(), col: GREY, a: 0.7, align: "right" }); fb("r" + i, lL, lR, CY - 3); } else delete fanBox["r" + i]; });
       /* SKETCH v67b: the W / E labels (with their counts) are drawn by the shoulders block below, on the base ends inside the shape */
     });
@@ -469,8 +497,9 @@ window.HudC25 = (function () {
       const sw = LF.sweep, sa = -PI / 2 + (PI / 2) * Math.sin(sw);
       const all = LF.blips.map((b, i) => ({ b, id: (LF.bid || [])[i], i })).concat((LF.more || []).map((m, j) => ({ b: m.b, id: m.id, i: 2 + j })));
       all.forEach(m => { const p = cpos(m.b, m.i), x = p.x, y = p.y, r = Math.min(0.94, Math.hypot(m.b[0], m.b[1])), ag = Math.abs(sa - p.ang), fade = Math.exp(-ag * 0.9), near = 1 - 0.6 * r;
+        { const d = (sa - p.ang) * (Math.cos(sw) >= 0 ? 1 : -1), e = d >= 0 ? Math.exp(-d * 1.6) : Math.exp(d * 6); c.beginPath(); c.ellipse(CX, CY, p.rr * LRX / HR, p.rr * LRY / HR, 0, p.ang - 0.087, p.ang + 0.087); c.strokeStyle = rgba(m.i < 2 ? PUR : GREY, (0.2 + 0.7 * e) * rk(m.b)); c.lineWidth = HAIR; c.stroke(); }   // SKETCH r4a: each contact's own range arc (10 deg) flares as the sweep passes it and decays until the next pass
         if (m.i === 1) { const k = 3.2 + 2.6 * near; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(PUR, (0.5 + 0.5 * fade) * rk(m.b)); c.lineWidth = HAIR; c.stroke(); if (p.below) line(x, y + k, x, y + k + 4, PUR, 0.8, 1); }   // the 2nd is a hollow diamond, as on the tape
-        else if (m.i > 1) { if (ag < 0.5) { const k = 1.2 + 2 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(GREY, 0.4 * (1 - ag / 0.5)); c.lineWidth = HAIR; c.stroke(); } dot(x, y, 1.2 + 2 * near, GREY, near * (0.25 + 0.65 * fade) * rk(m.b)); if (p.below) line(x, y, x, y + 4, GREY, 0.6, 1); }
+        else if (m.i > 1) { if (ag < 0.5) { const k = 1.2 + 2 * near + 2; c.beginPath(); c.moveTo(x, y - k); c.lineTo(x + k, y); c.lineTo(x, y + k); c.lineTo(x - k, y); c.closePath(); c.strokeStyle = rgba(GREY, 0.4 * (1 - ag / 0.5)); c.lineWidth = HAIR; c.stroke(); } glw(x, y, 1.2 + 2 * near, GREY, () => dot(x, y, 1.2 + 2 * near, GREY, near * (0.25 + 0.65 * fade) * rk(m.b))); if (p.below) line(x, y, x, y + 4, GREY, 0.6, 1); }
       });
       (LF.sites || []).forEach(s => { const x = CX + Math.max(-0.94, Math.min(0.94, s.d)) * HR, y = CY - 4;   // a site is one-dimensional (east or west), so it sits on the base at its x; met = hollow, unvisited = filled
         /* SKETCH v67b: sites are small diamonds, on the shape's width */
@@ -488,7 +517,7 @@ window.HudC25 = (function () {
       /* SKETCH v63: E text and bar 4 px left (right end 418; the id column starts at 423) */
       /* SKETCH v67b: W n / E n sit on the base ends inside the shape (text on the foot, bar just above it) */
       [["W", nW, CX - LRX + 4, "left"], ["E", nE, CX + LRX - 4, "right"]].forEach(q => { const t = q[0] + " " + q[1], w = W_(t, LBL()), bw = Math.min(6, q[1]) * 3, bx = q[3] === "left" ? q[2] : q[2] - bw;
-        text(t, q[2] + (q[3] === "left" ? 6 : -6), CY - 6, { size: LBL(), col: PUR, a: 0.95, align: q[3] });
+        { const x0 = q[2] + (q[3] === "left" ? 6 : -6) - (q[3] === "left" ? 0 : w); text(q[0], x0, CY - 6, { size: LBL(), col: PUR, a: QUIET, align: "left" }); text(String(q[1]), x0 + w, CY - 6, { size: LBL(), col: PUR, a: 1, align: "right" }); }   // SKETCH r5b: the letter dim, the count full
         const tx = q[2] + (q[3] === "left" ? 6 : -6); fb(q[0], q[3] === "left" ? tx : tx - w, q[3] === "left" ? tx + w : tx, CY - 6); });   // SKETCH v68a: the 3 x 3 count squares are deleted
     });
     dynF(() => {   // SKETCH v67c: the signal strip under the foot line, W..E: summed per-contact strength by bearing, peak dot, "lim" on the limit line
@@ -557,8 +586,8 @@ window.HudC25 = (function () {
       const lay = LF._cp ? LF._cp() : [], near4 = (tx, ty, w) => lay.some(p => Math.hypot(Math.max(tx - p.x, p.x - (tx + w), 0), Math.max(ty - LBL() - p.y, p.y - ty, 0)) < 4);   // the text box (baseline ty) to a blip centre
       if (R.sig) { const q = R.sig, sd = q.dir === "east" ? 1 : -1, el = Math.max(12, Math.min(78, 12 + 66 * (1 - q.oy))) * PI / 180;
         g.sig = { n: q.n, x: CX + sd * Math.cos(el) * LRX, y: CY - Math.sin(el) * LRY, tx: CX + sd * Math.cos(el) * LRX * 0.8, ty: CY - Math.sin(el) * LRY * 0.8, el: el * 180 / PI, sd, label: q.label }; }
-      if (R.site) { const t = R.site, sd = t.east ? 1 : -1; g.site = { x: CX + sd * LRX, y: CY - 4, met: t.met, tx: t.east ? 380.5 : 144.5, ty: 911, text: Math.round(t.dm / 1000) + "k m", east: t.east, sd }; }
-      if (g.sig && g.site && g.sig.sd === g.site.sd && g.sig.el < 19) g.sig.ty = 899;
+      if (R.site) { const t = R.site, sd = t.east ? 1 : -1; g.site = { x: CX + sd * LRX, y: CY - 4, met: t.met, tx: t.east ? 380.5 : 144.5, ty: 908, text: Math.round(t.dm / 1000) + "k m", east: t.east, sd }; }
+      if (g.sig && g.site && g.sig.sd === g.site.sd && g.sig.el < 19) g.sig.ty = 896;   // SKETCH r5b: site text 911 -> 908 (6 clear of the E count), the lifted signal text 899 -> 896
       if (g.sig) { const w = W_(g.sig.label, LBL()), by = g.sig.ty + 3; if (near4(g.sig.tx - w / 2, by, w)) { g.drop.push("sig:" + g.sig.label); g.sig.hide = true; } }
       if (g.site) { const w = W_(g.site.text, LBL()); if (near4(g.site.east ? g.site.tx - w : g.site.tx, g.site.ty, w)) { g.drop.push("site:" + g.site.text); g.site.hide = true; } }
       return g;
@@ -573,8 +602,9 @@ window.HudC25 = (function () {
     dyn(() => {   // the rim texts; one dropped for overlap is listed in report()
       const G = rimGeo(); if (LF.rep) LF.rep.rimDrop = G.drop;
       delete fanBox.sig; delete fanBox.site;
-      if (G.sig && !G.sig.hide) { text(G.sig.label, G.sig.tx, G.sig.ty + 3, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: "center" }); const w = W_(G.sig.label, LBL()); fb("sig", G.sig.tx - w / 2, G.sig.tx + w / 2, G.sig.ty + 3); }
-      if (G.site && !G.site.hide) { text(G.site.text, G.site.tx, G.site.ty, { size: LBL(), col: C_HULL_GLOW, a: NORMAL, align: G.site.east ? "right" : "left" }); const w = W_(G.site.text, LBL()); fb("site", G.site.east ? G.site.tx - w : G.site.tx, G.site.east ? G.site.tx : G.site.tx + w, G.site.ty); }
+      const rimT = (str, xl, y, w) => { const k = str.indexOf(" "), o = { size: LBL(), col: C_HULL_GLOW, align: "left" }; if (k < 0) { text(str, xl, y, Object.assign(o, { a: 1 })); return; } text(str.slice(0, k), xl, y, Object.assign({}, o, { a: 1 })); text(str.slice(k + 1), xl + w, y, Object.assign({}, o, { a: QUIET, align: "right" })); };   // SKETCH r5b: the value full, its unit dim
+      if (G.sig && !G.sig.hide) { { const w = W_(G.sig.label, LBL()); rimT(G.sig.label, G.sig.tx - w / 2, G.sig.ty + 3, w); } const w = W_(G.sig.label, LBL()); fb("sig", G.sig.tx - w / 2, G.sig.tx + w / 2, G.sig.ty + 3); }
+      if (G.site && !G.site.hide) { const w = W_(G.site.text, LBL()); rimT(G.site.text, G.site.east ? G.site.tx - w : G.site.tx, G.site.ty, w); fb("site", G.site.east ? G.site.tx - w : G.site.tx, G.site.east ? G.site.tx : G.site.tx + w, G.site.ty); }
     });
     dynF(() => {
       ext.dial = NS_DIAL;
@@ -619,7 +649,7 @@ window.HudC25 = (function () {
         const KNM = { "vael-11": "k", "kth-04": "u", "orr-02": "n" }, kindOf = (id, cl, k) => KNM[id] || (cl ? (/^(well|swell|hush|glint)$/.test(cl) ? "n" : /^(rift|shear|fault|flare|furnace)$/.test(cl) ? "k" : "u") : (h => h < 0.3 ? "n" : h < 0.7 ? "k" : "u")(nsH(k, 13, 2)));   // SKETCH r38: nomic / known incoherent / unknown incoherent (col-b variant B)
         const BLU = C_HULL, CRM = C_TOP, ROL = REDT /* SKETCH v63b: plate outline = the slope's hard red */, RFL = REDT, kd = kindOf(con ? lr[i].id : "", con ? lr[i].cls : "", k);
         const drawBar = (kk, xs) => { kk = kk || kd; xs = xs == null ? xl : xs; const oo = oe(yt, yb), sr = oo[0][0];
-          const KC = { n: [ROL, RFL, CRM, 0.2, 0.8], k: [ROL, RFL, BLU, 0.2, 0.85], u: [ROL, RFL, REDT, 0.2, 1] /* SKETCH v64: the slope's hard red (was pink 240,138,132) */ }[kk], fr2 = Math.max(0, Math.min(1, (L - MINL) / (LB - MINL))), cl = Math.max(3, Math.min(sr - xs - 2, fr2 * (sr - xs)));   // SKETCH r43: glass plate: dark tint, bright core from the slope end (length = the value), 1 px outline (dashed for unknown) shared between touching bars
+          const KC = { n: [ROL, RFL, CRM, 0.1, 0.8], k: [ROL, RFL, BLU, 0.1, 0.6], u: [ROL, RFL, REDT, 0.1, 1] /* SKETCH v64: the slope's hard red (was pink 240,138,132) */ }[kk], fr2 = Math.max(0, Math.min(1, (L - MINL) / (LB - MINL))), cl = Math.max(3, Math.min(sr - xs - 2, fr2 * (sr - xs)));   // SKETCH r43: glass plate: dark tint, bright core from the slope end (length = the value), 1 px outline (dashed for unknown) shared between touching bars
           band(yt, yb, rgba(KC[1], vis * KC[3]), xs); band(yt + 0.2 * BH, yb - 0.2 * BH, rgba(KC[2], vis * KC[4]), Math.max(xs + 1, sr - cl));
           c.save(); c.strokeStyle = rgba(KC[0], vis * 0.9); c.lineWidth = HAIR; if (kk === "u") c.setLineDash([3, 2]); c.beginPath(); c.moveTo(xs, yt); c.lineTo(sr, yt); oo.slice(1).forEach(p => c.lineTo(p[0], p[1])); c.lineTo(xs + CUT, yb); c.closePath(); c.stroke(); c.restore(); };
         const bar = { kd, s: "bar" + k, xl, xr: sx(yb) - XG, yt, h: BH, l: xl, r: sx(yb) - XG, t: yt, b: yb, L, lit, con }; bars.push(bar);
@@ -655,16 +685,17 @@ window.HudC25 = (function () {
       const RY = Math.round(yT(220) + 32) + 17.5 - 833.8 + 14;   // SKETCH v33: with unread gone the three rows close up under the bearing row (ring top 4 px under its box), same pitch
       /* SKETCH v66b: the blue rows are gone; their values sit on the locator: ring 1.85 on a ring inside it, "3 sites · 3 met" just above it, near at its top right */
       /* SKETCH v67b: the load ring is the 10-sided shape at LOAD/4 of the outline; its label sits on its top; the sites text sits on top of the outline */
-      { const lf = Math.min(0.94, LOAD / 4); if (LOAD >= 0.02) poly(shp(lf), C_HULL, 0.5, 1, true); const bx = trip(["ring", LOAD.toFixed(2)], CX, CY - LRY * Math.max(lf, 0.30) - 3 /* SKETCH v69e: never on the base */, "center", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "ringText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); fb("ring", bx[0], bx[1], 0, bx[2], bx[3]); }
+      { const lf = Math.min(0.94, LOAD / 4); const bx = trip(["ring", LOAD.toFixed(2)], CX, CY - LRY * Math.max(lf, 0.30) - 3 /* SKETCH v69e: never on the base */, "center", 11, [GREY, C_HULL_GLOW, 1, QUIET], LBL());   // SKETCH r5b: the value full, the word dim
+        if (LOAD >= 0.02) { c.save(); c.beginPath(); c.rect(0, 0, 600, 1100); c.rect(bx[0] - 2, bx[2] - 2, bx[1] - bx[0] + 4, bx[3] - bx[2] + 4); c.clip("evenodd"); poly(shp(lf), C_HULL, 0.5, 1, true); c.restore(); } /* SKETCH r5b: the load ring breaks around its own text */ SB.push({ s: "ringText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); fb("ring", bx[0], bx[1], 0, bx[2], bx[3]); }
       { const bx = trip(["sites", String(CONT), "· met", String(IDS)], 134, 816, "left", 11, [GREY, C_HULL_GLOW, NORMAL, BRIGHT], LBL()); SB.push({ s: "sitesText", l: bx[0], r: bx[1], t: bx[2], b: bx[3] }); }   // SKETCH v69a: baseline 816: top 4 px under the id boxes (was 814)
       { const nq = String(LF.near).split(" "), cc = [GREY, C_HULL_GLOW, NORMAL, BRIGHT];   /* SKETCH v66c: near in two lines right of the arc, right-aligned at 396: "near e" over "1,440 m"; sites moved inside the arc (was above it, over the compass boxes) */
         /* SKETCH v67b: one line "near 1,440 m" in the corner right of the shape, hung on a leader from the locked contact (drawn with the contact) */
-        const vt = nearDm > 0 ? nearDm.toLocaleString("en-US") + " m" : null, b1 = vt ? (() => { const w1 = W_(vt, 11); text(vt, 134, 828, { size: 11, col: cc[1], a: cc[2] }); return [134, 134 + w1, 828 - 0.75 * 11, 828 + 0.22 * 11]; })() : trip(["none"], 134, 828, "left", 11, cc, LBL());   /* SKETCH v69c: no "near" word: the value alone (clears the outline's NE edge), "none" in the label colour */ SB.push({ s: "nearText", l: b1[0], r: b1[1], t: b1[2], b: b1[3] }); }   // SKETCH v69a: near baseline 837 (was 826), under the 2nd row, clear of the id boxes
+        const vt = nearDm > 0 ? nearDm.toLocaleString("en-US") + " m" : null, b1 = vt ? (() => { const w1 = W_(vt, 11); text(vt, 134, 830, { size: 11, col: cc[1], a: cc[2] }); return [134, 134 + w1, 830 - 0.75 * 11, 830 + 0.22 * 11]; })() : trip(["none"], 134, 830, "left", 11, cc, LBL());   /* SKETCH v69c: no "near" word: the value alone (clears the outline's NE edge), "none" in the label colour */ SB.push({ s: "nearText", l: b1[0], r: b1[1], t: b1[2], b: b1[3] }); }   // SKETCH v69a: near baseline 837 (was 826), under the 2nd row, clear of the id boxes
       /* one id label per bar row, right-aligned 4 px left of the bar's left end and centred on it: a contact shows its id (the lit, else the strongest, with its ".86" value, bright), an ambient row its fixed pseudo-id;
          never slid: the other things make room, and report() flags a label that meets other text or a sail */
       const ovl = (bx, o) => Math.min(bx[1], o.r) - Math.max(bx[0], o.l) > -1 && Math.min(bx[3], o.b) - Math.max(bx[2], o.t) > -1;
-      const LWB = W_(RES.toFixed(2), HERO), LX0 = 474 - LWB, LVB = yT(474) + 8.5 + 6 + 0.75 * HERO   /* SKETCH v71b: the number sits under the seven unread cells (their lowest bottom is at the right end), as the right wing's "100 %" sits under its volts cells */;
-      const nU = Math.min(7, spanNow().unread.length), UC = [0, 1, 2, 3, 4, 5, 6].map(i => { const xb = 474 - 9 * i, xa = xb - 6; return [xa, xb, yT(xa) + 2.5, yT(xb) + 8.5]; });   // SKETCH v71b: 6 wide at pitch 9, inside the cap;  cell i (0 = next to the slope): [xa, xb, top at xa, bottom at xb]
+      const LWB = W_(RES.toFixed(2), HERO), LX0 = 474 - LWB, LVB = yT(474) + 10.5 + 5 + 0.75 * HERO   /* SKETCH v71b: the number sits under the seven unread cells (their lowest bottom is at the right end), as the right wing's "100 %" sits under its volts cells */;
+      const nU = Math.min(7, spanNow().unread.length), UC = [0, 1, 2, 3, 4, 5, 6].map(i => { const xb = 474 - 9 * i, xa = xb - 6; return [xa, xb, yT(xa) + 4.5, yT(xb) + 10.5]; });   // SKETCH r5c: cells 2 units lower, clear of the cap line   // SKETCH v71b: 6 wide at pitch 9, inside the cap;  cell i (0 = next to the slope): [xa, xb, top at xa, bottom at xb]
       const UCB = { l: 413.5, r: 474.5, t: UC[6][2] - 0.5, b: UC[0][3] + 0.5 };
       const obsL = noseNB.map(o => ({ l: o[0], r: o[1], t: o[2], b: o[3] })).concat([{ l: pkNB[0], r: pkNB[1], t: pkNB[2], b: pkNB[3] }, { l: LX0, r: LX0 + LWB, t: LVB - 0.75 * HERO, b: LVB + 1 }, UCB], SB, kept);   // SKETCH v71a: the number's box ends 1 px under its baseline; the cells are one obstacle
       const taken = new Set(); let nxt = 0;   // SKETCH v34b: a label pushed lower pushes every label after it down one row too (order kept); labels pushed past the last row are dropped
@@ -695,7 +726,7 @@ window.HudC25 = (function () {
         const wb = LWB, vb = LVB;   // SKETCH v55: the one big lead number: the resonance at the right wing's "100 %" size, just inside the edge, "res" / "unread" under it as "fuel" / "full" are
         text(RES.toFixed(2), LX0, vb, { size: HERO, col: REDT /* SKETCH v64: the slope's red */, a: BRIGHT }); bx(LX0, LX0 + wb, vb - 0.75 * HERO, vb + 1);   // SKETCH v63: the digits sit on vb (no descenders): box bottom vb + 1, so it ends above the ledge (vb + 3) and the unread row
         /* SKETCH v71a: seven unread cells under the nose cap, as the right wing's volts cells (lit = unread, up to 7), and the count above the cap where the right shows its volts */
-        UC.forEach(([xa, xb, ty, by_], i) => { const y = x => yT(x) + 2.5, on = i < nU;
+        UC.forEach(([xa, xb, ty, by_], i) => { const y = x => yT(x) + 4.5, on = i < nU;
           poly([[xa + 0.5, y(xa) + 6], [xa + 0.5, y(xa)], [xb + 0.5, y(xb)], [xb + 0.5, y(xb) + 6], [xa + 0.5, y(xa) + 6]], on ? CREAM : C_NOSE, on ? BRIGHT : 0.55);   // SKETCH v73b: unlit cells are nose red
           if (on) { c.fillStyle = rgba(REDT, 1); c.beginPath(); c.moveTo(xa + 1.5, y(xa + 1.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 1); c.lineTo(xb - 0.5, y(xb - 0.5) + 5); c.lineTo(xa + 1.5, y(xa + 1.5) + 5); c.closePath(); c.fill(); } });   // the fill follows the sloped top
         bx(UCB.l, UCB.r, UCB.t, UCB.b);
@@ -706,10 +737,10 @@ window.HudC25 = (function () {
         if (blk === 1 && LF.rep) LF.rep.nose = nr; }
     });
     /* the field record (hc3): chaos over unfrm, the last 30 s in the plate column, label left, live number right, one trace each scrolling toward the nose */
-    { const x0 = 402, x1 = 487, yB = 925, yP = LF.plT == null ? yB : LF.plT - 2, h = Math.floor((yB - 832) / 2), ok = LF.rec && h >= 12 && yP > 842;   // fixed box at the calm foot (D40); hc5: a row draws whole or not at all, only while its bottom is above the plates' top (yP), and none when the plates reach the box top
-      const rowOk = i => ok && (yP >= yB || 830 + i * (h + 2) + h <= yP);
-      dynF(() => { if (ok) [LF.rec.c, LF.rec.u].forEach((buf, i) => { if (!rowOk(i)) return; const top = 830 + i * (h + 2), bot = top + h, bh = bot - (top + 12), n = buf.length; let ex = 0, ey = 0;
-        text(i ? "unfrm" : "chaos", x0, top + 9, { size: LBL(), col: GREY, a: 0.78 }); text(((i ? LF.rec.uv : LF.rec.cv) || 0).toFixed(2), x1, top + 9, { size: LBL(), col: REDT, a: NORMAL, align: "right" });   // hc5: the texts ride the fast pass, which knows this frame's plates (the slow pass runs before them)
+    { const x0 = 402, x1 = 487, yB = 925, yP = LF.plT == null ? yB : LF.plT - 2, h = Math.floor((yB - 833.5) / 2), PT = h + 3.5, ok = LF.rec && h >= 12 && yP > 842;   // fixed box at the calm foot (D40); hc5: a row draws whole or not at all, only while its bottom is above the plates' top (yP), and none when the plates reach the box top
+      const rowOk = i => ok && (yP >= yB || 830 + i * PT + h <= yP);
+      dynF(() => { if (ok) [LF.rec.c, LF.rec.u].forEach((buf, i) => { if (!rowOk(i)) return; const top = 830 + i * PT, bot = top + h, bh = bot - (top + 14), n = buf.length; let ex = 0, ey = 0;
+        text(i ? "unfrm" : "chaos", x0, top + 9, { size: LBL(), col: GREY, a: 0.78 }); text(((i ? LF.rec.uv : LF.rec.cv) || 0).toFixed(2), x1, top + 9, { size: LBL(), col: REDT, a: 1, align: "right" });   // SKETCH r5c: values full red   // hc5: the texts ride the fast pass, which knows this frame's plates (the slow pass runs before them)
         c.strokeStyle = rgba(REDT, NORMAL); c.lineWidth = HAIR; c.beginPath();
         buf.forEach((v, k) => { const x = x0 + k * 83 / (n - 1), y = bot - Math.max(0, Math.min(1, v)) * bh; k ? c.lineTo(x, y) : c.moveTo(x, y); ex = x; ey = y; }); c.stroke(); dot(ex, ey, 2.0, REDT, BRIGHT); }); }); }
   }
@@ -718,22 +749,22 @@ window.HudC25 = (function () {
     const GOLD = C_TOP;
     const yF = FL + 1, LY = 987, lv = (k, v, cx) => { mic(k, cx, LY, { align: "center" }); text(v, cx, LY + 13, { size: 10, col: C_TOP, a: BRIGHT, align: "center" }); };
     stat_(() => lab("outside", 572 - (ts > s + 1e-6 ? 12 : 0), LY, { a: 0.7, size: LBL() }));
-    { const cx = 642, cy = 970, ri = 2, ro = 5.5, rr = 6.5;   // 2c2: one 14 high box (963-977, ring outer radius 7 with its stroke), three solid wedges, a hub dot, the dose ring a hairline with a brighter arc
+    { const cx = 642, cy = 970, ri = 2, ro = 6.5, rr = 7.5;   // 2c2: one 14 high box (963-977, ring outer radius 7 with its stroke), three solid wedges, a hub dot, the dose ring a hairline with a brighter arc
       stat_(() => { [270 - 60, 270 + 60, 90].forEach(m => { c.beginPath(); c.arc(cx, cy, ro, rad(m - 25), rad(m + 25)); c.arc(cx, cy, ri, rad(m + 25), rad(m - 25), true); c.closePath();
-          c.fillStyle = rgba(GOLD, NORMAL); c.fill(); }); arc(cx, cy, rr, 0, 2 * PI, GOLD, 0.25, HAIR); });
-      dyn(() => { dot(cx, cy, 1.2, C_TOP, 0.9); arc(cx, cy, rr, rad(-90), rad(-90 + Math.min(1, Math.max(0, +LF.dose) / 0.1) * 360), C_TOP, 0.9, HAIR); lv("rad", LF.dz && LF.dz.rad ? LF.dose.slice(0, -1) + (((+LF.dose.slice(-1) + Math.round(LF.dz.rad * 6)) % 10) + 10) % 10 : LF.dose, cx); }); }
-    { const cx = 698, cy = 970, r = 6.5, a = Math.max(-8, Math.min(8, Math.min(8, Math.abs(+LF.g) * 13) * (+LF.g < 0 ? 1 : -1) + (LF.dz ? LF.dz.g * 3.5 : 0))) * 0.75;
-      stat_(() => { line(cx + 0.5, yF, cx + 0.5, 962, GOLD, 0.3); arc(cx, cy, r, 0, 2 * PI, GOLD, 0.3, HAIR); line(cx + 0.5, cy - r, cx + 0.5, cy - r + 2, GOLD, 0.6, HAIR); });
+          c.fillStyle = rgba(GOLD, 0.85); c.fill(); }); arc(cx, cy, rr, 0, 2 * PI, GOLD, 0.45, HAIR); });
+      dyn(() => { dot(cx, cy, 1.2, C_TOP, 0.9); arc(cx, cy, rr, rad(-90), rad(-90 + Math.min(1, Math.max(0, +LF.dose) / 0.1) * 360), C_TOP, 1, STRONG); lv("rad", LF.dz && LF.dz.rad ? LF.dose.slice(0, -1) + (((+LF.dose.slice(-1) + Math.round(LF.dz.rad * 6)) % 10) + 10) % 10 : LF.dose, cx); }); }
+    { const cx = 698, cy = 970, r = 7.5, a = Math.max(-8, Math.min(8, Math.min(8, Math.abs(+LF.g) * 13) * (+LF.g < 0 ? 1 : -1) + (LF.dz ? LF.dz.g * 3.5 : 0))) * 0.8;
+      stat_(() => { line(cx + 0.5, yF, cx + 0.5, 962, GOLD, 0.3); arc(cx, cy, r, 0, 2 * PI, GOLD, 0.5, STRONG); line(cx + 0.5, cy - r, cx + 0.5, cy - r + 2.5, GOLD, 0.8, HAIR); });
       dynF(() => {
         glow(C_TOP, () => line(cx + 0.5, cy, cx + 0.5, cy - a, C_TOP, 1, STRONG));
         ext.g = [cx - 4, cx + 4, cy - Math.abs(a) - 1, cy + Math.abs(a) + 1];
         dot(cx, cy, 1.6, C_TOP, 0.9); lv("g", LF.g, cx); }); }
-    { const cx = 752, n = 5, f = (LF.hullTv + 100) / 200, lit = Math.round(f * n);   // 2c: 5 steps, 2 units each with 1 unit gaps, in the 961-977 box
+    { const cx = 752, n = 4, f = (LF.hullTv + 100) / 200, lit = Math.round(f * n);   // 5f: 4 steps, 3 units each with 1 unit gaps, in the 962-977 box
       stat_(() => line(cx + 0.5, yF, cx + 0.5, 960, GOLD, 0.3));
       dyn(() => {
-        for (let i = 0; i < n; i++) { c.fillStyle = rgba(GOLD, i < lit ? (i === lit - 1 ? BRIGHT : 0.65) : 0.3); c.fillRect(cx - 4, 975 - i * 3, 8, 2); }
-        line(cx - 8, 969.5, cx - 5, 969.5, GOLD, 0.6);
-        const ym = 974 - Math.min(1, Math.max(0, f)) * 8; poly([[cx + 8, ym - 2], [cx + 5, ym], [cx + 8, ym + 2]], C_TOP, BRIGHT, HAIR);   // 2c2: clamped so the whole mark stays in 963-977
+        for (let i = 0; i < n; i++) { c.fillStyle = rgba(GOLD, i < lit ? (i === lit - 1 ? 1 : 0.8) : 0.35); c.fillRect(cx - 5, 974 - i * 4, 10, 3); }
+        line(cx - 9, 969.5, cx - 6, 969.5, GOLD, 0.8);
+        const ym = 975 - Math.min(1, Math.max(0, f)) * 11; poly([[cx + 9, ym - 2], [cx + 6, ym], [cx + 9, ym + 2]], C_TOP, BRIGHT, HAIR);   // 2c2: clamped so the whole mark stays in 963-977
         lv("ext", LF.hullT, cx); });
     }
   }
@@ -742,16 +773,21 @@ window.HudC25 = (function () {
   function paintRight() { 
     const RT = len(RS), x0f = 2000 - HB0;
     stat_(() => {
-      poly(half([[x0f, FL]].concat(RS.slice().reverse())), GOLD, STRUCT);
-      line(x0f, FL + 0.5, XR, FL + 0.5, GOLD, STRUCT); line(XR + 0.5, FL, XR + 0.5, FL + 9, GOLD, STRUCT);
+      const RK = [1514.5 - 1.23, 796.5 + 6 * 24 / 24.5 * 1], sl = half([[x0f, FL]].concat(RS.slice().reverse().slice(0, -1))).concat(half([RK])), tp = [1520, ycR(1520)];   // SKETCH r4b: the slope's top ends 6 units short and a straight chamfer meets the battery cap's edge 6 units in
+      poly(sl.concat([tp]), GOLD, STRUCT, 1, false, true);
+      line(sl[sl.length - 1][0], sl[sl.length - 1][1], tp[0], tp[1], GOLD, STRUCT + 0.08);   // SKETCH r5d: the chamfer is as bright as the rail it joins
+      /* SKETCH r4b fix: no inner hairline at the slope's top: the battery cells start 3 units off the slope, so every arm there would run through them or the slope's ticks */
+      inl([[x0f + 0.5 - 8, FL + 0.5], [x0f + 0.5, FL + 0.5], [sl[1][0] - 2.5, sl[1][1] + 0.8]], GOLD);   // the foot's inner hairline, hugging the bend and fading out 2 units before the "0" leader tick
+      line(x0f, FL + 0.5, XR, FL + 0.5, GOLD, STRUCT); line(XR, FL + 0.5, XR - 4, FL + 9.5, GOLD, STRUCT);   // SKETCH r6b: mirrored slanted end
       for (let i = 0; i <= 10; i++) tickAt(RS, -1, i / 10, i % 5 === 0 ? 7 : 3, GOLD, i % 5 === 0 ? 0.6 : 0.3);
       scaleLab(RS, -1, 1, "100", 26); scaleLab(RS, -1, 0.5, "50"); scaleLab(RS, -1, 0, "0", 0);
     });
     /* rails: volts, bus, cabin */
-    edge(1514, 1594, ycR, { join: "L", n: 8, maj: 4, v: (RF.volt - 24) / 8, mark: (RF.volt - 24) / 8 });
-    edge(1604, 1870, ycR, { off: -6, n: 24, maj: 4, mid: 2, v: Math.min(1, RF.bus / 6), mark: Math.min(1, RF.bus / 6) });
+    edge(1520, 1594, ycR, { join: "L", noR: true, n: 8, maj: 4, hc: 5, v: (RF.volt - 24) / 8, mark: (RF.volt - 24) / 8 });
+    edge(1604, 1870, ycR, { noL: true, noR: true, off: -6, n: 24, maj: 4, mid: 2, v: Math.min(1, RF.bus / 6), mark: Math.min(1, RF.bus / 6) });
+    stat_(() => { poly([[1594, ycR(1594)], [1604, ycR(1604) - 6]], GOLD, STRUCT + 0.08, 1, false, true); poly([[1870, ycR(1870) - 6], [1880, ycR(1880)]], C_TOP, STRUCT + 0.08, 1, false, true); });   // SKETCH r6a: volts to bus in the bus colour, bus to cabin in the cabin colour
     const tc = v => (v - 10) / 20;
-    edge(1880, 1976, ycR, { col: C_TOP, n: 20, maj: 10, mid: 5, v: tc(RF.cabin), mark: tc(RF.cabin) });
+    edge(1880, 1976, ycR, { col: C_TOP, cham: "R", noL: true, n: 20, maj: 10, mid: 5, v: tc(RF.cabin), mark: tc(RF.cabin) });
     stat_(() => { const xa = 1880 + 96 * tc(18), xb = 1880 + 96 * tc(24); dash([1, 2], () => fadeLine(xa, ycR(xa) + 9, xb, ycR(xb) + 9, C_TOP, 0.6, "ab")); });
     dyn(() => {
       rd([[RF.volt.toFixed(1), "n"], ["V", "m"]], 1517, ycR, ts > s + 1e-6 ? -2 : 0, "left", C_MID);
@@ -760,17 +796,18 @@ window.HudC25 = (function () {
     });
     /* cells */
     dyn(() => { const lo = Math.min.apply(null, RF.cells);
-      RF.cells.forEach((v, i) => { const xa = 1517 + i * 10, ya = Math.round(ycR(xa) + 4), W = 7, Hh = 11, weak = v === lo;   // whole device pixels: all eight cells render alike
+      RF.cells.forEach((v, i) => { const xa = 1517 + i * 10, ya = Math.ceil(ycR(xa) + 7.5), W = 7, Hh = 11, weak = v === lo;   // whole device pixels: all eight cells render alike
         const f = Math.max(0, Math.min(1, (v - 3.3) / 0.4)), fh = Math.round(f * (Hh - 2));
-        c.fillStyle = rgba(weak ? C_TOP : GOLD, 0.5); c.fillRect(xa + 1, ya + Hh - 1 - fh, W - 2, fh);
-        c.strokeStyle = rgba(GOLD, 0.45); c.lineWidth = HAIR; c.strokeRect(xa + 0.5, ya + 0.5, W - 1, Hh - 1); }); });
+        const fy = ya + Hh - 1 - fh, g = y => (y - ya) / Hh;
+        c.fillStyle = rgba(weak ? C_TOP : GOLD, 0.5); c.beginPath(); c.moveTo(lean(xa + 1, g(fy)), fy); c.lineTo(lean(xa + W - 1, g(fy)), fy); c.lineTo(lean(xa + W - 1, g(ya + Hh - 1)), ya + Hh - 1); c.lineTo(lean(xa + 1, g(ya + Hh - 1)), ya + Hh - 1); c.closePath(); if (fh > 0) c.fill();
+        c.strokeStyle = rgba(GOLD, 0.45); c.lineWidth = HAIR; c.beginPath(); c.moveTo(lean(xa + 0.5, 0), ya + 0.5); c.lineTo(lean(xa + W - 0.5, 0), ya + 0.5); c.lineTo(lean(xa + W - 0.5, 1), ya + Hh - 0.5); c.lineTo(lean(xa + 0.5, 1), ya + Hh - 0.5); c.closePath(); c.stroke(); }); });
     /* bus split */
     /* the row always spans the rail 1604..1870 as a stacked bar on the rail's 0..6 kW scale: the filled part S (bus / 6, at most the rail) is split by kW (live: drv, thm, life as lsp, gnc),
        a load under its label width is pinned to the label and the rest share what is left in proportion to their kW (water-filling), so the widths sum to S;
        spare (no model: the rest of the 6 kW) gets what is left, at least its label and number wide */
     { const RX0 = 1604, RW = 266, y = x => ycR(x) - 6 + 9, Hh = 10;
-      const box = (xa, xb, a) => poly([[xa, y(xa)], [xb, y(xb)], [xb, y(xb) + Hh], [xa, y(xa) + Hh], [xa, y(xa)]], GOLD, a);
-      dyn(() => { const ls = RF.loads, mw = ls.map(l => W_(l[0], LBL()) + 5), spMin = W_("spare", LBL()) + W_("0.0", LBL()) + 14;
+      const box = (xa, xb, a) => poly([[lean(xa, 0), y(xa)], [lean(xb, 0), y(xb)], [lean(xb, 1), y(xb) + Hh], [lean(xa, 1), y(xa) + Hh], [lean(xa, 0), y(xa)]], GOLD, a);
+      dyn(() => { const ls = RF.loads, mw = ls.map(l => W_(l[0], LBL()) + 10), spMin = W_("spare", LBL()) + W_("0.0", LBL()) + 14;
         const S = Math.max(mw.reduce((a, b) => a + b, 0), Math.min(RW - spMin, RW * Math.min(1, RF.bus / 6)));
         const pin = ls.map(() => false), ws = mw.slice();
         for (let p = 0; p < 5; p++) { let pf = 0, pk = 0, pn = 0, ch = false;
@@ -778,10 +815,10 @@ window.HudC25 = (function () {
           ls.forEach((l, i) => { if (pin[i]) return; ws[i] = pk > 0 ? (S - pf) * l[1] / pk : (S - pf) / pn; if (ws[i] < mw[i] - 1e-9) { pin[i] = true; ws[i] = mw[i]; ch = true; } });
           if (!ch) break; }
         let xc = RX0;
-        ls.forEach((l, i) => { const w = ws[i], xa = xc + 0.5, xb = xc + w - 1.5; box(xa, xb, 0.42);
-          const xm = (xa + xb) / 2; mic(l[0], xm - W_(l[0], LBL()) / 2 - (i === ls.length - 1 && ts > s + 1e-6 ? 3 : 0), Math.round(y(xm) + 8), { a: 0.8 }); xc += w; });
-        dash([1, 2], () => box(xc + 0.5, RX0 + RW, 0.22));
-        const xs = xc + 4 + (ts > s + 1e-6 ? 4 : 0), sp = Math.max(0, 6 - RF.bus).toFixed(1); mic("spare", xs, Math.round(y(xs) + 8), { a: 0.55 }); text(sp, xs + W_("spare", LBL()) + 4, Math.round(y(xs) + 8), { size: LBL(), col: GOLD, a: NORMAL });
+        ls.forEach((l, i) => { const w = ws[i], xa = xc + 0.5, xb = xc + w - 1.5; box(xa, xb, 0.55);
+          const xm = (xa + xb) / 2; mic(l[0], xm - W_(l[0], LBL()) / 2 + 1.5, Math.round(y(xm) + 8), { a: 0.8 }); xc += w; });
+        dash([1, 2], () => box(xc + 0.5, RX0 + RW, 0.38));
+        const xs = xc + 5.5 + (ts > s + 1e-6 ? 4 : 0), sp = Math.max(0, 6 - RF.bus).toFixed(1); mic("spare", xs, Math.round(y(xs) + 8), { a: 0.8 }); text(sp, xs + W_("spare", LBL()) + 4, Math.round(y(xs) + 8), { size: LBL(), col: GOLD, a: BRIGHT });
         busEnd = { rail: RX0 + RW, row: RX0 + RW, txtR: xs + W_("spare", LBL()) + 4 + W_(sp, LBL()) }; }); }
     /* cabin trace */
     { const xa = 1882, xb = 1970, yT = 790, yB = 806, Y = v => yB - (v - 20) / 2 * (yB - yT);
@@ -794,10 +831,10 @@ window.HudC25 = (function () {
         dot(xb, Y(pts[n]), 1.6, C_TOP, 1); mic("set " + RF.cabSet.toFixed(1), xb + (ts > s + 1e-6 ? 6 : 0), yB + 13, { align: "right", a: 0.7 }); }); }
     /* fuel on the slope */
     dyn(() => {
-      poly(sub(RS, RT * (1 - RF.fuel), RT).concat([[x0f, FL + 0.5]]), GOLD, BRIGHT, STRONG);
+      poly(sub(RS, RT * (1 - RF.fuel), RT).map(p => p[1] < 802.88 ? [1513.77, 802.88] : p).concat([[x0f, FL + 0.5]]), GOLD, BRIGHT, STRONG);   // SKETCH r4b fix: the fuel line stops at the chamfer's slope-side end, so no sharp old corner shows outside the chamfer
       const q = at(RS, RT * (1 - RF.fuel)), x = q[0], y = q[1], nx = q[3], ny = -q[2], px = x + nx * 13, py = y + ny * 13;
       const cy0 = Math.min(py + ny * 6 + nx * 4, py + ny * 6 - nx * 4, py), cellsNear = cy0 < 813.5;   // near the top of the edge the volts cells sit right of it: the pointer shows only its dot there, so no stray mark lands on the cells
-      if (cellsNear) dot(x, y, 2, C_TOP, 1);
+      if (cellsNear) y < 802.88 ? dot(1513.77, 802.88, 2, C_TOP, 1) : dot(x, y, 2, C_TOP, 1);   // SKETCH r4b fix: the slope's top is the chamfer's slope-side end (1513.77, 802.88), not the old sharp vertex
       else {
         tickAt(RS, -1, RF.fuel, 9, C_TOP, BRIGHT);
         poly([[px + nx * 6 - ny * 4, py + ny * 6 + nx * 4], [px, py], [px + nx * 6 + ny * 4, py + ny * 6 - nx * 4]], C_TOP, BRIGHT, STRONG); dot(x, y, 2.5, C_TOP, 1);
@@ -810,20 +847,21 @@ window.HudC25 = (function () {
     });
     /* thrust heat on the right floor */
     { const x0 = x0f, x1 = XR, w = x0 - x1, yT = FL, Hh = 6;
-      stat_(() => { line(x1, yT + Hh + 0.5, x0, yT + Hh + 0.5, GOLD, 0.3);
-        for (let i = 0; i <= 10; i++) { const x = Math.round(x0 - w * i / 10) + 0.5, maj = i % 5 === 0; line(x, yT + Hh + 1, x, yT + Hh + (maj ? 3 : 2), GOLD, maj ? 0.5 : 0.25); }
+      stat_(() => { line(x1, yT + Hh + 0.5, x0, yT + Hh + 0.5, GOLD, 0.5);
+        for (let i = 0; i <= 10; i++) { const x = Math.round(x0 - w * i / 10) + 0.5, maj = i % 5 === 0; line(x, yT + Hh + 1, x, yT + Hh + (maj ? 3 : 2), GOLD, maj ? 0.7 : 0.4); }
       });
-      dyn(() => { mic("hot " + Math.round(RF.hot * 100), x1 + (ts > s + 1e-6 ? -9 : 16), 984, { col: C_MID, a: BRIGHT });
-        const xt = x0 - w * RF.thrust, xh = x0 - w * RF.hot;
+      dyn(() => { const xt = x0 - w * RF.thrust, xh = x0 - w * RF.hot, ht = "hot " + Math.round(RF.hot * 100);
+        if (ts > s + 1e-6) mic(ht, x1 - 9, 984, { col: C_MID, a: BRIGHT });
+        else mic(ht, Math.max(xh, x1 + 18 + W_(ht, LBL()) / 2), 984, { col: C_MID, a: BRIGHT, align: "center" });   // 5f: the reading sits under its own marker, clear of the log's "now"
         for (let x = x0 - 2; x > x1 + 1; x -= 3) { const on = x > xt, hot = x <= xh;
-          const f = () => line(x - 0.5, yT + Hh, x - 2.5, yT + 1, on ? GOLD : hot ? C_TOP : GOLD, on ? (x - xt < 4 ? 1 : 0.8) : hot ? 0.3 : 0.12);
+          const f = () => line(x - 0.5, yT + Hh, x - 2.5, yT + 1, on ? GOLD : hot ? C_TOP : GOLD, on ? (x - xt < 4 ? 1 : 0.8) : hot ? 0.5 : 0.3);
           on ? glow(GOLD, f) : f(); }
         dash([1, 2], () => line(x1, yT + Hh + 5.5, xh, yT + Hh + 5.5, C_TOP, 0.6));
         shape("heat bar", xt, yT - 1, x0, yT + Hh + 6); shape("heat hot", x1, yT + Hh + 4.5, xh, yT + Hh + 6.5);   // the filled bar and the hot dash count against text in report().textHits
         glow(C_TOP, () => line(Math.round(xt) + 0.5, yT - 1, Math.round(xt) + 0.5, yT + Hh + 2, C_TOP, 1, STRONG));
         line(Math.round(xh) + 0.5, yT - 1, Math.round(xh) + 0.5, yT + Hh + 3, C_TOP, 0.9);
-        const tv = Math.round(RF.thrust * 100) + " %"; text(tv, x0 - (ts > s + 1e-6 ? 1 : 10), 984, { size: 12, col: C_MID, a: 1, align: "right" });
-        if (ts > s + 1e-6) lab("thrust heat", x0 - 1, 946, { align: "right" });   // grown text: the label sits above the bar (the fill and the hot dash run under it), off the row the readings share
+        const tv = Math.round(RF.thrust * 100) + " %"; text(tv, x0 - (ts > s + 1e-6 ? 1 : 10), ts > s + 1e-6 ? 946 : 984, { size: 12, col: C_MID, a: 1, align: "right" });
+        if (ts > s + 1e-6) lab("thrust heat", x0 - 1 - W_(tv, 12) - 8, 946, { align: "right" });   // 5f: the percent sits with the label on its row above the bar   // grown text: the label sits above the bar (the fill and the hot dash run under it), off the row the readings share
         else lab("thrust heat", x0 - 10 - W_(tv, 12) - 8, 984, { align: "right" }); }); }
     paintShip();
     paintLife();
@@ -846,7 +884,7 @@ window.HudC25 = (function () {
         ticks: [-0.64, -0.13, 0.43].map(u => { const x = Math.round(xs0 + fr(u) * (xs1 - xs0)) + 0.5; return [x, edge(x)]; }) };
     }
     const { bp, sk, sg, xs0, xs1, X, Yo, cx, cy, yb, lx, ly, ticks } = shipC;
-    const FIN = [1827, 814];   // the fin label
+    const FIN = [1815, 814];   // the fin label
     const rg = (x, y) => [X + (x - 640) * L / 590, Yo + (y - 330) * L / 590];   // the collar ring's corners (big ship, L 590 at 640,330)
     stat_(() => {
       head("ship", 1546, 926); mic("hull", 1546, 939, { a: 0.8 });
@@ -1014,8 +1052,8 @@ window.HudC25 = (function () {
     const B0 = 963, B1 = 938, ys = v => B0 - (B0 - B1) * v;
     stat_(() => {
       line(xs0, B0 + 0.5, xs1, B0 + 0.5, C_HULL, 0.25);
-      dash([3, 3], () => line(xs0, B1 + 0.5, xs1, B1 + 0.5, C_TOP, 0.5));
-      line(xs1 + 0.5, B1 - 3, xs1 + 0.5, B1 + 4, C_TOP, 0.5);   // end tick: the limit line's label hangs on it
+      dash([3, 3], () => line(xs0, B1 + 0.5, Math.min(xs1 - 6, 1810), B1 + 0.5, C_TOP, 0.5));
+      line(Math.min(xs1 - 6, 1810) + 0.5, B1 - 3, Math.min(xs1 - 6, 1810) + 0.5, B1 + 4, C_TOP, 0.5);   // end tick: the limit line's label hangs on it
       mic("lim", xs0 + 3, B1 - 5, { a: 0.75 });
       head("hull stress", xs0 - 16, B0 - 4, { align: "right", a: 0.85 });
       glow(C_TOP, () => { poly([rg(868, 198), rg(920, 208)], C_TOP, BRIGHT, STRONG);
@@ -1023,7 +1061,7 @@ window.HudC25 = (function () {
       ticks.forEach(([x, yy]) => { glow(C_TOP, () => line(x - 0.5, yy - 3.5, x - 0.5, yy + 4.5, C_TOP, BRIGHT, STRONG)); });
     });
     dyn(() => {
-      const pts = RF.stress.map((v, i) => [xs0 + (xs1 - xs0) * i / (RF.stress.length - 1), ys(v)]), pk = RF.stress.indexOf(Math.max.apply(null, RF.stress)), kx = pts[pk][0], ky = pts[pk][1];
+      const pts = RF.stress.map((v, i) => [xs0 + (Math.min(xs1 - 6, 1810) - xs0) * i / (RF.stress.length - 1), ys(v)]), pk = RF.stress.indexOf(Math.max.apply(null, RF.stress)), kx = pts[pk][0], ky = pts[pk][1];
       glow(C_HULL, () => poly(pts, C_HULL, NORMAL, HAIR));
       dash([1, 3], () => line(kx + 0.5, yb + 3, kx + 0.5, ky - 4, C_TOP, 0.55));
       glow(C_TOP, () => dot(kx, ky, 2, C_TOP, 1)); num(Math.round(RF.stress[pk] * 100) + " %", kx + 6, B1 - 5, { size: 11, col: C_HULL }); });
@@ -1034,38 +1072,41 @@ window.HudC25 = (function () {
     const BX0 = 1870, BX1 = 1976, BW = BX1 - BX0, BY = [880, 922], BH = 22, SX0 = 1858;   // 1976: 24 from the right edge, the margin the left wing keeps from the left
     const SY = [956, 976, 996], SL = [["temp", 500], ["p", 10000], ["rh", 100]];
     stat_(() => {
-      head("life", SX0, 858, { a: 0.85 });
+      head("life", SX0, 871, { a: 0.85 });
       SL.forEach((l, i) => { mic(l[0], SX0 - 4, SY[i], { align: "right" }); line(SX0, SY[i] + 4.5, BX1, SY[i] + 4.5, C_TOP, 0.3);
         line(BX1 - 0.5, SY[i] + 2.5, BX1 - 0.5, SY[i] + 6.5, C_TOP, 0.3); });
     });
     const tick = (i, v, col, txt, right) => { const u = Math.max(0, Math.min(1, v / SL[i][1])), x = Math.round(SX0 + (BX1 - SX0 - 1) * u) + 0.5, y = SY[i];
       glow(col, () => line(x, y + 2.5, x, y + 6.5, col, BRIGHT, STRONG));
       text(txt, right ? BX1 : SX0, y, { size: 11, col, a: BRIGHT, align: right ? "right" : "left" }); };
-    const box = (x, y, w, col, a) => { c.fillStyle = rgba(col, a); c.fillRect(x, y, w, BH); };
+    const box = (x, y, w, col, a) => { c.fillStyle = rgba(col, a); c.beginPath(); c.moveTo(lean(x, 0), y); c.lineTo(lean(x + w, 0), y); c.lineTo(lean(x + w, 1), y + BH); c.lineTo(lean(x, 1), y + BH); c.closePath(); c.fill(); };
+    const pline = (x, y, col, a) => line(lean(x, 0), y, lean(x, 1), y + BH, col, a);
+    const outl = (y, col) => { c.strokeStyle = rgba(col, NORMAL); c.lineWidth = HAIR; c.beginPath(); c.moveTo(lean(BX0, 0), y + 0.5); c.lineTo(lean(BX1, 0), y + 0.5); c.lineTo(lean(BX1, 1), y + BH - 0.5); c.lineTo(lean(BX0, 1), y + BH - 0.5); c.closePath(); c.stroke(); };
+    const TX = BX0 + 6;   // text clears the leaning left edge by 2 at its top line
     dyn(() => {
       /* the edges measure from each gas's calm value and ignore its calm swing, so the bars sit still until a site disturbs the air */
       const dz = (v, c0, w) => { const d = v - c0; return Math.abs(d) <= w ? 0 : d - Math.sign(d) * w; };
-      const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = 8, NV = 10, LA = ts > s + 1e-6 ? 9.1 : 8.3, LB = ts > s + 1e-6 ? 19.5 : 18.6;   // the two baselines: the text grows where a small screen scales it, so its pair sits lower; 10.4 apart is one clear row between the lines (report() counts less as a hit) and keeps text()'s block-clear from pushing the value onto the bottom edge
+      const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = 8, NV = 10, LA = ts > s + 1e-6 ? 9.1 : 8.3, LB = ts > s + 1e-6 ? 19.5 : 18.6;   // the two baselines: the text grows where a small screen scales it, so its pair sits lower; about 10 apart is 2 clear between the 9 and 10 px lines, centred in the bar (report() counts less as a hit) and keeps text()'s block-clear from pushing the value onto the bottom edge
       /* human: n2 | o2 | trace */
       const o2 = 20.95 + dz(RF.o2n, 20.95, 0.05), n2 = 78, xo = BX0 + pc(n2), xt = BX0 + pc(n2 + o2), y0 = BY[0];
       box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BX1 - xt, C_TOP, 0.12);
-      [xo, xt].forEach(x => line(Math.round(x) + 0.5, y0, Math.round(x) + 0.5, y0 + BH, C_TOP, 0.9));
-      c.strokeStyle = rgba(C_TOP, NORMAL); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y0 + 0.5, BW - 1, BH - 1);
-      text("human", BX0 + 4, y0 + LA, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
-      text("n2 78", BX0 + 4, y0 + LB, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
+      [xo, xt].forEach(x => pline(x, y0, C_TOP, 0.9));
+      outl(y0, C_TOP);
+      text("human", TX, y0 + LA, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
+      text("n2 78", TX, y0 + LB, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
       text("co2 " + (RF.co2n / 1e4).toFixed(2), BX1, y0 - 6, { size: NS, col: C_TOP, a: BRIGHT, align: "right", ls: 0 });
       text("o2", (xo + xt) / 2, y0 + LA, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });
       text(Math.round(RF.o2n) + "", (xo + xt) / 2, y0 + LB, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
       /* lower: co2 | h2so4 | trace */
       const co = 96 + dz(RF.co2L, 96, 0.5), hs = 3.2 + dz(RF.h2so4, 3.2, 0.08), xh = BX0 + pc(co), xe = BX0 + pc(co + hs), y1 = BY[1];
       box(BX0, y1, xh - BX0, C_HULL, 0.12); box(xh, y1, xe - xh, C_HULL, 0.2); box(xe, y1, BX1 - xe, C_HULL, 0.12);
-      [xh, xe].forEach(x => line(Math.round(x) + 0.5, y1, Math.round(x) + 0.5, y1 + BH, C_HULL, 0.9));
-      c.strokeStyle = rgba(C_HULL, NORMAL); c.lineWidth = HAIR; c.strokeRect(BX0 + 0.5, y1 + 0.5, BW - 1, BH - 1);
-      text("lower", BX0 + 4, y1 + LA, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
-      text("co2 " + Math.round(RF.co2L), BX0 + 4, y1 + LB, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
+      [xh, xe].forEach(x => pline(x, y1, C_HULL, 0.9));
+      outl(y1, C_HULL);
+      text("lower", TX, y1 + LA, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
+      text("co2 " + Math.round(RF.co2L), TX, y1 + LB, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
       text("h2so4 " + RF.h2so4.toFixed(1), BX1, y1 - 6, { size: NS, col: C_HULL, a: BRIGHT, align: "right", ls: 0 });
       /* the safe band under the breathed segment: o2 19.5 to 23.5, h2so4 2.0 to 4.5 */
-      [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(Math.min(BX1 - 1, b[1] + pc(v))) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
+      [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(lean(Math.min(BX1 - 1, b[1] + pc(v)), 1)) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
       tick(0, RF.cabin, C_TOP, String(Math.round(RF.cabin))); tick(0, RF.tL, C_HULL, String(Math.round(RF.tL)), 1);
       tick(1, RF.kpaN, C_TOP, String(Math.round(RF.kpaN))); tick(1, RF.kpaL, C_HULL, String(Math.round(RF.kpaL)), 1);
       tick(2, RF.rhN, C_TOP, String(Math.round(RF.rhN))); tick(2, RF.rhL, C_HULL, String(Math.round(RF.rhL)), 1);
@@ -1081,7 +1122,7 @@ window.HudC25 = (function () {
       const all = src.slice(-5), nw = all[all.length - 1], prior = all.slice(0, -1), n = prior.length, k = ts / s;
       const mark = l => /^(warn|err|crit)/.test(l.kind || "") ? "!" : ">", shownOf = l => l.text.slice(0, l.shown == null ? l.text.length : l.shown);
       const pcut = [];
-      prior.forEach((l, i) => { const y = 905 + (i - (n - 4)) * 15, a = [QUIET, 0.5, 0.64, 0.8][Math.max(0, Math.min(3, i - (n - 4)))];
+      prior.forEach((l, i) => { const y = 905 + (i - (n - 4)) * 15, a = [0.55, 0.62, 0.7, 0.8][Math.max(0, Math.min(3, i - (n - 4)))];
         let pt = shownOf(l); const key = pt + "|" + k, hit = cutC.get(key);
         if (hit) { pt = hit.t; pcut[i] = hit.cut; }
         else { const room = 1206 - 806; c.font = `500 ${10 * k}px "IBM Plex Mono", monospace`; c.letterSpacing = (0.4 * k) + "px";
