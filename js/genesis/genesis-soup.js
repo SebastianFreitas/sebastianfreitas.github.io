@@ -22,9 +22,23 @@ window.GenSoup = (function () {
   const N_EXTRA = 56;
   const N_HUNT = 12;
 
+  /* the last drift pose: soup ends on it and the eye beat starts from it */
+  const FINAL_K = 13;
+
   function hash(i) {
     const s = Math.sin(i * 127.1 + 311.7) * 43758.5453;
     return s - Math.floor(s);
+  }
+
+  /* appear time of dot i: one of 0, 0.15 .. 0.60 s */
+  function appear(i) {
+    return Math.min(4, Math.floor(hash(i * 13 + 5000) * 5)) * 0.15;
+  }
+
+  /* radius factor while a dot appears: hidden, half, full */
+  function appearScale(ta, t, reduced) {
+    if (reduced || t >= ta + 0.15) return 1;
+    return t >= ta ? 0.5 : 0;
   }
 
   let cacheKey = "";
@@ -32,6 +46,8 @@ window.GenSoup = (function () {
   let blues = [];
   let extras = [];
   let hunters = [];
+  let curW = 0;
+  let curH = 0;
 
   function build(W, H) {
     const m = Math.min(W, H);
@@ -43,7 +59,7 @@ window.GenSoup = (function () {
       const x = (0.12 + hash(i * 3 + 1) * 0.76) * W;
       const y = (0.18 + hash(i * 3 + 2) * 0.64) * H;
       const r = m * (0.006 + hash(i * 3 + 3) * 0.008);
-      reds.push({ x, y, r, r0: r, eats: 0 });
+      reds.push({ x, y, r, r0: r, eats: 0, ta: appear(i) });
     }
     for (let j = 0; j < N_BLUE; j++) {
       const i = N_RED + j;
@@ -57,7 +73,7 @@ window.GenSoup = (function () {
         const d = dx * dx + dy * dy;
         if (d < bestD) { bestD = d; best = k; }
       }
-      blues.push({ x, y, r, eater: best, nearRed: best, bestD, alive: false, te: 0 });
+      blues.push({ x, y, r, eater: best, nearRed: best, bestD, alive: false, te: 0, ta: appear(i) });
     }
     /* the 4 blues farthest from their nearest red survive the beat; ties
        go to the lower index */
@@ -86,48 +102,54 @@ window.GenSoup = (function () {
         if (Math.hypot(x - surv[s].x, y - surv[s].y) < 0.08 * m) clear = false;
       }
       if (!clear) continue;
-      const e = { x, y, r, i, alive: false, te: 0 };
+      const e = { x, y, r, i, alive: false, te: 0, ta: appear(i) };
       extras.push(e);
       meals.push(e);
     }
 
-    /* hunters: farthest-point sampling from the reds, first the red nearest
-       the frame centre */
+    /* hunters: one per cell of a 4x3 grid over the dots' area, the red
+       nearest each cell centre (rows 0.26 / 0.5 / 0.74 H) */
     hunters = [];
     const picked = [];
-    let first = 0, firstD = Infinity;
-    for (let i = 0; i < reds.length; i++) {
-      const d = Math.hypot(reds[i].x - W / 2, reds[i].y - H / 2);
-      if (d < firstD) { firstD = d; first = i; }
-    }
-    picked.push(first);
-    while (picked.length < N_HUNT) {
-      let far = -1, farD = -1;
+    for (let c = 0; c < N_HUNT; c++) {
+      const gx = (0.12 + 0.76 * ((c % 4) + 0.5) / 4) * W;
+      const gy = (0.18 + 0.64 * (Math.floor(c / 4) + 0.5) / 3) * H;
+      let near = -1, nearD = Infinity;
       for (let i = 0; i < reds.length; i++) {
         if (picked.indexOf(i) >= 0) continue;
-        let dm = Infinity;
-        for (let p = 0; p < picked.length; p++) {
-          dm = Math.min(dm, Math.hypot(reds[i].x - reds[picked[p]].x, reds[i].y - reds[picked[p]].y));
-        }
-        if (dm > farD) { farD = dm; far = i; }
+        const d = Math.hypot(reds[i].x - gx, reds[i].y - gy);
+        if (d < nearD) { nearD = d; near = i; }
       }
-      picked.push(far);
+      picked.push(near);
     }
     for (let h = 0; h < picked.length; h++) {
-      reds[picked[h]].hunter = true;
+      const hr = reds[picked[h]];
+      hr.hunter = true;
+      hr.ta = 0;
+      hr.r0 = hr.r = Math.max(hr.r0, 0.010 * m);
       hunters.push({ ri: picked[h], meals: [], shiftX: 0, shiftY: 0 });
     }
-    /* every meal goes to the hunter whose home is nearest */
-    for (let q = 0; q < meals.length; q++) {
-      let best = 0, bestD = Infinity;
+    /* each hunter eats at most ceil(meals / hunters); meals go nearest-first
+       (by distance to the nearest hunter) to the nearest hunter with room */
+    const cap = Math.ceil(meals.length / hunters.length);
+    const mealD = (q, h) => Math.hypot(reds[hunters[h].ri].x - meals[q].x, reds[hunters[h].ri].y - meals[q].y);
+    const mealNear = meals.map((e, q) => {
+      let d = Infinity;
+      for (let h = 0; h < hunters.length; h++) d = Math.min(d, mealD(q, h));
+      return d;
+    });
+    const mealOrder = meals.map((e, q) => q).sort((a, b) => mealNear[a] - mealNear[b] || a - b);
+    for (let o = 0; o < mealOrder.length; o++) {
+      const q = mealOrder[o];
+      let best = -1, bestD = Infinity;
       for (let h = 0; h < hunters.length; h++) {
-        const rd = reds[hunters[h].ri];
-        const d = Math.hypot(rd.x - meals[q].x, rd.y - meals[q].y);
+        if (hunters[h].meals.length >= cap) continue;
+        const d = mealD(q, h);
         if (d < bestD) { bestD = d; best = h; }
       }
       hunters[best].meals.push(meals[q]);
     }
-    /* greedy chain nearest-first, then meals spread evenly over 1.0..5.6 s,
+    /* greedy chain nearest-first, then meals spread evenly over 1.0..6.3 s,
        each hunter on its own stagger */
     for (let h = 0; h < hunters.length; h++) {
       const hu = hunters[h];
@@ -144,32 +166,20 @@ window.GenSoup = (function () {
         chain.push(nx);
         cx = nx.x; cy = nx.y;
       }
+      /* walk the chain home-last: the hunter ends near its own grid cell */
+      chain.reverse();
       hu.meals = chain;
       const lo = 1.0 + 0.04 * h;
-      const hi = 5.6 - 0.04 * ((h * 5) % 12);
+      const hi = 6.3 - 0.04 * ((h * 5) % 12);
       for (let q = 0; q < chain.length; q++) {
         chain[q].te = chain.length === 1 ? (lo + hi) / 2 : lo + (hi - lo) * q / (chain.length - 1);
       }
     }
-    /* no final hunter disc may overlap a survivor's: move the last rest spot
-       straight away until clear by 0.01 m */
-    for (let h = 0; h < hunters.length; h++) {
-      const hu = hunters[h];
-      const st = hunterState(hu, Infinity, 12, m);
-      for (let s = 0; s < surv.length; s++) {
-        const dx = st.x + hu.shiftX - surv[s].x, dy = st.y + hu.shiftY - surv[s].y;
-        const d = Math.hypot(dx, dy) || 1;
-        const need = st.r + surv[s].r + 0.01 * m;
-        if (d < need) {
-          hu.shiftX += dx / d * (need - d);
-          hu.shiftY += dy / d * (need - d);
-        }
-      }
-    }
+    curW = W; curH = H;
   }
 
   function growth(r0, eats) {
-    return r0 * Math.pow(1.25, Math.min(eats, 5));
+    return r0 * Math.pow(1.3, Math.min(eats, 6));
   }
 
   function jitter(i, k, m) {
@@ -201,6 +211,65 @@ window.GenSoup = (function () {
     const r = growth(d.r0, eats);
     if (t >= b.te - 0.25) return { x: bx + 0.2 * b.r - r, y: by, r };
     return { x: bx - b.r - r, y: by, r };
+  }
+
+  /* where survivor b stands at time t: its jitter, then pushed away from its
+     nearest red in two held steps */
+  function survivorAt(b, t, k, m, reduced) {
+    const jb = jitter(b.i, k, m);
+    let x = b.x + jb[0], y = b.y + jb[1];
+    const steps = reduced ? 2 : (t >= 6.0 ? 1 : 0) + (t >= 6.5 ? 1 : 0);
+    if (steps > 0) {
+      const red = reds[b.nearRed];
+      let dx = b.x - red.x, dy = b.y - red.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      x += dx / len * 0.02 * m * steps;
+      y += dy / len * 0.02 * m * steps;
+    }
+    return { x, y, r: b.r };
+  }
+
+  /* all hunter discs at time t, pushed apart until no two overlap and none
+     covers a survivor (0.003 m margin), kept inside the frame */
+  function hunterLayout(t, k, m, reduced) {
+    const sts = hunters.map((hu) => hunterState(hu, t, k, m));
+    const sv = [];
+    for (let j = 0; j < blues.length; j++) if (blues[j].alive) sv.push(survivorAt(blues[j], t, k, m, reduced));
+    const gap = 0.003 * m;
+    for (let pass = 0; pass < 300; pass++) {
+      let moved = false;
+      for (let h = 0; h < sts.length; h++) {
+        const a = sts[h];
+        for (let s = 0; s < sv.length; s++) {
+          const dx = a.x - sv[s].x, dy = a.y - sv[s].y;
+          const d = Math.hypot(dx, dy) || 1e-6;
+          const need = a.r + sv[s].r + gap;
+          if (d < need) {
+            a.x += dx / d * (need - d) * 1.01; a.y += dy / d * (need - d) * 1.01;
+            moved = true;
+          }
+        }
+        for (let g = h + 1; g < sts.length; g++) {
+          const c = sts[g];
+          const dx = a.x - c.x, dy = a.y - c.y;
+          const d = Math.hypot(dx, dy) || 1e-6;
+          const need = a.r + c.r + gap;
+          if (d < need) {
+            const e = (need - d) / 2 * 1.01;
+            a.x += dx / d * e; a.y += dy / d * e;
+            c.x -= dx / d * e; c.y -= dy / d * e;
+            moved = true;
+          }
+        }
+      }
+      if (!moved) break;
+      for (let h = 0; h < sts.length; h++) {
+        const a = sts[h];
+        a.x = Math.min(0.94 * curW - a.r, Math.max(0.06 * curW + a.r, a.x));
+        a.y = Math.min(curH - a.r, Math.max(a.r, a.y));
+      }
+    }
+    return sts;
   }
 
   function drawShaded(ctx, x, y, r, fill, shade, m) {
@@ -332,7 +401,7 @@ window.GenSoup = (function () {
   function finalReds(W, H) {
     ensure(W, H);
     const m = Math.min(W, H);
-    const k = 12;
+    const k = FINAL_K;
     const out = [];
     for (let i = 0; i < reds.length; i++) {
       const d = reds[i];
@@ -340,15 +409,16 @@ window.GenSoup = (function () {
       const y = d.y + (hash(i * 7 + k + 1000) - 0.5) * m * 0.012;
       out.push({ x, y, r: d.r0 });
     }
+    const sts = hunterLayout(Infinity, k, m, false);
     for (let h = 0; h < hunters.length; h++) {
-      const st = hunterState(hunters[h], Infinity, k, m);
+      const st = sts[h];
       out[hunters[h].ri] = { x: st.x, y: st.y, r: st.r };
     }
     return out;
   }
 
   function calcFinalBlues(m) {
-    const k = 12;
+    const k = FINAL_K;
     const out = [];
     for (let j = 0; j < blues.length; j++) {
       const b = blues[j];
@@ -381,8 +451,8 @@ window.GenSoup = (function () {
 
     drawBackdrop(ctx, W, H);
 
-    /* drift: held steps, a new pose every 0.5 s (frozen past t=6 or reduced) */
-    const tDrift = Math.min(t, 6.0);
+    /* drift: held steps, a new pose every 0.5 s (frozen past t=6.5 or reduced) */
+    const tDrift = Math.min(t, FINAL_K / 2);
     const k = reduced ? 0 : Math.floor(tDrift * 2);
 
     /* draw the reds that never eat */
@@ -390,7 +460,9 @@ window.GenSoup = (function () {
       const d = reds[i];
       if (d.hunter) continue;
       const jr = jitter(i, k, m);
-      drawShaded(ctx, d.x + jr[0], d.y + jr[1], d.r0, PAL.rose, PAL.roseShade, m);
+      const sc = appearScale(d.ta, t, reduced);
+      if (!sc) continue;
+      drawShaded(ctx, d.x + jr[0], d.y + jr[1], d.r0 * sc, PAL.rose, PAL.roseShade, m);
     }
 
     /* draw remaining blues, old and extra */
@@ -398,12 +470,14 @@ window.GenSoup = (function () {
     for (let j = 0; j < all.length; j++) {
       const b = all[j];
       if (!b.alive && t >= b.te) continue;
+      const sc = appearScale(b.ta, t, reduced);
+      if (!sc) continue;
       const jb = jitter(b.i, k, m);
       let x = b.x + jb[0], y = b.y + jb[1];
       if (b.alive) {
         /* cornered: two held steps push the survivor further from its
            nearest red, away in a straight line */
-        const steps = reduced ? 2 : (t >= 5.5 ? 1 : 0) + (t >= 6.0 ? 1 : 0);
+        const steps = reduced ? 2 : (t >= 6.0 ? 1 : 0) + (t >= 6.5 ? 1 : 0);
         if (steps > 0) {
           const red = reds[b.nearRed];
           let dx = b.x - red.x, dy = b.y - red.y;
@@ -413,13 +487,15 @@ window.GenSoup = (function () {
           y += dy * 0.02 * m * steps;
         }
       }
-      drawShaded(ctx, x, y, b.r, PAL.blueLit, PAL.blue, m);
+      drawShaded(ctx, x, y, b.r * sc, PAL.blueLit, PAL.blue, m);
     }
 
     /* hunters on top */
+    const sts = hunterLayout(t, k, m, reduced);
     for (let h = 0; h < hunters.length; h++) {
-      const st = hunterState(hunters[h], t, k, m);
-      drawShaded(ctx, st.x, st.y, st.r, PAL.rose, PAL.roseShade, m);
+      const st = sts[h];
+      const sc = appearScale(0, t, reduced);
+      drawShaded(ctx, st.x, st.y, st.r * sc, PAL.rose, PAL.roseShade, m);
     }
   }
 
