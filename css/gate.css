@@ -39,7 +39,7 @@ html.gate-exit main #bhud, html.gate-exit main #bhud-fast { transition: opacity 
 /* the scene itself (canvas, legs strip, scroll-less HUD frame) is held out too while the gate is up, so a canvas that paints in pieces or a
    scrim that thins never shows it; on exit the scene fades in first (0.3 s), the HUD canvases above follow */
 html.gate-lock:not(.gate-exit) main .bridge-hero.live #bridge-canvas, html.gate-lock:not(.gate-exit) main #bridge-canvas,
-html.gate-lock:not(.gate-exit) main #bridge-legs, html.gate-lock:not(.gate-exit) main .bridge-hero.live .bridge-hud { opacity: 0; }
+html.gate-lock:not(.gate-exit) main #bridge-legs, html.gate-lock:not(.gate-exit) main .bridge-hero.live .arch { opacity: 0; }
 html.gate-exit main #bridge-canvas, html.gate-exit main #bridge-legs { transition: opacity 0.3s ease-out; }
 main .bridge-scroll.hud-click { transition: color 0.2s, border-color 0.2s, opacity 0.35s ease-out; transition-delay: 0s, 0s, 0.07s; }
 

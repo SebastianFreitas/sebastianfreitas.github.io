@@ -25,7 +25,7 @@ Owner's words → code names. Add a line when the owner uses a word the code doe
 - beacon (the code says lamp): js/bridge/lamp.js (adblockers drop "beacon"); beacon claims in bridge-marks.js; roster js/bridge/marks.js
 - the gate (loading screen once per tab: name, line and one centred progress bar, opens by itself): js/site/entry.js (load kind), js/site/intro.js (bar, steps, exit), css/gate.css
 - the level chip, rank card, level burst: js/site/xp.js (chip, ranks), js/site/surge.js (burst, card), css/beacon.css
-- the cutscene journal (gear/folder button and its panel): js/bridge/bridge-panel.js
+- the archive (lore and cutscenes panel, `#arch`): js/bridge/bridge-panel.js
 - the readout, the log, the voice: js/bridge/bridge-log.js (typed queue), bridge-voice.js (what it says), bridge-readout.js (HUD glue)
 - the places that bend the instruments: js/bridge/bridge-sites.js (SITES, GD_SITES), bridge-env.js
 - depth nodes, lore beacons: js/depths/ (depths.js core, one file per cluster), js/depths/lore.js (Rex, Watcher, Void, Mainland notes)
@@ -188,7 +188,7 @@ does not — it is pure data, no dependency on `B`.
 | `bridge-motifs.js` | The four motif drawers lifted from `archive/gamedev` | `window.BridgeMotifs {draw}` |
 | `bridge-marks.js` | `drawCue`/`drawCueLine`/`drawMarks`, `marksSettled`; debug `beaconReport` | `B.drawMarks marksSettled` |
 | `bridge-poi.js` | Beacon detect-then-scan beat: brackets + POINT OF INTEREST label at range, 1 s SCANNING plate (name, percent, fill) above the ship on contact, then `fileMark` awards; cancels if the ship leaves; colour from `--hud-lamp-rgb` | `B.poiScan poiStep drawPoi` |
-| `bridge-panel.js` | Cutscene journal panel, Data Archive spine under the folder (`#arch`, `buildArchive`), Instruments scale, view persistence | `B.applyPendingView saveView`; `window.__bridgeRefit` |
+| `bridge-panel.js` | Archive panel (`#arch`, `buildArchive`: lore list, cutscenes list, header folds it), Instruments scale, view persistence | `B.applyPendingView saveView`; `window.__bridgeRefit` |
 | `bridge-depths.js` | `spawnDepth`, `revealDepths` (runs once at load, again on `pageshow`/`storage`); debug `depthsReport`, `depthsReveal`, `depthAlpha` (read by `js/world`) | `B.spawnDepth revealDepths`; `window.depthAlpha` |
 | `bridge-env.js` | The environment model | `B.env stepEnv`; `window.envReport` |
 | `bridge-readout.js` | `B.voice = BridgeVoice.create` (voice state carries `env`) | `B.takeDamage runRepair checkRegion reportFiled updateHUD drawInstruments` |
@@ -211,7 +211,7 @@ does not — it is pure data, no dependency on `B`.
 - `bridge-input.js`: `coversViewport` sets `B.visible` only while `#bridge-hero` covers the viewport (passive scroll + resize), so the loop pauses the moment anything else shows
 - `bridge-input.js`: `markAt`, `clientToCourse`, `courseForMark`, `beginBurn`, `endBurn`, `retargetFromPointer`, listeners, `coversViewport`/`syncCover`, `onPortrait`
 - `bridge-panel.js`: `B.log = BridgeLog.create(null)`, mounts `HudC25` and `B.fitHud` (no flag; phones get no HUD, D25)
-- `bridge-panel.js`: cutscene journal (Full intro + seen scenes, rebuilt on open and `site:genesis-done`): `applyPendingView`, `saveView`, journal/folder button, `site:genesis-start`/`-done`, `drawIris`
+- `bridge-panel.js`: archive (lore + Full intro and seen scenes, rebuilt on claim and `site:genesis-done`): `applyPendingView`, `saveView`, `site:genesis-start`/`-done`, `drawIris`
 - `bridge-panel.js` publishes: `B.applyPendingView saveView fitHud`
 - `bridge-env.js`: `B.env = {chaos, future, nomic, wear, jitter, sway, glare, rad, heat, contained, link, frozen, echo, g, rho, twin, gAnom, tag, site, siteName, w, n1, n2, n3, t, sig}`;
 - `bridge-env.js` `env.sig`: up to 3 fixed per-site signatures `{id "sg-nnnn", cls, s, pat [Hz, ratio, rough], inst}` (readings only; class from the site's strongest field);
@@ -734,7 +734,7 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 | Landmarks / beacons | `js/bridge/marks.js` `MARKS`; gated extras `js/depths/*` |
 | Depth node spawn / reveal / fly-in | `js/bridge/bridge-depths.js`; timing consts `FLY_*` in `bridge.js` |
 | Notes and hints | `js/bridge/bridge-notes.js` |
-| View persistence, iris FX, cutscene journal | `js/bridge/bridge-panel.js` |
+| View persistence, iris FX, archive (lore, cutscenes) | `js/bridge/bridge-panel.js` |
 | Environment model / place readings | `js/bridge/bridge-env.js` (`B.env`, `B.stepEnv`) |
 | Readout text | `js/bridge/bridge-voice.js` `ZONES`; site lines in `js/bridge/bridge-sites.js` `lines()`; glue and hull damage in `bridge-readout.js` |
 | HUD | `js/hud/hud-c25.js`, models `hud-models.js`, sys model `tiles-sys.js`; clock and alarms `instruments.js` |
@@ -781,7 +781,7 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 All keys are in `js/lib/util.js` `Util.KEYS`: PROFILE `arcanis.profile.v1`
 (xp.js; `{name, ref, level, claimed, seen, readOrder}`, `readOrder` = beacon ids in read order, absent on old profiles), HINTS `arcanis.hints.v2` (bridge-notes.js), VIEW `arcanis.view.v1`
 session (bridge-panel/entry), SECTOR `arcanis.sector.v1` (bridge-panel/entry),
-GEAR_SEEN (bridge-panel.js), GLIMPSE_SEEN `arcanis.glimpse.seen` (surge.js; set when the glimpse card shows, so the cutscene's card appears once), SW_CLEANUP (index.html head), HUD_WING `arcanis.hudwing.v1` (hud-c25.js; wing scale 1 / 1.25 / 1.5 / 1.75),
+GLIMPSE_SEEN `arcanis.glimpse.seen` (surge.js; set when the glimpse card shows, so the cutscene's card appears once), SW_CLEANUP (index.html head), HUD_WING `arcanis.hudwing.v1` (hud-c25.js; wing scale 1 / 1.25 / 1.5 / 1.75),
 ENTERED `arcanis.entered.v1` (sessionStorage; intro.js `finish()` writes it when the gate is exited, the index.html head script then adds `html.gate-skip` on later loads in the tab).
 `?reset=1` wipes every key with the PREFIX.
 

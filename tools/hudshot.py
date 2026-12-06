@@ -130,7 +130,7 @@ def run(a):
                 print("shot:", out_dir / (name + ("-burn" if a.burn else "") + ".png"))
                 print("report:", held if a.burn else json.dumps(page.evaluate(REPORT)))
                 print("modes:", page.evaluate("""() => {
-                    const m = document.getElementById('bridge-modes'), r = m && m.getBoundingClientRect(), sb = HudC25.report().span.box;
+                    const m = document.getElementById('arch'), r = m && m.getBoundingClientRect(), sb = HudC25.report().span.box;
                     if (!r || !r.width) return 'none';
                     const meets = !!sb && r.left < sb.r && r.right > sb.l && r.top < sb.b && r.bottom > sb.t;
                     return [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10).join(',') + '  meets span: ' + (meets ? 'yes' : 'no');

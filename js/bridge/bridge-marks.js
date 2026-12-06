@@ -25,10 +25,13 @@
   function bottomOf(el) {
     const host = ctx.canvas.getBoundingClientRect();
     const r = el && el.getBoundingClientRect();
-    return r && r.width > 0 && getComputedStyle(el).display !== "none" ? r.bottom - host.top : 0;
+    return r && r.width > 0 ? r.bottom - host.top : 0;
   }
   function measureBoxes() {
-    archBot = bottomOf(document.getElementById("arch"));
+    /* the cues clear the whole panel while it is open on wide; folded, or narrow (a brief overlay), only its header, so they do not jump when it opens */
+    const arch = document.getElementById("arch");
+    const head = arch && arch.querySelector(".arch-head");
+    archBot = bottomOf(arch && (arch.classList.contains("shut") || arch.classList.contains("narrow")) && head ? head : arch);
     tabBot = bottomOf(document.querySelector(".bridge-scroll"));
   }
   addEventListener("resize", measureBoxes);
@@ -37,6 +40,14 @@
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(measureBoxes);
     for (const el of [document.getElementById("arch"), document.querySelector(".bridge-scroll")]) if (el) ro.observe(el);
+  }
+  /* shut/narrow flipping changes which box the cues clear even when the panel's size does not */
+  const archEl = document.getElementById("arch");
+  if (archEl && window.MutationObserver) {
+    const fold = () => archEl.classList.contains("shut") + "" + archEl.classList.contains("narrow");
+    let lastFold = fold();
+    new MutationObserver(() => { const f = fold(); if (f !== lastFold) { lastFold = f; measureBoxes(); } })
+      .observe(archEl, { attributes: true, attributeFilter: ["class"] });
   }
   measureBoxes();
 

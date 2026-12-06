@@ -32,14 +32,6 @@ html.genesis-on .bridge-line { display: none; }   /* the cutscene is colourless 
 .bridge-legs { position: relative; z-index: 0; height: 0; pointer-events: none; }
 #bridge-legs { position: absolute; top: 0; left: 0; display: block; width: 100%; height: clamp(7.5rem, 16vh, 9.5rem); }
 /* ---- HUD ---- */
-.bridge-hud {
-  position: absolute; z-index: 10; pointer-events: none;
-  font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.14em;
-  text-transform: uppercase; color: var(--sage-dim);
-  text-shadow: 0 1px 12px rgba(0,0,0,0.95);
-  opacity: 0; transition: opacity 0.6s;
-}
-.bridge-hero.live .bridge-hud { opacity: 1; }
 /* HUD C25: one canvas over the bridge (no HUD on a phone, D25) */
 #bhud, #bhud-fast { display: block; position: absolute; left: 0; top: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 0.6s; }
 .bridge-hero.live #bhud, .bridge-hero.live #bhud-fast { opacity: 1; }
@@ -248,37 +240,6 @@ html[data-hud="violet"] {
   transition: color 0.2s, border-color 0.2s;
 }
 .bridge-scroll.hud-click:hover, .bridge-scroll.hud-click:focus-visible { border-right-color: rgb(var(--hud-gold-rgb)); }
-/* ---- cutscene panel: top left under the top bar; on wide screens the
-   archive sits under its folder and the cutscene list opens beside it ---- */
-#bridge-modes {
-  left: var(--gutter); top: 5.6rem; transform: none;
-  right: auto; bottom: auto;
-}
-.modes-panel {
-  pointer-events: auto;
-  display: none;
-  position: absolute; left: 0; top: 44px;
-  flex-direction: column; gap: 0.15rem;
-  min-width: 11rem;
-  padding: 0.2rem 0 0.2rem 1rem;
-  text-shadow: 0 1px 8px rgba(0,0,0,0.95);
-}
-.modes-panel::before {
-  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px;
-  background: rgb(var(--hud-gold-rgb) / 0.42);
-}
-.modes-panel::after {
-  content: ""; position: absolute; left: 0; top: 2px; width: 3rem; height: 1px;
-  background: linear-gradient(90deg, rgb(var(--hud-gold-rgb) / 0.42), transparent);
-}
-#bridge-modes.open .modes-panel { display: flex; }
-.modes-head {
-  margin-bottom: 0.4rem; padding: 0 14px 0.3rem 0;
-  font-family: var(--type-mono); font-size: var(--hud-label-size); line-height: 1; letter-spacing: 0.08em;
-  text-transform: lowercase; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a));
-}
-.modes-list { display: flex; flex-direction: column; gap: 0.1rem; max-height: calc(60vh - 3rem); overflow-y: auto; }
-.modes-btn { text-align: left; white-space: nowrap; padding: 6px 14px 6px 0; text-transform: lowercase; }
 /* one look for every clickable HUD element: gold diamond, normal alpha, bright gold on hover, hair focus ring */
 .hud-click {
   display: flex; align-items: center; gap: 0.55rem;
@@ -295,100 +256,36 @@ html[data-hud="violet"] {
 .hud-click:hover, .hud-click:focus-visible { color: rgb(var(--hud-gold-rgb)); }
 .hud-click:hover::before, .hud-click:focus-visible::before { background: rgb(var(--hud-gold-rgb)); }
 .hud-click:focus-visible { outline: var(--hud-hair) solid rgb(var(--hud-gold-rgb) / 0.75); outline-offset: 3px; }
-/* the cutscene journal: a folder button that opens the list below it */
-.modes-gear {
-  display: flex;
-  pointer-events: auto; cursor: pointer;
-  align-items: center; justify-content: center;
-  justify-content: flex-start; width: auto; height: 40px; padding: 0 6px 0 0;
-  position: relative;
-}
-#bridge-modes.open .modes-gear { color: rgb(var(--hud-gold-rgb)); }
-.modes-gear:focus-visible { outline-offset: 0; }
-@media (prefers-reduced-motion: reduce) { .modes-gear { transition: none; } }
-.modes-gear svg { display: block; width: 24px; height: 24px; order: -1; stroke: rgb(var(--hud-gold-rgb)); stroke-width: var(--hud-hair); }
-.modes-cap { font-size: var(--hud-label-size); letter-spacing: 0.08em; }
-/* the Data Archive: a thin spine down from the folder, no boxes, no red */
+/* the archive: a header, the lore list, the cutscenes list. The header folds it (.shut) */
 .arch {
-  display: flex; gap: 12px; margin: 10px 0 0 0; width: 14rem; padding: 6px 0;
-  position: relative;
-  pointer-events: none; color: rgb(var(--hud-cream-rgb));
-  font-family: var(--type-mono); text-transform: none;
+  position: absolute; z-index: 10; left: var(--gutter); top: 7.5rem;
+  display: flex; flex-direction: column; width: 11rem; max-width: calc(100vw - 2 * var(--gutter));
+  padding: 0.2rem 0 0.2rem 0.8rem;
+  border-left: var(--hud-hair) solid rgb(var(--hud-gold-rgb) / 0.42);
+  font-family: var(--type-mono); text-transform: lowercase;
+  text-shadow: 0 1px 8px rgba(0,0,0,0.95);
+  opacity: 0; transition: opacity 0.6s;
 }
-/* hair gold rules top and bottom join the spine into one bracket */
-.arch::before, .arch::after {
-  content: ""; position: absolute; left: 20px; width: 9rem; height: 1px;
-  background: linear-gradient(90deg, rgb(var(--hud-gold-rgb) / var(--hud-quiet-a)), transparent);
-}
-.arch::before { top: 0; }
-.arch::after { bottom: 0; }
-.arch:empty { display: none; }
-.arch-spine {
-  flex: none; width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: 4px 0 2px; position: relative; contain: size;
-}
-.arch-spine::before {
-  content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px;
-  background: rgb(var(--hud-gold-rgb) / var(--hud-quiet-a));
-}
-.arch-spine i { position: relative; width: 9px; height: var(--hud-hair); background: rgb(var(--hud-gold-rgb) / 0.3); }
-.arch-spine i.on { width: 13px; background: rgb(var(--hud-gold-rgb)); box-shadow: 0 0 6px rgb(var(--hud-gold-rgb) / 0.7); }
-.arch-spine i.new { background: rgb(var(--hud-cream-rgb)); }
-.arch-body { display: flex; flex-direction: column; min-width: 0; }
-.arch-count { font-size: 1.8rem; line-height: 1; margin: 0 0 10px; color: rgb(var(--hud-gold-rgb)); }
-.arch-count small { font-size: var(--hud-label-size); letter-spacing: 0.04em; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
-.arch-lab { margin: 6px 0 4px; font-size: var(--hud-label-size); line-height: 1; letter-spacing: 0.08em; text-transform: lowercase; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
-.arch-next { font-size: var(--hud-value-size); line-height: 1; letter-spacing: 0.04em; white-space: nowrap; }
-.arch .gold { color: rgb(var(--hud-gold-rgb)); }
-.arch-track { display: block; height: 3px; margin: 6px 0 4px; background: rgb(var(--hud-gold-rgb) / 0.18); }
-.arch-track i { display: block; height: 100%; width: 0; background: rgb(var(--hud-gold-rgb)); }
-.arch-rd, .arch-cut { width: 100%; justify-content: space-between; padding: 5px 0; white-space: nowrap; font-size: var(--hud-label-size); text-align: left; }
-.arch-rd::before, .arch-cut::before { margin-right: -0.2rem; }
-.arch-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-transform: lowercase; }
-.arch-km { flex: none; }
-.arch-cut .arch-km { color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
-#bridge-modes.open .arch-cut { color: rgb(var(--hud-gold-rgb)); }
-.arch-cut { margin-top: 6px; }
-/* a dim line that is not a button: a short dash where the buttons have their diamond */
-.arch-dim { display: flex; align-items: center; gap: 0.55rem; padding: 5px 0; font-size: var(--hud-label-size); line-height: 1; letter-spacing: 0.04em; white-space: nowrap; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
-.arch-dim::before { content: ""; flex: none; width: 6px; height: var(--hud-hair); background: rgb(var(--hud-gold-rgb) / 0.5); }
-@media (max-width: 900px), (max-height: 520px) and (pointer: coarse) { .arch { display: none; } }
-/* wherever the archive shows (everything but the query above): the folder is only its title, and the open list sits beside the archive */
-.modes-gear { pointer-events: none; cursor: default; }
-.modes-gear::before, .modes-cap { display: none; }
-.modes-title { display: block; font-size: var(--hud-label-size); letter-spacing: 0.08em; }
-#bridge-modes .modes-panel { left: 14.5rem; top: 44px; }
-/* where the archive is hidden: the folder is a full "cutscenes" button again */
-@media (max-width: 900px), (max-height: 520px) and (pointer: coarse) {
-  .modes-gear { pointer-events: auto; cursor: pointer; }
-  .modes-gear::before { display: block; }
-  .modes-cap { display: inline; }
-  .modes-title { display: none; }
-  #bridge-modes .modes-panel { left: 0; }
-}
-/* every phone layout: a folder alone in a corner, "the work" a bare label with no rail */
+.bridge-hero.live .arch { opacity: 1; }
+.arch-head { padding: 0 0 6px; font-size: var(--hud-label-size); letter-spacing: 0.08em; }
+.arch-gh { margin: 6px 0 2px; font-size: var(--hud-label-size); line-height: 1; letter-spacing: 0.08em; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
+.arch-list { max-height: min(30vh, 10rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--hud-gold-rgb) / 0.5) transparent; }
+.arch-row { width: 100%; padding: 4px 0; white-space: nowrap; font-size: var(--hud-label-size); text-align: left; }
+.arch-empty { display: block; padding: 4px 0; font-size: var(--hud-label-size); line-height: 1; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
+.arch.shut > :not(.arch-head) { display: none; }
+.arch.shut { padding-top: 0; padding-bottom: 0; }
+.arch.shut .arch-head { padding: 0.2rem 0; }
+@media (max-width: 900px) { .arch { top: 5.6rem; } }
+@media (max-width: 640px) { .arch { top: 8.2rem; } }
+@media (max-height: 520px) and (pointer: coarse) { .arch { top: 2.4rem; left: 3.5rem; } }
+/* "the work" a bare label with no rail on phone layouts */
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
-  .modes-gear { width: 40px; padding: 0; justify-content: center; }
-  .modes-gear::before, .modes-cap { display: none; }
   .bridge-scroll.hud-click { border-right: 0; }
   .bridge-scroll.hud-click::before { display: none; }
 }
-/* the HUD's size factor (--hud-k, set by hud-c25.js on resize and size steps): the archive folder, its list and "the work" grow with the wings; zoom re-lays out, so the text stays crisp. Not on phone and narrow layouts. */
+/* the HUD's size factor (--hud-k, set by hud-c25.js on resize and size steps): the archive and "the work" grow with the wings; zoom re-lays out, so the text stays crisp. Not on phone and narrow layouts. */
 @media (min-width: 901px) and (not ((max-height: 520px) and (pointer: coarse))) {
-  #bridge-modes .modes-gear, #bridge-modes .arch, #bridge-modes .modes-panel, .bridge-scroll { zoom: var(--hud-k, 1); }
-}
-/* phone only: says what the folder is until it is used */
-.modes-tip { display: none; }
-@keyframes modes-tip-pulse {
-  0%, 100% { opacity: 0.55; }
-  50%      { opacity: 1; }
-}
-@media (max-width: 900px) {
-  #bridge-modes { top: 4.8rem; }
-}
-/* the phone bar is ~122px tall (wordmark and tabs, then the level row): sit below it */
-@media (max-width: 640px) {
-  #bridge-modes { top: 8.2rem; }
+  .arch, .bridge-scroll { zoom: var(--hud-k, 1); }
 }
 /* ---- cursor ----
    left/top must be set: a fixed element with no offsets keeps its
@@ -461,7 +358,7 @@ footer .rights {
    canvas itself; the HUD just steps out of its way */
 .bridge-hero.warping { cursor: default; }
 .bridge-hero.warping .bnote { opacity: 0 !important; visibility: hidden !important; }
-.bridge-hero.warping #bridge-modes .modes-panel { opacity: 0.35; pointer-events: none; }
+.bridge-hero.warping .arch { opacity: 0.35; pointer-events: none; }
 
 /* ---- genesis: first Void visit, or Intro Cutscene ------------
    HUD steps out. Copy sits at the top so it never covers the
@@ -488,7 +385,7 @@ html.bar-peek .topbar { transform: none; pointer-events: auto; z-index: 99; tran
 }
 
 .bridge-hero.is-cinematic { cursor: default; }
-.bridge-hero.is-cinematic .bridge-hud,
+.bridge-hero.is-cinematic .arch,
 .bridge-hero.is-cinematic .bridge-scroll,
 .bridge-hero.is-cinematic .bnote {
   opacity: 0 !important; visibility: hidden !important; pointer-events: none;
@@ -719,27 +616,5 @@ html.bar-peek .topbar { transform: none; pointer-events: auto; z-index: 99; tran
   }
   /* a 16:9 frame at sheet width would be taller than the sheet */
   .bnote.deep.wide .embed { aspect-ratio: auto; height: 11rem; }
-
-  /* the journal drops down from the folder, flush to the left edge */
-  #bridge-modes {
-    left: var(--gutter); right: auto; top: 2.4rem; bottom: auto;
-    transform: none;
-  }
-  /* a folder alone in a corner is furniture — say what it is until it is used */
-  #bridge-modes .modes-tip {
-    display: flex; align-items: center;
-    position: absolute; left: 3rem; top: 0; height: 40px;
-    pointer-events: none; white-space: nowrap;
-    font-family: var(--type-mono); font-size: 0.55rem;
-    letter-spacing: 0.16em; text-transform: uppercase;
-    color: var(--hud-main);
-    animation: modes-tip-pulse 2.6s ease-in-out infinite;
-  }
-  #bridge-modes.open .modes-tip,
-  #bridge-modes.tip-done .modes-tip { display: none; }
-  #bridge-modes .modes-panel {
-    left: 0; right: auto; transform: none;
-    max-width: calc(100vw - 1.5rem);
-  }
 }
 

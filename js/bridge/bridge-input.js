@@ -165,7 +165,7 @@
   host.addEventListener("pointerdown", e => {
     if (B.frozen || document.body.classList.contains("site-frozen")) return;
     // note panels scroll and hold clips, so a press inside one belongs to the panel, not a burn
-    if (e.target.closest && e.target.closest("a, button, .bnote")) return;
+    if (e.target.closest && e.target.closest("a, button, .bnote, #arch")) return;
     const m = markAt(e.clientX, e.clientY);
     beginBurn(e, m);
   });
