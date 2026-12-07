@@ -30,6 +30,9 @@ window.GenRoles = (function () {
     if (!n) { figs = []; return; }
     let maxHf = 0;
     for (const o of east) if (o.hf > maxHf) maxHf = o.hf;
+    // the story's dressing clock: one at a time along the line (left to right), the headless gentleman last, 2.8 s in all
+    const dOrder = east.map((o, i) => i).sort((a, b) => (east[a].kind === "gentleman") - (east[b].kind === "gentleman") || a - b);
+    const dGap = n > 1 ? 2.8 / (n - 1) : 0;
     figs = east.map((o, i) => {
       const sx = W * (0.10 + 0.80 * (i + 0.5) / n);
       const back = (i % 2 === 0);
@@ -41,7 +44,7 @@ window.GenRoles = (function () {
       return {
         ob: Object.assign({}, o, { dressed: false }),
         obD: Object.assign({}, o, { dressed: true }),
-        snap: snapAt(o.idx),
+        snap: snapAt(o.idx), dsnap: dOrder.indexOf(i) * dGap,
         i, sx, y: footY, h, startX, t0, back,
       };
     });
@@ -73,10 +76,11 @@ window.GenRoles = (function () {
     }
   }
 
-  function draw(ctx, W, H, t, reduced) {
+  // dt (optional) is the dressing clock: the old ones are bare while dt < their step, dressed after; no gestures
+  function draw(ctx, W, H, t, reduced, dt, S) {
     if (!W || !H || !window.GenEye || !window.GenOld) return;
     if (t < 0) t = 0;
-    GenEye.draw(ctx, W, H, 99, reduced);
+    GenEye.draw(ctx, W, H, 99, reduced, S !== undefined);   // in the circle (S set) the circle draws the star
 
     const key = W + "x" + H;
     if (key !== figKey) { figKey = key; build(W, H); }
@@ -93,6 +97,7 @@ window.GenRoles = (function () {
     function drawOne(f) {
       let x, y = f.y, h = f.h, phase = 0, gest = 0, look;
       if (reduced) {
+        if (S !== undefined && window.GenRootMass && f.ob.kind === GenRootMass.KIND) return;
         x = f.sx;
         look = poolX;
         const pose = { phase, look, sy: 1, kneel: 0, gest: 0, make: -1 };
@@ -105,6 +110,9 @@ window.GenRoles = (function () {
       }
 
       if (t < f.t0) return;
+      // r52a (root): the old one that turns into the mass is drawn by GenRootMass once it has snapped, and never dresses
+      const turner = S !== undefined && f.ob.kind === (window.GenRootMass && GenRootMass.KIND);
+      if (turner && GenRootMass.owns(S)) return;
       const u = clamp((t - f.t0) / 1.6, 0, 1);
       const uq = Math.floor(u * 8) / 8;
       x = lerp(f.startX, f.sx, uq);
@@ -116,11 +124,12 @@ window.GenRoles = (function () {
         look = poolX;
       }
 
-      const dressed = t >= f.snap + BLINK;
-      const blinking = t >= f.snap && t < f.snap + BLINK;
+      const dc = dt === undefined ? t : dt, sn = dt === undefined ? f.snap : f.dsnap;
+      const dressed = !turner && dc >= sn + BLINK;
+      const blinking = !turner && dc >= sn && dc < sn + BLINK;
       if (blinking) return;
 
-      if (!dressed && inWindow && (f.i + k) % 3 === 0) {
+      if (!dressed && dt === undefined && inWindow && (f.i + k) % 3 === 0) {
         const win = t - (2.8 + k * 1.2);
         gest = win < 0.4 ? 1 : 0;
       }

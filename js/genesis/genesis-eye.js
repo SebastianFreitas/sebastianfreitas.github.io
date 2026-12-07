@@ -154,10 +154,10 @@ window.GenEye = (function () {
 
   /* the power point: the pool where every spark's energy gathers,
      an emitter with stepped flat glow rings and hard rays */
-  function drawPowerPoint(ctx, x, y, m, t) {
+  function drawPowerPoint(ctx, x, y, m, t, rcm) {
     if (t < 5.05) return;
     const ps = Math.min(3, Math.floor((t - 5.05) / 0.45));
-    const rc = m * [0.012, 0.02, 0.028, 0.034][ps];
+    const rc = m * (rcm || [0.012, 0.02, 0.028, 0.034][ps]);
     const step = t >= 99 ? 0 : Math.floor(t / 0.15) % 2;
 
     ctx.save();
@@ -195,7 +195,8 @@ window.GenEye = (function () {
     ctx.fillRect(x - cs, y - cs, cs * 2, cs * 2);
   }
 
-  function draw(ctx, W, H, t, reduced) {
+  // noStar: the circle draws the one star itself (it hops from here to its own spot)
+  function draw(ctx, W, H, t, reduced, noStar) {
     if (!W || !H || !window.GenSoup) return;
     if (t < 0) t = 0;
 
@@ -348,7 +349,7 @@ window.GenEye = (function () {
       ctx.fillRect(cx - cs, cy - cs, cs * 2, cs * 2);
     }
 
-    drawPowerPoint(ctx, P.x, P.y, m, t);
+    if (!noStar) drawPowerPoint(ctx, P.x, P.y, m, t);
   }
 
   return { draw, drawPowerPoint, pile, pool, setPileCut };

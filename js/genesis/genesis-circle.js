@@ -15,7 +15,7 @@ window.GenCircle = (function () {
     const m = Math.min(W, H);
     const C = { x: 0.56 * W, y: 0.50 * H };
     const R = 0.15 * m;
-    const P = { x: 0.30 * W, y: 0.24 * H };
+    const P = { x: 0.20 * W, y: 0.36 * H };   // r52b: clear of the caption box (x 0.31-0.69 W, y < 0.18 H) at its biggest
 
     let pileTop;
     if (window.GenEye) {
@@ -119,15 +119,19 @@ window.GenCircle = (function () {
       });
     }
 
-    geo = { m, C, R, P, pileTop, ringBot, pmid, ringPt, mid, life, blues, bits };
+    const E = window.GenEye ? GenEye.pool(W, H) : P;   // where the eye's star sits when the circle opens
+    geo = { m, C, R, P, E, pileTop, ringBot, pmid, ringPt, mid, life, blues, bits };
   }
 
   function drawOutsideBlue(ctx, geo, t) {
     if (!window.GenSoup) return;
-    for (const b of geo.blues) {
-      if (t < b.t0 || b.t0 === 0) continue;
-      GenSoup.shaded(ctx, b.x, b.y, b.r, GenSoup.PAL.blueLit, GenSoup.PAL.blue, geo.m);
-    }
+    geo.blues.forEach((b, i) => {
+      if (t < b.t0 || b.t0 === 0) return;
+      // r50b step 4: from S 9.5 the outside blue thins and shrinks (the story decides)
+      const k = window.GenRootStory ? GenRootStory.blueScale(t, i) : 1;
+      if (k <= 0) return;
+      GenSoup.shaded(ctx, b.x, b.y, b.r * k, GenSoup.PAL.blueLit, GenSoup.PAL.blue, geo.m);
+    });
   }
 
   // red bits peel off the star and wander slowly to the blue, never into the circle
@@ -197,15 +201,20 @@ window.GenCircle = (function () {
   }
 
   function drawRoseThread(ctx, geo, t, m) {
-    if (t < 3.4) return;
     // the red is no longer tied to the circle: no line; the star grows through the beat
-    const sc = 1 + 1.8 * clamp((Math.floor(t / 0.25) * 0.25 - 3.4) / 4.0, 0, 1);
+    // r53: grows to about 2x (cap 2.0; r52b capped 3.2); the S 6.0 growth is spread over 6.0, 6.25, 6.5
+    // r52 fix A: the ONE star (the eye's, which no longer draws its own here) opens at the eye's spot and size,
+    // hops to P in three held steps (S 1.0, 1.25, 1.5), then grows from the eye's size with no drop; rays held still (t 99)
+    const sc = Math.min(2.0, 1 + 0.6 * clamp((Math.floor(t / 0.25) * 0.25 - 3.4) / 4.0, 0, 1) + (window.GenRootStory ? GenRootStory.starBump(t) : 0));
+    const tab = t < 5.5 ? 0.012 : t < 6.0 ? 0.02 : t < 6.25 ? 0.0235 : t < 6.5 ? 0.029 : 0.034;
+    const hop = t < 1.0 ? 0 : t < 1.25 ? 1 / 3 : t < 1.5 ? 2 / 3 : 1;
+    const x = lerp(geo.E.x, geo.P.x, hop), y = lerp(geo.E.y, geo.P.y, hop);
     if (window.GenEye) {
-      GenEye.drawPowerPoint(ctx, geo.P.x, geo.P.y, m * sc, t);
+      GenEye.drawPowerPoint(ctx, x, y, m * sc, 99, Math.max(0.034 / sc, tab));
     } else {
       ctx.fillStyle = "#b8525a";
       ctx.beginPath();
-      ctx.arc(geo.P.x, geo.P.y, 0.012 * m, 0, Math.PI * 2);
+      ctx.arc(x, y, 0.012 * m, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -261,7 +270,8 @@ window.GenCircle = (function () {
     if (key !== geoKey) { geoKey = key; build(W, H); }
     if (!geo) return;
     const C = Cover || geo.C;
-    const R = Rover || geo.R;
+    // r52b: the floor grows out from the centre in three held steps (S 3.0 0.4 R, 3.25 0.75 R, 3.5 full), flat discs
+    const R = (Rover || geo.R) * (Cover || t >= 3.5 ? 1 : t >= 3.25 ? 0.75 : 0.4);
 
     ctx.fillStyle = "#5a4c4e";
     ctx.beginPath();
@@ -275,14 +285,14 @@ window.GenCircle = (function () {
       ctx.fillStyle = "#6e5e60";
       ctx.fillRect(C.x - R, C.y - R, 0.64 * R, 2 * R);
     }
-    if (window.GenChains) GenChains.drawIn(ctx, C.x, C.y, R, Math.max(0, Math.min(1, (t - 3.2) / 4.3)), false);
     ctx.restore();
   }
 
   function draw(ctx, W, H, t, reduced) {
     if (!W || !H) return;
-    if (reduced) t = 99;
+    if (reduced) t = 22;
     if (t < 0) t = 0;
+    if (t > 22) t = 22;
 
     const key = W + "x" + H;
     if (key !== geoKey) { geoKey = key; build(W, H); }
@@ -292,7 +302,7 @@ window.GenCircle = (function () {
 
     if (window.GenEye) { try { GenEye.setPileCut(arcCount); } catch (e) { /* skip cut */ } }
     if (window.GenRoles) {
-      try { GenRoles.draw(ctx, W, H, 99, reduced); }
+      try { GenRoles.draw(ctx, W, H, 99, reduced, t >= 11 ? t - 11 : -1, t); if (window.GenRootMass) GenRootMass.draw(ctx, W, H, t, reduced); }
       catch (e) { /* skip backdrop */ }
       finally {
         if (window.GenEye) { try { GenEye.setPileCut(0); } catch (e) { /* skip cut */ } }
@@ -301,7 +311,7 @@ window.GenCircle = (function () {
       try { GenEye.setPileCut(0); } catch (e) { /* skip cut */ }
     }
 
-    if (t >= 3.2) {
+    if (t >= 3.0) {
       drawUniverse(ctx, W, H, t);
     }
 
@@ -314,7 +324,7 @@ window.GenCircle = (function () {
     drawGreyThread(ctx, geo, t, geo.m);
     drawOutsideBlue(ctx, geo, t);
     drawRoseThread(ctx, geo, t, geo.m);
-    if (t >= 3.7) drawRedMigrate(ctx, geo, t);
+    if (window.GenRootStory && t >= 3.0) GenRootStory.draw(ctx, W, H, t, geo, reduced);
   }
 
   // the chains scene sets this while its camera is inside the disc: one flat floor tone, no lit band

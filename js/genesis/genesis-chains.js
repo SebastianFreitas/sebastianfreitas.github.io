@@ -164,7 +164,8 @@ window.GenChains = (function () {
 
   // an old one's hand: (tx, ty) is the pinch point, (dx, dy) the reach direction, g the half gap between the
   // fingertips, U one hand length (wrist to fingertip) in px; the forearm runs back off the frame
-  function hand(ctx, tx, ty, dx, dy, open, U, pk) {
+  // bare (root only): skip the forearm, so the caller's own arm ends at the wrist
+  function hand(ctx, tx, ty, dx, dy, open, U, pk, bare) {
     // local a points from the pinch point back toward the wrist, b is the thumb side
     const P = (a, b) => [tx + (-dx * a - dy * b) * U, ty + (-dy * a + dx * b) * U];
     const fill = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(P(p[0], p[1])[0], P(p[0], p[1])[1]) : ctx.moveTo(P(p[0], p[1])[0], P(p[0], p[1])[1])); ctx.closePath(); ctx.fill(); };
@@ -181,7 +182,7 @@ window.GenChains = (function () {
       fill([[e[0] + pa, e[1] + pb], tip, [e[0] - pa, e[1] - pb]], (pts.length - 1) % 2 ? HAND : HAND_L);
     };
     const limb = [[2.6, 0.10, 0.40], [1.45, 0.02, 0.34], [0.95, -0.12, 0.26], [0.66, -0.04, 0.22]];
-    for (let i = 0; i < 3; i++) quad(limb[i][0], limb[i][1], limb[i + 1][0], limb[i + 1][1], limb[i][2], limb[i + 1][2], i % 2 ? HAND : HAND_L);
+    for (let i = 0; i < 3 && !bare; i++) quad(limb[i][0], limb[i][1], limb[i + 1][0], limb[i + 1][1], limb[i][2], limb[i + 1][2], i % 2 ? HAND : HAND_L);
     const lump = [[0.86, -0.20], [0.84, 0.10], [0.70, 0.22], [0.50, 0.20], [0.40, 0.04], [0.44, -0.18], [0.62, -0.27]];
     const hole = [[0.68, -0.09], [0.70, 0.01], [0.60, 0.05], [0.56, -0.05]];
     ctx.fillStyle = HAND_L; ctx.beginPath();
@@ -198,6 +199,8 @@ window.GenChains = (function () {
   function scene(ctx, W, H, T, reduced) {
     flatNow = false;
     if (!W || !H) return;
+    // r50a: one story clock at 1x, the circle beat's own frame (the old camera scene below is kept, unused)
+    if (window.GenCircle) { GenCircle.draw(ctx, W, H, Math.min(22, CIRCLE_END + (reduced ? 14.5 : Math.max(0, T))), false); return; }
     if (reduced) T = 14.5;
     if (T < 0) T = 0;
     const key = W + "x" + H;
@@ -421,5 +424,5 @@ window.GenChains = (function () {
     ctx.restore();
   }
 
-  return { draw, drawIn, scene, flatFloor: () => flatNow };
+  return { draw, drawIn, scene, flatFloor: () => flatNow, hand, blob, rng };
 })();

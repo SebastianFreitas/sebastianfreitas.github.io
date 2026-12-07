@@ -112,7 +112,8 @@ window.GenSoup = (function () {
     hunters = [];
     const picked = [];
     for (let c = 0; c < N_HUNT; c++) {
-      const gx = (0.12 + 0.76 * ((c % 4) + 0.5) / 4) * W;
+      /* two cells (top row col 1, bottom row col 2) sit on the middle column */
+      const gx = (c === 1 || c === 10 ? 0.5 : 0.12 + 0.76 * ((c % 4) + 0.5) / 4) * W;
       const gy = (0.18 + 0.64 * (Math.floor(c / 4) + 0.5) / 3) * H;
       let near = -1, nearD = Infinity;
       for (let i = 0; i < reds.length; i++) {
