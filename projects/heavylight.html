@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HeavyLight — Sebastião Freitas</title>
-<meta name="description" content="2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Unity, WebGL.">
+<title>HeavyLight, a Unity puzzle platformer — Sebastião Freitas</title>
+<meta name="description" content="A 2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, you included. Solo, Unity, WebGL.">
 <link rel="canonical" href="https://sebastianfreitas.github.io/projects/heavylight.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="HeavyLight — Sebastião Freitas">
-<meta property="og:description" content="2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Unity, WebGL.">
+<meta property="og:title" content="HeavyLight, a Unity puzzle platformer — Sebastião Freitas">
+<meta property="og:description" content="A 2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, you included. Solo, Unity, WebGL.">
 <meta property="og:url" content="https://sebastianfreitas.github.io/projects/heavylight.html">
 <meta property="og:image" content="https://sebastianfreitas.github.io/media/heavylight/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="HeavyLight">
+<meta property="og:image:alt" content="HeavyLight: the page's title over a frame from the game.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d1114">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230d1114'/><text x='32' y='42' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='30' fill='%23f5d06b'>SF</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=443">
-<link rel="stylesheet" href="../css/beacon.css?v=443">
-<link rel="stylesheet" href="../css/game-pages.css?v=443">
-<link rel="stylesheet" href="../css/game-pages-heavylight.css?v=443">
+<link rel="stylesheet" href="../css/style.css?v=444">
+<link rel="stylesheet" href="../css/beacon.css?v=444">
+<link rel="stylesheet" href="../css/game-pages.css?v=444">
+<link rel="stylesheet" href="../css/game-pages-heavylight.css?v=444">
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -71,7 +71,7 @@
     <p>Every level is one loop and one decision: where to step out.</p>
 
     <h2>The rule</h2>
-    <p>A <span class="key">beam</span> is a physical force you cannot fight. Where it ends matters as much as where it starts: step out and you&nbsp;stop&nbsp;dead.</p>
+    <p>A <span class="key">beam</span> is a physical force. Where it ends matters as much as where it starts.</p>
     <figure class="gp-figure">
       <span class="sr-only">In a beam you are carried and cannot fight it; step out and you stop dead; a crate in a beam falls the way the beam points.</span>
       <div class="gp-figure-body hl-beam">
@@ -108,17 +108,17 @@
           <b>Crate</b><span>Gravity follows the beam.</span>
         </div>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 01</b> Light has weight: a beam moves whatever stands in it.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 01</b> Three things a beam does.</figcaption>
     </figure>
 
     <h2>Lamps</h2>
-    <p>Lamps are fixed to the walls. Some you switch on and they run out; some blink on their own cycle.</p>
+    <p>Lamps are fixed to the walls.</p>
     <figure class="gp-figure">
       <span class="sr-only">A switched lamp comes on when you press E, runs for 2 to 18 seconds, then clicks off. A blinking lamp switches itself on and off on a cycle.</span>
       <div class="gp-figure-body hl-lamps">
         <div class="hl-lamp">
           <svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 4h18l4 8H4zM36 22a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM36 26v4h4"/><path class="gp-dia-dim" d="M8 16L4 44M22 16l2 28"/><rect class="gp-dia-solid" x="34" y="28" width="4" height="4"/></svg>
-          <div class="hl-lamp-t"><b>Switched</b><span>Press E. It runs for 2 to 18 seconds, then clicks off.</span></div>
+          <div class="hl-lamp-t"><b>Switched</b><span>Press E.</span></div>
           <div class="hl-bar hl-bar-sw">
             <i class="gp-dia-n hl-e" aria-hidden="true">E</i>
             <div class="hl-blocks"><i class="hl-on"></i><i class="hl-off"></i></div>
@@ -127,7 +127,7 @@
         </div>
         <div class="hl-lamp">
           <svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 6h24l6 14H6z"/><path class="gp-dia-dim" d="M24 30v6M12 28l-5 4M36 28l5 4M17 40h14"/><rect class="gp-dia-solid" x="22" y="23" width="4" height="4"/></svg>
-          <div class="hl-lamp-t"><b>Blinking</b><span>Switches itself on and off, on a cycle.</span></div>
+          <div class="hl-lamp-t"><b>Blinking</b><span>On its own cycle.</span></div>
           <div class="hl-bar hl-bar-bl">
             <div class="hl-blocks"><i class="hl-on"></i><i class="hl-off"></i><i class="hl-on"></i><i class="hl-off"></i><i class="hl-on"></i><i class="hl-off"></i></div>
             <div class="hl-labels"><span>on</span><span>off</span></div>
@@ -160,11 +160,11 @@
       </div>
       <figcaption class="gp-cap"><b>FIG. 03</b> Find every clue and the story ends on a choice.</figcaption>
     </figure>
-    <img class="clip" data-wear="image" src="../media/heavylight/journal.webp" alt="The journal: twenty numbered level buttons in two rows, some with a full red frame, most with a half frame, two dark" width="941" height="704" loading="lazy">
-    <p class="caption">The journal, on&nbsp;ESC: a full red frame is every clue found, half is passed, plain is reached.</p>
+    <img class="clip" data-wear="image" src="../media/heavylight/journal.webp" alt="The journal's level selector: twenty numbered level buttons in two rows, some with a full red frame, most with a half frame, two dark" width="941" height="704" loading="lazy">
+    <p class="caption">The journal's level selector, on&nbsp;ESC: a full red frame is every clue found, half is passed, plain is reached, dark is locked.</p>
 
     <h2>Built to be reused</h2>
-    <p>I wrote it as a base, not a one-off. <a href="conclusus.html">Conclusus</a> reused it for 30&nbsp;levels and four new mechanics, in less time.</p>
+    <p>I wrote it as a base, not a one-off. <a href="conclusus.html">Conclusus</a> reused&nbsp;it.</p>
     <p>Under it: Unity's 2D platformer template and my own controller.</p>
 
     <h2>What it taught me</h2>
@@ -194,15 +194,15 @@
 </footer>
 
 
-<script defer src="../js/lib/util.js?v=443"></script>
-<script defer src="../js/site/xp.js?v=443"></script>
-<script defer src="../js/site/surge.js?v=443"></script>
-<script defer src="../js/site/embed.js?v=443"></script>
-<script defer src="../js/site/lazy-video.js?v=443"></script>
-<script defer src="../js/site/banner.js?v=443"></script>
-<script defer src="../js/site/shapes.js?v=443"></script>
-<script defer src="../js/site/barwear.js?v=443"></script>
-<script defer src="../js/site/redlines.js?v=443"></script>
-<script defer src="../js/site/back.js?v=443"></script>
+<script defer src="../js/lib/util.js?v=444"></script>
+<script defer src="../js/site/xp.js?v=444"></script>
+<script defer src="../js/site/surge.js?v=444"></script>
+<script defer src="../js/site/embed.js?v=444"></script>
+<script defer src="../js/site/lazy-video.js?v=444"></script>
+<script defer src="../js/site/banner.js?v=444"></script>
+<script defer src="../js/site/shapes.js?v=444"></script>
+<script defer src="../js/site/barwear.js?v=444"></script>
+<script defer src="../js/site/redlines.js?v=444"></script>
+<script defer src="../js/site/back.js?v=444"></script>
 </body>
 </html>

@@ -6,11 +6,12 @@
    "code": "SZ",
    "obj": "OBJ_0001",
    "status": "Proof of concept",
-   "engine": "Unreal 5",
+   "engine": "Unreal 5, Windows",
    "language": "C++ / Blueprint",
    "switchOrder": 0,
    "page": {
-    "description": "A horror prototype where a text file is the physics engine. Unreal 5.",
+    "description": "A first-person horror game in one room, where objects become text files you can rewrite. Solo proof of concept, Unreal 5.",
+    "kind": "an Unreal 5 horror game",
     "lead": "A first-person horror game set in a single room. A text file is the physics engine. You play\n       <span class=\"key\">Brian</span>, sent into a dead research site with no memory of arriving. The terminal, <span class=\"key\">RealityTXT</span>,\n       keeps a <span class=\"key\">record</span> of every object in the room, and whatever the record says, reality obeys.\n       Brian has a record too.",
     "genre": "First-person horror",
     "meta": [
@@ -53,11 +54,12 @@
    "code": "VS",
    "obj": "OBJ_0002",
    "status": "Playable, 2 bosses",
-   "engine": "Unity",
+   "engine": "Unity, Windows",
    "language": "C#",
    "switchOrder": 1,
    "page": {
-    "description": "A first-person roguelike where the player rolls their own difficulty and the game pays proportionally. Unity, C#.",
+    "description": "A first-person roguelike where you write your own difficulty and the game pays in proportion. Solo, Unity, Windows download.",
+    "kind": "a Unity first-person roguelike",
     "lead": "A first-person roguelike where the player writes their own difficulty and the game pays out in\n       proportion. <span class=\"key\">Boons</span> are lost on death or a new mission. The guns you built and the <span class=\"key\">skill tree</span>\n       stay.",
     "genre": "First-person roguelike",
     "meta": [],
@@ -107,11 +109,12 @@
    "code": "CN",
    "obj": "OBJ_0003",
    "status": "Shipped, playable",
-   "engine": "Unity 2021, WebGL",
+   "engine": "Unity, WebGL",
    "language": "C#",
    "switchOrder": 3,
    "page": {
-    "description": "Precision platformer on the HeavyLight base: thirty levels, a shadow you plant and teleport back to, pins that launch you, and silhouettes that switch between safe and deadly. Unity, WebGL.",
+    "description": "A precision platformer on the HeavyLight base: thirty levels, a shadow you teleport back to, pins and silhouettes. Solo, Unity, WebGL.",
+    "kind": "a Unity precision platformer",
     "lead": "A precision platformer on the <a href=\"heavylight.html\">HeavyLight</a> base. Thirty short levels, one hit kills, and four mechanics to combine: pins, a <span class=\"key\">shadow</span> you teleport back to, silhouettes and lit platforms.",
     "genre": "Precision platformer",
     "meta": [],
@@ -170,7 +173,8 @@
    "language": "C#",
    "switchOrder": 2,
    "page": {
-    "description": "2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Unity, WebGL.",
+    "description": "A 2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, you included. Solo, Unity, WebGL.",
+    "kind": "a Unity puzzle platformer",
     "lead": "A 2D puzzle platformer built on one rule: <span class=\"key\">light has weight</span>. Lamps push whatever stands in their beam, crates and you&nbsp;included.",
     "genre": "2D puzzle platformer",
     "meta": [],
@@ -205,7 +209,7 @@
       "Under four weeks"
      ]
     ],
-    "engine": "Unity — WebGL"
+    "engine": "Unity, WebGL"
    },
    "switch": {
     "seed": "sw-hl",

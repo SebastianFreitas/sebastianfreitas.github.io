@@ -96,7 +96,7 @@ def social(g):
             '<meta property="og:image:width" content="1200">\n'
             '<meta property="og:image:height" content="630">\n'
             '<meta property="og:image:alt" content="%s">\n'
-            '<meta name="twitter:card" content="summary_large_image">\n' % (g["slug"], g["title"]))
+            '<meta name="twitter:card" content="summary_large_image">\n' % (g["slug"], g["title"] + ": the page's title over a frame from the game."))
 
 
 def scripts(g):
@@ -114,7 +114,7 @@ def page(games, g, tpl):
     p = g["page"]
     body = read(GP / (g["slug"] + ".body.html"))
     return fill(tpl, {
-        "title": g["title"], "slug": g["slug"], "description": p["description"],
+        "title": g["title"] + ", " + p["kind"], "slug": g["slug"], "description": p["description"],
         "css": "".join('<link rel="stylesheet" href="../css/%s?v=0">\n' % c for c in p["css"]),
         "social": social(g), "opener": opener(g), "body": body, "endnav": endnav(games, g), "switch": switcher(games, g),
         "gap": "\n" if p["gap2"] else "", "scripts": scripts(g),

@@ -3,6 +3,7 @@
 .page-game.page-case:not(.page-404) main.case {
   &[data-redlines="case-heavylight"] {
     --hl-card: 15rem;   /* the width of the lamp text column and of the itch.io button */
+    > h2 { margin-top: calc(var(--gp-5) + var(--gp-2)); }   /* thin text-only sections: 80 px between sections, not 112 */
     /* HeavyLight: from 900 px up the title screen is drawn at its own pixel size, anchored right and top, so the lit lamp and crate sit in the opaque half; a third mask layer hides everything left of the picture's own left edge */
     @media (width >= 900px) {
       .gp-art {
