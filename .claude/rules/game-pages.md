@@ -37,7 +37,7 @@ The four pages look like the homepage Games rows, "my game boxes": black plate, 
 
 - Spacing `--gp-1`..`--gp-6` = .5, 1, 1.5, 2.5, 4, 7rem. `--gp-pad` = `--gutter` under 1200 px, 2.5rem from 1200. G padding-top = `calc(clamp(2rem,6vh,4rem) + 1.2rem)`.
 - Breakpoints 600, 900, 1200, 1500, written `(width < 900px)` / `(width >= 900px)`. Figures also use a container band at 1050 px (`@container (width < 1050px)`, the column is 1032 at a 1199 viewport) and HeavyLight one at 990.
-- Type `--gp-fs-1..6` = 11, 12, 13, 15, 17, 20 px (in rem); tracking `--gp-tr-1..4` = 0.04, 0.1, 0.14, 0.2em. No other px size or tracking.
+- Type `--gp-fs-1..6` = 11, 12, 13, 15, 17, 20 px (in rem), but under 900 px `--gp-fs-1` is 12 px: 12 px is the floor on phones; tracking `--gp-tr-1..4` = 0.04, 0.1, 0.14, 0.2em. No other px size or tracking.
 - Roles: label mono 500 `--gp-fs-2` .2em uppercase `--gp-label` (#8f8878); title `--type-head` 700 uppercase cream (h1 `clamp(3.2rem,6vw,5.75rem)`/.9, h2 `clamp(2rem,3.2vw,2.75rem)`/1); lead `--type-read` 500 1.25rem/1.4 `--gp-lead` (#f1ecd8); body 1.0625rem/1.65 `--gp-body` (#bdb59e); caption mono 400 `--gp-fs-2`/1.6 `--gp-label`.
 
 ## Red

@@ -595,6 +595,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/banner-lab.html` | Banner lab page (`py -3 serve.py`, `/tools/banner-lab.html`): loads `js/site/shapes.js`, `js/site/banner.js` and `banner-lab.js`; dark tool page; `?sheet=N&seed=S[&set=k:v,..]` renders only the sheet onto `#cv` |
 | `tools/banner-lab.js` | `window.BannerLab`: a control and lock per `Banner.schema` key, seed, Plate/Tab presets, sheet of seeded variants, PNG export at 2x/4x, state in URL hash |
 | `tools/turnproof.py` | Bakes the turn frames on a blank page (two webms, pose sheet), or `--game` records the real bridge; `--move flip/pitch/hop/all` (held presses on the game clock, per-move true-size `-sheet.png` and `-x3.png`), `--slow K`; writes to `--out` (default `<temp>/turnproof`) |
+| `tools/mediacut.py` | Game-page media: `probe`, `sheet <run>` (one review PNG per page), `encode <run> <picks.json>`, `apply ... --owner-ok`; writes only to `../media-work/<run>/`, refuses repo paths; Pillow + ffmpeg |
 | `tools/jscheck.py` | Loads JS files into a headless page in order and reports syntax/runtime errors; `--eval` runs against a 1440×900 canvas; imports `start_server` from nav-flows |
 | `tools/toyshot.py` | One case-page toy in seconds (loads `/projects/<name>.html`); Conclusus beats, heavylight loads with no stage, FAIL on a console error |
 | `tools/bannersheet.py` | Headless banner-lab sheet PNG: `py -3 tools/bannersheet.py <out.png> [--n 24] [--seed 1] [--set key=val ...] [--preset plate\|tab] [--scale 2] [--compare ref.png]`; compare = ref left, generated right; exits 1 on a blank canvas or console error |
@@ -624,8 +625,8 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `css/art/dirt-a.webp`: the gate is a dim scrim over the bridge with the name, the line and one centred cream hairline bar (`css/gate.css`); no dirt, no redlines.
 - `css/game-pages.css`: ends with a "per page" part for rules only one page needs, keyed `main.case[data-redlines="case-<page>"]` (HeavyLight's opener); `.clip.gp-narrow` caps 4:3 or taller media at 50rem. Game pages carry no `<style>` block
 - `css/game-pages.css`: `gp-dia` = gameplay-loop diagram (figure.gp-dia > .gp-dia-body > .gp-dia-rail + ol.gp-dia-flow > li); steps numbered by counter `gp-dia`; rails placed by gp-dia-from-N / gp-dia-to-N; stacks under 900 px
-- `css/game-pages.css`: `gp-dia-hub` = VoidScape FIG. 01 hub figure (hub centre, a run each side, four hairline lanes; `gp-dia-pair`, `-lane`, `-node`, `-start`); stacks below 1200 px. The old nested-rail classes (tall, mid, inner, fwd, one, dash, two, via, red) are gone.
-- `css/game-pages.css`: gp-dia is on VoidScape and Sector Zero (FIG. 01 loop + FIG. 02 each); HeavyLight has one (FIG. 03, on the shared `gp-dia-flow` + `gp-dia-stack`); Conclusus has none (cut 2026-11-21).
+- `css/game-pages.css`: `gp-dia-hub` = hub figure on VoidScape FIG. 01 and Conclusus FIG. 05 (hub centre, a run each side, hairline lanes; `gp-dia-pair`, `-lane`, `-node`, `-start`); stacks below 1200 px. Old nested-rail classes (tall, mid, inner, fwd, one, dash, two, via, red) are gone.
+- `css/game-pages.css`: gp-dia is on VoidScape (FIG. 01 to 04) and Sector Zero (FIG. 01 loop + FIG. 02); HeavyLight has one (FIG. 03, on the shared `gp-dia-flow` + `gp-dia-stack`); Conclusus has five (FIG. 01, 03, 04, 05, 07).
 - `css/game-pages.css`: `ul.gp-dia-stack > li` = outcome cards a step branches into (Sector Zero FIG. 01, Edit); ::before arrow, ::after fan line, li::before stubs
 - `css/game-pages.css`: `nav.gp-switch` = fixed right-edge switcher listing the 3 other games as damaged cream banners (generator mask, per-entry data-banner-seed/data-title/data-banner-tilt; cream arrow, red on hover), outside main (after `</main>`), on the 4 game pages
 - `css/game-pages.css`: `figure.gp-stage` = the inline toy stage `Play.stage` fills (label row with its `.gp-stage-status` slot, `.gp-stage-box` sizes the canvas, caption); shown at 390. `projects/conclusus.html` uses it in "The shadow"
@@ -636,6 +637,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `hudshot.py`: `--x <world x>`, `--site <SITES id>` (implies `--claimed`), `--read <n>`, `--burn <s>`, `--touch` (phone check, no shot); imports `tools/snap.py`
 
 - `tools/snap.py`: `capture`, `compare`, `list`; `page-<name>-toy` scenes shoot each case-page stage canvas in the viewport at three scroll stops (`TOY_STOPS`; `toy_frame`, `toy_ink`, whose `TOY_INK` counts the stage canvas);
+- `tools/snap.py`: `page-<name>-desktop`/`-phone` full-page shots first switch every `img[loading=lazy]` to eager and wait up to 15 s for it (`EAGER_SET`/`EAGER_DONE`/`EAGER_BAD`); a broken picture fails the scene before any PNG is written
 - `tools/snap.py`: imports `start_server` from nav-flows; reads scene ids from `js/bridge/marks.js` and `js/genesis/genesis-state.js`
 - `tools/nav-flows.test.py`: Conclusus flows `cc-read-xp`, `cc-scroll-pays-nothing`, `cc-teleport`, `cc-idle`; `cc-read-xp` expects no XP on game pages (owner: "Bridge only")
 - `tools/nav-flows.test.py`: VoidScape flows `vs-map-generate` (boss last, 10..19 rooms, a press differs), `vs-bench` (base pick changes type), `vs-idle` (idle paint, both stages inked at 390); `cc-teleport`, `vs-map-generate`, `vs-bench` also pass a 390 tap

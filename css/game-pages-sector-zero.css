@@ -14,6 +14,7 @@
       .gp-dia-body.sz-storm { grid-template-columns: 1fr 1fr 1.8fr; }
       .sz-storm .gp-dia-stack > li { flex: 1; }
     }
+    .gp-meta { max-width: 30rem; }   /* the facts row ends at the lead's right edge, not over the photo (wraps to two lines) */
     .gp-dia-stack > li.sz-head { padding: 0; border: 0; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
     .gp-dia-stack > li.sz-head::before { display: none; }
     .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
@@ -24,6 +25,12 @@
     @media (width < 600px) {
       .gp-dia-flow > li > span, .gp-dia-stack > li > span, .sz-rec-fx > li > span { text-wrap: balance; }
       .gp-dia-body { padding-right: var(--gp-2); }
+    }
+    /* phone: 24 px page padding (the opener bleed follows --gp-pad) and less inner padding in FIG. 01, so its effect cards keep two lines */
+    @media (width < 600px) {
+      padding-inline: 1.5rem; --gp-pad: 1.5rem;
+      .gp-dia-widen { --gp-dia-rail: 1rem; }
+      .gp-dia-widen .gp-dia-flow > li, .gp-dia-widen .gp-dia-stack > li { padding: 0.75rem; }
     }
     @media (width < 900px) {
       .gp-dia-flow > li::before { grid-column: 1; grid-row: 1; left: -4px; top: calc(-1 * var(--gp-2) - 0.5px); font-size: var(--gp-num-sm); }   /* the card is a grid here: an absolute child is placed against its grid area, so pin it to column 1 (the pictogram column) */
@@ -117,9 +124,9 @@
     .sz-room-plan .sz-n .sz-w { font: 500 var(--gp-fs-3) var(--type-mono); letter-spacing: var(--gp-tr-4); fill: var(--gp-label); }
     .sz-room-plan .sz-port { display: none; }
     .sz-room-tag { position: absolute; white-space: nowrap; padding: 5px 6px; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--type-cream); background: var(--gp-plate); border: 1px solid var(--gp-hair); }
-    .sz-room-tag:nth-of-type(1) { left: 10.88%; top: 72.23%; transform: translate(-50%, -170%); }
-    .sz-room-tag:nth-of-type(2) { left: 90.00%; top: 30.23%; transform: translate(-50%, calc(-100% - 6px)); }
-    .sz-room-tag:nth-of-type(3) { left: 92.12%; top: 67.01%; transform: translate(calc(-100% - 10px), -50%); }
+    .sz-room-tag:nth-of-type(1) { left: 12.86%; top: 64.92%; transform: translate(-50%, -170%); }
+    .sz-room-tag:nth-of-type(2) { left: 90.22%; top: 27.17%; transform: translate(-50%, calc(-100% - 6px)); }
+    .sz-room-tag:nth-of-type(3) { left: 92.30%; top: 60.22%; transform: translate(calc(-100% - 10px), -50%); }
     .sz-room-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-4) 0 0; }
     .sz-room-key dt { margin: 0 0 var(--gp-1); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--type-cream); }
     .sz-room-key dd { margin: 0; font: 400 var(--gp-fs-4)/1.5 var(--type-read); color: var(--gp-body); }
@@ -129,13 +136,7 @@
       .sz-room-key { padding: 0 var(--gp-1); }
       .sz-room-tag { padding: 3px 4px; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-2); }
       .sz-room-plan .sz-b text { font-size: 24px; }
-    }
-    @media (width < 600px) {
-      .sz-room-plan .sz-b text { font-size: 36px; }
-      /* 6.00 centred on its dimension line (x -60) with a plate knockout: the 20 units left of the line cannot hold 36px glyphs. Moves (-70, 240) to (-60, 240), turned -90. */
-      .sz-room-plan .sz-b .sz-v { transform-box: view-box; transform-origin: 0 0; transform: translate(-300px, 170px) rotate(-90deg); dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
-      .sz-room-plan .sz-b .sz-m { display: none; }
-      /* Portrait plan (owner: "can we put it on the vertical on the phone?"): a second svg, the 14.40 m length running down, labels upright. */
+      /* Portrait plan (owner: "can we put it on the vertical on the phone?"; shown up to 899 px, owner 12-06): a second svg, the 14.40 m length running down, labels upright. */
       .sz-room-plan .sz-land { display: none; }
       .sz-room-plan .sz-port { display: block; }
       .sz-room-plan .sz-port .sz-gf { fill: url(#sz-grid-p); }
@@ -146,6 +147,19 @@
       .sz-room-tag:nth-of-type(1) { left: 40.00%; top: 13.01%; transform: translate(10px, -50%); }
       .sz-room-tag:nth-of-type(2) { left: 63.78%; top: 88.53%; transform: translate(-50%, calc(-100% - 6px)); }
       .sz-room-tag:nth-of-type(3) { left: 40.00%; top: 92.44%; transform: translate(10px, calc(-100% - 6px)); }
+    }
+    @media (600px <= width < 900px) {
+      .sz-room-plan { max-width: 480px; margin-inline: auto; }
+    }
+    @media (900px <= width < 1200px) {
+      /* The landscape plan scales to 0.54 to 0.74 here: 23 units keep every label at 12 px or more from 900. */
+      .sz-room-plan .sz-land :is(.sz-b text, .sz-n .sz-w) { font-size: 23px; }
+    }
+    @media (width < 600px) {
+      .sz-room-plan .sz-b text { font-size: 36px; }
+      /* 6.00 centred on its dimension line (x -60) with a plate knockout: the 20 units left of the line cannot hold 36px glyphs. Moves (-70, 240) to (-60, 240), turned -90. */
+      .sz-room-plan .sz-b .sz-v { transform-box: view-box; transform-origin: 0 0; transform: translate(-300px, 170px) rotate(-90deg); dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
+      .sz-room-plan .sz-b .sz-m { display: none; }
     }
 
   }

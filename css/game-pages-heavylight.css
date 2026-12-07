@@ -40,9 +40,16 @@
       .hl-panel b { align-self: end; }
       .hl-panel span { align-self: start; }
     }
+    @media (width < 600px) {
+      .hl-panel { display: flex; }
+      .hl-panel .hl-svg { grid-row: auto; max-width: none; width: 100%; margin-bottom: var(--gp-2); }
+      .hl-panel b { align-self: start; }   /* the 900 block's end would right-align the title in the column */
+    }
     @media (width >= 900px) {
       .hl-beam { grid-template-columns: repeat(3, 1fr); }
     }
+    /* a heading after a text paragraph starts closer than after a figure, clip or embed (which keep the shared 7rem) */
+    > p:not(.caption) + h2 { margin-top: var(--gp-5); }
 
     /* HeavyLight FIG. 01 numerals; FIG. 02: a two-row time chart of the two lamp kinds; FIG. 03: the shared base-and-stack (Conclusus FIG. 07's arrow) with a header over the stack, so the options read as one pick, not a sequence */
     .gp-dia-n { font: 700 2.25rem/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
@@ -94,7 +101,5 @@
         .gp-dia-stack > li.hl-pick { padding: var(--gp-1) 0 var(--gp-1); text-align: center; }
       }
     }
-    .hl-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1) var(--gp-3); margin-top: var(--gp-2); }
-    .hl-get .caption { margin: 0; padding: 0; }
   }
 }

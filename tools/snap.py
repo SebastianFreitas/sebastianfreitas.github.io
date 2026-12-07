@@ -601,11 +601,33 @@ def genesis_scene(sid):
     return fn
 
 
+# The game pages' pictures carry loading="lazy" and a full-page shot never scrolls down to
+# them, so they used to paint as black boxes. Each is switched to eager and waited on (15 s);
+# one that fails to load, or is still loading then, is named by currentSrc and fails the scene
+# before any shot is written.
+EAGER_SET = """() => { window.__lazy = [...document.querySelectorAll('img[loading=lazy]')];
+  window.__lazy.forEach(img => { img.loading = 'eager'; }); }"""
+EAGER_DONE = "() => window.__lazy.every(img => img.complete)"
+EAGER_BAD = """() => window.__lazy
+  .filter(img => !img.complete || img.naturalWidth === 0)
+  .map(img => (img.currentSrc || img.getAttribute('src') || '(no src)')
+              + (img.complete ? ' (failed to load)' : ' (still loading)'))"""
+
+
 def project_page(name, label, viewport):
     def fn(browser, base, out_dir):
         ctx, page = new_ctx(browser, viewport)
         page.goto(f"{base}/projects/{name}.html")
         page.wait_for_load_state("load")
+        page.evaluate(EAGER_SET)
+        try:
+            page.wait_for_function(EAGER_DONE, timeout=15000)
+        except Exception:
+            pass
+        broken = page.evaluate(EAGER_BAD)
+        if broken:
+            ctx.close()
+            raise RuntimeError(f"{name}: picture(s) failed to load: {', '.join(broken)}")
         settle(page, 1000)
         shot(page, out_dir, f"page-{name}-{label}", full_page=True)
         ctx.close()

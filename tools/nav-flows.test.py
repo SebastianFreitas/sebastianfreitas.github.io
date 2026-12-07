@@ -1597,7 +1597,49 @@ def flow_vs_idle(browser, base):
     ctx.close()
 
 
+GP_DIA_GAPS = """() => {
+  const out = [];
+  for (const fig of document.querySelectorAll('figure.gp-dia')) {
+    const items = [];
+    const w = document.createTreeWalker(fig, NodeFilter.SHOW_TEXT);
+    let t;
+    while (t = w.nextNode()) {
+      if (!t.data.trim()) continue;
+      const el = t.parentElement;
+      if (el.closest('svg, .sr-only')) continue;
+      const r = document.createRange(); r.selectNodeContents(t);
+      for (const q of r.getClientRects()) { if (q.width < 3 || q.height < 3) continue;
+        items.push({el, n: el.classList.contains('gp-dia-n'), txt: t.data.trim().slice(0, 14), x1: q.left, y1: q.top, x2: q.right, y2: q.bottom}); }
+    }
+    let best = null;
+    for (const a of items) if (a.n) for (const b of items) {
+      if (a.el === b.el) continue;
+      const dx = Math.max(b.x1 - a.x2, a.x1 - b.x2, 0), dy = Math.max(b.y1 - a.y2, a.y1 - b.y2, 0);
+      const d = Math.hypot(dx, dy);
+      if (!best || d < best.d) best = {d, n: a.txt, o: b.txt};
+    }
+    const cap = fig.querySelector('figcaption b');
+    out.push({fig: cap ? cap.textContent : '?', best});
+  }
+  return out;
+}"""
+
+
+def flow_gp_dia_labels(browser, base):
+    """FIG. step numbers (.gp-dia-n) keep 4 px of clear glyph space to any other text, on the four game pages at ten widths."""
+    for c in CASES:
+        for w in (320, 360, 390, 600, 768, 899, 900, 1024, 1440, 1920):
+            ctx, page = new_page(browser, {"width": w, "height": 900})
+            page.goto(f"{base}/projects/{c}.html")
+            page.wait_for_timeout(400)
+            for r in page.evaluate(GP_DIA_GAPS):
+                b = r["best"]
+                check(f"gp-dia-labels: {c} {r['fig']} at {w}: step numbers {'clear' if not b else '%s vs %s' % (b['n'], b['o'])}", not b or b["d"] >= 4, b and round(b["d"], 1))
+            ctx.close()
+
+
 FLOWS = {
+    "gp-dia-labels": flow_gp_dia_labels,
     "bridge-return": flow_bridge_return,
     "first": flow_first, "gate-exits": flow_gate_exits, "gate-once": flow_gate_once, "back-direct": flow_back_direct, "back": flow_back,
     "reload": flow_reload, "worklink": flow_worklink, "deeplink": flow_deeplink,

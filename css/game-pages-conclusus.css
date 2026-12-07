@@ -52,7 +52,7 @@
       .cc-jump > i:nth-of-type(2) { top: 11%; }
       .cc-jump > i:nth-of-type(3) { top: 55%; }
       .cc-jump > i:nth-of-type(4) { top: 47%; }
-      .cc-jump-key { grid-template-columns: minmax(0, 1fr); }
+      .cc-jump-key { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .cc-jump-t { font-size: var(--gp-fs-1); }
     }
     @media (width < 600px) {   /* phones: the drawing is cropped to the jump and drawn 1.44 times the box wide (the box clips the empty ends), strokes thickened to stay visible; the two left measures would touch, so the key under it gives the three times */
@@ -65,6 +65,7 @@
       .cc-jump > i:nth-of-type(3) { left: 79%; }
       .cc-jump > i:nth-of-type(4) { left: 95.5%; }
       .cc-jump-t { display: none; }
+      .cc-jump-key { grid-template-columns: minmax(0, 1fr); }
     }
     /* Conclusus diagrams in VoidScape FIG. 01's look (owner 2026-12-01): each step's number is a red head numeral cut into the card's top line, and the first card, where you start, has a cream line. A lone card (FIG. 07's base) keeps the cream line, no number. */
     .gp-dia-flow > li { padding-top: calc(var(--gp-3) + 0.5rem); }
@@ -87,7 +88,9 @@
     }
     @media (width < 600px) {   /* after the 900 block, which sets the same grid */
       /* FIG. 06: one row per mechanic, name and first level on a line, the 30 cells full width under it */
-      .cc-tl { grid-template-columns: repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); gap: 4px 1px; }
+      .cc-tl { grid-template-columns: repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); gap: 4px 2px; }
+      .cc-tl i { box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.18); }
+      .cc-tl i.on { box-shadow: none; }
       .cc-tl b { grid-column: 1 / 26; margin-top: var(--gp-2); padding-right: 0; font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-2); }
       .cc-tl small { grid-column: 26 / -1; margin-top: var(--gp-2); }
       .cc-tl i { height: 18px; }
@@ -110,16 +113,20 @@
     @media (width >= 1200px) {
       .cc-beat .gp-dia-row { grid-template-columns: minmax(0, 1fr) 18rem minmax(0, 1fr); }
     }
-    @container (width < 1050px) {   /* stacked: the two lanes sit side by side, each arrow the full gap, so 1 lands on Silver and 2 on Green */
-      .cc-beat .gp-dia-pair { flex-direction: row; gap: var(--gp-2); }
-      .cc-beat .gp-dia-lane { flex: 1 1 0; min-width: 0; }
+    @container (width < 1050px) {   /* stacked: the two lanes are full-width rows (the arrow gutter kept, so down and up still read), each label on one line */
+      .cc-beat .gp-dia-pair { flex-direction: column; gap: var(--gp-2); }
+      .cc-beat .gp-dia-lane { flex: none; min-width: 0; }
+      .cc-beat .gp-dia-lbl { white-space: nowrap; }
+      .cc-beat .gp-dia-lbl > em { font-size: var(--gp-fs-2); color: var(--gp-body); }
     }
     @media (width < 600px) {
       .cc-beat .gp-dia-pair { gap: var(--gp-2); }
       .cc-beat .gp-dia-lane { grid-template-columns: 18px 11px minmax(0, 1fr); column-gap: 10px; }
-      .cc-beat .gp-dia-lbl { font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-1); }
-      .cc-beat .gp-dia-lbl > em { font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-1); }
+      .cc-beat .gp-dia-lbl { font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-1); white-space: nowrap; }
+      .cc-beat .gp-dia-lbl > em { font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-1); color: var(--gp-body); }
     }
+    /* FIG. 07: the stack rows' titles are card titles (the flow card's b) */
+    .gp-dia-stack.gp-dia-red > li > span > b { display: block; font: 700 1.125rem/1 var(--type-head); letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
 
   }
 }
