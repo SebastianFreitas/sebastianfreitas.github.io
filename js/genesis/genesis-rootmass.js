@@ -181,7 +181,7 @@ window.GenRootMass = (function () {
   // the whisker is gone; the swelling rises over 0.42 U to 0.30 wide; lit bands are 0 at each side flip; the turn dead zone is 0.3.
   // r60: the swelling's width and band run on arc length (`q.s`), one even flare from `back` to a peak near a 0.52 (no shoulder at the
   // wrist); hook and coil lead along the swelling's flank (a 0.60 to 0.50) before peeling off; the open pose flicks both tips outward.
-  function splitHand(ctx, tx, ty, dx, dy, open, U, pk, R, lit, shade, back, curl) {
+  function splitHand(ctx, tx, ty, dx, dy, open, U, R, lit, shade, back, curl) {
     const P = (a, b) => [tx + (-dx * a - dy * b) * U, ty + (-dy * a + dx * b) * U];
     const loc = (x, y) => [-((x - tx) * dx + (y - ty) * dy) / U, (-(x - tx) * dy + (y - ty) * dx) / U];
     const aw = 0.12 * R / U, wb = back ? back.w / U : aw, sm = (x) => x * x * (3 - 2 * x), cl = (x) => Math.max(0, Math.min(1, x));
@@ -267,7 +267,7 @@ window.GenRootMass = (function () {
       }
     };
     const out = (a) => sm(cl((0.54 - a) / 0.08));
-    // r59: open is 0 (grip) to 1 (open), curl 0 to 1 toward the fist; -1 is the fist; pk is unused (the whisker is gone)
+    // r59: open is 0 (grip) to 1 (open), curl 0 to 1 toward the fist; -1 is the fist
     const op = open === -1 ? 1 : +open, cv = open === -1 ? 1 : curl || 0;
     ctx.save();
     // hook and coil root inside the swelling and are drawn under it, so they leave it without a seam
@@ -292,7 +292,7 @@ window.GenRootMass = (function () {
   // r52a part 2: an arm rooted in socket `sock`: a ribbon (the mass's two tones) out round the disc to the wrist, then the bare hand.
   // T the pinch point, d the unit reach direction, U the hand length; grow 1 = half the first step, 2 = up to E, 3 = whole + hand.
   // via (optional): forced interior route points (one {x,y} or an array), the route is then [socket, ...via, wrist]. wv (0..3): the held S-wave pose. Returns { pts } (the route, the wrist last).
-  function arm(ctx, W, H, g, sock, T, d, U, open, pk, grow, via, wv, curl) {
+  function arm(ctx, W, H, g, sock, T, d, U, open, grow, via, wv, curl) {
     const sk = sockets(W, H, 10, true)[sock];
     if (!sk) return null;
     const C = g.C, R = g.R, PI = Math.PI;
@@ -382,9 +382,9 @@ window.GenRootMass = (function () {
     let kb = m - 1;
     while (kb > 0 && base[m - 1].s - base[kb].s < 0.42 * U) kb--;
     const back = { x: base[kb].wx, y: base[kb].wy, w: base[kb].w };
-    if (grow >= 3) splitHand(ctx, T.x, T.y, hd.x, hd.y, open, U, pk, R, lit, shade, back, curl);
+    if (grow >= 3) splitHand(ctx, T.x, T.y, hd.x, hd.y, open, U, R, lit, shade, back, curl);
     // r54: the growing tip's closed hand puts its local (WA, -0.05) on the drawn end, as the whole arm does
-    else if (tip) splitHand(ctx, tip.x + (tip.ux * WA - tip.uy * 0.05) * U, tip.y + (tip.uy * WA + tip.ux * 0.05) * U, tip.ux, tip.uy, 1, U, pk, R, lit, shade, back, curl);
+    else if (tip) splitHand(ctx, tip.x + (tip.ux * WA - tip.uy * 0.05) * U, tip.y + (tip.uy * WA + tip.ux * 0.05) * U, tip.ux, tip.uy, 1, U, R, lit, shade, back, curl);
     return { pts };
   }
 

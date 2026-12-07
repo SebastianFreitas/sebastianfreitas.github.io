@@ -4,16 +4,7 @@ window.GenRoles = (function () {
   const STEP = 0.25;
   let figs = null, figKey = "";
 
-  const GROUPS = [[10, 14, 7, 16], [6, 13, 21, 0], [8, 20, 23, 12, 15], [9, 17, 18, 22]];
-  const SNAP_T0 = 4.6, GROUP_GAP = 0.8, ONE_GAP = 0.15, BLINK = 0.2;
-
-  function snapAt(idx) {
-    for (let g = 0; g < GROUPS.length; g++) {
-      const k = GROUPS[g].indexOf(idx);
-      if (k !== -1) return SNAP_T0 + g * GROUP_GAP + k * ONE_GAP;
-    }
-    return Infinity;
-  }
+  const BLINK = 0.2;
 
   function hash(i) {
     const s = Math.sin(i * 127.1 + 311.7) * 43758.5453;
@@ -44,7 +35,7 @@ window.GenRoles = (function () {
       return {
         ob: Object.assign({}, o, { dressed: false }),
         obD: Object.assign({}, o, { dressed: true }),
-        snap: snapAt(o.idx), dsnap: dOrder.indexOf(i) * dGap,
+        dsnap: dOrder.indexOf(i) * dGap,
         i, sx, y: footY, h, startX, t0, back,
       };
     });
@@ -76,7 +67,8 @@ window.GenRoles = (function () {
     }
   }
 
-  // dt (optional) is the dressing clock: the old ones are bare while dt < their step, dressed after; no gestures
+  // dt (the circle's story only) is the dressing clock: the old ones are bare while dt < their step, dressed after; no gestures.
+  // Without dt (the roles beat) they stay bare to the end, so they dress once, in the story (owner 2026-12-07)
   function draw(ctx, W, H, t, reduced, dt, S) {
     if (!W || !H || !window.GenEye || !window.GenOld) return;
     if (t < 0) t = 0;
@@ -101,9 +93,10 @@ window.GenRoles = (function () {
         x = f.sx;
         look = poolX;
         const pose = { phase, look, sy: 1, kneel: 0, gest: 0, make: -1 };
+        const ro = S === undefined ? f.ob : f.obD;   // the roles beat's still is bare, the story's still dressed
         ctx.save();
         try {
-          GenOld.drawKind(ctx, f.obD.kind, f.obD, x, y, h, pose);
+          GenOld.drawKind(ctx, ro.kind, ro, x, y, h, pose);
         } catch (e) { /* skip a figure whose painter throws */ }
         ctx.restore();
         return;
@@ -124,12 +117,13 @@ window.GenRoles = (function () {
         look = poolX;
       }
 
-      const dc = dt === undefined ? t : dt, sn = dt === undefined ? f.snap : f.dsnap;
-      const dressed = !turner && dc >= sn + BLINK;
-      const blinking = !turner && dc >= sn && dc < sn + BLINK;
+      const story = dt !== undefined;
+      const dressed = story && !turner && dt >= f.dsnap + BLINK;
+      const blinking = story && !turner && dt >= f.dsnap && dt < f.dsnap + BLINK;
       if (blinking) return;
 
-      if (!dressed && dt === undefined && inWindow && (f.i + k) % 3 === 0) {
+      // the last gesture window (7.6 s) is skipped: nothing may pop at the cut into the circle
+      if (!story && inWindow && t < 7.6 && (f.i + k) % 3 === 0) {
         const win = t - (2.8 + k * 1.2);
         gest = win < 0.4 ? 1 : 0;
       }

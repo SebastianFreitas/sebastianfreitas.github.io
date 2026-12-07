@@ -154,8 +154,6 @@ window.GenRootStory = (function () {
     ctx.save();
     // r51b: every timed change keys on the 1/12 s grid; a holding limb twitches (another tendril set) on one held step in five
     const si = Math.floor(S * 12 + 1e-6), at = (t) => si >= Math.round(t * 12), Sq = si / 12;
-    // r55b: one twitch tick in five, keyed per arm by its socket (overlapping arms hold different sockets), none in a grip hold
-    const tw = (pk, sock, hold) => (!hold && (si + sock) % 5 === 0 ? (pk + 1) % 3 : pk);
     // r55b: growth 0..3 in ticks: eased out over the 6 ticks after the sprout, eased in back to 0 over 6 ticks from the retract tick
     const eo = (u) => 1 - (1 - u) * (1 - u), sm = (u) => u * u * (3 - 2 * u);
     // r55c: a table per tick so an arm starts and ends as a small stub (the root lump swells in and out with it)
@@ -167,9 +165,10 @@ window.GenRootStory = (function () {
     // r52a: every arm is a ribbon rooted in a socket of the mass (GenRootMass.arm); the arms drawn at S are kept for the checks
     const arms = [], dump = [];   // dump: each arm's grow, open and target at this tick (for the checks)
     let souls = 0, routeMin = 9;
-    const armAt = (sock, hx, hy, dx, dy, U, open, pk, grow, via, wv, curl) => {
-      const rt = GenRootMass.arm(ctx, W, H, g, sock, { x: hx, y: hy }, { x: dx, y: dy }, U, open, pk, grow, via, wv, curl);
+    const armAt = (sock, hx, hy, dx, dy, U, open, grow, via, wv, curl) => {
+      const rt = GenRootMass.arm(ctx, W, H, g, sock, { x: hx, y: hy }, { x: dx, y: dy }, U, open, grow, via, wv, curl);
       if (!rt) return;
+      if (!GenRootStory.check) return;
       arms.push({ sock });
       rt.pts.slice(0, -1).forEach((p) => { routeMin = Math.min(routeMin, Math.hypot(p.x - C.x, p.y - C.y) / R); });
       dump.push({ sock, grow, open, curl, x: hx, y: hy });
@@ -221,7 +220,7 @@ window.GenRootStory = (function () {
       return { pts, hd: { x: Math.cos(h0 + dh * dT), y: Math.sin(h0 + dh * dT) } };
     };
     const viaD = si > 51 && si < 57 && gD > 0 ? viaBlend(0, B0, { x: 1, y: 0 }, C, { x: 1, y: 0 }, 0.9 * R, dT) : null;
-    if (si >= 39 && gD > 0) { const h = handAt(si, 39, 48, 57, 60); armAt(0, bx0, by0, 1, 0, 0.9 * R, h[0], tw(0, 0, si >= 48 && si < 51), gD, viaD, wave(0, Sq, 4.0, 4.25), h[1]); }
+    if (si >= 39 && gD > 0) { const h = handAt(si, 39, 48, 57, 60); armAt(0, bx0, by0, 1, 0, 0.9 * R, h[0], gD, viaD, wave(0, Sq, 4.0, 4.25), h[1]); }
     // r52b: the ball's lit half is #6e5c5e (lighter than the floor), shade #3e3234 on the right
     const greyBall = (x, y) => {
       if (window.GenSoup) GenSoup.shaded(ctx, x, y, 0.07 * R, "#6e5c5e", "#3e3234", m);
@@ -334,7 +333,7 @@ window.GenRootStory = (function () {
         // r55e: while the dot is carried (ticks 178 to 182) the route blends from the one for the dot to the one for the star
         const viaL = si > 177 && si < 183 ? viaBlend(4, A, { x: ux, y: uy }, P, { x: (P.x - sk4.x) / pd, y: (P.y - sk4.y) / pd }, 0.7 * R, cu) : null;
         const hl = handAt(si, 162, 174, 183, 189);
-        armAt(4, hx, hy, dx, dy, 0.7 * R, hl[0], tw(1, 4, si >= 174 && si < 177), gL, viaL, wave(4, Sq, 14.5, 14.75), hl[1]);
+        armAt(4, hx, hy, dx, dy, 0.7 * R, hl[0], gL, viaL, wave(4, Sq, 14.5, 14.75), hl[1]);
       }
 
       // step 8: limbs tear red universes into flat shards; pale souls rise out of the empty spots
@@ -349,7 +348,7 @@ window.GenRootStory = (function () {
           let tdx = -n.x / rl, tdy = -n.y / rl;
           if (tdy < 0) { tdx = Math.abs(tdx) > 0.05 ? Math.sign(tdx) : 1; tdy = 0; }
           const ht = handAt(nn, tn - 12, tn - 3, tn, tn + 3, true);
-          armAt(n.sock, X(n), Y(n), tdx, tdy, 0.7 * R, ht[0], tw(2, n.sock, nn >= tn - 3 && nn < tn), gT, null, wave(n.sock, nn / 12, tt - 0.25, tt), ht[1]);
+          armAt(n.sock, X(n), Y(n), tdx, tdy, 0.7 * R, ht[0], gT, null, wave(n.sock, nn / 12, tt - 0.25, tt), ht[1]);
         }
         if (S < tt || (reduced && tt > 21)) return;
         // r55b: from the dot at flight 0, tick by tick over 0.5 s, eased out, turning a little as it goes
@@ -377,9 +376,9 @@ window.GenRootStory = (function () {
         souls++;
       });
     }
-    st.limbs = arms.length; st.sockets = arms.map((a) => a.sock); st.souls = souls; st.routeMin = routeMin; st.dump = dump;
+    if (GenRootStory.check) { st.limbs = arms.length; st.sockets = arms.map((a) => a.sock); st.souls = souls; st.routeMin = routeMin; st.dump = dump; }
     ctx.restore();
-    lastStats = stats(W, H, S, g);
+    if (GenRootStory.check) lastStats = stats(W, H, S, g);
   }
 
   // numbers for the checks: the universe dots drawn at S (count, smallest radius in px, farthest from the centre / R)
@@ -402,5 +401,5 @@ window.GenRootStory = (function () {
     };
   }
 
-  return { draw, stats, blueScale, starBump, grips: GRIPS, last: () => lastStats };
+  return { draw, stats, blueScale, starBump, grips: GRIPS, check: false, last: () => lastStats };
 })();

@@ -93,12 +93,14 @@ Never: -
 
 ## The old ones take roles [roles]
 Status: open
-Words: -
+Words:
+- 2026-12-07 (asked with the r62 stills: the old ones dress at the end of roles, are bare again at the cut to circle, then dress a second time in the story; (a) bare through roles so they dress once / (b) leave it), relayed verbatim: "fix what you think should be fixed then land it, and then lets work on the positioniong of the old ones, and mayebr emode those weird red bxoes on the sides"
+- Done on that (r63): they stay bare through the whole roles beat and dress once, on the story's clock (S 11.2 to 14); the gestures stop at 7.6 s so nothing pops at the cut. Next, after the landing: the positioning of the old ones, and maybe the red boxes on the sides (the two block stacks, `drawWalls`) removed.
 Keep: -
 Never: -
 
 ## The first circle [circle]
-Status: landed 2026-12-02 (49abfdb3, tip e3bb7286)
+Status: landed 2026-12-02 (49abfdb3, tip e3bb7286); from S 3.3 it now plays the 2026-12-05 story (see [chains]), landed 2026-12-07 (1b0dd450)
 Words:
 - 2026-12-01 on a screenshot of "XIII · THE FIRST UNIVERSE" (grey circle on the floor, grey-dust squiggle inside, red star top left joined by a red line, blue dots outside, old ones along the bottom): "you see this part? i want inside that circle for you to show what you did basically and do what you just recomended as wlel, i want a zoom in into this but, what we have in this circle int he old cutscne epoer sya the current one, is very weak, we need to show  better whats happening, the blue eneryg is slowly fed into it. outside the circle the red energy is not connected to the big circle but instead its migrating to blue.  and inside the tips start growing blue like you think and then flourish more blue and later blue turns to red, we come bakc out and the red star is much bigger, there much more blue as well, but corrupted is fucked."
 - Reading: zoom into the circle; inside, the branching universes (old logic kept: each births the next, to billions, later ones carry magic) with blue slowly fed in. Outside, the red is not linked by a line; it migrates toward the blue. Tips grow blue, flourish, then blue turns red. Zoom back out: red star much bigger, much more blue.
@@ -115,7 +117,7 @@ Keep: the r3 inside (approved 2026-12-02): about 130 small universes filling the
 Never: a zoom into the circle (2026-12-02).
 
 ## Chain mail of universes [chains]
-Status: approved 2026-12-07 (r60 verdict "Land the beat": the 2026-12-05 story r50 to r60, one shot from the circle to the end of corrupt, with the mass, the arms and the split-end hand; not landed yet); the r1-r11 universes rough rode along in the 2026-12-05 landing (3e120d96)
+Status: landed 2026-12-07 (1b0dd450; approved the same day, r60 verdict "Land the beat": the 2026-12-05 story r50 to r60, one shot from the circle to the end of corrupt, with the mass, the arms and the split-end hand); the r1-r11 universes rough rode along in the 2026-12-05 landing (3e120d96)
 Words:
 - 2026-12-01 "the chaisn sucks"
 - 2026-12-01 "we need to fully remake this  idk hwo but somehting less perfecf tlookign mroe antural, a cool cisual representation of universes as spots that start grey, and they branch into more and more universes eventually returning to the start stop creating these weird infinit rings, as time passes some of these universes become blue, and then red. blue as in they start using magicv, red as in they get corrupoted.  and then the old one starts destroyign unvierses sepeerating the soul form the body again and putting thme bakc at the start process, but its fucke dup enough that they dont have space and a mass of red starts slowly growing like a tumor they dont know what to do with."
@@ -171,7 +173,7 @@ Keep: the floor inside the grey circle is one flat tone from 1.5 s, the overlay'
 Never: a human hand (palm, four fingers, thumb) for the old one that plucks (r9, 2026-12-04).
 
 ## Corrupt rings cut out [corrupt]
-Status: open, merged with [chains] 2026-12-02 (one thing: universes grow, zoom-out to the breaking point)
+Status: plays S 15.5 to 22 of the [chains] story (reds torn to shards, stars rise; ends mid-chaos), landed with it 2026-12-07 (1b0dd450); was open, merged with [chains] 2026-12-02 (one thing: universes grow, zoom-out to the breaking point)
 Words:
 - 2026-12-01 "we zoom out and show that it reaching its breakign point, and thats the end."
 - 2026-12-01 "corrupted is fucked" (with the circle zoom-in words). Code check: genesis-corrupt.js is the same on this branch and main, so this is a verdict on corrupt itself.
