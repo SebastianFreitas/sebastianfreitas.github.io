@@ -268,6 +268,12 @@ html[data-hud="violet"] {
 }
 .bridge-hero.live .arch { opacity: 1; }
 .arch-head { padding: 0 0 6px; font-size: var(--hud-label-size); letter-spacing: 0.08em; }
+/* the header's marker is a filled gold triangle: down when open, right when folded (.shut) */
+.arch-head::before {
+  border: 0; transform: scale(1.4); background: rgb(var(--hud-gold-rgb) / 0.75);
+  clip-path: polygon(0 0, 100% 0, 50% 100%); transition: none;
+}
+.arch.shut .arch-head::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .arch-gh { margin: 6px 0 2px; font-size: var(--hud-label-size); line-height: 1; letter-spacing: 0.08em; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
 .arch-list { max-height: min(30vh, 10rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--hud-gold-rgb) / 0.5) transparent; }
 .arch-row { width: 100%; padding: 4px 0; white-space: nowrap; font-size: var(--hud-label-size); text-align: left; }
