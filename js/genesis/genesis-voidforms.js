@@ -147,7 +147,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     chest: ["nearShoulder", "chest", INFSTEP(0), INFSTEP(1), 1], belly: ["chest", "belly", INFSTEP(1), INFSTEP(2), 1],
     nearThigh: ["belly", "nearThigh", INFSTEP(2), INFSTEP(2) + INFW / 3, 1], nearShin: ["nearThigh", "nearShin", INFSTEP(2) + INFW / 3, INFSTEP(2) + 2 * INFW / 3, 1], nearFoot: ["nearShin", "nearFoot", INFSTEP(2) + 2 * INFW / 3, INFSTEP(3), 1],
     farShoulder: ["chest", "farShoulder", INFSTEP(3), INFSTEP(3) + INFW / 3, 1], farUpper: ["farShoulder", "farUpper", INFSTEP(3) + INFW / 3, INFSTEP(3) + 2 * INFW / 3, 1], farFore: ["farUpper", "farFore", INFSTEP(3) + 2 * INFW / 3, INFSTEP(4), 1],
-    farThigh: ["belly", "farThigh", INFSTEP(4), INFSTEP(5), 1], farShin: ["farThigh", "farShin", INFSTEP(5), INFSTEP(6), 1], farFoot: ["farShin", "farFoot", INFSTEP(6), INFSTEP(7), 1]
+    farThigh: ["belly", "farThigh", INFSTEP(4), INFSTEP(5), 1], farShin: ["farThigh", "farShin", INFSTEP(4), INFSTEP(5), 1], farFoot: ["farShin", "farFoot", INFSTEP(5), INFSTEP(6), 1]
   };
   const INFRS = { chest: 1, belly: 1, nearThigh: 1, farShoulder: 1, farThigh: 1, farShin: 1, farFoot: 1 };   // the parts that start a group after a wait: the front rests on them at 18% to 32% (o.venRest 0..1 through the wait), the sweep goes on from 32%
   const infH = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -606,9 +606,11 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     const drift = FA ? f * (((p.k * 5) % 7) - 3) * 0.03 * s * u : 0; // each plate leans its own way
     plPieces(p, n).forEach((q, i) => {
       let cx = 0, cy = 0; for (const v of q.lit.concat(q.shade)) { cx += v[0]; cy += v[1]; } cx /= 8; cy /= 8;
-      const px = cx + drift + f * (i - (n - 1) / 2) * 0.05 * s * u, py = cy + (FA ? o.fall : o.gy - cy + 0.1 * s) * u * u;
-      ctx.save();
-      ctx.translate(px, py);
+      const px = cx + drift + f * (i - (n - 1) / 2) * 0.05 * s * u, py = cy + (FA ? 0.12 * o.fall : o.gy - cy + 0.1 * s) * u * u; // with o.fall a piece drops only a short way (0.12 of it), never near the floor
+      const kf = FA ? 1 - u : 1; // and shrinks and fades to nothing over that drop
+      if (!kf) return;
+      ctx.save(); ctx.globalAlpha *= kf;
+      ctx.translate(px, py); ctx.scale(kf, kf);
       ctx.rotate((i % 2 ? 1 : -1) * (0.6 + 0.3 * ((p.k + i) % 3)) * (FA ? 2.5 : 1) * u); ctx.translate(-cx, -cy);
       poly(ctx, q.shade, shade); poly(ctx, q.lit, lit); if (o.onPiece) o.onPiece(p, i); ctx.restore();
       if (!FA) return;
@@ -665,15 +667,12 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     const tOf = (p) => c - SPN * (1 - p.um); // the break runs head to tail: a plate shows a red crack from tOf 0 to CR, then its pieces fall for FD (form 1 shows from CR)
     // the tail sting, rigid on plate 0 at the tail tip: a stalk, a bulb and a hooked barb rising up and back, away from the coil, and curling forward (~0.116s tall), drawn over the intact plates; (p, q) run away from the way the head faces and up the screen
     const sting = () => {
-      const u = 0.0092 * s, T = [-f, 0], N0 = [0, -1];
-      const P = (v) => { const a = v[0] + 0.45 * v[1]; return [G.nx[0] - T[0] * a * u + N0[0] * v[1] * u, G.ny[0] - T[1] * a * u + N0[1] * v[1] * u]; }; // leaned away from the coil
+      const u = 0.0092 * s, tx = G.nx[0] - G.nx[1], ty = G.ny[0] - G.ny[1], tl = Math.hypot(tx, ty) || 1;
+      let T = [tx / tl, ty / tl], N0 = [T[1], -T[0]]; if (N0[1] > 0) N0 = [-N0[0], -N0[1]]; // aligned with the last segment (tail-ward), up the screen side
+      if (!(G.nx.length > 1) || T[0] * -f < 0) { T = [-f, 0]; N0 = [0, -1]; } // no spine, or the tail doubled back: as before
+      const P = (v) => [G.nx[0] + T[0] * v[0] * u + N0[0] * v[1] * u, G.ny[0] + T[1] * v[0] * u + N0[1] * v[1] * u]; // straight on along the last segment
       const d = (pts, col) => poly(ctx, pts.map(P), col);
-      d([[0, -0.7], [1, -1], [3.6, 3.2], [2, 3.6]], PSHADE); d([[0, 0.8], [0, 0], [2.9, 3.3], [2, 3.6]], PLEG); // stalk, rising up and back
-      d([[3.6, 3.1], [5.4, 4.4], [5.3, 6.6], [3.4, 7.6], [3.4, 5.4]], PSHADE); d([[2, 3.6], [3.6, 3.1], [3.4, 5.4], [3.4, 7.6], [1.9, 6.2], [1.7, 4.6]], PLEG); // bulb
-      d([[2.4, 7.2], [4.8, 7], [4.4, 9.6], [2.6, 9.8]], PSHADE); d([[2.4, 7.2], [3.6, 7.1], [3.4, 9.7], [2.6, 9.8]], PLEG); // barb, rising
-      d([[2.6, 9.8], [4.4, 9.6], [2.4, 11.6], [-0.4, 11.2]], PSHADE); d([[2.6, 9.8], [3.4, 9.7], [1.6, 11.5], [-0.4, 11.2]], PLEG); // barb, hook curling forward
-      d([[1.6, 11.5], [-0.4, 11.2], [-1.8, 10], [0.2, 10.9]], PEYE); // tip
-      d([[-0.1, -0.8], [0.4, -0.8], [0.4, 0.9], [-0.1, 0.9]], PSEAM); // seam where it joins the plate
+      d([[-1, -1.3], [-1, 1.3], [6, 0]], PSHADE); d([[-1, -1.3], [-1, 0.2], [6, 0]], PLEG); // a short taper, no hook
     };
     const intact = [], broken = [];
     pl.forEach((p) => (tOf(p) > CR ? broken : intact).push(p));
@@ -816,6 +815,7 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     const sz = Ls / 1.5 * (1 - 0.3 * Math.min(1, f * 10)) * (rs < r6 ? 1 : (1 - rs) / (1 - r6)) * fac; // 70% of its size up to 6 thicknesses, then shrinks to nothing
     const sway = T * (0.3 + 2.2 * f) * 0.7 * (Math.sin(6.283 * f * (0.6 + 0.5 * hh(sd, cb + 7)) + ph0) - Math.sin(ph0)); // the waver fans out as it climbs
     const px = p.x + lx * cs - ly * sn + sway - 0.6 * T * f * sn * side, py = p.y + lx * sn + ly * cs - D * rs;
+    if (o && py > o.fy) return; // a chip only rises: one the body's own drop would carry below the floor line is not drawn
     eroChipPath(ctx, dk ? 1 : pass, px, py, sz, ph0 + (hh(sd, 2) - 0.5) * 4 * f + cyc * 1.3, sd, cyc % 97);
   }
   function drawVoidErode(ctx, parts, o) { // one seared line along each bite's cut edge, and the vapour of chips that melts off every part and each bite floor; after the body
