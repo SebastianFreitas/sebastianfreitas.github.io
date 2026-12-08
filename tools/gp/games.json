@@ -75,6 +75,7 @@
      "forge/forge.js",
      "pages/voidscape-bench.js",
      "pages/voidscape-mapgen.js",
+     "pages/voidscape-console.js",
      "pages/game-page.js"
     ],
     "gap2": false

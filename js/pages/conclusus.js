@@ -149,7 +149,7 @@
       ctx.fillRect(OX + Math.round(b.x) * S, OY + Math.round(b.y) * S, S, S);
     }
     const r = marker();
-    if (r) bracket(ctx, r);
+    if (r && !V.covered) bracket(ctx, r);
   }
 
   function client(vx, vy) {

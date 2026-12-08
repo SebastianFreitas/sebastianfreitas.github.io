@@ -6,6 +6,8 @@
     .gp-dia-hub .gp-dia-pair-r .gp-dia-lbl > b { letter-spacing: var(--gp-tr-3); }
     .gp-dia-hub .gp-dia-lbl > em { font-size: var(--gp-fs-2); }
     @media (width < 420px) { [data-toy="vs-map"] .gp-stage-box { aspect-ratio: 16 / 10; } }   /* 350 x 219 at 390: the key strip is two rows of 44; the head stays one line (status slot below) */
+    [data-toy="vs-console"] .gp-stage-box { width: 100%; }   /* the script sets the box height; without a width the 16:9 ratio would size the width from it and the two would chase each other */
+    [data-toy="vs-console"] .gp-stage-status { min-width: 10ch; }   /* SEARCHING and READY take one slot */
     [data-toy="vs-map"] .gp-stage-status { min-width: 10ch; }   /* GENERATING and READY take one slot, so the head is one line in both states (246 + 16 + 72 = 334 of 350 at 390) */
     @media (width < 553px) { [data-toy="vs-bench"] .gp-stage-box { aspect-ratio: 3 / 5; } }   /* 350 x 583 at 390: two bands, top 219 + bottom 346 */
     @container (width < 1050px) {

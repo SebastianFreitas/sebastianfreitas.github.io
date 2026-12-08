@@ -529,6 +529,7 @@ only ever read `V` from `Play` and never reach into the bridge.
 | `play.js` | Shared stage layer: toy registry, inline stages (`Play.stage`), sprite cache, corner brackets | `window.Play {register, stage, sprite, blit, bracket}` |
 | `conclusus.js` | Conclusus toy on the inline stage (`Play.stage`): ledges over the whole plate; the man teleports into a green copy on the ledge nearest the pointer (the game's shadow) | `window.PlayConclusus {report}` (with `targets`; `move` returns `false` on no change) |
 | `game-page.js` | Boots a game page's stages from markup: each `figure.gp-stage[data-toy]` runs `Play.stage(el, data-toy)`; last, deferred script of the two stage pages | `window.GamePage {boot}` |
+| `voidscape-console.js` | The mission console stage toy `vs-console` (`#vs-console-stage`): three monitors, SEARCH, EMPOWER, pick a path; carries its own mission rolls; booted by `game-page.js` | `window.PlayVoidscapeConsole {report}` |
 | `voidscape-mapgen.js` | The map stage toy `vs-map` (`#vs-map-stage`): top-down level plan from `ForgeMissions.genPlan` (the game's room rules), a press generates a new level; booted by `game-page.js` | `window.VoidMapgen {report}` |
 | `voidscape-bench.js` | The crafting bench as the stage toy `vs-bench` (`#vs-bench-stage`): paints `Forge.bench` with unlimited parts and a four-tile base picker | `window.VoidBench {report}` |
 

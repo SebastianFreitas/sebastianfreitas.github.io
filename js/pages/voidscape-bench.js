@@ -66,11 +66,11 @@ window.VoidBench = (function () {
     ctx.restore();
   }
 
-  function draw(ctx) {
+  function draw(ctx, V) {
     if (phone) {
       band(ctx, TOP, a1x, a1y, s1);
       band(ctx, LOW, a2x, a2y, s2);
-      if (!changed) bracket(ctx);
+      if (!changed && !V.covered) bracket(ctx);
       return;
     }
     ctx.save();
@@ -78,7 +78,7 @@ window.VoidBench = (function () {
     ctx.scale(scale, scale);
     B.draw(ctx, 0, 0);
     ctx.restore();
-    if (!changed) bracket(ctx);
+    if (!changed && !V.covered) bracket(ctx);
   }
 
   const buttonAt = (x, y) => BTN.findIndex(b => x >= ox && x <= ox + BTN_W * scale && y >= oy + b.y * scale && y <= oy + (b.y + BTN_H) * scale);

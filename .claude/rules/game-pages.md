@@ -60,7 +60,7 @@ Red is `var(--type-red)` and appears only in this list, one category of detail p
 
 ## Stage toys (`gp-stage`)
 
-- A toy is a small thing built on the game's one mechanic, not a playable level (owner, 2026-11-15), on an inline stage right after the lead it shows (owner: "make them part of the text not just on the right side"). One stage per page at most, except VoidScape's two (owner, 2026-11-15); HeavyLight and Sector Zero have none.
+- A toy is a small thing built on the game's one mechanic, not a playable level (owner, 2026-11-15), on an inline stage right after the lead it shows (owner: "make them part of the text not just on the right side"). One stage per page at most, except VoidScape's three (owner, 2026-11-15; the console added 2026-12-08); HeavyLight and Sector Zero have none.
 - `js/pages/game-page.js` boots every `figure.gp-stage[data-toy]` with `Play.stage`. The stages show at 390 (no gate).
 - Label starts "Play:" with the one action in about 8 words; the status slot shows run numbers or stays empty; a cream marker points at the first target until the first success.
 - Touch: a mouse press acts on `pointerdown`; a touch shows the hover on `pointerdown` and acts on `pointerup` unless `pointercancel` came, so a scroll never fires it. A target under 44 px makes the stage's box taller, never the drawing smaller.

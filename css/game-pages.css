@@ -345,6 +345,30 @@
   }
   .gp-stage-box > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; }
 
+  /* click-to-play cover (built by play.js, last child of the box): a grey veil and a plate that names the action; the red square is the figure's one red */
+  .gp-stage-cover {
+    position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; cursor: pointer;
+    background: rgba(8, 7, 6, 0.72); -webkit-backdrop-filter: grayscale(1) brightness(0.6); backdrop-filter: grayscale(1) brightness(0.6);
+    color: var(--gp-lead); font: inherit; transition: background 0.2s, opacity 0.25s;
+  }
+  .gp-stage-cover:hover, .gp-stage-cover:focus-visible { background: rgba(8, 7, 6, 0.58); }
+  .gp-stage-cover:focus-visible { outline: 1px solid var(--type-cream); outline-offset: 2px; }
+  .gp-cv-in {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; padding: 2.1rem 2.75rem 2rem; text-align: center;
+    background: #0b0a09; box-shadow: 0 0 0 1px rgba(228, 221, 198, 0.15); transition: padding 0.2s;
+  }
+  .gp-stage-cover:hover .gp-cv-in, .gp-stage-cover:focus-visible .gp-cv-in { padding: 2.4rem 3.2rem 2.3rem; }
+  .gp-cv-in > s { position: absolute; width: 18px; height: 18px; border: 2px solid var(--type-cream); }
+  .gp-cv-in > s:nth-of-type(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+  .gp-cv-in > s:nth-of-type(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+  .gp-cv-in > s:nth-of-type(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+  .gp-cv-in > s:nth-of-type(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+  .gp-cv-k { display: inline-flex; align-items: center; gap: 12px; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+  .gp-cv-k > i { width: 9px; height: 9px; background: var(--type-red); }
+  .gp-cv-t { font: 700 clamp(1.9rem, 4.6vw, 3.75rem)/0.95 var(--type-head); text-transform: uppercase; color: var(--gp-lead); letter-spacing: 0; }
+  .gp-cv-s { font: 400 var(--gp-fs-2)/1.5 var(--type-mono); color: var(--gp-body); }
+  @media (prefers-reduced-motion: reduce) { .gp-stage-cover, .gp-cv-in { transition: none; } }
+
   /* keyboard focus: the switcher's ring (1 px cream, 2 px off) on the play plate, the column's links and the stage */
   a:focus-visible, .embed-play:focus-visible, .gp-stage canvas:focus-visible { outline: 1px solid var(--type-cream); outline-offset: 2px; }
 }

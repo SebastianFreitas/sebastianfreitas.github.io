@@ -679,6 +679,7 @@ def toy_page(name):
         page.goto(f"{base}/projects/{name}.html")
         page.wait_for_load_state("load")
         settle(page, 1000)
+        nav.uncover(page)   # the toy shots show the toy, not its click-to-play cover
         lo, hi = 0, page.evaluate("Math.max(0, document.documentElement.scrollHeight - innerHeight)")
         # an inline stage only builds and paints on screen: each stop scrolls it into view, higher or lower in the viewport
         box = page.evaluate("(() => { const f = document.querySelector('figure.gp-stage'); if (!f) return null; const r = f.getBoundingClientRect(); return { top: r.top + scrollY, h: r.height, ih: innerHeight }; })()")

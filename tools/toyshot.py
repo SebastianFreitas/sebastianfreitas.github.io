@@ -162,6 +162,7 @@ def main(argv):
                 y = beat_scroll(page, {"y": page.evaluate(
                     "(() => { const r = document.querySelector('figure.gp-stage').getBoundingClientRect(); return r.top + r.height / 2 + scrollY; })()")})
                 if beat is not None:
+                    snap.nav.uncover(page)   # a beat shows the toy, not its cover; a plain shot keeps the cover (the page as loaded)
                     snap.toy_frame(page, y, 900)
                     failure = run_beat(page, beat, phone)
             elif beat is not None:

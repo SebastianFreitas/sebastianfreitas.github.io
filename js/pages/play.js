@@ -95,6 +95,34 @@
     };
     stages.set(stageEl, V);
 
+    // click-to-play cover: the toy looks like a picture, so it starts under a veil that names the action; one click lifts it for good
+    const coverTitle = stageEl.dataset.cover;
+    if (coverTitle) {
+      V.covered = true;
+      const title = "Click to " + coverTitle;
+      const cover = document.createElement("button");
+      cover.type = "button"; cover.className = "gp-stage-cover"; cover.setAttribute("aria-label", title);
+      const inner = document.createElement("span"); inner.className = "gp-cv-in";
+      for (let i = 0; i < 4; i++) inner.appendChild(document.createElement("s"));
+      for (const [cls, text] of [["gp-cv-k", null], ["gp-cv-t", title], ["gp-cv-s", stageEl.dataset.coverSub || ""]]) {
+        const sp = document.createElement("span"); sp.className = cls;
+        if (text === null) { sp.appendChild(document.createElement("i")); sp.appendChild(document.createTextNode("Interactive")); }
+        else sp.textContent = text;
+        inner.appendChild(sp);
+      }
+      cover.appendChild(inner);
+      box.appendChild(cover);
+      cover.addEventListener("click", () => {
+        V.covered = false;
+        cover.style.pointerEvents = "none";
+        if (reduced) cover.remove();
+        else { cover.addEventListener("transitionend", e => { if (e.propertyName === "opacity") cover.remove(); }); cover.style.opacity = "0"; }
+        canvas.tabIndex = 0;
+        canvas.focus({ preventScroll: true });
+        wakeUp();
+      });
+    }
+
     // true when the box has a size and it (or dpr) changed; the backing store follows
     function size() {
       const w = box.clientWidth, h = box.clientHeight;
@@ -216,7 +244,7 @@
       if (r) e.preventDefault();
     });
     // keyboard: Enter or Space presses the first point of the toy's report().targets, like a pointer press
-    canvas.tabIndex = 0;
+    canvas.tabIndex = V.covered ? -1 : 0;
     canvas.addEventListener("keydown", e => {
       if (e.key !== "Enter" && e.key !== " ") return;
       const T = REPORTS[name], rep = T && window[T] && window[T].report();

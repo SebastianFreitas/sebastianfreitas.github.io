@@ -26,7 +26,8 @@ Shared rules: `.claude/rules/game-pages.md`. Per-page CSS classes are `vs-*`. Op
 - FIG. 01 gives the special run no number ("No number").
 
 ## Stages
-- Two, the owner's call, which wins over the one-stage rule. Owner, 2026-11-15 (TRACK EVENT 26): "voidscape is suposed to have a weapon crafting thingy a map generator thingy and be able to shoot to feels the bullets and the mechanics".
+- Two at first (bench, map), the owner's call, which wins over the one-stage rule. Owner, 2026-11-15 (TRACK EVENT 26): "voidscape is suposed to have a weapon crafting thingy a map generator thingy and be able to shoot to feels the bullets and the mechanics".
+- Three, the owner's call 2026-12-08 (mission console restored): console `#vs-console-stage` (`vs-console`, `voidscape-console.js`, `PlayVoidscapeConsole.report()`) after the missions clip in "The board": SEARCH rolls three missions, EMPOWER adds a modifier up to 9, a click picks a path. Its box height is set from the script (grows with the lines); phones stack the monitors at 1.3x with 44 px button rows. Its own keydown handler presses SEARCH (play.js `REPORTS` has no entry for it).
 - Bench `#vs-bench-stage` (`vs-bench`, `voidscape-bench.js`): two finger-sized bands on a portrait phone stage.
 - Map `#vs-map-stage` (`vs-map`, `voidscape-mapgen.js`): 16:10 with a 2x3 key strip on phones.
 - Bench on a phone: the top band is inset 10 px each side (`PAD`, like the bottom band's 25 px), and the picker hit grows `max(8, (44 - pick height) / 2)` px up and down (computed in `layout`) so it stays 44 px tall.

@@ -228,6 +228,14 @@ def goto_cc(page, base):
     page.wait_for_timeout(1500)
 
 
+def uncover(page, scope=""):
+    """Click every .gp-stage-cover (under scope, a selector) and wait until none is left."""
+    sel = (scope + " .gp-stage-cover").strip()
+    for i in range(page.locator(sel).count()):
+        page.locator(sel).nth(i).click()   # a real click: Playwright's actionability waits on rAF, so call this before any stopped clock
+    page.wait_for_function("s => !document.querySelector(s)", arg=sel, timeout=5000)
+
+
 # ------------------------------------------------------------------ flows
 
 
@@ -1163,6 +1171,7 @@ def cc_stage_view(page):
     """Scroll the Conclusus stage to mid-viewport and let it paint."""
     page.evaluate("() => { const r = document.querySelector('figure.gp-stage').getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); }")
     page.wait_for_timeout(700)
+    uncover(page)
 
 
 def cc_click(page, kind, tap=False):
@@ -1465,6 +1474,7 @@ def vs_stage_view(page, stage_id):
     """Scroll a VoidScape stage to mid-viewport and let it paint."""
     page.evaluate("id => { const r = document.getElementById(id).getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); }", stage_id)
     page.wait_for_timeout(700)
+    uncover(page, "#" + stage_id)
 
 
 def page_click(page, t):
@@ -1479,6 +1489,58 @@ def flow_vs_map_generate(browser, base):
     """VoidScape map stage: the top-down plan follows the game's rules; a press (at 390, a tap) generates a different level."""
     for tap in (False, True):
         vs_map_generate_pass(browser, base, tap)
+
+
+def flow_vs_console(browser, base):
+    """VoidScape console stage: SEARCH (at 390, a tap) leads to found missions, EMPOWER adds a modifier to the picked path, a monitor press picks it, idle paints nothing."""
+    for tap in (False, True):
+        vs_console_pass(browser, base, tap)
+
+
+def vs_console_pass(browser, base, tap):
+    lab = "vs-console" + (" (390, tap)" if tap else "")
+    press = page_press if tap else page_click
+    ctx, page = new_touch_page(browser) if tap else new_page(browser, DESKTOP)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    goto_vs(page, base)
+    vs_stage_view(page, "vs-console-stage")
+    rep = lambda: page.evaluate("() => PlayVoidscapeConsole.report()")
+    r0 = rep()
+    check(f"{lab}: starts with three found monitors and the marker", r0["monitors"] == ["found"] * 3 and r0["marker"], r0["monitors"])
+    for name in ("search", "empower", "path1", "path2", "path3"):
+        q = r0["targets"][name]
+        check(f"{lab}: {name} is at least 44 px tall", q["h"] >= 43.5 if tap else q["h"] > 0, round(q["h"], 1))
+    press(page, r0["targets"]["search"])
+    page.wait_for_timeout(300)
+    check(f"{lab}: SEARCH starts searching", rep()["searching"] and "searching" in rep()["monitors"])
+    page.wait_for_timeout(2200)
+    r1 = rep()
+    check(f"{lab}: three monitors settle, one at least found", not r1["searching"] and "searching" not in r1["monitors"] and "found" in r1["monitors"] and not r1["marker"], r1["monitors"])
+    page.evaluate("() => document.getElementById('vs-console-stage').scrollIntoView({block: 'center'})")
+    page.wait_for_timeout(200)
+    r1 = rep()
+    k = r1["monitors"].index("found")
+    press(page, r1["targets"]["path%d" % (k + 1)])
+    page.wait_for_timeout(200)
+    r2 = rep()
+    check(f"{lab}: a monitor press picks it", r2["selected"] == k, r2["selected"])
+    press(page, r2["targets"]["empower"])
+    page.wait_for_timeout(600)
+    r3 = rep()
+    check(f"{lab}: EMPOWER adds a modifier", r3["missions"][k] == r2["missions"][k] + 1, [r2["missions"][k], r3["missions"][k]])
+    press(page, r3["targets"]["search"])
+    page.wait_for_timeout(2500)
+    r4 = rep()
+    check(f"{lab}: SEARCH repeats", not r4["searching"] and "found" in r4["monitors"] and r4["selected"] == -1, r4["monitors"])
+    page.mouse.move(5, 5)
+    page.wait_for_timeout(1500)
+    snap = "() => document.getElementById('vs-console-stage').querySelector('canvas').toDataURL()"
+    img0 = page.evaluate(snap)
+    page.wait_for_timeout(1000)
+    check(f"{lab}: idle canvas unchanged over 1 s", img0 == page.evaluate(snap))
+    check(f"{lab}: no page error", errors == [], errors)
+    ctx.close()
 
 
 def vs_map_generate_pass(browser, base, tap):
@@ -1589,11 +1651,13 @@ def flow_vs_idle(browser, base):
     ctx.close()
     ctx, page = new_page(browser, PHONE)
     goto_vs(page, base)
+    for sid in ("vs-console-stage", "vs-bench-stage", "vs-map-stage"):
+        vs_stage_view(page, sid)
     boxes = page.evaluate("""() => [...document.querySelectorAll('figure.gp-stage')].map(f => {
         const r = f.getBoundingClientRect(), c = f.querySelector('canvas'); let n = 0;
         if (c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; }
         return [r.width, r.height, n]; })""")
-    check("vs-idle: at 390 wide both figure.gp-stage are visible and inked", len(boxes) == 2 and all(w > 0 and h > 0 and n > 0 for w, h, n in boxes), boxes)
+    check("vs-idle: at 390 wide all three figure.gp-stage are visible and inked", len(boxes) == 3 and all(w > 0 and h > 0 and n > 0 for w, h, n in boxes), boxes)
     ctx.close()
 
 
@@ -1638,6 +1702,52 @@ def flow_gp_dia_labels(browser, base):
             ctx.close()
 
 
+def flow_toy_cover(browser, base):
+    """The click-to-play cover: Voidscape has 3 and Conclusus 1; the canvas is not focusable under it; a click lifts it and changes nothing; the next press does; at rest nothing paints."""
+    for name, goto, n, rep, key, target in (
+        ("voidscape", goto_vs, 3, "VoidMapgen.report()", ("builds", "marker"), "generate"),
+        ("conclusus", goto_cc, 1, "PlayConclusus.report()", ("teleports", "marker"), "tl"),
+    ):
+        for vw, mk in ((1440, new_page), (390, new_touch_page)):
+            lab = f"toy-cover: {name} at {vw}"
+            ctx, page = mk(browser, DESKTOP) if mk is new_page else mk(browser)
+            goto(page, base)
+            check(f"{lab}: {n} covers at load", page.locator(".gp-stage-cover").count() == n, page.locator(".gp-stage-cover").count())
+            if name == "voidscape":
+                vs_stage_view_raw = "vs-map-stage"
+                page.evaluate("id => { const r = document.getElementById(id).getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); }", vs_stage_view_raw)
+                scope = "#vs-map-stage"
+            else:
+                page.evaluate("() => { const r = document.querySelector('figure.gp-stage').getBoundingClientRect(); window.scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); }")
+                scope = ""
+            page.wait_for_timeout(700)
+            tabs = page.evaluate("s => [...document.querySelectorAll((s || 'figure.gp-stage') + ' canvas')].map(c => c.tabIndex)", scope)
+            check(f"{lab}: the canvas is not focusable while covered", tabs and all(t == -1 for t in tabs), tabs)
+            view = lambda: page.evaluate("([r, k]) => { const o = eval(r); return k.map(x => o[x]); }", [rep, list(key)])
+            r0 = view()
+            uncover(page, scope)
+            page.wait_for_timeout(300)
+            check(f"{lab}: the click that lifts the cover leaves the report unchanged", view() == r0, [r0, view()])
+            check(f"{lab}: the cover is gone from that stage", page.locator((scope + " .gp-stage-cover").strip()).count() == 0)
+            t = page.evaluate("([r, k]) => eval(r).targets[k]", [rep, target])
+            if vw == 390:
+                page.touchscreen.tap(t["x"], t["y"])
+            else:
+                page.mouse.move(t["x"], t["y"])
+                page.wait_for_timeout(150)
+                page.mouse.click(t["x"], t["y"])
+            page.wait_for_timeout(2500)
+            r1 = view()
+            check(f"{lab}: the next press changes the report", r1 != r0, [r0, r1])
+            page.mouse.move(5, 5)
+            page.wait_for_timeout(1500)
+            d0 = page.evaluate("r => eval(r).draws", rep)
+            page.wait_for_timeout(1000)
+            d1 = page.evaluate("r => eval(r).draws", rep)
+            check(f"{lab}: no frames run at rest after dismiss", d0 == d1, [d0, d1])
+            ctx.close()
+
+
 FLOWS = {
     "gp-dia-labels": flow_gp_dia_labels,
     "bridge-return": flow_bridge_return,
@@ -1651,7 +1761,8 @@ FLOWS = {
     "cc-idle": flow_cc_idle,
     "work-hover": flow_work_hover, "game-page-loads": flow_game_page_loads, "game-page-roundtrip": flow_game_page_roundtrip,
     "loop-pause": flow_loop_pause,
-    "vs-map-generate": flow_vs_map_generate, "vs-idle": flow_vs_idle, "vs-bench": flow_vs_bench,
+    "vs-console": flow_vs_console, "vs-map-generate": flow_vs_map_generate, "vs-idle": flow_vs_idle, "vs-bench": flow_vs_bench,
+    "toy-cover": flow_toy_cover,
 }
 
 

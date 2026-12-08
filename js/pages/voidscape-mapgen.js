@@ -270,7 +270,7 @@ window.VoidMapgen = (function () {
     g.font = "11px 'Space Mono', monospace"; g.textBaseline = "middle"; g.fillStyle = "#c9c3ae";
     g.fillText("PLAN", 12, 14); g.fillText("VIEW", geo.pw + 12, 14);
     sKey(g, v, geo);
-    if (!sBuilds && p.cells.length) {
+    if (!sBuilds && !v.covered && p.cells.length) {
       const c = p.cells[0], s = geo.s, m = 5;
       sBracket(g, geo.ox + c.x * s - m, geo.oy + c.y * s - m, geo.ox + (c.x + 1) * s + m, geo.oy + (c.y + 1) * s + m);
       let l = 1e9, t = 1e9, r = -1e9, b = -1e9;   // the start's own pieces, corner to corner
