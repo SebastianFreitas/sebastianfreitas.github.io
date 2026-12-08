@@ -3,7 +3,7 @@
    Every rule sits nested in one block G = .page-game.page-case:not(.page-404) main.case (kept outside: the footer and the switcher below, and none else), which is (0,4,1) like the style.css rules
    it replaces (.page-case:not(.page-404) .case p:not(.caption), .case > p:first-of-type, the Conclusus 18vh and h2 margins, the nth-of-type
    widths, the under-900 p margins), and wins them by coming later or by one more type selector. Sections stay flat children of main (toys read
-   main.children). Per-page art sits in the "per page" part; .clip is 800 wide and centred. Red only on .gp-det i, .embed-play::after, the existing .go arrows and the VoidScape hub figure's step numerals. Nothing animates at idle. */
+   main.children). Per-page art sits in the "per page" part; .clip runs the full column; .clip.gp-narrow (4:3 or taller) is 800 wide and centred. Red only on .gp-det i, .embed-play::after, the existing .go arrows and the VoidScape hub figure's step numerals. Nothing animates at idle. */
 
 /* a local fallback shaped like Source Sans 3 (narrower than Arial), so the lead and body do not reflow when the web font lands (phone CLS) */
 @font-face { font-family: "Source Sans Fallback"; src: local("Arial"), local("Helvetica"); size-adjust: 92%; ascent-override: 109%; descent-override: 43%; line-gap-override: 0%; }
@@ -105,8 +105,9 @@
 
   /* ---- media ---- */
   > .embed { margin: var(--gp-4) 0 var(--gp-2); }
-  > .clip { margin: var(--gp-4) auto var(--gp-2); max-width: 50rem; outline: 1px solid var(--line); outline-offset: -1px; }   /* every clip and game picture: 800 wide, centred; full width below that */
-  > .clip + p.caption { max-width: 50rem; margin-inline: auto; }   /* the caption takes the clip's width and edges */
+  > .clip { margin: var(--gp-4) auto var(--gp-2); max-width: none; outline: 1px solid var(--line); outline-offset: -1px; }   /* every clip and game picture runs the full column, like the figures and the embed */
+  > .clip.gp-narrow { max-width: 50rem; }   /* 4:3 or taller: 800 wide, centred, never wider than its own pixels */
+  > .clip.gp-narrow + p.caption { max-width: 50rem; margin-inline: auto; }   /* the caption takes the narrow clip's width and edges */
   .embed-shell::before { content: none; }
   .embed-shell { box-shadow: 0 0 0 1px var(--line); }
   .embed-play {
