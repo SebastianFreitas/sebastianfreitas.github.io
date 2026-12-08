@@ -867,6 +867,17 @@ a:hover > .go.go-back, a:focus-visible > .go.go-back { transform: scaleX(-1) tra
 .embed-play:focus-visible {
   background: rgb(var(--ink-rgb) / 0.36);
 }
+/* Stop: the small torn red box, top-right over the running frame */
+.embed-stop {
+  position: absolute; top: 0.5rem; right: 0.5rem; z-index: 1;
+  min-width: 4rem; height: 1.8rem; padding: 0 0.9rem; border: 0;
+  background: var(--type-red); color: var(--type-red-text);
+  clip-path: polygon(0% 6%, 40% 0%, 82% 4%, 100% 0%, calc(100% - 3px) 40%, 100% 100%, 45% 95%, 0% 100%);
+  font-family: "Cormorant SC", var(--tab-serif); font-weight: 600; font-size: 0.85rem;
+  letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+}
+.embed-stop:hover { filter: brightness(1.15); }
+.embed-stop:focus-visible { outline: 2px solid var(--type-cream, #f1ecd8); outline-offset: -4px; }
 
 
 /* bottom of a case page: back to the list, or on to the next one */

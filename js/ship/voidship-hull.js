@@ -1741,6 +1741,7 @@ window.VoidshipHull = (function () {
       for (let q = 1; q < HEADON.length; q++) if (t <= HEADON[q][0]) { const a = HEADON[q - 1], b = HEADON[q]; w = a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); break; }
       rows.push({ w });
     }
+    if (Object.keys(cache).length >= 8) for (const k in cache) delete cache[k];
     return (cache[key] = { canvas: cv, ox, oy, scale: dpr, rows });
   }
   // a line drawing of the hull at length L, baked once per argument set: each part (cols.top / hull / mid / nose) is the outer contour of the union of its polygons, nearer parts hide the lines behind them; the prow joins the nose, the collar ring is outlined in cols.hull
@@ -1795,6 +1796,7 @@ window.VoidshipHull = (function () {
     const ringPath = (c) => { c.beginPath(); rp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); };
     g.globalCompositeOperation = 'destination-out'; ringPath(g); g.fill(); g.globalCompositeOperation = 'source-over';
     g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = cols.hull; ringPath(g); g.stroke();
+    if (Object.keys(bpCache).length >= 8) for (const k in bpCache) delete bpCache[k];
     return (bpCache[key] = { canvas: cv, w, h, ox, oy, stern: anchors.stern * L, tip, top: pt, bottom: pb, ring: anchors.ring, parts, tanks });
   }
   return { drawRest, tintRing, dressRing, stats, sprite, anchors, blueprint };

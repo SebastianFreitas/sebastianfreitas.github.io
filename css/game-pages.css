@@ -125,6 +125,11 @@
   .embed-play:focus-visible { color: var(--type-tag-ink); }
   .embed-play:hover::before,
   .embed-play:focus-visible::before { background: var(--type-tag-bg); }
+  .embed-stop {
+    font-family: var(--type-head); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.16em; color: var(--type-cream);
+    background: var(--gp-plate); border: 1px solid var(--gp-hair); box-sizing: border-box; clip-path: none; min-width: 0; height: 1.75rem; padding: 0 0.8rem;
+  }
+  .embed-stop:hover, .embed-stop:focus-visible { color: var(--type-tag-ink); background: var(--type-tag-bg); filter: none; }
   /* play row: <div class="gp-get"><a class="gp-btn">…</a><p class="caption">…</p></div>, after the embed (HeavyLight) or alone (a download-only game) */
   .gp-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1) var(--gp-3); margin-block: var(--gp-2) var(--gp-4); }
   .gp-get .caption { margin: 0; padding: 0; }
@@ -371,7 +376,7 @@
   @media (prefers-reduced-motion: reduce) { .gp-stage-cover, .gp-cv-in { transition: none; } }
 
   /* keyboard focus: the switcher's ring (1 px cream, 2 px off) on the play plate, the column's links and the stage */
-  a:focus-visible, .embed-play:focus-visible, .gp-stage canvas:focus-visible { outline: 1px solid var(--type-cream); outline-offset: 2px; }
+  a:focus-visible, .embed-play:focus-visible, .embed-stop:focus-visible, .gp-stage canvas:focus-visible { outline: 1px solid var(--type-cream); outline-offset: 2px; }
 }
 
 /* ---- footer: the homepage's sign-off (footer.xp-foot from style.css) on the game column, and the same fade to near-black ----
