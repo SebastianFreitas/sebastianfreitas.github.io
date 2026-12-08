@@ -329,6 +329,16 @@ window.GenSoup = (function () {
     }
   }
 
+  /* clip to one sheet's holes ("near" or "far"): what is drawn next shows only through them.
+     The holes as drawBackdrop cuts them, not shifted by dx/dy: the shifted copy is only the lit lip painted on the sheet. */
+  function clipHoles(ctx, W, H, layer) {
+    const items = backdropItems(W, H);
+    const it = items[layer === "far" ? 3 : 4];
+    ctx.beginPath();
+    for (let j = 0; j < it.holes.length; j++) addPoly(ctx, it.holes[j]);
+    ctx.clip();
+  }
+
   function addPoly(ctx, pts) {
     ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
@@ -500,5 +510,5 @@ window.GenSoup = (function () {
     }
   }
 
-  return { draw, drawBackdrop, finalReds, finalBlues, shaded: drawShaded, PAL };
+  return { draw, drawBackdrop, finalReds, finalBlues, clipHoles, shaded: drawShaded, PAL };
 })();

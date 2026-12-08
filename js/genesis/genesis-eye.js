@@ -195,8 +195,13 @@ window.GenEye = (function () {
     ctx.fillRect(x - cs, y - cs, cs * 2, cs * 2);
   }
 
+  // the pile of the last draw(..., noPile) call at t >= 99, painted later by drawPile
+  let pendingPile = null;
+  function drawPile() { if (pendingPile) pendingPile(); }
+
   // noStar: the circle draws the one star itself (it hops from here to its own spot)
-  function draw(ctx, W, H, t, reduced, noStar) {
+  // noPile: at t >= 99 skip the pile; drawPile() paints it (the same dots, the same cut)
+  function draw(ctx, W, H, t, reduced, noStar, noPile) {
     if (!W || !H || !window.GenSoup) return;
     if (t < 0) t = 0;
 
@@ -265,16 +270,23 @@ window.GenEye = (function () {
     const rank = new Array(n);
     for (let k = 0; k < order.length; k++) rank[order[k].idx] = k;
 
+    /* the settled pile (t >= 99), one dot */
+    function pileDot(i) {
+      if (pileCut > 0) {
+        const pr = pileRow(rank[i], n, W, H);
+        if (pr.row >= pr.rows - pileCut) return;
+      }
+      const slot = pileSlot(rank[i], n, W, H);
+      GenSoup.shaded(ctx, slot.x, slot.y, items[i].r * 0.8, PAL.dust, PAL.dustShade, m);
+    }
+    pendingPile = null;
+    if (noPile && t >= 99) pendingPile = function () { for (let i = 0; i < n; i++) pileDot(i); };
+
     /* pass 1: whole dots, falling dust and the settled pile */
     for (let i = 0; i < n; i++) {
       const it = items[i];
       if (t >= 99) {
-        if (pileCut > 0) {
-          const pr = pileRow(rank[i], n, W, H);
-          if (pr.row >= pr.rows - pileCut) continue;
-        }
-        const slot = pileSlot(rank[i], n, W, H);
-        GenSoup.shaded(ctx, slot.x, slot.y, it.r * 0.8, PAL.dust, PAL.dustShade, m);
+        if (!noPile) pileDot(i);
         continue;
       }
       if (t < it.td) {
@@ -352,5 +364,5 @@ window.GenEye = (function () {
     if (!noStar) drawPowerPoint(ctx, P.x, P.y, m, t);
   }
 
-  return { draw, drawPowerPoint, pile, pool, setPileCut };
+  return { draw, drawPile, drawPowerPoint, pile, pool, setPileCut };
 })();

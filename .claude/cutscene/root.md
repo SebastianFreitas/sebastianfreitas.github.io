@@ -92,12 +92,19 @@ Keep: -
 Never: -
 
 ## The old ones take roles [roles]
-Status: open
+Status: approved 2026-12-08 (r65 places, r66 arrival; not landed)
 Words:
 - 2026-12-07 (asked with the r62 stills: the old ones dress at the end of roles, are bare again at the cut to circle, then dress a second time in the story; (a) bare through roles so they dress once / (b) leave it), relayed verbatim: "fix what you think should be fixed then land it, and then lets work on the positioniong of the old ones, and mayebr emode those weird red bxoes on the sides"
-- Done on that (r63): they stay bare through the whole roles beat and dress once, on the story's clock (S 11.2 to 14); the gestures stop at 7.6 s so nothing pops at the cut. Next, after the landing: the positioning of the old ones, and maybe the red boxes on the sides (the two block stacks, `drawWalls`) removed.
-Keep: -
-Never: -
+- 2026-12-07 on r64 (ROUGH, c36f600f: two wings rising to the outer edges, the centre left to the pile and the slab, the red stacks removed; relayed verbatim). Staging: "YOU COULD AHVE SOME OF THEM BEHIND STUFF, some closer to the wring, you know give them roles,". The red side stacks: "Gone for good". The two wings are not approved: do not land.
+- r65 ROUGH (stills only, 0165bec7), sent 2026-12-07 for verdict, not approved: each old one has a role and a place. At the ring: eye left, comb lower right, chime right, prism beside it, swarmling hovering by the blue. Behind things: gentleman at the left dark column, mass behind the fold, mound behind the right wall, knot in the bottom-right pocket, bundle behind the dust pile. Foreground on the dark rim: tower, roller, needle, blinker, veil, bloom. Far ones 0.85, the roller 1.15.
+- 2026-12-07 on r65 (relayed verbatim, answers to the two questions): 1. Roles and places: "Go on to motion build" 2. Sizes: "Keep far ones smaller". The rough is approved.
+- 2026-12-08 on r66 (the motion build, 3d836b03: three waves in the 8 s beat; relayed verbatim, his picks): 1. The three waves: "Keep the three waves" 2. Speed: "Keep the speed".
+Keep: the r66 arrival (2026-12-08): three waves, one held step every 0.2 s. Guards along the dark rim from the frame's sides, posts taken at 2.2 to 2.6 s; tenders through the cavity, there by 4.2 to 4.6 s (eye behind the left column, comb and prism from behind the right wall, chime straight down from above, swarmling down from the top right); the ones that hide last, 4.8 to 7.0 s (mass rises in the lobe's mouth, knot rises into its pocket, bundle slides out from behind the pile, mound pushes out from behind the right wall, gentleman steps out last). Numbers: `ENTER` in `genesis-roles.js`.
+Keep: the r65 roles and places (2026-12-07): at the ring eye left, comb lower right, chime right, prism beside it, swarmling hovering by the blue; behind things gentleman at the left dark column, mass behind the fold, mound behind the right wall, knot in the bottom-right pocket, bundle behind the dust pile; on the dark rim in front tower, roller, needle, blinker, veil, bloom.
+Keep: far ones smaller (0.85), the roller 1.15 (2026-12-07).
+Keep: they stay bare through the whole roles beat and dress once, on the story's clock (S 11.2 to 14); the gestures stop at 7.6 s so nothing pops at the cut (r63, landed 2026-12-07, 9f31e96d).
+Keep: the two red block stacks on the sides stay removed (2026-12-07).
+Never: the red block stacks on the sides (2026-12-07).
 
 ## The first circle [circle]
 Status: landed 2026-12-02 (49abfdb3, tip e3bb7286); from S 3.3 it now plays the 2026-12-05 story (see [chains]), landed 2026-12-07 (1b0dd450)
