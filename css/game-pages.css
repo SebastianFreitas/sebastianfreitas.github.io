@@ -156,8 +156,15 @@
   .gp-next b {
     font-family: var(--type-head); font-weight: 700; font-size: 2.5rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: var(--type-cream);
   }
-  .gp-next:hover small,
-  .gp-next:focus-visible small, .gp-next:hover b, .gp-next:focus-visible b { color: inherit; }   /* the title too: cream on the cream hover paper made it vanish */
+  .gp-next:hover b, .gp-next:focus-visible b { color: inherit; }   /* cream on the cream hover paper made it vanish */
+  /* the hover paper covers only the words "Back to Work" and the next game's title: the red arrow and the "Next game" label stay off it on the dark (--gp-pad: the link's side padding, --gp-pm: paper margin round the words) */
+  > .case-nav a { --gp-pad: 0.9rem; --gp-pm: 0.7rem; }
+  @media (width < 600px) { > .case-nav a { --gp-pad: 0px; } }
+  > .case-nav .go { margin-left: 1.4rem; }
+  > .case-nav .go.go-back { margin-left: 0; margin-right: 1.4rem; }
+  > .case-nav .gp-up::before { left: calc(var(--gp-pad) + 22px + 1.4rem - var(--gp-pm)); right: calc(var(--gp-pad) - var(--gp-pm)); }
+  > .case-nav .gp-next small { margin-bottom: calc(var(--gp-1) + 0.5rem); }   /* a 0.5rem dark gap between the label and the paper (owner 2026-12-10: the label touched the banner) */
+  > .case-nav .gp-next::before { top: calc(var(--gp-fs-2) + var(--gp-1) + 0.5rem); left: calc(var(--gp-pad) - var(--gp-pm)); right: calc(var(--gp-pad) + 22px + 1.4rem - var(--gp-pm)); }
 
   /* ---- slots (markup in the comments; none used yet) ---- */
   /* <figure class="gp-figure"><div class="gp-figure-body">…</div><figcaption class="gp-cap"><b>FIG. 01</b> Caption</figcaption></figure> */
