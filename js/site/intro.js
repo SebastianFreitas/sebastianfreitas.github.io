@@ -220,6 +220,27 @@
     setTimeout(() => document.documentElement.classList.remove("gate-exit"), 1200);   // the HUD's staggered fade-in (gate.css) has finished
   }
 
+  /* a repeat visit (seen in the last 7 days, a reload, back/forward or a same-origin referrer) has no read hold; the load is still waited for */
+  const shortGate = (() => {
+    let t = 0;
+    try { t = +Util.read(localStorage, Util.KEYS.SEEN); } catch (e) {}   // the bare global throws where site storage is blocked
+    if (t && Date.now() - t < 7 * 864e5 && Date.now() >= t) return true;
+    try {
+      const nav = performance.getEntriesByType("navigation")[0];
+      if (nav && (nav.type === "reload" || nav.type === "back_forward")) return true;
+    } catch (e) {}
+    return !!document.referrer && document.referrer.indexOf(location.origin + "/") === 0;
+  })();
+  /* a skip (button, key, click, top bar link) only ends the read hold: the exit is queued until the warm steps are done */
+  let skipRead = shortGate, endRead = null;
+  const enterBtn = document.getElementById("gate-enter");
+  function requestExit() {
+    if (gate.classList.contains("done")) return;
+    skipRead = true;
+    if (enterBtn) { enterBtn.classList.add("pressed"); enterBtn.setAttribute("aria-busy", "true"); }
+    if (endRead) endRead();
+  }
+
   let inertWas = [];   // the page behind the gate, not tabbable or readable while it is up
   function finish() {
     removeEventListener("keydown", onGateKey, true);
@@ -269,6 +290,7 @@
     gate.classList.add("done");
     document.documentElement.classList.add("gate-done");
     /* every exit lands here: later loads in this tab skip the gate (inline script in index.html) */
+    try { Util.write(localStorage, Util.KEYS.SEEN, String(Date.now())); } catch (e) {}
     try { Util.write(sessionStorage, Util.KEYS.ENTERED, "1"); } catch (e) {}   // the bare global throws where site storage is blocked
     if (window.XP && entry.kind !== "deeplink") XP.seen();
     if (fade) setTimeout(() => { fade.remove(); gone(); }, FADE_MS + 120);
@@ -302,8 +324,8 @@
        the cap (8 s) is always past the minimum */
     anchorReady.then(() => {
       /* reduced motion waits for the text too (the head holds it for the fonts, up to 1 s) and keeps the read hold */
-      const wait = Math.max(0, Math.max(firstPaintAt, window.__gateTextAt || 0) + READ_MS - performance.now());
-      return new Promise(res => setTimeout(res, wait));
+      const wait = skipRead ? 0 : Math.max(0, Math.max(firstPaintAt, window.__gateTextAt || 0) + READ_MS - performance.now());
+      return new Promise(res => { endRead = res; setTimeout(res, wait); });
     }).then(() => {
       if (gate.classList.contains("done")) return;
       gateHeld = true;   // ready to close: Genesis units wait until it has gone
@@ -340,7 +362,7 @@
     const skip = (e.key === "Enter" || e.key === " ") && seenMs() >= 1000 && !(e.target.closest && e.target.closest(".topbar"));
     if (e.key !== "Escape" && !skip) return;
     e.preventDefault();
-    pick({ bridge: true, mode: "void" });
+    requestExit();
   }
   const seenMs = () => document.documentElement.classList.contains("gate-wait") || !window.__gateTextAt ? 0 : performance.now() - Math.max(window.__gateTextAt, firstPaintAt || 0);
 
@@ -366,12 +388,15 @@
   /* in-page top bar links still work while the gate is up */
   document.querySelectorAll(".topbar nav a[href^='#']").forEach(a => {
     a.addEventListener("click", () => {
-      if (!gate.classList.contains("done")) pick({ bridge: true, mode: "void" });
+      requestExit();
     });
   });
+  if (enterBtn) enterBtn.addEventListener("click", e => { e.stopPropagation(); requestExit(); });
+  /* restored from the back/forward cache: the page is already live, no gate */
+  addEventListener("pageshow", e => { if (e.persisted) requestExit(); });
 
   /* a click or tap anywhere on the gate skips it, after the text has been up for 1 s */
-  gate.addEventListener("click", () => { if (!gate.classList.contains("done") && seenMs() >= 1000) pick({ bridge: true, mode: "void" }); });
+  gate.addEventListener("click", () => { if (!gate.classList.contains("done") && seenMs() >= 1000) requestExit(); });
   inertWas = Array.from(document.body.children).filter(el => el !== gate && !el.matches(".topbar, script, noscript"));
   inertWas.forEach(el => el.setAttribute("inert", ""));
   document.body.classList.add("site-frozen");

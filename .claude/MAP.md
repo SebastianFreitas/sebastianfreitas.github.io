@@ -788,6 +788,7 @@ All keys are in `js/lib/util.js` `Util.KEYS`: PROFILE `arcanis.profile.v1`
 session (bridge-panel/entry), SECTOR `arcanis.sector.v1` (bridge-panel/entry),
 GLIMPSE_SEEN `arcanis.glimpse.seen` (surge.js; set when the glimpse card shows, so the cutscene's card appears once), SW_CLEANUP (index.html head), HUD_WING `arcanis.hudwing.v1` (hud-c25.js; wing scale 1 / 1.25 / 1.5 / 1.75),
 ENTERED `arcanis.entered.v1` (sessionStorage; intro.js `finish()` writes it when the gate is exited, the index.html head script then adds `html.gate-skip` on later loads in the tab).
+SEEN `arcanis.seen.v1` (localStorage; intro.js `finish()` writes the exit time; a visit within 7 days, a reload, back/forward or a same-origin referrer skips the gate's 3 s read hold, never the warm steps).
 `?reset=1` wipes every key with the PREFIX.
 
 ## Future work briefs

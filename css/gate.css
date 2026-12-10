@@ -88,12 +88,12 @@ html.gate-skip .site-gate { display: none; }
   .gate-fade { background: rgb(4 4 5); }
 }
 
-/* the one centred group under the ship: label, name, line, then the bar, hidden (intro.js fills the bar by transform) */
+/* the one centred group: label, name, line, then the bar, hidden (intro.js fills the bar by transform); top 41% puts the text block on the screen's middle */
 .gate-stage {
-  position: absolute; left: 50%; top: 62%; transform: translateX(-50%);
+  position: absolute; left: 50%; top: 41%; transform: translateX(-50%);
   width: min(34rem, 90vw); text-align: center;
 }
-/* short screens (a phone held sideways): sit on the bottom edge instead of 62% down, so the bar never falls off */
+/* short screens (a phone held sideways): sit on the bottom edge instead of 41% down, so the bar never falls off */
 @media (max-height: 520px) {
   .gate-stage { top: auto; bottom: 28px; }
 }
@@ -202,3 +202,33 @@ html.gate-done .bridge-rotate { animation: gate-rot-in 0.3s ease-out 0.3s backwa
   main .bridge-scroll.hud-click { transition-duration: 0.2s, 0.2s, 0.15s; transition-delay: 0s; }
   html.gate-done .bridge-rotate { animation-duration: 0.15s; animation-delay: 0.15s; }
 }
+
+/* "Enter site": centred low on the gate, well below the text; at rest plain cream text, and on a pointer hover the top bar tab's white paper banner (torn outline and corner wear masks as css/style.css) with its tilt */
+.gate-enter {
+  position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: clamp(48px, 16vh, 160px);
+  z-index: 2; isolation: isolate; border: 0; background: none; cursor: pointer;
+  padding: 6px 14px; font-family: var(--type-head); font-weight: 700;
+  font-size: 1.1rem; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--type-cream); --tilt: -1.2deg;
+  transition: color 0.12s ease-out, transform 0.12s ease-out, opacity 0.12s ease-out;
+}
+.gate-enter::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: none; transition: background-color 0.12s ease-out;
+  --ml: 18px; --mr: 16px;
+  -webkit-mask: url("../art/wear/tab-tl.png") left top / var(--ml) 100% no-repeat, url("../art/wear/tab-br.png") right bottom / var(--mr) 100% no-repeat, linear-gradient(#000, #000) left calc(var(--ml) - 1px) top 0 / calc(100% - var(--ml) - var(--mr) + 2px) 100% no-repeat;
+  mask: url("../art/wear/tab-tl.png") left top / var(--ml) 100% no-repeat, url("../art/wear/tab-br.png") right bottom / var(--mr) 100% no-repeat, linear-gradient(#000, #000) left calc(var(--ml) - 1px) top 0 / calc(100% - var(--ml) - var(--mr) + 2px) 100% no-repeat;
+  clip-path: polygon(11px 9px, 15px 4px, 20px 5px, 30% 2px, 33% 4px, 62% 0, calc(100% - 7px) 0, calc(100% - 2px) 3px, 100% 8px, calc(100% - 2px) 40%, 100% 58%, calc(100% - 1px) 80%, calc(100% - 3px) 100%, 70% 100%, 67% calc(100% - 2px), 60% 100%, 6px 100%, 1px calc(100% - 6px), 3px 66%, 0 44%, 6px 30%);
+}
+.gate-enter:focus-visible { outline: 1px solid #e4ddc6; outline-offset: 3px; }
+.gate-enter::after { content: ""; position: absolute; inset: -4px; z-index: -2; }   /* a few px of hit area so the tilted paper never drops the pointer at its edge */
+@media (hover: hover) {
+  .gate-enter:hover { color: #1a1714; transform: rotate(var(--tilt)); }
+  .gate-enter:hover::before { background: #f1ecd8; }
+}
+.gate-enter:active::before { background: var(--type-red); }
+.gate-enter:active { color: #f6f0da; }
+/* pressed: the exit is queued behind the load; the paper dims, nothing else moves */
+.gate-enter.pressed { cursor: progress; opacity: 0.6; }
+html.gate-skip .gate-enter { display: none; }
+@media (max-height: 520px) { .gate-enter { left: auto; right: clamp(16px, 3vw, 40px); margin: 0; bottom: 8px; } }   /* short screens: the stage owns the bottom centre, so the button keeps the corner */
+@media (prefers-reduced-motion: reduce) { .gate-enter, .gate-enter:hover { transform: none; } }
