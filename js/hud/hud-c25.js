@@ -162,7 +162,6 @@ window.HudC25 = (function () {
   const lab = (str, x, y, o) => text(str, x, y, Object.assign({ size: LABEL, col: GREY, a: NORMAL }, o));
   const mic = (str, x, y, o) => text(str, x, y, Object.assign({ size: LBL(), col: GREY, a: 0.85 }, o));
   const head = (str, x, y, o) => lab(str, x, y, Object.assign({ col: GREY, a: 0.7, size: LBL() }, o));
-  const num = (str, x, y, o) => glow((o && o.col) || GOLD, () => text(str, x, y, Object.assign({ size: VALUE, col: GOLD, a: BRIGHT }, o)));
   const big = (str, x, y, col) => glow(col || C_MID, () => text(str, x, y, { size: HERO, col: col || C_MID, a: 1 }));
   const rad = d => d * PI / 180;
   const pol = (cx, cy, r, d) => [cx + Math.cos(rad(d)) * r, cy + Math.sin(rad(d)) * r];
@@ -201,7 +200,14 @@ window.HudC25 = (function () {
   function edge(x0, x1, yc, o) {
     const off = o.off || 0, y = x => yc(x) + off, X = t => x0 + (x1 - x0) * t, ec = o.col || GOLD;
     if (ph === "s") {
-      if (o.cham) {   // SKETCH r4b: the outer end (o.cham "L" = left end, "R" = right end): a 7 unit chamfer, then a drop of 17 more that fades out, with the inner hairline following both
+      if (o.band === true) {   // SKETCH rightwing-x: a plain band (bus, volts): one faint 2 unit fill along the rail, no feet, ticks or notches; its lit share is filled in the lay "f" branch
+        c.fillStyle = rgba(ec, 0.2); c.beginPath(); c.moveTo(x0, y(x0)); c.lineTo(x1, y(x1)); c.lineTo(x1, y(x1) + 2); c.lineTo(x0, y(x0) + 2); c.closePath(); c.fill();   // SKETCH rightwing-x: the band
+      } else if (o.band) {   // SKETCH rightwing-w: one filled band along the top and round the chamfer, its comfort span (o.band = [a, b] on 0..1) brighter, filled notches at the majors; no stroked rail, feet, drop or hairline
+        const xc = x1 - 7, ye = y(x1), xa = X(o.band[0]), xb = Math.min(xc, X(o.band[1]));   // SKETCH rightwing-w: band geometry
+        c.fillStyle = rgba(ec, 0.2); c.beginPath(); c.moveTo(x0, y(x0)); c.lineTo(xc, y(xc)); c.lineTo(x1, ye + 7); c.lineTo(x1 - 2.4, ye + 7); c.lineTo(xc - 0.8, y(xc) + 2); c.lineTo(x0, y(x0) + 2); c.closePath(); c.fill();   // SKETCH rightwing-w: the band
+        c.fillStyle = rgba(ec, 0.25); c.beginPath(); c.moveTo(xa, y(xa)); c.lineTo(xb, y(xb)); c.lineTo(xb, y(xb) + 2); c.lineTo(xa, y(xa) + 2); c.closePath(); c.fill();   // SKETCH rightwing-w: the comfort span
+        c.fillStyle = rgba(ec, 0.45); for (let i = 0; i < o.n; i += o.maj) { const x = Math.round(X(i / o.n)); c.fillRect(x - 0.75, y(x) + 2, 1.5, 3); }   // SKETCH rightwing-w: notches at the majors
+      } else if (o.cham) {   // SKETCH r4b: the outer end (o.cham "L" = left end, "R" = right end): a 7 unit chamfer, then a drop of 17 more that fades out, with the inner hairline following both
         const xc = o.cham === "L" ? x0 + 7 : x1 - 7, xe = o.cham === "L" ? x0 : x1, ye = y(xe), top = [xc, y(xc)], cor = [xe, ye + 7], end = [xe, ye + 24];
         if (o.cham === "L") poly([cor, top, [x1, y(x1)]].concat(o.noR ? [] : [[x1, y(x1) + 7]]), ec, STRUCT + 0.08, 1, false, true); else poly((o.noL ? [] : [[x0, y(x0) + 7]]).concat([[x0, y(x0)], top, cor]), ec, STRUCT + 0.08, 1, false, true);
         fadeLine(cor[0], cor[1], end[0], end[1], ec, STRUCT + 0.08, "b");
@@ -209,7 +215,7 @@ window.HudC25 = (function () {
         inl(o.cham === "L" ? [[xe, ye + 24], cor, tp] : [tp, cor, [xe, ye + 24]], ec);
       } else
       poly([[x0, y(x0) + (o.join === "L" || o.noEnd || o.noL ? 0 : o.cap ? 12 : 7)], [x0, y(x0)], [x1, y(x1)], [x1, y(x1) + (o.join === "R" || o.noEnd || o.noR ? 0 : o.cap ? 12 : 7)]], ec, STRUCT + 0.08);   // SKETCH v7: o.cap = the end ticks drop 12 px
-      for (let i = 0; i <= o.n; i++) { const x = Math.round(X(i / o.n)) + 0.5, M = i % o.maj === 0, m2 = o.mid && i % o.mid === 0, yy = y(x);
+      if (!o.band) for (let i = 0; i <= o.n; i++) { const x = Math.round(X(i / o.n)) + 0.5, M = i % o.maj === 0, m2 = o.mid && i % o.mid === 0, yy = y(x);   // SKETCH rightwing-w: no ticks on a band
         line(x, yy + 1.5, x, yy + (M ? 6 : m2 ? 4 : 2.5) + 0.5, o.tick || ec, M ? 0.45 : m2 ? 0.28 : 0.16); }
     } else if (lay === "f") {
       if (o.loc) {   // SKETCH v19c: the locator tape: ± bracket round the nearest beacon, filled diamond on it, hollow diamond on the second
@@ -220,7 +226,8 @@ window.HudC25 = (function () {
         glow(o.loc[0], () => line(xa, y(xa), xb, y(xb), o.loc[0], BRIGHT, STRONG));
         dm(X(o.mark), true); if (o.pip != null) dm(X(o.pip), false); return y; }
       const ab = o.win || [0, o.v];
-      glow(ec, () => line(X(ab[0]), y(X(ab[0])), X(ab[1]), y(X(ab[1])), ec, BRIGHT, STRONG));
+      if (o.band === true) glow(ec, () => { const xa = X(ab[0]), xb = X(ab[1]); c.fillStyle = rgba(ec, BRIGHT); c.beginPath(); c.moveTo(xa, y(xa)); c.lineTo(xb, y(xb)); c.lineTo(xb, y(xb) + 2); c.lineTo(xa, y(xa) + 2); c.closePath(); c.fill(); });   // SKETCH rightwing-x: the lit share as a bright fill of the band's shape
+      else glow(ec, () => line(X(ab[0]), y(X(ab[0])), X(ab[1]), y(X(ab[1])), ec, BRIGHT, STRONG));   // SKETCH rightwing-x: the cabin keeps its stroke
       if (o.pip != null) { const xp = X(o.pip), yp = y(xp); line(xp, yp - 1, xp, yp - 5, GREY, 0.7, STRONG); }
       const xm = X(o.mark), ym = y(xm);
       glow(C_TOP, () => poly([[xm - 4, ym - (o.hc || 6)], [xm, ym - 1.5], [xm + 4, ym - (o.hc || 6)]], C_TOP, BRIGHT, STRONG));
@@ -234,12 +241,13 @@ window.HudC25 = (function () {
     parts.forEach((p, i) => { p[1] === "n" ? text(p[0], px, yb, { size: 10, col: vc || C_TOP, a: BRIGHT }) : mic(p[0], px, yb, { a: 0.8 }); px += ws[i] + 4; });
   }
   /* lamp: st 0 dark, 1 lit, 2 burst (ring + rays), 3 burst + red core */
-  function lamp(x, y, str, st, shape, lc, tc) {
+  function lamp(x, y, str, st, shape, lc, tc, fl) {   // SKETCH rightwing-w: fl = unlit is a dim dot
     const gx = x + 5, gy = y, r = shape === "d" ? 5.2 : 4.4, on = st > 0, red = st === 3, ty = gy + 3;
     const pth = () => { c.beginPath(); if (shape === "d") { c.moveTo(gx, gy - r); c.lineTo(gx + r, gy); c.lineTo(gx, gy + r); c.lineTo(gx - r, gy); c.closePath(); } else c.arc(gx, gy, r, 0, 2 * PI); };
     const g = (col, a, w) => { pth(); c.strokeStyle = rgba(col, a); c.lineWidth = w; c.lineJoin = "round"; c.stroke(); };
     const grown = ts > s + 1e-6;   // grown text: tag starts just past the glyph and drops the letter spacing so it clears the next lamp
     const tag = o => text(str, x + (grown ? 14 : 16), ty, Object.assign({ size: grown ? 8 : LABEL, col: GREY, a: 0.5 }, grown ? { ls: 0 } : {}, o));
+    if (!on && fl) { dot(gx, gy, 3.4, lc, lc === C_HULL ? 0.55 : 0.42); tag({ col: C_TOP, a: 0.7 }); return; }   // SKETCH rightwing-w: unlit right lamps are dim filled dots
     if (!on) { g(lc === C_HULL ? C_HULL_GLOW : lc || GOLD, shape === "d" ? 0.17 : 0.5, 1); tag(shape === "d" ? { a: 0.28 } : { col: C_TOP, a: 0.7 }); return; }   // SKETCH r5b: unlit ring 0.5, unlit tag 0.7 (C_TOP, not GREY, so the 0.55 grey scale does not eat it)   // SKETCH v50: the diamond grid: unlit about half as bright
     const col = red ? RED : lc || CREAM, hi = red ? REDT : lc || CREAM;
     c.save(); c.shadowColor = rgba(hi, 0.8); c.shadowBlur = 8 * s; g(hi, 1, STRONG); c.restore();
@@ -813,15 +821,14 @@ window.HudC25 = (function () {
       inl([[x0f + 0.5 - 8, FL + 0.5], [x0f + 0.5, FL + 0.5], [sl[1][0] - 2.5, sl[1][1] + 0.8]], GOLD);   // the foot's inner hairline, hugging the bend and fading out 2 units before the "0" leader tick
       line(x0f, FL + 0.5, XR + 4, FL + 0.5, GOLD, STRUCT); line(XR + 4, FL + 0.5, XR, FL + 9.5, GOLD, STRUCT);   // SKETCH r6b: mirrored slanted end
       for (let i = 0; i <= 10; i++) tickAt(RS, -1, i / 10, i % 5 === 0 ? 7 : 3, GOLD, i % 5 === 0 ? 0.6 : 0.3);
-      scaleLab(RS, -1, 1, "100", 26); scaleLab(RS, -1, 0.5, "50"); scaleLab(RS, -1, 0, "0", 0);
+      scaleLab(RS, -1, 0.5, "50"); scaleLab(RS, -1, 0, "0", 0);
     });
     /* rails: volts, bus, cabin */
-    edge(1520, 1594, ycR, { join: "L", noR: true, n: 8, maj: 4, hc: 5, v: (RF.volt - 24) / 8, mark: (RF.volt - 24) / 8 });
-    edge(1604, 1870, ycR, { noL: true, noR: true, off: -6, n: 24, maj: 4, mid: 2, v: Math.min(1, RF.bus / 6), mark: Math.min(1, RF.bus / 6) });
-    stat_(() => { poly([[1594, ycR(1594)], [1604, ycR(1604) - 6]], GOLD, STRUCT + 0.08, 1, false, true); poly([[1870, ycR(1870) - 6], [1880, ycR(1880)]], C_TOP, STRUCT + 0.08, 1, false, true); });   // SKETCH r6a: volts to bus in the bus colour, bus to cabin in the cabin colour
+    /* SKETCH rightwing-a: the top edge in three pieces like the left wing's (owner: "seperate the top edge like we have for the left"): volts 1520-1594 joined to the fuel slope, bus 1604-1870, cabin 1880-1976, 10 units apart (cabin keeps its 7 unit end feet; volts and bus are bands, no feet); the two connectors are gone */
+    edge(1520, 1594, ycR, { join: "L", band: true, n: 8, maj: 4, hc: 5, v: (RF.volt - 24) / 8, mark: (RF.volt - 24) / 8 });
+    edge(1604, 1870, ycR, { off: -6, band: true, n: 24, maj: 4, mid: 2, v: Math.min(1, RF.bus / 6), mark: Math.min(1, RF.bus / 6) });
     const tc = v => (v - 10) / 20;
-    edge(1880, 1976, ycR, { col: C_TOP, cham: "R", noL: true, n: 20, maj: 10, mid: 5, v: tc(RF.cabin), mark: tc(RF.cabin) });
-    stat_(() => { const xa = 1880 + 96 * tc(18), xb = 1880 + 96 * tc(24); dash([1, 2], () => fadeLine(xa, ycR(xa) + 9, xb, ycR(xb) + 9, C_TOP, 0.6, "ab")); });
+    edge(1880, 1976, ycR, { col: C_TOP, cham: "R", band: [tc(18), tc(24)], n: 20, maj: 10, mid: 5, v: tc(RF.cabin), mark: tc(RF.cabin) });   // SKETCH rightwing-w: the cabin tile's top edge is a filled band
     dyn(() => {
       rd([[RF.volt.toFixed(1), "n"], ["V", "m"]], 1517, ycR, ts > s + 1e-6 ? -2 : 0, "left", C_MID);
       rd([["bus", "m"], [RF.bus.toFixed(1), "n"], ["kW", "m"]], 1606, ycR, -6, "left", C_MID);
@@ -833,14 +840,14 @@ window.HudC25 = (function () {
         const f = Math.max(0, Math.min(1, (v - 3.3) / 0.4)), fh = Math.round(f * (Hh - 2));
         const fy = ya + Hh - 1 - fh, g = y => (y - ya) / Hh;
         c.fillStyle = rgba(weak ? C_TOP : GOLD, 0.5); c.beginPath(); c.moveTo(lean(xa + 1, g(fy)), fy); c.lineTo(lean(xa + W - 1, g(fy)), fy); c.lineTo(lean(xa + W - 1, g(ya + Hh - 1)), ya + Hh - 1); c.lineTo(lean(xa + 1, g(ya + Hh - 1)), ya + Hh - 1); c.closePath(); if (fh > 0) c.fill();
-        c.strokeStyle = rgba(GOLD, 0.45); c.lineWidth = HAIR; c.beginPath(); c.moveTo(lean(xa + 0.5, 0), ya + 0.5); c.lineTo(lean(xa + W - 0.5, 0), ya + 0.5); c.lineTo(lean(xa + W - 0.5, 1), ya + Hh - 0.5); c.lineTo(lean(xa + 0.5, 1), ya + Hh - 0.5); c.closePath(); c.stroke(); }); });
+        c.fillStyle = rgba(GOLD, 0.16); c.beginPath(); c.moveTo(lean(xa + 0.5, 0), ya + 0.5); c.lineTo(lean(xa + W - 0.5, 0), ya + 0.5); c.lineTo(lean(xa + W - 0.5, 1), ya + Hh - 0.5); c.lineTo(lean(xa + 0.5, 1), ya + Hh - 0.5); c.closePath(); c.fill(); }); });   // SKETCH rightwing-t: the cell is a dim slot, no outline
     /* bus split */
     /* the row always spans the rail 1604..1870 as a stacked bar on the rail's 0..6 kW scale: the filled part S (bus / 6, at most the rail) is split by kW (live: drv, thm, life as lsp, gnc),
        a load under its label width is pinned to the label and the rest share what is left in proportion to their kW (water-filling), so the widths sum to S;
        spare (no model: the rest of the 6 kW) gets what is left, at least its label and number wide */
     { const RX0 = 1604, RW = 266, y = x => ycR(x) - 6 + 9, Hh = 10;
-      const box = (xa, xb, a) => poly([[lean(xa, 0), y(xa)], [lean(xb, 0), y(xb)], [lean(xb, 1), y(xb) + Hh], [lean(xa, 1), y(xa) + Hh], [lean(xa, 0), y(xa)]], GOLD, a);
-      dyn(() => { const ls = RF.loads, mw = ls.map(l => W_(l[0], LBL()) + 10), spMin = W_("spare", LBL()) + W_("0.0", LBL()) + 14;
+      const box = (xa, xb, a) => { c.fillStyle = rgba(GOLD, a); c.beginPath(); c.moveTo(lean(xa, 0), y(xa)); c.lineTo(lean(xb, 0), y(xb)); c.lineTo(lean(xb, 1), y(xb) + Hh); c.lineTo(lean(xa, 1), y(xa) + Hh); c.closePath(); c.fill(); };   // SKETCH rightwing-v: bus segments are fills
+      dyn(() => { const ls = RF.loads, mw = ls.map(l => W_(l[0], LBL()) + 10), spMin = W_("spare", LBL()) + W_("0.0", LBL()) + 16;   // SKETCH rightwing-v: spare text clear
         const S = Math.max(mw.reduce((a, b) => a + b, 0), Math.min(RW - spMin, RW * Math.min(1, RF.bus / 6)));
         const pin = ls.map(() => false), ws = mw.slice();
         for (let p = 0; p < 5; p++) { let pf = 0, pk = 0, pn = 0, ch = false;
@@ -848,17 +855,16 @@ window.HudC25 = (function () {
           ls.forEach((l, i) => { if (pin[i]) return; ws[i] = pk > 0 ? (S - pf) * l[1] / pk : (S - pf) / pn; if (ws[i] < mw[i] - 1e-9) { pin[i] = true; ws[i] = mw[i]; ch = true; } });
           if (!ch) break; }
         let xc = RX0;
-        ls.forEach((l, i) => { const w = ws[i], xa = xc + 0.5, xb = xc + w - 1.5; box(xa, xb, 0.55);
+        ls.forEach((l, i) => { const w = ws[i], xa = xc + 1, xb = xc + w - 2; box(xa, xb, 0.3);   // SKETCH rightwing-v: 3-unit gap between segments
           const xm = (xa + xb) / 2; mic(l[0], xm - W_(l[0], LBL()) / 2 + 1.5, Math.round(y(xm) + 8), { a: 0.8 }); xc += w; });
-        dash([1, 2], () => box(xc + 0.5, RX0 + RW, 0.38));
-        const xs = xc + 5.5 + (ts > s + 1e-6 ? 4 : 0), sp = Math.max(0, 6 - RF.bus).toFixed(1); mic("spare", xs, Math.round(y(xs) + 8), { a: 0.8 }); text(sp, xs + W_("spare", LBL()) + 4, Math.round(y(xs) + 8), { size: LBL(), col: GOLD, a: BRIGHT });
+        box(xc + 1, RX0 + RW, 0.1);   // SKETCH rightwing-v: spare is a dim slot, no dashes
+        const xs = xc + 7 + (ts > s + 1e-6 ? 4 : 0), sp = Math.max(0, 6 - RF.bus).toFixed(1); mic("spare", xs, Math.round(y(xs) + 8), { a: 0.8 }); text(sp, xs + W_("spare", LBL()) + 4, Math.round(y(xs) + 8), { size: LBL(), col: GOLD, a: BRIGHT });
         busEnd = { rail: RX0 + RW, row: RX0 + RW, txtR: xs + W_("spare", LBL()) + 4 + W_(sp, LBL()) }; }); }
     /* cabin trace */
     { const xa = 1882, xb = 1970, yT = 790, yB = 806, Y = v => yB - (v - 20) / 2 * (yB - yT);
-      stat_(() => { line(xa, yB + 0.5, xb, yB + 0.5, C_TOP, 0.3);
-        for (let i = 0; i <= 6; i++) { const x = Math.round(xa + (xb - xa) * i / 6) + 0.5; line(x, yB + 1, x, yB + (i % 3 ? 2.5 : 4), C_TOP, i % 3 ? 0.2 : 0.45); }
-        dash([1, 2], () => fadeLine(xa, Math.round(Y(21)) + 0.5, xb, Math.round(Y(21)) + 0.5, C_TOP, 0.35, "a"));
-        line(xb + 1, Math.round(Y(21)) + 0.5, xb + 5, Math.round(Y(21)) + 0.5, C_TOP, 0.9); mic("30m", xa - (ts > s + 1e-6 ? 6 : 0), yB + 13, { a: 0.7 }); });
+      stat_(() => { c.fillStyle = rgba(C_TOP, 0.14); c.fillRect(xa, yB, xb - xa, 2);   // SKETCH rightwing-t: the baseline is a track band
+        c.fillStyle = rgba(C_TOP, 0.1); c.fillRect(xa, Math.round(Y(21)) - 0.5, xb - xa, 2);   // SKETCH rightwing-w: the set level as a faint 2 unit band
+        c.fillStyle = rgba(C_TOP, 0.9); c.fillRect(xb + 1, Math.round(Y(21)) - 0.5, 4, 2); mic("30m", xa - (ts > s + 1e-6 ? 6 : 0), yB + 13, { a: 0.7 }); });   // SKETCH rightwing-w: the set tick is a 4 unit fill
       dynF(() => { const raw = RF.cabTrace, n = raw.length - 1, pts = raw.map((v, i) => { let a = 0, m = 0; for (let j = Math.max(0, i - 7); j <= Math.min(n, i + 7); j++) { a += raw[j]; m++; } return a / m; });   /* 15-sample mean: the 30 s samples read as a slow wave, not a zigzag */
         glow(C_TOP, () => poly(pts.map((v, i) => [xa + (xb - xa) * i / n, Y(v)]), C_TOP, NORMAL, 1));
         dot(xb, Y(pts[n]), 1.6, C_TOP, 1); });
@@ -873,11 +879,25 @@ window.HudC25 = (function () {
         tickAt(RS, -1, RF.fuel, 9, C_TOP, BRIGHT);
         poly([[px + nx * 6 - ny * 4, py + ny * 6 + nx * 4], [px, py], [px + nx * 6 + ny * 4, py + ny * 6 - nx * 4]], C_TOP, BRIGHT, STRONG); dot(x, y, 2.5, C_TOP, 1);
         const lx = x + nx * 21, ly0 = Math.round(y + ny * 21) + 0.5; line(lx, ly0, lx + 9, ly0, C_TOP, 0.9); }
+      /* SKETCH rightwing-s: the "100" label moved here from the static layer; it hides while the marker (dot, chevron, tick, plus 4 units) is within its rows, like a tape hiding the tick under its pointer */
+      { const q1 = at(RS, 0), yl = q1[1] - q1[2] * 17 + 26, ys = cellsNear ? [y] : [y, py, py + ny * 6 + nx * 4, py + ny * 6 - nx * 4, y + ny * 21];
+        if (Math.max.apply(null, ys) + 4 < yl - 8 || Math.min.apply(null, ys) - 4 > yl + 4) scaleLab(RS, -1, 1, "100", 26); }
       /* the number stack stays where the sketch puts it (the sample's 72 %), below the cells, whatever the fuel */
       const q72 = at(RS, RT * (1 - 0.72)), ly = Math.round(q72[1] - q72[2] * 21) + 0.5;
       const fx = 1536;
       big(Math.round(RF.fuel * 100) + " %", fx - (ts > s + 1e-6 ? 30 : 6), ly + 8);   // the number steps left off the ship's tail point (more where the text has grown); the rest of the stack stays
-      const t0 = RF.left.split(" ")[0]; lab("fuel", fx, ly + 24); text(t0, fx, ly + 37, { size: 10, col: C_MID, a: BRIGHT }); if (RF.left.indexOf(" ") > 0) { const gr = ts > s + 1e-6; mic("left", gr ? fx : fx + W_(t0, 10) + 4, gr ? ly + 48 : ly + 37, { a: 0.8 }); }   // grown text: "left" drops to its own line so the countdown stays clear of the ship
+      const t0 = RF.left.split(" ")[0]; lab("fuel", fx, ly + 24); text(t0, fx, ly + 37, { size: 10, col: C_MID, a: BRIGHT }); if (RF.left.indexOf(" ") > 0) { mic("left", fx, ly + 48, { a: 0.8 }); }   // grown text: "left" drops to its own line so the countdown stays clear of the ship   // SKETCH rightwing-v: "left" on its own line at every size
+      /* SKETCH rightwing-i: nozzle gimbal, gold: the angle, and the engine bell drawn swung about its throat (shown x3 so a few degrees read), lit while it burns, dim and centred when cold, fill only */
+      { const GX = 1578, GY = ly + 24, gd = RF.gim || 0, on = RF.gOn, gr = Math.round(gd), gs = (gr > 0 ? "+" : gr < 0 ? "−" : "") + Math.abs(gr) + "°";
+        text(gs, 1617, 877, { size: 10, col: GOLD, a: on ? BRIGHT : 0.5, align: "center" });   // SKETCH rightwing-o: only the angle above the bell, the word gmbl goes   // j2: the value on the label row, so the fuel countdown below-left never runs into it // SKETCH rightwing-q: gimbal angle on the bell
+        const tx = 1626, ty = GY + 12, a = gd * 3 * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [tx - u * ca - v * sa, ty - u * sa + v * ca];
+        { const A = 18 * Math.PI / 180; c.fillStyle = rgba(GOLD, 0.1); c.beginPath(); c.moveTo(tx, ty); c.arc(tx, ty, 19, Math.PI - A, Math.PI + A); c.closePath(); c.fill(); }   // SKETCH rightwing-j: the gimbal's travel, +-6 deg (shown x3), a dim fan the bell swings inside
+        if (on) { const L = (3 + 5 * (RF.gTh || 0)) * (0.82 + 0.18 * Math.sin(performance.now() / 25)), f0 = P(18, -3.5), f1 = P(18 + L, 0), f2 = P(18, 3.5), g0 = P(18, -1.6), g1 = P(18 + L * 0.6, 0), g2 = P(18, 1.6);   // SKETCH rightwing-j: the exhaust leaves along the bell's axis, so the plume swings with it
+          c.fillStyle = rgba(GOLD, 0.6); c.beginPath(); c.moveTo(f0[0], f0[1]); c.lineTo(f1[0], f1[1]); c.lineTo(f2[0], f2[1]); c.closePath(); c.fill();
+          c.fillStyle = rgba(C_TOP, 0.85); c.beginPath(); c.moveTo(g0[0], g0[1]); c.lineTo(g1[0], g1[1]); c.lineTo(g2[0], g2[1]); c.closePath(); c.fill(); }
+        const bell = [P(0, -1.5), P(3, -2), P(18, -5), P(18, 5), P(3, 2), P(0, 1.5)];
+        c.fillStyle = rgba(GOLD, on ? 0.8 : 0.3); c.beginPath(); bell.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill();
+        const m0 = P(18, -5), m1 = P(18, 5); c.fillStyle = "rgba(0,0,0,0.55)"; c.beginPath(); c.ellipse((m0[0] + m1[0]) / 2, (m0[1] + m1[1]) / 2, 1.3, 4.6, a, 0, 6.2832); c.fill(); }   // the dark mouth of the bell
     });
     /* thrust heat on the right floor */
     { const x0 = x0f, x1 = XR, w = x0 - x1, yT = FL, Hh = 6;
@@ -899,7 +919,7 @@ window.HudC25 = (function () {
         else lab("thrust heat", x0 - 10 - W_(tv, 12) - 8, 984, { align: "right" }); }); }
     paintShip();
     paintLife();
-    dyn(() => RF.lampsR.forEach((l, i) => { const own = l[0] === "lsp" ? C_TOP : /^(ring|seal|fin t|fin b|jnt)$/.test(l[0]) ? C_HULL : C_MID; lamp(1440 + (i % 7) * 56, i < 7 ? 975 : 991, l[0], l[1], "o", own, l[1] > 0 ? own : undefined); }));
+    dyn(() => RF.lampsR.forEach((l, i) => { const own = l[0] === "lsp" ? C_TOP : /^(ring|seal|fin t|fin b|jnt)$/.test(l[0]) ? C_HULL : C_MID; lamp(1440 + (i % 7) * 56, i < 7 ? 975 : 991, l[0], l[1], "o", own, l[1] > 0 ? own : undefined, true); }));   // SKETCH rightwing-w: right rows get dot lamps
   }
 
   /* ship side view + hull stress strip (right wing, upper) */
@@ -917,20 +937,66 @@ window.HudC25 = (function () {
       shipC = { k: dpr * s, bp, sk, sg: sk.getContext("2d"), xs0, xs1, X, Yo, cx, cy, yb, lx, ly: edge(lx),
         ticks: [-0.64, -0.13, 0.43].map(u => { const x = Math.round(xs0 + fr(u) * (xs1 - xs0)) + 0.5; return [x, edge(x)]; }) };
     }
-    const { bp, sk, sg, xs0, xs1, X, Yo, cx, cy, yb, lx, ly, ticks } = shipC;
-    const FIN = [1815, 814];   // the fin label
+    const { bp, sk, sg, xs0, xs1, X, Yo, cx, cy, yb, ticks } = shipC;
+    const FIN = [1803, 812], finX = () => FIN[0] - (W_("fin", LBL()) + 4 + W_("100", 10)) / 2;   // SKETCH rightwing-p: the fin label centred over the fin's top (fixed "100" width so it never jitters)   // SKETCH rightwing-r: up 3, clear of the fin tower's top
     const rg = (x, y) => [X + (x - 640) * L / 590, Yo + (y - 330) * L / 590];   // the collar ring's corners (big ship, L 590 at 640,330)
     stat_(() => {
-      head("ship", 1546, 926); mic("hull", 1546, 939, { a: 0.8 });
-      poly([[1546 + W_("ship", 10) + 6, 922.5], [1592, 922.5], [lx - 2, ly - 1]], C_TOP, 0.75, HAIR); dot(lx - 2, ly - 1, 1.8, C_TOP, BRIGHT);
+      /* SKETCH rightwing-o: the ship head and its leader go; the hull column sits left of the stress strip */
       c.drawImage(bp.canvas, cx, cy, bp.w, bp.h);
-      mic("fin", FIN[0], FIN[1], { a: 0.8 });
+      mic("fin", finX(), FIN[1], { a: 0.8 });   // SKETCH rightwing-p: centred label
       shape("ship", xs0, YT, xs1, yb);
     });
     dyn(() => {
-      text(String(RF.hullInt),1546 + W_("hull", LBL()) + 5, 939, { size: 10, col: C_HULL, a: BRIGHT });
-      text(String(RF.fin), FIN[0] + W_("fin", LBL()) + 4, FIN[1], { size: 10, col: C_HULL, a: BRIGHT });
+      { const hv = String(RF.hullInt); text(hv, 1630, 946, { size: 10, col: C_HULL, a: BRIGHT, align: "right" }); mic("hull", 1630 - W_(hv, 10) - 4, 946, { a: 0.8, align: "right" }); }   // SKETCH rightwing-o
+      text(String(RF.fin), finX() + W_("fin", LBL()) + 4, FIN[1], { size: 10, col: C_HULL, a: BRIGHT });   // SKETCH rightwing-p: centred value
+      /* SKETCH rightwing-k: comms uplink, cold white, in the hole above the ship: strength in dBm (LOS when lost) over the carrier as filled columns, a clean travelling wave when locked, low noise with a bright column hunting across when lost */
+      { const KX = 1768, KY = 823, lk = Math.max(0, Math.min(1, RF.link || 0)), los = lk < 0.05, tk = performance.now() / 1000; // SKETCH rightwing-q: uplink value on the wave edge
+        text(los ? "LOS" : Math.round(-120 + 60 * lk) + " dBm", KX, KY, { size: 10, col: C_TOP, a: los ? 0.55 : BRIGHT, align: "right" }); // SKETCH rightwing-q: the dish is the label   // SKETCH rightwing-w: right-aligned by the dish
+        /* SKETCH rightwing-l: a filled dish at the right end, sweeping while it hunts and holding its bearing when locked, a fan of filled arcs off its mouth when locked; the carrier taller (noise floor ~4.5 at LOS) with a bright tall column hunting across */
+        { const DX = 1778, DY = 838, ang = los ? 0.2 + 0.7 * Math.sin(tk * 1.4) : 0.25; // SKETCH rightwing-q: dish left
+          c.save(); c.translate(DX, DY); c.rotate(ang); c.fillStyle = rgba(C_TOP, los ? 0.6 : BRIGHT);
+          c.beginPath(); c.moveTo(-7, -3); c.quadraticCurveTo(0, 6, 7, -3); c.quadraticCurveTo(0, 2.5, -7, -3); c.closePath(); c.fill();
+          c.fillRect(-0.8, 1.5, 1.6, 4); c.beginPath(); c.arc(0, -6, 1.3, 0, 6.283); c.fill();
+          if (!los) for (let i = 0; i < 3; i++) { const r = 7 + i * 3 + ((tk * 8) % 3); c.fillStyle = rgba(C_TOP, (0.7 - i * 0.2) * lk); c.beginPath(); c.arc(0, -2, r + 1.2, -2.0, -1.14); c.arc(0, -2, r, -1.14, -2.0, true); c.closePath(); c.fill(); }
+          c.restore(); c.fillStyle = rgba(C_TOP, 0.45); c.fillRect(DX - 4, DY + 7, 8, 1.5); }
+        const y0 = 838, x0 = 1712, x1 = 1768, fr = Math.floor(tk * 20), hx = los ? x0 + (tk * 34) % (x1 - x0) : -99; // SKETCH rightwing-q: wave shorter
+        for (let x = x0; x < x1; x += 2) { const n = Math.abs(Math.sin(x * 12.9898 + fr * 78.233) * 43758.5453) % 1, amp = lk * 8 * Math.abs(Math.sin((x - x0) * 0.35 - tk * 6)) + (1 - lk) * (1 + 3.5 * n), dh = Math.abs(x - hx), hot = dh < 7;
+          c.fillStyle = rgba(C_TOP, hot ? 0.95 - dh * 0.09 : los ? 0.45 : 0.8); const hh = hot ? Math.max(amp, 9 - dh) : Math.max(0.8, amp); c.fillRect(x, y0 - hh, 1.4, hh * 2); } }
+      /* SKETCH rightwing-m: micrometeoroid shield under the belly, hull blue: the rear wall and the Whipple bumper below it as filled strips; a strike is a bright streak from below that flashes on the bumper and sprays a filled fan up onto the wall, leaving a pit; "mmod" and the strikes this flight */
+      { const MX0 = 1660, MX1 = 1700, YW = 897, YB = 904, tm = performance.now() / 1000, S = RF.mmS || [];
+        c.fillStyle = rgba(C_HULL, 0.5); c.fillRect(MX0, YW, MX1 - MX0, 2.2); c.fillStyle = rgba(C_HULL, 0.95); for (let x = MX0; x < MX1; x += 5) c.fillRect(x, YB, 4, 1.8);
+        for (const h of S) { const a = tm - h.t; c.fillStyle = rgba(C_TOP, 0.55); c.fillRect(h.x - 0.5, YB + 1.6, 1, 1);
+          if (a < 0 || a > 0.7) continue;
+          if (a < 0.1) { const f = a / 0.1; c.fillStyle = rgba(C_TOP, 0.95); c.beginPath(); c.moveTo(h.x - 2 + 2 * f, YB + 6 - 4.5 * f); c.lineTo(h.x - 3, YB + 7); c.lineTo(h.x - 1.6, YB + 7); c.closePath(); c.fill(); }
+          if (a > 0.08) { const k = (a - 0.08) / 0.62, w = 2 + 6 * k; c.fillStyle = rgba(C_HULL, 0.75 * (1 - k)); c.beginPath(); c.moveTo(h.x, YB); c.lineTo(h.x - w, YW + 2.2); c.lineTo(h.x + w, YW + 2.2); c.closePath(); c.fill();
+            c.fillStyle = rgba(C_TOP, 0.7 * (1 - k)); c.fillRect(h.x - w, YW, 2 * w, 2.2); }
+          if (a > 0.08 && a < 0.4) { c.fillStyle = rgba(C_TOP, 0.95 * (1 - (a - 0.08) / 0.32)); c.beginPath(); c.arc(h.x, YB + 0.7, 2.4, 0, 6.283); c.fill(); } }
+        /* SKETCH rightwing-o: the mmod text goes, the pits are the count */ }
+      /* SKETCH rightwing-i: ram pressure q on the prow, red: the reading, and a bow shock ahead of the nose, three filled crescents that light and press flatter against the prow as q climbs (40 kPa full), fill only */
+      { /* SKETCH rightwing-o */ const QX = 1848, QY = 832, q = RF.q || 0, k = Math.min(1, q / 40), qs = (q < 10 ? q.toFixed(1) : String(Math.round(q))) + " kPa";   // SKETCH rightwing-p: q and max over the prow   // SKETCH rightwing-r: ahead of the prow tip, over the bow shock, clear of "30m" and the spike   // SKETCH rightwing-u: back to round r's spot (QR 1864 sat on the stern), labels nose red
+        mic("q", QX, QY, { a: 0.8, col: C_NOSE }); text(qs, QX + W_("q", LBL()) + 4, QY, { size: 10, col: C_NOSE, a: BRIGHT });   // SKETCH rightwing-u: label nose red
+        const qm = RF.qMax || 0, ms = (qm < 10 ? qm.toFixed(1) : String(Math.round(qm))); mic("max", QX, QY + 12, { a: 0.8, col: C_NOSE }); text(ms, QX + W_("max", LBL()) + 4, QY + 12, { size: 10, col: C_NOSE, a: 0.6 });   // SKETCH rightwing-j: max-Q, the flight's peak, latched   // SKETCH rightwing-u: label nose red
+        /* SKETCH rightwing-o */ const sx = 1846, sy = 860, lit = q <= 0.05 ? 0 : 1 + Math.round(k * 2), tq = performance.now() / 1000, rate = 2 + (RF.v || 0) * 10;
+        for (let i = 0; i < 3; i++) { const x = sx + i * 5 - k * i * 2, bow = 6 - k * 3, hh = 11 - i * 1.5;
+          c.fillStyle = rgba(C_NOSE, i < lit ? Math.max(0.2, 0.75 - i * 0.15 + 0.22 * Math.sin(tq * rate - i * 1.3)) : 0.16);   /* SKETCH rightwing-j: lit layers shimmer outward, faster with speed */ c.beginPath(); c.moveTo(x, sy - hh); c.quadraticCurveTo(x + bow * 2, sy, x, sy + hh); c.quadraticCurveTo(x + bow * 2 - 4, sy, x, sy - hh); c.closePath(); c.fill(); } }
     });
+    /* SKETCH rightwing-n: propellant tank in the wedge by the fuel slope, gold, fill only: with no push the propellant floats and the ullage gas drifts through it as bubbles; under thrust or gravity it settles aft or down, its surface tilting with the push and rippling while it burns; "ull" and the gas fraction */
+    dynF(() => { const TX0 = 1500, TX1 = 1540, TY0 = 899, TY1 = 929, CXT = 1520, CYT = 914, hw = 20, hh = 15, tm = performance.now() / 1000;
+      const ff = 0.02 + 0.9 * Math.max(0, Math.min(1, RF.fuel == null ? 1 : RF.fuel)), dt = Math.min(0.1, tm - (PS.t || tm)); PS.t = tm;
+      PS.x += (-(RF.pax || 0) * 1.6 - PS.x) * Math.min(1, dt * 3); PS.y += ((RF.pg || 0) - PS.y) * Math.min(1, dt * 3);
+      const m = Math.hypot(PS.x, PS.y), set = Math.min(1, m / 0.35), tank = new Path2D(); tank.roundRect(TX0, TY0, TX1 - TX0, TY1 - TY0, 8);
+      c.save(); c.fillStyle = rgba(C_MID, 0.13); c.fill(tank); c.clip(tank);
+      if (set < 0.98) { c.fillStyle = rgba(C_MID, 0.75); c.fill(tank); const ur = Math.max(1.6, Math.sqrt((1 - ff) * 1150 / 3 / Math.PI));
+        c.globalCompositeOperation = "destination-out"; c.fillStyle = `rgba(0,0,0,${1 - set * 0.85})`;
+        for (let i = 0; i < 3; i++) { const bx = CXT + Math.sin(tm * (0.35 + i * 0.13) + i * 2.1) * Math.max(0, hw - ur - 2), by = CYT + Math.cos(tm * (0.29 + i * 0.11) + i * 1.3) * Math.max(0, hh - ur - 2);
+          c.beginPath(); c.arc(bx, by, ur * (1 + 0.08 * Math.sin(tm * 3 + i)), 0, 6.283); c.fill(); }
+        c.globalCompositeOperation = "source-over"; }
+      if (set > 0.02) { const dx = PS.x / m, dy = PS.y / m, R = hw * Math.abs(dx) + hh * Math.abs(dy), off = R - 2 * R * ff, rip = (RF.pax || 0) > 0 ? 1.3 : 0.4;
+        c.translate(CXT, CYT); c.rotate(Math.atan2(-dx, dy)); c.fillStyle = rgba(C_MID, 0.75 * set); c.beginPath(); c.moveTo(-40, 40);
+        for (let x = -40; x <= 40; x += 2) c.lineTo(x, off + rip * Math.sin(x * 0.45 + tm * 6) + 0.5 * rip * Math.sin(x * 0.9 - tm * 9));
+        c.lineTo(40, 40); c.closePath(); c.fill(); }
+      c.restore();
+      { const uv = Math.round((1 - ff) * 100) + " %", ux = 1520 - (W_("ull", LBL()) + 4 + W_(uv, 10)) / 2; mic("ull", ux, 941, { a: 0.8 }); text(uv, ux + W_("ull", LBL()) + 4, 941, { size: 10, col: C_MID, a: BRIGHT }); } });   // SKETCH rightwing-o: centred under the tank
     /* site damage (env.ship): a damaged part fills red (clipped to its own path) from the latest hit point, the red AREA being the damage fraction (the radius is the dm-quantile of the part's pixel distances from the hit point, cached per hit point), a ~3 px soft fringe; at critical (damage 0.85) the outline goes red too and the fill flickers. A hit pings a ring and grows the patch in over 0.4 s. Five repair units (env.ship.units) fly from the dock to the patch's edge, weld while the red shrinks under a navy rim, and fly home. Reduced motion: still patches, units jump, no ping, grow-in, breathe, trail, sparks or jolt */
     const hits = RF.ship ? RF.ship.hits : [];
     const patch = (part, tk, hx, hy) => {   // the part's drawn pixels sorted by distance from (hx, hy): ds distances, xs/ys spots (all relative to cx, cy)
@@ -947,7 +1013,7 @@ window.HudC25 = (function () {
     const rOf = (P, dm) => !P.n ? 0 : dm >= 1 ? P.ds[P.n - 1] + 1 : P.ds[Math.min(P.n - 1, Math.floor(dm * P.n))];
     const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
     const E = {}, ES = { mid: {}, hull: {}, top: {}, nose: {} };   // E: per part this frame: hit point, patch, radius, damage (ES: the reused objects)
-    const PP = { mid: [1847, 833, "left"], top: [1992, 833, "right"], hull: [1847, 844, "left"], nose: [1992, 844, "right"] }, PN = { mid: "eng ", top: "top ", hull: "hull ", nose: "nose " };
+    /* SKETCH rightwing-o */ const PP = { mid: [1630, 922, "right"], top: [1630, 900, "right"], hull: [1630, 933, "right"], nose: [1630, 911, "right"] }, PN = { mid: "eng ", top: "top ", hull: "belly ", nose: "nose " };   // SKETCH rightwing-p: top and nose into the hull column
     const PARTS = ["mid", "hull", "top", "nose"];
     if (bp.tanks) dynF(() => {
       const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, tt = performance.now() / 1000;
@@ -969,7 +1035,7 @@ window.HudC25 = (function () {
           c.fillStyle = gr; c.fillRect(hx - R, hy - R, 2 * R, 2 * R);
           if (rep) { c.strokeStyle = rgba(C_HULL, 0.95); c.lineWidth = STRONG; c.beginPath(); c.arc(hx, hy, Math.max(0.5, r - 0.5), 0, 6.2832); c.stroke(); }
           c.restore();
-          const pc = Math.max(1, Math.round(dm * g * 100)), pp = PP[part];   // a 2x2 grid in the free pocket under the "30m set" row (clear of every line and label at 1920 and 1366)
+          const pc = Math.max(1, Math.round(dm * g * 100)), pp = PP[part];   // SKETCH rightwing-p: one right-aligned column at 1630, top / nose / eng / hull, the ship's own order
           if (!(heavy && !rm && Math.floor(tt * 3) % 2)) text(PN[part] + pc + "%" + (RF.ship && RF.ship.queued && RF.ship.queued[part] ? " q" : ""), pp[0], pp[1], { size: 9, ls: 0.3, col: REDT, a: BRIGHT, align: pp[2] });   // heavy: the readout blinks; q: queued for a unit
           const fk = (shipC.fk || (shipC.fk = {}))[part] || (shipC.fk[part] = []);
           if (heavy && !rm && P.n) {   // 3-5 flecks off the far edge of the part, drifting out and fading in 0.8 s
@@ -1071,7 +1137,7 @@ window.HudC25 = (function () {
           c.save(); c.translate(cx, cy); c.clip(e.tk.path); c.strokeStyle = rgba(C_HULL, 0.85); c.lineWidth = HAIR; c.beginPath(); c.moveTo(sx, e.tk.y0 - 1); c.lineTo(sx, e.tk.y1 + 1); c.stroke(); c.restore(); }
       });
     });
-    stat_(() => mic("dc", DOCK[0] - 6, DOCK[1] + 3, { align: "right", a: 0.8 }));
+    stat_(() => mic("dc", DOCK[0] - 7, DOCK[1] + 3, { align: "right", a: 0.8 }));   // SKETCH rightwing-r: 4+ units from the first lamp
     if (hits.length && bp.parts) dyn(() => {
       const rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
       const tint = (part, col) => { sg.globalCompositeOperation = "source-over"; sg.clearRect(0, 0, sk.width, sk.height); sg.drawImage(bp.parts[part], 0, 0);
@@ -1085,37 +1151,34 @@ window.HudC25 = (function () {
     /* hull stress along the length, same x as the ship: 0 at B0, the limit (1.0) at B1 */
     const B0 = 963, B1 = 938, ys = v => B0 - (B0 - B1) * v;
     stat_(() => {
-      line(xs0, B0 + 0.5, xs1, B0 + 0.5, C_HULL, 0.25);
-      dash([3, 3], () => line(xs0, B1 + 0.5, Math.min(xs1 - 6, 1810), B1 + 0.5, C_TOP, 0.5));
-      line(Math.min(xs1 - 6, 1810) + 0.5, B1 - 3, Math.min(xs1 - 6, 1810) + 0.5, B1 + 4, C_TOP, 0.5);   // end tick: the limit line's label hangs on it
-      mic("lim", xs0 + 3, B1 - 5, { a: 0.75 });
-      head("hull stress", xs0 - 16, B0 - 4, { align: "right", a: 0.85 });
+      /* SKETCH rightwing-t: the navy baseline is gone, the trace's area is filled in the dyn below */
+      c.fillStyle = rgba(C_TOP, 0.1); c.fillRect(xs0, B1 - 1, Math.min(xs1 - 6, 1810) - xs0, 2);   // SKETCH rightwing-t: the limit is a faint track // SKETCH rightwing-x: a faint 2 unit band, no end post
+      mic("lim", Math.min(xs1 - 6, 1810), B1 - 6, { a: 0.75, align: "right" }); // SKETCH rightwing-x: lim flush with the band end      /* SKETCH rightwing-q: the stress label moved into the dyn below, beside its value */
       glow(C_TOP, () => { poly([rg(868, 198), rg(920, 208)], C_TOP, BRIGHT, STRONG);
         poly([rg(868, 446), rg(920, 436)], C_TOP, BRIGHT, STRONG); });
       ticks.forEach(([x, yy]) => { glow(C_TOP, () => line(x - 0.5, yy - 3.5, x - 0.5, yy + 4.5, C_TOP, BRIGHT, STRONG)); });
     });
     dyn(() => {
       const pts = RF.stress.map((v, i) => [xs0 + (Math.min(xs1 - 6, 1810) - xs0) * i / (RF.stress.length - 1), ys(v)]), pk = RF.stress.indexOf(Math.max.apply(null, RF.stress)), kx = pts[pk][0], ky = pts[pk][1];
+      c.fillStyle = rgba(C_HULL, 0.16); c.beginPath(); c.moveTo(pts[0][0], B0 + 1); pts.forEach(p => c.lineTo(p[0], p[1])); c.lineTo(pts[pts.length - 1][0], B0 + 1); c.closePath(); c.fill();   // SKETCH rightwing-t: the area under the trace
       glow(C_HULL, () => poly(pts, C_HULL, NORMAL, HAIR));
-      dash([1, 3], () => line(kx + 0.5, yb + 3, kx + 0.5, ky - 4, C_TOP, 0.55));
-      glow(C_TOP, () => dot(kx, ky, 2, C_TOP, 1)); num(Math.round(RF.stress[pk] * 100) + " %", kx + 6, B1 - 5, { size: 11, col: C_HULL }); });
+      glow(C_TOP, () => dot(kx, ky, 2, C_TOP, 1)); { const sv = Math.round(RF.stress[pk] * 100) + " %"; text(sv, 1630, 959, { size: 10, col: C_HULL, a: BRIGHT, align: "right" }); mic("stress", 1630 - W_(sv, 10) - 4, 959, { a: 0.8, align: "right" }); } });   // SKETCH rightwing-q: the peak's value in the hull column, as hull 100
   }
 
   /* life corner: one air-mix bar per crew (each = 100 % of that crew's air), then the paired temp / p / rh scales */
   function paintLife() {
-    const BX0 = 1870, BX1 = 1976, BXR = BX1 - LEAN / 2, BW = BXR - BX0, BY = [880, 922], BH = 22, SX0 = 1858;   // 1976: 24 from the right edge, the margin the left wing keeps from the left
-    const SY = [956, 976, 996], SL = [["temp", 500], ["p", 10000], ["rh", 100]];
+    const BX0 = 1870, BX1 = 1976, BXR = BX1 - LEAN / 2, BW = BXR - BX0, BY = [860, 902], BH = 22, SX0 = 1858;   /* SKETCH rightwing-b: the life block lifted 20 to close the gap under the cabin trace */   // 1976: 24 from the right edge, the margin the left wing keeps from the left
+    const SY = [946, 968, 990],   /* SKETCH rightwing-c: rows 22 apart, the last one back on the wing's floor, so no empty space under "rh" */ SL = [["temp", 500], ["p", 10000], ["rh", 100]];
     stat_(() => {
-      head("life", SX0, 871, { a: 0.85 });
-      SL.forEach((l, i) => { mic(l[0], SX0 - 4, SY[i], { align: "right" }); line(SX0, SY[i] + 4.5, BX1, SY[i] + 4.5, C_TOP, 0.3);
-        line(BX1 - 0.5, SY[i] + 2.5, BX1 - 0.5, SY[i] + 6.5, C_TOP, 0.3); });
+      head("life", BX1, BY[0] - 20, { a: 0.85, align: "right" });   // SKETCH rightwing-b: the block's head on the outer edge, as "cabin" heads its block
+      SL.forEach((l, i) => { mic(l[0], SX0 - 4, SY[i], { align: "right" }); c.fillStyle = rgba(C_TOP, 0.14); c.fillRect(SX0, SY[i] + 4, BX1 - SX0, 4);   // SKETCH rightwing-u: 4 unit track   // SKETCH rightwing-c: each row is one track, a faint 4 unit band (a fill, not a line) the level bar fills   // SKETCH rightwing-x: track at SY+4
+      });   // SKETCH rightwing-x: no graduation ticks, the row is the track and its fill
     });
     const tick = (i, v, col, txt, right) => { const u = Math.max(0, Math.min(1, v / SL[i][1])), x = Math.round(SX0 + (BX1 - SX0 - 1) * u) + 0.5, y = SY[i];
-      glow(col, () => line(x, y + 2.5, x, y + 6.5, col, BRIGHT, STRONG));
+      const yb = right ? y + 6 : y + 4; c.fillStyle = rgba(col, NORMAL); c.fillRect(SX0, yb, Math.max(2, x + 0.5 - SX0), 2);   // SKETCH rightwing-x: a plain filled bar 1 unit lower, no cap;   // SKETCH rightwing-u: level fill
       text(txt, right ? BX1 : SX0, y, { size: 11, col, a: BRIGHT, align: right ? "right" : "left" }); };
     const box = (x, y, w, col, a) => { c.fillStyle = rgba(col, a); c.beginPath(); c.moveTo(lean(x, 0), y); c.lineTo(lean(x + w, 0), y); c.lineTo(lean(x + w, 1), y + BH); c.lineTo(lean(x, 1), y + BH); c.closePath(); c.fill(); };
-    const pline = (x, y, col, a) => line(lean(x, 0), y, lean(x, 1), y + BH, col, a);
-    const outl = (y, col) => { c.strokeStyle = rgba(col, NORMAL); c.lineWidth = HAIR; c.beginPath(); c.moveTo(lean(BX0, 0), y + 0.5); c.lineTo(lean(BXR, 0), y + 0.5); c.lineTo(lean(BXR, 1), y + BH - 0.5); c.lineTo(lean(BX0, 1), y + BH - 0.5); c.closePath(); c.stroke(); };
+    const pline = (x, y, col, a) => box(x - 0.75, y, 1.5, col, a);   // SKETCH rightwing-v: divider is a 1.5-unit fill
     const TX = BX0 + 6;   // text clears the leaning left edge by 2 at its top line
     dyn(() => {
       /* the edges measure from each gas's calm value and ignore its calm swing, so the bars sit still until a site disturbs the air */
@@ -1123,28 +1186,28 @@ window.HudC25 = (function () {
       const pc = v => BW * Math.max(0, Math.min(100, v)) / 100, NS = 8, NV = 10, LA = ts > s + 1e-6 ? 9.1 : 8.3, LB = ts > s + 1e-6 ? 19.5 : 18.6;   // the two baselines: the text grows where a small screen scales it, so its pair sits lower; about 10 apart is 2 clear between the 9 and 10 px lines, centred in the bar (report() counts less as a hit) and keeps text()'s block-clear from pushing the value onto the bottom edge
       const cellUp = (y, txt, col) => { const tw = W_(txt, NS), xl = BXR + 1 - tw - 8, fT = -14 / BH;   // co2 / h2so4: a slanted hairline cell stood on the bar's top edge (the o2 cell's weight and alpha), the number inside it
         c.beginPath(); c.moveTo(lean(xl, 0), y); c.lineTo(lean(xl, fT), y - 14); c.lineTo(lean(BXR, fT), y - 14); c.lineTo(lean(BXR, 0), y);
-        c.fillStyle = rgba(col, 0.2); c.fill(); c.strokeStyle = rgba(col, NORMAL); c.lineWidth = HAIR; c.stroke();
+        c.fillStyle = rgba(col, 0.28); c.fill();   // SKETCH rightwing-b: fill only, no outline
         text(txt, BXR + 1, y - 5, { size: NS, col, a: BRIGHT, align: "right", ls: 0 }); };
       /* human: n2 | o2 | trace */
       const o2 = 20.95 + dz(RF.o2n, 20.95, 0.05), n2 = 78, xo = BX0 + pc(n2), xt = BX0 + pc(n2 + o2), y0 = BY[0];
-      box(BX0, y0, xo - BX0, C_TOP, 0.12); box(xo, y0, xt - xo, C_TOP, 0.2); box(xt, y0, BXR - xt, C_TOP, 0.2);
-      [xo, xt].forEach(x => pline(x, y0, C_TOP, 0.9));
-      outl(y0, C_TOP);
+      box(BX0, y0, xo - BX0, C_TOP, 0.18); box(xo, y0, xt - xo, C_TOP, 0.28); box(xt, y0, BXR - xt, C_TOP, 0.28);   // SKETCH rightwing-b: fills a step brighter, they carry the shape now the outline is gone
+      pline(xo, y0, C_TOP, 0.9);   // SKETCH rightwing-d: only the n2 | o2 divider; the o2 | trace divider sat 2 units in from the bar's end and read as a doubled edge
       text("human", TX, y0 + LA, { size: NS, col: C_TOP, a: BRIGHT, ls: 0 });
       text("n2 78", TX, y0 + LB, { size: NV, col: C_TOP, a: BRIGHT, ls: 0 });
+      box(BXR - 2, y0, 2, C_TOP, 0.75);   // SKETCH rightwing-f: a lit end cap along the bar's leaning outer end
       cellUp(y0, "co2 " + (RF.co2n / 1e4).toFixed(2), C_TOP);
       text("o2", lean((xo + xt) / 2, (LA - 3) / BH), y0 + LA, { size: NS, col: C_TOP, a: 1, align: "center", ls: 0 });   // centred between the leaning edges at each text's own mid-height
       text(Math.round(RF.o2n) + "", lean((xo + xt) / 2, (LB - 3.5) / BH), y0 + LB, { size: NV, col: C_TOP, a: 1, align: "center", ls: 0 });
       /* lower: co2 | h2so4 | trace */
       const co = 96 + dz(RF.co2L, 96, 0.5), hs = 3.2 + dz(RF.h2so4, 3.2, 0.08), xh = BX0 + pc(co), xe = BX0 + pc(co + hs), y1 = BY[1];
-      box(BX0, y1, xh - BX0, C_HULL, 0.12); box(xh, y1, xe - xh, C_HULL, 0.2); box(xe, y1, BXR - xe, C_HULL, 0.12);
-      [xh, xe].forEach(x => pline(x, y1, C_HULL, 0.9));
-      outl(y1, C_HULL);
+      box(BX0, y1, xh - BX0, C_HULL, 0.18); box(xh, y1, xe - xh, C_HULL, 0.28); box(xe, y1, BXR - xe, C_HULL, 0.18);
+      pline(xh, y1, C_HULL, 0.9);   // SKETCH rightwing-d: only the co2 | h2so4 divider; the h2so4 | trace divider doubled the bar's end
       text("lower", TX, y1 + LA, { size: NS, col: C_HULL, a: BRIGHT, ls: 0 });
       text("co2 " + Math.round(RF.co2L), TX, y1 + LB, { size: NV, col: C_HULL, a: BRIGHT, ls: 0 });
+      box(BXR - 2, y1, 2, C_HULL, 0.85);   // SKETCH rightwing-f: lit end cap
       cellUp(y1, "h2so4 " + RF.h2so4.toFixed(1), C_HULL);
       /* the safe band under the breathed segment: o2 19.5 to 23.5, h2so4 2.0 to 4.5 */
-      [[y0, xo, 19.5, 23.5], [y1, xh, 2.0, 4.5]].forEach(b => [b[2], b[3]].forEach(v => { const x = Math.round(lean(Math.min(BXR - 1, b[1] + pc(v)), 1)) + 0.5; line(x, b[0] + BH + 1, x, b[0] + BH + 4, C_TOP, 0.8); }));
+      [[y0, xo, 19.5, 23.5, C_TOP], [y1, xh, 2.0, 4.5, C_HULL]].forEach(b => { const xa = lean(Math.min(BXR - 1, b[1] + pc(b[2])), 1), xb = lean(Math.min(BXR - 1, b[1] + pc(b[3])), 1), w = Math.max(2, xb - xa); c.fillStyle = rgba(b[4], 0.8); c.fillRect(Math.round(xa), b[0] + BH + 1, Math.round(w), 2); });   // SKETCH rightwing-v: safe band as one fill per bar
       tick(0, RF.cabin, C_TOP, String(Math.round(RF.cabin))); tick(0, RF.tL, C_HULL, String(Math.round(RF.tL)), 1);
       tick(1, RF.kpaN, C_TOP, String(Math.round(RF.kpaN))); tick(1, RF.kpaL, C_HULL, String(Math.round(RF.kpaL)), 1);
       tick(2, RF.rhN, C_TOP, String(Math.round(RF.rhN))); tick(2, RF.rhL, C_HULL, String(Math.round(RF.rhL)), 1);
@@ -1387,11 +1450,17 @@ window.HudC25 = (function () {
   /* ======================= RIGHT WING DATA ======================= */
   const LAMP_R = ["drv 1", "drv 2", "drv 3", "drv 4", "ring", "fin t", "fin b", "bus", "cell", "cool", "lsp", "seal", "nav", "jnt"];
   /* the sample right wing in the shape the painters read (the fallback without Bridge / HudModels) */
+  let qPeak = 0;   // SKETCH rightwing-j: the flight's max-Q, latched
+  const PS = { x: 0, y: 0, t: 0 };   // SKETCH rightwing-n: the propellant's settling push, eased
+  let mmLast = 0; const mmS = [];   // SKETCH rightwing-m: micrometeoroid strikes this flight, the last 24 kept for their pits
   function rightSample() {
     const o = {}; ["volt", "cells", "bus", "loads", "cabin", "cabSet", "fuel", "left", "hullInt", "fin", "thrust", "hot", "p", "rh", "rhv", "o2", "co2", "o2v", "co2v", "stress", "lampsR"].forEach(k => { o[k] = D[k]; });
     o.cabTrace = (() => { const a = []; for (let i = 0; i <= 30; i++) a.push(21 + 0.32 * Math.sin(i * 0.52 - 1.2));
       const fix = D.cabin - a[30]; return a.map((v, i) => v + fix * i / 30); })();
     o.rep = null;
+    o.q = 8.6; o.qMax = 12.4; o.v = 0.4; o.gim = 2.4; o.gOn = true; o.gTh = 0.7; o.link = 0.85;   // SKETCH rightwing-i: ram pressure and nozzle gimbal fallbacks
+    o.pg = 0; o.pax = 0;   // SKETCH rightwing-n: tank fallback, coasting in the void
+    o.mmS =[1663, 1671, 1684, 1690, 1697].map(x => ({ x: x, t: -99 }));   // SKETCH rightwing-m: shield fallback, old pits
     o.kpaN = 101; o.rhN = 41; o.tL = 462; o.kpaL = 9200; o.rhL = 0; o.h2so4 = 3.2; o.co2L = 96; o.o2n = 20.88; o.co2n = 615;   // the life corner's raw numbers (the fallback)
     return o;
   }
@@ -1415,6 +1484,13 @@ window.HudC25 = (function () {
     o.fin = Math.round(100 - 15 * Math.min(1, Math.abs(st.jet || 0)));   // fin load: dips with the vertical RCS jet
     const heat = Math.max(0, Math.min(1, Math.max(th, st.speedN || 0)));
     o.thrust = heat; o.hot = 0.8;
+    { const v = (st.speedN || 0) * 240; o.q = 0.5 * 1.2 * (e.rho || 0) * v * v / 1000; qPeak = Math.max(qPeak, o.q); o.qMax = qPeak; o.v = st.speedN || 0; }   // SKETCH rightwing-i: dynamic pressure on the prow, q = rho v^2 / 2 in kPa (rho 1 = 1.2 kg/m3, full speed 240 m/s); 0 in the void
+    { const dt = mmLast ? Math.min(0.25, pnow - mmLast) : 0, rate = 0.12 + 0.8 * (e.chaos || 0) + 2 * (st.speedN || 0); mmLast = pnow;   // SKETCH rightwing-m: strikes per second climb with the field's chaos and with speed
+      if (Math.random() < rate * dt) { mmS.push({ x: 1660 + Math.random() * 40, t: pnow }); if (mmS.length > 24) mmS.shift(); }
+      o.mmS = mmS; }
+    o.pg = e.g || 0; o.pax = st.burning ? Math.max(0.3, th) : 0;   // SKETCH rightwing-n: what settles the propellant: gravity down, thrust aft
+    o.link = e.link || 0;   // SKETCH rightwing-k: the uplink home, 1 at the uplink site and the mainland, 0 in open void
+    o.gOn = !!st.burning; o.gTh = Math.max(0, Math.min(1, th)); o.gim = o.gOn ? Math.max(-1, Math.min(1, st.jet || 0)) * 6 : 0;   // SKETCH rightwing-i: the engine bell's pitch gimbal in degrees, steering with the vertical push while it burns, centred when cold
     o.p = sys.kpa.toFixed(1); o.rh = String(Math.round(sys.rh)); o.rhv = sys.rh / 100;
     o.o2 = sys.o2.toFixed(2); o.co2 = String(Math.round(sys.co2));
     o.o2v = Math.max(0, Math.min(1, (sys.o2 - 19) / 2.9)); o.co2v = Math.max(0, Math.min(1, sys.co2 / 1600));

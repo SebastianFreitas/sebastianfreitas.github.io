@@ -168,7 +168,7 @@ shares `Gen`:
 - `hud-c25.js`: span line (live: marks, `nearestUnread()`, you pin), left/right wings, log (`sampleData()` for now); static linework cached per resize; mounted by bridge-panel.js, painted from `drawInstruments`
 - `hud-c25.js` signature monitor: `paintSig` draws up to 3 `env.sig` rows (id, class, trace, `> inst`, strength) in C_HULL right of the resonance slope; fixed slots, fades.
 - `hud-c25.js` ship diagram damage: red patch = `env.ship.parts[part]` as a % of the part (dm quantile of a cached distance index); critical at >= 0.85: red outline, flicker, flecks, blinking readout; hit cracks, seal sweep + flash
-- `hud-c25.js` damage readouts: 2x2 grid `eng/top/hull/nose NN%` (` q` while queued) at sketch 1847/1992 x 833/844; `dc` dock of 5 units under the tail at 1814,907, 10 px pitch, gold tick on docking
+- `hud-c25.js` damage readouts: one right-aligned column `top/nose/eng/belly NN%` (` q` while queued) at x 1630, y 900/911/922/933; `dc` dock of 5 units under the tail at 1814,907, 10 px pitch, gold tick on docking
 - `hud-c25.js` repair units (`env.ship.units`: dock, out, work, back): slots 1-2 welders (cross, arc + spark fan), 3-4 patchers (bar, fading seam), 5 scanner (hollow diamond + dot, sweep line)
 - `hud-c25.js` jitter: `leftNow` builds the drawn-only `dz` on the white instruments (drift, g, radar ghosts, str, rad); no per-frame allocation.
   - wing size steps: one `SIZE - +` stepper (no % shown) above the left wing's top-left (screen px, `marks`/`paintMarks`/`markAt`) steps both wings (1, 1.25, 1.5, 1.75; `Util.KEYS.HUD_WING`), scaled from their corners; span line does not scale.
@@ -588,7 +588,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/bump.py` | Sets every `?v=` across the HTML pages; works from any cwd |
 | `tools/merge-cachebust.py` | Git merge driver for `*.html`: merges with every `?v=` number treated as equal, then writes the highest back, so bumps never conflict; installed by `try.py` |
 | `tools/pagecheck.py` | Lighthouse stand-in: `py -3 tools/pagecheck.py <page> [--phone] [--reduced-motion]` prints bytes by type, LCP/CLS/long tasks, sideways scroll, hidden, clipped, bare text, tilted `::before`; exit 1 on scroll/hidden/clipped/bare |
-| `tools/hudshot.py` | Bridge HUD shots into `snapshots/<run>/`, prints `HudC25.report()`: `--c25` (no-op), `--size WxH`, `--at <mark>`, `--x`, `--site`, `--claimed`, `--read`, `--burn`, `--wait <s>`, `--touch` (prints `phone:`, `canvas:`, `painted:`); exits 1 on a console error |
+| `tools/hudshot.py` | Bridge HUD shots into `snapshots/<run>/`, prints `HudC25.report()`: `--c25` (no-op), `--size WxH`, `--at <mark>`, `--x`, `--site`, `--claimed`, `--read`, `--burn`, `--wait <s>`, `--hurt [parts]`, `--sev`, `--touch` (phone check); exits 1 on a console error |
 | `tools/hudrec.py` | HUD colour census: `py -3 tools/hudrec.py . <run> <hudshot args> [--pair <before run>]`; counts wing draw ops off the HUD palette per shot (`<shot>-census.txt`, JSON beside the PNG), `--pair` stacks before above after |
 | `tools/gframes.py` | Tiles genesis beat frames for review into `snapshots/frames/<run>/<beat>.png`; imports `tools/snap.py` |
 | `tools/gwebm.py` | Records a real-time webm of genesis beats: `py -3 tools/gwebm.py <out_dir> <first_beat> [<last_beat>] [--size 1280x720]`; writes `<out_dir>/genesis-<first>[-<last>].webm` (opens with the loading gate), exits 1 on a console error |
@@ -637,7 +637,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `css/bridge.css`: the notes' reading-window override block (bezel, `.nhead`, HUD palette) sits under the `---- reading window` comment.
 - `tools/workcut.py`: sizes are `WxH`, `@z` opens at zoom, `~z` zooms while open.
 - `index.html`: `.obj-ghost` is a hidden measuring copy of main's layout. div.stage holds the Work rows (own zoom by --stage-s); each Work row has its hover clip (`video.obj-clip`) and button (`span.obj-go`). Inline head script is only the service-worker purge
-- `hudshot.py`: `--x <world x>`, `--site <SITES id>` (implies `--claimed`), `--read <n>`, `--burn <s>`, `--touch` (phone check, no shot); imports `tools/snap.py`
+- `hudshot.py`: `--x <world x>`, `--site <SITES id>` (implies `--claimed`), `--read <n>`, `--burn <s>`, `--hurt [parts]` / `--sev <0..1>` (damage via `Bridge.takeDamage`, shot name gains `-hurt`), `--touch` (phone check, no shot); imports `tools/snap.py`
 
 - `tools/snap.py`: `capture`, `compare`, `list`; `page-<name>-toy` scenes shoot each case-page stage canvas in the viewport at three scroll stops (`TOY_STOPS`; `toy_frame`, `toy_ink`, whose `TOY_INK` counts the stage canvas);
 - `tools/snap.py`: `page-<name>-desktop`/`-phone` full-page shots first switch every `img[loading=lazy]` to eager and wait up to 15 s for it (`EAGER_SET`/`EAGER_DONE`/`EAGER_BAD`); a broken picture fails the scene before any PNG is written

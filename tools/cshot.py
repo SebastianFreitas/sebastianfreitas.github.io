@@ -208,7 +208,7 @@ if "--clip" in argv:
     vf = ["crop=%d:%d:%d:%d" % (crop[2] - crop[0], crop[3] - crop[1], crop[0], crop[1])] if crop else []
     vf.append("crop=trunc(iw/2)*2:trunc(ih/2)*2")
     r = subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", ",".join(vf),
-                        "-r", str(fps), "-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", str(out / "clip.webm")], capture_output=True, text=True)
+                        "-r", str(fps), "-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", str(out / "clip.webm")], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     lst.unlink()
     if r.returncode: die("ffmpeg failed: " + r.stderr[-300:])
     written.append(out / "clip.webm")

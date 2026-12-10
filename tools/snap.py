@@ -779,7 +779,7 @@ def capture(name, only=None, root=None):
             subprocess.run(["powershell", "-NoProfile", "-Command",
                             f"Get-CimInstance Win32_Process | Where-Object {{ $_.ProcessId -ne $PID -and $_.CommandLine -match '(^|\\s)\\-\\-snap-run-{os.getpid()}(\\s|$)' }}"
                             " | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"],
-                           capture_output=True)
+                           capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         else:
             subprocess.run(["pkill", "-9", "-f", "--", f"(^| ){mark}( |$)"], capture_output=True)
 

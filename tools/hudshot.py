@@ -1,5 +1,5 @@
 """Shoot the bridge HUD for review: py -3 tools/hudshot.py <run> [--size WxH]
-[--at <mark> | --x <world x> | --site <SITES id>] [--claimed] [--read <n>] [--burn <s>] [--turn <s>] [--wait <s>] [--touch]
+[--at <mark> | --x <world x> | --site <SITES id>] [--claimed] [--read <n>] [--burn <s>] [--turn <s>] [--wait <s>] [--hurt [parts]] [--sev <0..1>] [--touch]
 
 --x puts the camera at a world x; --site at that SITES entry's x (and implies
 --claimed so its depth gate is open). Shots go to snapshots/<run>/. Enters through the gate and frames the camera
@@ -111,9 +111,13 @@ def run(a):
                 print("painted:", page.evaluate("() => HudC25.report().painted"))
                 print("report:", json.dumps(page.evaluate(REPORT)))
             else:
-                name = "hud" + f"-{w}x{h}" + (f"-{a.at}" if a.at else "") + (f"-x{int(a.x)}" if a.x is not None else "") + (f"-{a.site}" if a.site else "") + (f"-read{a.read}" if a.read else "") + ("-claimed" if a.claimed else "")
+                name = "hud" + f"-{w}x{h}" + (f"-{a.at}" if a.at else "") + (f"-x{int(a.x)}" if a.x is not None else "") + (f"-{a.site}" if a.site else "") + (f"-read{a.read}" if a.read else "") + ("-claimed" if a.claimed else "") + ("-hurt" if a.hurt else "")
                 if a.wait:
                     snap.settle(page, int(a.wait * 1000))
+                if a.hurt:
+                    print("hurt:", page.evaluate("([ps, sev]) => ps.map(p => Bridge.takeDamage('test hit', sev, p, null))", [a.hurt.split(","), a.sev]))
+                    snap.settle(page, 1500)
+                    print("ship:", json.dumps(page.evaluate("() => { const s = Bridge.env.ship; return { parts: s.parts, queued: s.queued, units: (s.units || []).map(u => u.state) }; }")))
                 if a.burn:
                     page.mouse.move(w * a.aim, h * 0.4)
                     page.mouse.down()
@@ -162,6 +166,8 @@ def main():
     ap.add_argument("--aim", type=float, default=0.8)   # with --burn: the held pointer x as a fraction of the width
     ap.add_argument("--turn", type=float, default=0)   # with --burn: after this many seconds swing the held aim down (about 90 degrees off) for real sideways slip
     ap.add_argument("--wait", type=float, default=0)   # seconds to settle before the burn hold or the plain shot
+    ap.add_argument("--hurt", nargs="?", const="nose,mid,top,hull", default=None)   # damage these parts (comma list) through Bridge.takeDamage before the shot, default all four
+    ap.add_argument("--sev", type=float, default=0.6)   # with --hurt: the breach severity (under 0.85 so no readout blinks)
     ap.add_argument("--touch", action="store_true")
     ap.add_argument("--sweep", action="store_true")   # force the rose bearing to 0 90 180 270 350 and print the left wing's box check for each
     return run(ap.parse_args())
