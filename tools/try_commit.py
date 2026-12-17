@@ -55,6 +55,7 @@ import contextlib
 import importlib.util
 import io
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -275,15 +276,54 @@ def dirty_overlap(tree: str, stage: bool = True) -> list[str]:
     return blocking
 
 
+NOT_A_LANDING = r"^(Sketch:|Revert \"|Plan [\w-]+:|([\w ]+ )?[Ll]edger:|WIP)"
+SUBJECT_MAX = 72
+
+
+def _note_re():
+    return re.compile(project_const("NOT_A_LANDING", NOT_A_LANDING))
+
+
+def landing_problem(base: str, ref: str) -> str | None:
+    """Why the tip's message cannot be main's entry for this landing, or None.
+    The squash takes the tip's message, so the tip must describe everything the
+    branch adds over main (playbook "Commit messages"; owner, 2026-12-17)."""
+    last = git("rev-list", "--no-merges", "-1", ref, "^" + base)  # what the squash takes
+    subject = git("log", "-1", "--format=%s", last)
+    paths = git("diff", "--name-only", base, ref).splitlines()
+    notes_only = bool(paths) and all(p.startswith(".claude/") for p in paths)
+    if _note_re().search(subject) and not notes_only:
+        return f"its last commit is a sketch, note or revert ({subject[:60]!r}), not a landing message"
+    if len(subject) > SUBJECT_MAX:
+        return f"its last commit's subject is {len(subject)} characters (at most {SUBJECT_MAX})"
+    if subject in git("log", "--format=%s", "main").splitlines():
+        return f"its last commit's subject is already on main ({subject[:60]!r})"
+    return None
+
+
 def squash_message(branch: str, base: str, ref: str) -> tuple[str, str]:
     commits = git("rev-list", "--reverse", "--no-merges", f"{base}..{ref}").splitlines()
     tip_msg = git("log", "-1", "--format=%B", commits[-1])
     msg = "\n".join(l for l in tip_msg.splitlines() if not l.startswith("Co-Authored-By:")).rstrip()
-    subjects = []
+    tip_subject = msg.splitlines()[0] if msg else ""
+    note = _note_re()
+    subjects, sketches, notes = [], 0, 0
     for s in git("log", "--reverse", "--no-merges", "--format=%s", f"{base}..{ref}").splitlines():
-        if s not in subjects:
+        if s == tip_subject:
+            continue
+        if s.startswith("Sketch:"):
+            sketches += 1
+        elif note.search(s):
+            notes += 1
+        elif s not in subjects:
             subjects.append(s)
-    msg += "\n\nSquashed from " + branch + ":\n" + "\n".join("- " + s for s in subjects)
+    if subjects or sketches or notes:
+        msg += "\n\nSquashed from " + branch + ":"
+        if subjects:
+            msg += "\n" + "\n".join("- " + s for s in subjects)
+        left = [f"{n} {w}" for n, w in ((sketches, "sketch rounds"), (notes, "notes")) if n]
+        if left:
+            msg += "\n" + " and ".join(left) + " not listed."
     trailers = []
     for t in git(
         "log", "--format=%(trailers:key=Co-Authored-By,valueonly)", f"{base}..{ref}"
@@ -404,6 +444,18 @@ def land(branch: str, ref: str, args) -> int:
     if git("rev-list", "--count", "--no-merges", f"{base}..{ref}") == "0":
         print(f"{branch} has nothing that main lacks. Nothing to commit.")
         return 0
+
+    problem = landing_problem(base, ref)
+    if problem:
+        count = git("rev-list", "--count", "--no-merges", f"{base}..{ref}")
+        print(f"Nothing landed: {branch} ({count} commits over main) {problem}.")
+        print(
+            "The squash takes the last commit's message, so it must describe everything "
+            "the branch adds over main. The chat that built the branch adds a landing "
+            'commit: git commit --allow-empty -m "<Area>: <what changed>" -m "- ...", '
+            "a subject of at most 72 characters (playbook \"Commit messages\"), then this runs again."
+        )
+        return 1
 
     tree, let_through = squash_tree(ref)
     if tree == git("rev-parse", "main^{tree}"):

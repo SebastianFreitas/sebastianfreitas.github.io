@@ -800,6 +800,14 @@ _landing("branch with new unreviewed commits", "refuse", _new_commit)
 _landing("reviewed tip plus a merge of main", "allow", _merge_main)
 
 
+def _empty_landing_commit(c):
+    _mark_reviewed(c)
+    c.sh(*GIT, "commit", "-q", "--allow-empty", "-m", "Area: the landing message")
+
+
+_landing("reviewed tip plus an empty landing commit", "allow", _empty_landing_commit)
+
+
 def _diverged_big(c):
     """claude/b was pushed at Y and deleted on origin (the clone keeps origin/claude/b = Y); local
     claude/b is reset to a different big commit X. Returns (X, Y)."""
@@ -1476,6 +1484,90 @@ check("context-watch: a hook-made row's chat gets nothing", _hook_row)
 check("context-watch: an ordinary window gets no procedure", _ordinary)
 check("context-watch: a missing procedure file prints nothing, and the coordinator note still comes", _missing)
 check("context-watch: each procedure file stays under 9,000 characters with its header", _small_enough)
+
+
+# try_commit: the landing message (playbook "Commit messages"; owner, 2026-12-17)
+def _land_repo(c, commits):
+    """main with one commit, branch claude/b with `commits` [(subject, path or None)];
+    a copy of the real tools/try_commit.py in tools/."""
+    c.file("a.txt", "a\n")
+    c.sh("git", "add", "a.txt")
+    c.sh(*GIT, "commit", "-q", "-m", "Base: the first page")
+    c.sh("git", "branch", "-m", "main")
+    c.sh("git", "checkout", "-q", "-b", "claude/b")
+    for i, (subject, path) in enumerate(commits):
+        if path:
+            c.file(path, "%d\n" % i)
+            c.sh("git", "add", path)
+        c.sh(*GIT, "commit", "-q", "--allow-empty", "-m", subject)
+    os.makedirs(os.path.join(c.proj, "tools"), exist_ok=True)
+    shutil.copy(os.path.join(TOOLS, "try_commit.py"), os.path.join(c.proj, "tools", "try_commit.py"))
+
+
+def _land_eval(c, expr):
+    code = ("import sys,json;sys.path.insert(0,'tools');import try_commit as t;"
+            "base=t.git('merge-base','main','claude/b');print('R '+json.dumps(%s))" % expr)
+    p = subprocess.run([sys.executable, "-c", code], cwd=c.proj, capture_output=True, text=True,
+                       encoding="utf-8", stdin=subprocess.DEVNULL, timeout=60)
+    out = [ln for ln in p.stdout.splitlines() if ln.startswith("R ")]
+    if not out:
+        raise AssertionError(p.stderr.strip()[-200:] or "no output")
+    return json.loads(out[-1][2:])
+
+
+def _problem(commits, want_refused):
+    def fn(c):
+        _land_repo(c, commits)
+        why = _land_eval(c, "t.landing_problem(base,'claude/b')")
+        return (bool(why) == want_refused), "landing_problem: %r" % why
+    return fn
+
+
+BUILD = ("Gate: one change", "js/g.js")
+check("try_commit: a Sketch: tip is not a landing message",
+      _problem([BUILD, ("Sketch: Velindra floats right of the Hound", "js/v.js")], True))
+check("try_commit: a ledger tip on a code branch is refused",
+      _problem([BUILD, ("Mainland ledger: r23 kept", ".claude/ledger.md")], True))
+check("try_commit: a Plan note tip on a code branch is refused",
+      _problem([BUILD, ("Plan cadmus-polish: phase 2 done", ".claude/plans/p.md")], True))
+check("try_commit: a ledger tip on a .claude/-only branch lands",
+      _problem([("Root ledger: open hand approved", ".claude/ledger.md")], False))
+check("try_commit: a 73-character subject is refused", _problem([("A" * 73, "js/g.js")], True))
+check("try_commit: a 72-character subject lands", _problem([("A" * 72, "js/g.js")], False))
+check("try_commit: a subject already on main is refused", _problem([("Base: the first page", "js/g.js")], True))
+def _merge_after(subject_last, merge_subject, want_refused):
+    def fn(c):
+        _land_repo(c, [("Gate: build", "js/g.js"), (subject_last, "js/h.js")])
+        c.sh("git", "checkout", "-q", "main")
+        c.file("m.txt", "m\n")
+        c.sh("git", "add", "m.txt")
+        c.sh(*GIT, "commit", "-q", "-m", "Main: other work")
+        c.sh("git", "checkout", "-q", "claude/b")
+        c.sh(*GIT, "merge", "-q", "--no-ff", "-m", merge_subject, "main")
+        why = _land_eval(c, "t.landing_problem(base,'claude/b')")
+        return (bool(why) == want_refused), "landing_problem: %r" % why
+    return fn
+
+
+check("try_commit: a Sketch: tip under a merge of main is still refused",
+      _merge_after("Sketch: last round", "Merge main", True))
+check("try_commit: a landing commit under a long merge subject lands",
+      _merge_after("Area: what changed", "Merge branch 'main' into claude/b " + "x" * 60, False))
+check("try_commit: an empty landing commit over sketches lands",
+      _problem([("Sketch: one", "js/g.js"), ("Area: what changed", None)], False))
+
+
+def _squash_list(c):
+    _land_repo(c, [("Sketch: one", "js/a.js"), ("Sketch: two", "js/b.js"), ("Gate: build", "js/c.js"),
+                   ("Mainland ledger: note", ".claude/l.md"), ("Plan p: phase 1 done", ".claude/p.md"),
+                   ("Area: what changed", None)])
+    subject, msg = _land_eval(c, "t.squash_message('claude/b',base,'claude/b')")
+    want = ("Area: what changed\n\nSquashed from claude/b:\n- Gate: build\n"
+            "2 sketch rounds and 2 notes not listed.\n")
+    return subject == "Area: what changed" and msg == want, repr(msg)
+
+
+check("try_commit: the squash list keeps build commits and counts sketches and notes", _squash_list)
 
 
 def main():

@@ -53,7 +53,7 @@ Handoff starts `Run: prepared`; check checkout and branch first; only manage, ne
 3. **Implement:** one `implementer` per spec, prompt only "Your spec is `.claude/specs/<k>.md`: read it and implement it".
 4. **Verify:** the implementer runs its checks, reports pass or fail with numbers.
 5. **Review:** over about 150 lines or three files (`reviewer-light` under 150, else `reviewer`); `review-guard.py` enforces it. A sketch round (a picture or clip for the owner's verdict) has no reviewer, commits as `Sketch: <what>`; the reviewer runs once on `git diff main...HEAD` at landing.
-6. **Commit** by path as your mode says; landing on `main` waits for the owner's OK.
+6. **Commit** by path as your mode says; subject `<Area>: <what changed>`, 72 characters at most, and before a landing the tip is a landing commit (playbook "Commit messages"); landing on `main` waits for the owner's OK.
 7. **Report:** Name, How it looks, Try, Commit, Look at.
 
 Changes in the owner's reply are sorted the same way, on the same branch.

@@ -24,7 +24,8 @@ for any task longer than a quick fix; this mode is for small changes.
   uncommitted and the report's Commit line asks for "commit it";
   git-guard refuses the commit otherwise. This mode runs the project's
   landing steps itself before such a commit (the project's notes below
-  name them); worktree and cloud never do.
+  name them); worktree and cloud never do. Its message follows playbook
+  "Commit messages", since it is the entry on `main`.
 - **Never push, never pull, never merge anything into `main`.** Commit
   straight to `main` by path; the commit stays local until the owner
   pushes it with GitHub Desktop (the owner can Undo commit there before

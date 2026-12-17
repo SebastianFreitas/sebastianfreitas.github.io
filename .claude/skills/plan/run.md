@@ -115,8 +115,9 @@ going with Next".
       phase" requires pass. A phase that does not verify is not
       complete: fix it, or stop with the failure under Blocker
       (`Status: blocked`).
-   2. **Commit** by path with a message that describes the phase, as the
-      mode file says (cloud: also push and open or update the PR).
+   2. **Commit** by path with a message that describes the phase
+      (playbook "Commit messages"; the last phase ends on the landing
+      commit), as the mode file says (cloud: also push and open or update the PR).
    3. **Write the state file** (format below), set the Progress row
       `done <sha>` (or `deferred Q<k>`), fill the phase's Notes line, add
       Carry forward, and commit those too (same path rules). The state

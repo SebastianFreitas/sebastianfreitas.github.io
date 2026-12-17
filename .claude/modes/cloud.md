@@ -37,7 +37,8 @@ The project's notes below give the literal paths.
   builds one squash commit on local `main` without touching the main
   checkout's files, runs the landing steps and checks on the combined
   tree in the `-try` checkout, fast-forwards `main`, and pushes `main`.
-  On a conflict it lands and pushes nothing and says so.
+  On a conflict it lands and pushes nothing and says so. The tip is
+  its landing commit (playbook "Commit messages").
 
 Once `main` is pushed, the owner closes the PR by hand (GitHub shows it
 closed, not merged). Never use GitHub's merge button: it skips the

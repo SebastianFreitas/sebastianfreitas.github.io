@@ -38,10 +38,10 @@ line's path.
   **Only with the owner's OK:** the report hands over the command; the
   owner runs it, or replies "merge it" / "land it", and only then do you
   (`git-guard.py` refuses it otherwise). The squash takes the
-  tip's message, so the tip describes everything this landing adds over
-  `main`: the feature on a first landing, only the follow-up on a later
-  one. Other commits: a few words on what changed, never a message already on
-  the branch or `main`.
+  tip's message: before the report, the tip is a landing commit covering
+  everything this landing adds over `main` (playbook "Commit messages");
+  `--commit` refuses a sketch or note tip. Other commits: a few words on
+  what changed, never a message already on the branch or `main`.
 
 **Done state.** After Commit (run on the owner's OK) prints `LANDED:`, do
 playbook "Landed" (mark this session done).

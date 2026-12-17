@@ -287,7 +287,8 @@ def fetch_origin(branch):
 
 def reviewed_elsewhere(cmd):
     """True when the branch this landing names was reviewed at its current tip
-    (or at a tip it differs from only by merges of main) by a reviewer run in
+    (or at a tip it differs from only by merges of main and empty commits, such
+    as the landing message) by a reviewer run in
     any window of this repo (<main checkout>/.claude/reviewed.json)."""
     try:
         m = TRY_BRANCH_RE.search(cmd)
@@ -324,13 +325,13 @@ def reviewed_elsewhere(cmd):
             # a review before the commit: some commit holds the tree it saw
             for line in git("log", "--format=%H %T", "main.." + tip).splitlines():
                 c, _, t = line.partition(" ")
-                if t in trees and not git("rev-list", "--no-merges", c + ".." + tip, "^main").strip():
+                if t in trees and not git("rev-list", "--no-merges", c + ".." + tip, "^main", "--", ":/").strip():
                     return True
         for r in seen:
             if r == tip:
                 return True
             ok = subprocess.run(["git", "merge-base", "--is-ancestor", r, tip], capture_output=True, timeout=15)
-            if ok.returncode == 0 and not git("rev-list", "--no-merges", r + ".." + tip, "^main").strip():
+            if ok.returncode == 0 and not git("rev-list", "--no-merges", r + ".." + tip, "^main", "--", ":/").strip():
                 return True
     except OriginDown:
         raise

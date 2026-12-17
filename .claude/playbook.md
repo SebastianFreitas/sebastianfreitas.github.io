@@ -190,8 +190,8 @@ room for review and report).
    and at `try.py --commit` and refuses the command until a reviewer has
    run in this window; an earlier window's review does not count.
    Sketch rounds: the rule is in workflow.md Run step 5 (one statement).
-6. **Commit** by path as your mode says, the message describing the work
-   (a squash takes the branch tip's message). Landing on `main` waits
+6. **Commit** by path as your mode says, the message as "Commit messages"
+   says (a squash takes the branch tip's message). Landing on `main` waits
    for the owner's OK (worktree: commit on the branch only, then `try.py
    --commit`, the mode file's Commit; shared: the commit itself). Only the run's final commit deletes `.claude/specs/` (this
    session's specs and reports, not another session's in shared mode)
@@ -207,6 +207,34 @@ room for review and report).
    4. **Commit:** one `bash` block from your mode file, or which commit
       already landed on local `main`.
    5. **Look at:** at most three bullets, plus anything left open.
+
+## Commit messages
+
+GitHub Desktop's history shows one line per commit, and a landing puts
+one commit on `main` whose message is the branch tip's (owner,
+2026-12-17, after `main` showed `Sketch: Velindra floats right of the
+Hound in open sky` for the whole five-warlock landing).
+
+- **Subject:** `<Area>: <what changed, as the owner sees it>`, 72
+  characters at most. No round numbers, decision codes, dates, file
+  names or "reviewed"/"checked" notes.
+- **Body:** a blank line, then at most 8 short bullets in plain words;
+  tools and workflow last. Sketch rounds and notes may be one line.
+- **Landing commit:** before handing over Commit, the tip describes
+  everything the branch adds over `main` (on a later landing, only the
+  follow-up). When the last commit does not, add one:
+  `git commit --allow-empty -m "<Area>: <what changed>" -m "- ..."`.
+  An empty commit does not undo a review (`review-guard.py`).
+- **`try.py --commit` refuses** (and `--dry-run` reports BLOCKED) a tip
+  that is a `Sketch:`, a ledger or `Plan <name>:` note, a `Revert "` or
+  `WIP` (unless the branch changes only `.claude/`), a subject over 72
+  characters, or a subject already on `main`. The project can widen the
+  note pattern with `NOT_A_LANDING` in `tools/try_project.py`.
+- The squash body keeps the tip's body, then lists the branch's other
+  build commits and counts the sketch rounds and notes it leaves out.
+
+Example: `HUD right wing: prow, stern, uplink, shield and tank instruments`,
+then bullets such as `- Comms uplink beside the dish (dBm or LOS).`
 
 ## Models
 
