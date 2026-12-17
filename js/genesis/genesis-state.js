@@ -244,9 +244,9 @@ window.Gen = (function () {
     ixu: { lit: "#fff6ea", shade: "#d8ccc0", glow: "255,240,220", core: "#ffffff" },
     orochronus: { lit: "#5e6178", shade: "#262833", glow: "196,206,226", core: "#f0f4ff" },
     ulden: { lit: "#4682ff", shade: "#2240a0", glow: "70,130,255", core: "#e8f2ff" },
-    cadmus: { lit: "#c84a36", shade: "#7a2a1e", glow: "240,150,120", core: "#ffc8aa" },
-    aelius: { lit: "#1ea064", shade: "#10603c", glow: "30,160,100", core: "#e6fff0" },
-    velindra: { lit: "#8c46d2", shade: "#56288a", glow: "140,70,210", core: "#f0dcff" },
+    cadmus: { lit: "#a3101c", shade: "#5c0810", glow: "170,18,28", core: "#f2e6d8", shape: "cadmus" },
+    aelius: { lit: "#1ea064", shade: "#10603c", glow: "30,160,100", core: "#e6fff0", shape: "aelius" },
+    velindra: { lit: "#8c46d2", shade: "#56288a", glow: "140,70,210", core: "#f0dcff", shape: "velindra" },
   };
 
   /* three bands, like Rex: the ones behind sit higher and paler,

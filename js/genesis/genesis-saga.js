@@ -63,12 +63,13 @@
     const hM = G.GOD_H * G.H, mX = sx(S.mu), mYFoot = S.my + 0.45 * hM;
     const hA = G.GOD_H * G.H, aX = sx(S.au), aYFoot = S.ay + 0.45 * hA;
 
-    const hMd = 0.13 * G.H, mdX = sx(S.mdU), mdYFoot = S.mdY;
+    /* sizes (owner 12-17): Cadmus tallest by a fair bit, then Mordrial, then Velindra; each scaled whole */
+    const hMd = 0.117 * G.H, mdX = sx(S.mdU), mdYFoot = S.mdY;
     const hC = 0.13 * G.H, cX = sx(S.cU), cYFoot = S.cY;
-    const hAel = 0.13 * G.H, aelX = sx(S.aelU), aelYFoot = S.aelY;
-    const hV = 0.13 * G.H, vX = sx(S.vU), vYFoot = S.vY;
+    const hAel = 0.07 * G.H, aelX /* Aelius r6: smaller again (0.54 of the others; owner on r5: "make aelious smaller") */ = sx(S.aelU), aelYFoot = S.aelY;
+    const hV = 0.095 * G.H, vX = sx(S.vU), vYFoot = S.vY;
 
-    const hH = 0.085 * G.H, hX = sx(S.hU), hYFoot = S.hY;
+    const hH = 0.10 * G.H, hX = sx(S.hU), hYFoot = S.hY;
 
     /* Obrokxus: looks toward whoever he's nearest (excluding Eldrin,
        who isn't a combatant) */
@@ -118,43 +119,55 @@
     }
 
     if (S.hAmt > 0.01) {
-      F.drawHound(ctx, hX, hYFoot, hH, {
-        a: S.hAmt, face: S.hFace, run: S.hRun ? G.t * 9 : G.t * 2, jaw: 0.2 + 0.4 * S.fallStrikes[4],
-      });
+      F.drawHound(ctx, hX, hYFoot, hH, { a: S.hAmt, face: S.hFace });
     }
 
-    const mdStyle = { lit: "#c8202a", shade: "#7a1018", glow: "190,30,36", core: "#f2e6d8", gnarl: true, look: "D" };
+    const mdStyle = { lit: "#a3101c", shade: "#5c0810", glow: "170,18,28", core: "#f2e6d8", claw: true, shape: "mordrial" };
     let mdPose = "stand";
     if (S.fallStrikes[0] > 0.05 || S.ritual > 0.1 || S.teach > 0.1) mdPose = "cast";
     else if (S.mdWalk) mdPose = "walk";
     else if (S.mdFall > 0.9) mdPose = "dead";
     let mdG = { gx: 0, gy: 0 };
-    if (S.mdAmt > 0.01) {
-      mdG = F.drawWarlock(ctx, mdX, mdYFoot, hMd, mdStyle, {
+    const drawMd = () => {
+      if (S.mdAmt <= 0.01) return;
+      /* floats easily: off for good once his fall begins */
+      const mdFl = S.mdFall > 0 || S.mdSlump > 0 ? 0 : S.air * clamp((0.78 - S.fall) / 0.02, 0, 1);
+      const mdFy = mdYFoot + 0.03 * hMd * Math.sin(G.t * 2 * Math.PI / 3) * mdFl;
+      GenFlight.mordrialBack(ctx, { x: mdX, y: mdFy, h: hMd, f: S.mdFace, a: S.mdAmt, fl: mdFl, t: G.t, ground: GenMain.surfY(mdX) });
+      mdG = F.drawWarlock(ctx, mdX, mdFy, hMd, mdStyle, {
         a: S.mdAmt, face: S.mdFace, pose: mdPose,
-        tilt: S.mdFall * (Math.PI / 2) * S.mdFace, walk: G.t * 140,
+        tilt: S.mdFall * (Math.PI / 2) * S.mdFace - 0.105 * mdFl, slump: S.mdSlump, key: "md", ph: 0, air: S.air,
         reach: T ? T : S.teach > 0.1 ? { x: cX, y: cYFoot - 0.06 * G.H } : undefined,
       });
-    }
+    };
+    /* from his drop (the flight cut-off) to the end of the fall beat he is drawn in front of Cadmus */
+    const mdFront = S.fallBeat && S.fall > 0.76;
+    if (!mdFront) drawMd();
 
-    let cPose = "stand";
-    if (S.fallStrikes[1] > 0.05 || S.ritual > 0.1 || S.vHelp > 0.1) cPose = "cast";
-    else if (S.cWalk) cPose = "walk";
+    /* he casts from the staff's gem: no arm or staff move, only its flare (cCast) */
+    let cPose = S.cWalk ? "walk" : "stand";
+    const cCast = Math.max(S.fallStrikes[1], S.ritual, S.vHelp);
     let cG = { gx: 0, gy: 0 };
     if (S.cAmt > 0.01) {
-      cG = F.drawWarlock(ctx, cX, cYFoot, hC, ORB_STYLE.cadmus, {
-        a: S.cAmt, face: S.cFace, pose: cPose, walk: G.t * 140,
-        reach: T ? T : S.vHelp > 0.1 ? { x: vX, y: vYFoot - 0.6 * hV } : undefined,
+      /* walks on air: stride bob on his drawn y, fire footprints left in the scene */
+      const cFl = S.air;
+      for (const p of S.cPrints) GenFlight.cadmusPrint(ctx, sx(p.u) + p.side * 0.06 * hC, p.y, hC, S.cAmt * cFl, p.age);
+      const cFy = cYFoot + 0.03 * hC * Math.abs(Math.cos(Math.PI * (S.fallT || 0) / 0.28)) * cFl;
+      if (cFl > 0.01) cPose = "walk";
+      cG = F.drawWarlock(ctx, cX, cFy, hC, ORB_STYLE.cadmus, {
+        a: S.cAmt, face: S.cFace, pose: cPose, key: "c", ph: 1.7, air: S.air, cast: cCast,
       });
     }
+    if (mdFront) drawMd();
 
     let aelPose = "stand";
     if (S.fallStrikes[2] > 0.05 || S.ritual > 0.1) aelPose = "cast";
     else if (S.aelWalk) aelPose = "walk";
     let aelG = { gx: 0, gy: 0 };
     if (S.aelAmt > 0.01) {
+      GenFlight.aeliusBack(ctx, { x: aelX, y: aelYFoot, h: hAel, f: S.aelFace, a: S.aelAmt, fl: S.air, t: G.t });
       aelG = F.drawWarlock(ctx, aelX, aelYFoot, hAel, ORB_STYLE.aelius, {
-        a: S.aelAmt, face: S.aelFace, pose: aelPose, walk: G.t * 140,
+        a: S.aelAmt, face: S.aelFace, pose: aelPose, key: "ael", ph: 3.4, air: S.air,
         reach: T || undefined,
       });
     }
@@ -165,7 +178,8 @@
     let vG = { gx: 0, gy: 0 };
     if (S.vAmt > 0.01) {
       vG = F.drawWarlock(ctx, vX, vYFoot, hV, ORB_STYLE.velindra, {
-        a: S.vAmt, face: S.vFace, pose: vPose, walk: G.t * 140,
+        a: S.vAmt, face: S.vFace, pose: vPose, key: "v", ph: 5.1, air: S.air, tilt: 0.14 * S.air,
+        under: (map, h) => GenFlight.velindraJets(ctx, { map, h, a: S.vAmt, fl: S.air, t: G.t }),
         reach: T || undefined,
       });
     }
@@ -254,11 +268,13 @@
     }
 
     if (S.fall > 0.10 && S.fall < 0.86 && S.oAmt > 0.2) {
+      /* her beam leaves her face, so none while his eye is behind her (it would come out of the back of her hood) */
+      const vFront = clamp((oEyeX - vG.gx) * S.vFace / (0.15 * hV), 0, 1);
       const five = [
         { gx: mdG.gx, gy: mdG.gy, bx: mdX, by: mdYFoot, amt: S.mdAmt, rgb: "200,32,40", strike: S.fallStrikes[0] },
         { gx: cG.gx, gy: cG.gy, bx: cX, by: cYFoot, amt: S.cAmt, rgb: "170,60,40", strike: S.fallStrikes[1] },
-        { gx: aelG.gx, gy: aelG.gy, bx: aelX, by: aelYFoot, amt: S.aelAmt, rgb: "30,160,100", strike: S.fallStrikes[2] },
-        { gx: vG.gx, gy: vG.gy, bx: vX, by: vYFoot, amt: S.vAmt, rgb: "140,70,210", strike: S.fallStrikes[3] },
+        { gx: aelG.gx, gy: aelG.gy, bx: aelX, by: aelYFoot, amt: S.aelAmt, rgb: "250,215,120", strike: S.fallStrikes[2] },
+        { gx: vG.gx, gy: vG.gy, bx: vX, by: vYFoot, amt: S.vAmt, rgb: "140,70,210", strike: S.fallStrikes[3] * vFront },
         { gx: hX, gy: hYFoot, bx: hX, by: hYFoot, amt: S.hAmt, rgb: "220,30,36", strike: S.fallStrikes[4] },
       ];
       for (const f of five) {
@@ -346,7 +362,8 @@
     if (S.dieM > 0.05 && S.dieM < 0.7) G.shake = Math.max(G.shake, 0.55);
 
     const nameUp = S.et > 0 ? 0 : 1;
-    drawName(ctx, mdX, mdYFoot + 12, S.mdAmt * (1 - S.dieM) * nameUp, "MORDRIAL", 0);
+    drawName(ctx, mdX, mdFront && Math.abs(mdX - cX) < 0.12 * G.H && Math.abs(mdYFoot - cYFoot) < 17 ? Math.max(mdYFoot, cYFoot) + 29 : mdYFoot + 12,   /* under Cadmus's 15 px label when they share a spot */
+      S.mdAmt * (1 - S.dieM) * nameUp, "MORDRIAL", 0);
     drawName(ctx, cX, cYFoot + 12, Math.max(S.cAmt, S.cMortal || 0) * nameUp, "CADMUS", 0);
     drawName(ctx, aelX, aelYFoot + 12, Math.max(S.aelAmt, S.aelChild || 0) * nameUp, "AELIUS", 0);
     drawName(ctx, vX, vYFoot + 12, Math.max(S.vAmt, S.vTaint || 0) * nameUp, "VELINDRA", 0);

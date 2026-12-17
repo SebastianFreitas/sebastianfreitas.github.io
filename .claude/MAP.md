@@ -401,6 +401,7 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 | `genesis-oldkin.js` | Painters for the fourteen new old ones | extends `window.GenOld` |
 | `genesis-attire.js` | the attire kit (plan phase 7) | `window.GenAttire` |
 | `genesis-figures.js` | flat silhouette cast | `window.GenFig` |
+| `genesis-flight.js` | the warlocks' flying styles in the ring fight: Mordrial's wraith tail, Cadmus's burning footprints, Aelius's feathered wings, Velindra's iron engine with blade ribs, jets and red lightning | `window.GenFlight` |
 | `genesis-titans.js` | adds `drawTitan` (`"rex"`: stand/lunge/grapple/fall, `cool`; `"obrokxus"` = his first form, the blob: stand/lunge/climb/flee; `"centihorse"`/`"worm"` dispatch to genesis-obrok.js) and `drawHound` | extends `window.GenFig` |
 | `genesis-duo.js` | Rex Immotus (stone blocks) and Obrokxus form 1 (centipede), drawn by `genesis-rexout.js` | `GenDuo.drawRex`, `rexPlates`, `drawRexFingers`, `rexAnchors`, `rexJoints`, `drawObrok1` |
 | `genesis-voidforms.js` | Void Rex and Obrokxus (bullets) | `GenVoidForms` (exports: see bullets below; `growK(t0, t1, t)` is the pulsed 0..1 growth) |
@@ -485,7 +486,7 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 - `genesis-oldkin.js`: every east-goer (tower bundle slab comb chime mound swarmling prism bloom veil needle knot) switches `<kind>Bare`/`<kind>Dressed` on `O.dressNow`, each Dressed a new body with its clothes per D28), registered into `GenOld.PAINT`
 - `genesis-attire.js`: flat garment painters registered by `reg(piece, kind, spec)` and drawn with `draw(ctx, piece, x, y, s, opt)` (unit coords, `fit` tailored/found, `sq`, `dir`, `seed`, `snow`;
 - `genesis-attire.js`: `weather {w,g,t,frost}` shears pieces about the anchor and defaults `snow`, set by `GenOld.windAt`), lit from the left in three flat bands, cached to offscreen canvases; `sheet(ctx, w, h, piece)` review sheet; worn by the dressed east-goers from `dress` on
-- `genesis-figures.js`: `drawGod` (crowns: bars/rings/orbit/clock/petals/spikes), `drawWarlock` (returns the staff gem), `drawTroop`, `drawMortal` + shared `fillPoly shadedPoly quad withTilt`;
+- `genesis-figures.js`: `drawGod` (crowns: bars/rings/orbit/clock/petals/spikes), `drawWarlock` (returns the staff gem; a style's `shape` picks its silhouette from `GenFig.WARLOCK_LOOKS`), `drawTroop`, `drawMortal` + shared `fillPoly shadedPoly quad withTilt`;
 - `genesis-figures.js`: `drawGod` dispatches to `GenFig.GOD_PAINT[o.kind]` when set (genesis-gods.js), the robed figure is the fallback
 - `genesis-obrok.js`: `drawCentihorse` (the centipede horse from flee through fall, flying: the 18 legs row through the air like oars (extended on the backward power stroke, folded on the recovery, wave head to tail), stand/run/lunge,
 - `genesis-obrok.js`: `o.air` spreads the stroke wide) and `drawWorm` (the floating worm at the end of fall and in eternity, `o.speed`); `obrokEye(kind, x, y, h, o)` = where each form's eye is, which every beam aims at
@@ -593,7 +594,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/gframes.py` | Tiles genesis beat frames for review into `snapshots/frames/<run>/<beat>.png`; imports `tools/snap.py` |
 | `tools/gwebm.py` | Records a real-time webm of genesis beats: `py -3 tools/gwebm.py <out_dir> <first_beat> [<last_beat>] [--size 1280x720]`; writes `<out_dir>/genesis-<first>[-<last>].webm` (opens with the loading gate), exits 1 on a console error |
 | `tools/voidsheet.py` | Void forms sketch sheet: `<out_dir> [--webm]` writes `voidforms.png` (womb vs void forms, a 16:9 mock, the chaos change row), `voidposes.png` (void Rex, 19 poses), `rex-change.png`, `obrok-void-x8.png`; `--webm` records `obrok-change.webm` and `rex-change.webm` |
-| `tools/cshot.py` | One cutscene round capture by arguments: frame sheet, closeup, data dump and webm into `snapshots/cshot/<scene>/r<round>/`; imports `tools/snap.py` |
+| `tools/cshot.py` | One cutscene round capture by arguments: frame sheet, closeup, data dump and webm into `snapshots/cshot/<scene>/r<round>/`; `--fig <name>` draws one warlock alone (poses, `--pair`, `--thin 4`, no cutscene); imports `tools/snap.py` |
 | `tools/rexsheet.py` | Rex pose sheet: `<run> [--mix a,b] [--venom N] [--cool N]` draws every pose of `genesis-duo.js` to `snapshots/rexsheet/<run>/poses.png` and prints limb bone-length ratios to `stand` plus `MAX LENGTH DEVIATION` |
 | `tools/banner-lab.html` | Banner lab page (`py -3 serve.py`, `/tools/banner-lab.html`): loads `js/site/shapes.js`, `js/site/banner.js` and `banner-lab.js`; dark tool page; `?sheet=N&seed=S[&set=k:v,..]` renders only the sheet onto `#cv` |
 | `tools/banner-lab.js` | `window.BannerLab`: a control and lock per `Banner.schema` key, seed, Plate/Tab presets, sheet of seeded variants, PNG export at 2x/4x, state in URL hash |
@@ -770,6 +771,7 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 - `.claude/project/cutscene.md`: rules for a cutscene round (scene ledger, rough pass first, pictures in the real scene, `tools/cshot.py`, landing per approved beat); project-only. `sub-chat.md`, `verify.md` and `coordinator.md` point to it.
 - Cutscene ledgers: `.claude/cutscene/<scene>.md` (`rex.md`, `valkhar.md`).
 - `.claude/rules/game-pages.md`: shared game-page rules (generator, components, tokens, red, diagrams, stage toys); `.claude/rules/game-pages/<slug>.md` (four: sector-zero, voidscape, conclusus, heavylight): each page's figures, red details, kept-off copy, stage, owner quotes
+- `.claude/project/cadmus-method.md`: how Cadmus was drawn (style points, method, what the owner rejected), for the Mordrial and Velindra chats; project-only
 - `.claude/project/gp-spec.md`: the spec template the game-page chats copy (worktree line, Read first, fixed Acceptance, fault checklist); project-only
 - `.claude/project/verify.md`: the portfolio's Verify steps (sketch round, flows, snap.py landing capture, toyshot, workcut, ffshot); project-only, never in workflow.lock. `CLAUDE.md` Verify points to it.
   `coordinator.md` (the coordinator window's procedure; it keeps no state, the board does), `sub-chat.md` (rules for a chat the coordinator started; its first line goes to the board),

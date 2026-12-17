@@ -9,8 +9,9 @@
   /* ---- where the ritual's target sits: the nest pit, rising to the
      Hound's chest once it is born ---- */
   function target(S) {
-    const x = G.sx(S.nestU);
-    const y = mix(GenMain.surfY(x) + 4, S.hY - 0.40 * 0.085 * G.H, S.hBorn || 0);
+    const b = S.hBorn || 0, nx = G.sx(S.nestU);
+    const x = G.sx(mix(S.nestU, S.hU, b)) + b * S.hFace * 0.033 * G.H;
+    const y = mix(GenMain.surfY(nx) + 4, S.hY - 0.047 * G.H, b);
     return { x, y };
   }
 
@@ -49,7 +50,7 @@
     return list;
   })();
 
-  const TAINT = { lit: "#6e0a10", shade: "#2a0407", glow: "200,36,40", core: "#e8b0a8" };
+  const TAINT = { lit: "#6e0a10", shade: "#2a0407", glow: "200,36,40", core: "#e8b0a8", shape: "velindra" };
 
   const MOTES = (function () {
     const r = mulberry(7717);
@@ -151,7 +152,7 @@
       const flick = 0.75 + 0.25 * Math.sin(G.t * 23) * Math.sin(G.t * 7.3);
       const vx = G.sx(S.vU);
       F.drawWarlock(ctx, vx, S.vY, 0.13 * G.H, TAINT, {
-        a: S.vTaint * flick, face: S.vFace, pose: "stand", walk: G.t * 140, tilt: 0.06 * Math.sin(G.t * 17),
+        a: S.vTaint * flick, face: S.vFace, pose: "stand", key: "vt", ph: 5.1, tilt: 0.06 * Math.sin(G.t * 17),
       });
       for (let i = 0; i < MOTES.length; i++) {
         const m = MOTES[i];
@@ -322,7 +323,7 @@
       const feeds = [
         [gems.mdG, S.mdAmt, "200,32,40"],
         [gems.cG, S.cAmt, "170,60,40"],
-        [gems.aelG, S.aelAmt, "30,160,100"],
+        [gems.aelG, S.aelAmt, "250,215,120"],
         [gems.vG, S.vAmt, "140,70,210"],
       ];
       for (let i = 0; i < feeds.length; i++) {

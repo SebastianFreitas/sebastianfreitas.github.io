@@ -33,6 +33,7 @@
     const air = up * (1 - down);
     const lashM = fall > 0.74 && fall < 0.82 ? Math.pow(Math.sin((fall - 0.74) / 0.08 * Math.PI), 2) : 0;
     const fallStrikes = [0, 0, 0, 0, 0];
+    const cPrints = [];
     /* the fight against Obrokxus happens on vorgath's own ground —
        deep in the red zone, not walked back to the middle. Nest and
        duel share that ground; the duel spot sits a little short of
@@ -209,7 +210,15 @@
 
     const born = clamp((lock - 0.42) / 0.40, 0, 1);
     const dieM = smooth(clamp((fall - 0.76) / 0.20, 0, 1));
-    const mdFall = smooth(clamp((fall - 0.78) / 0.12, 0, 1));
+    /* a body falling with weight: drops upright (gravity, a slight sway), buckles on impact, topples
+       with accelerating rotation past flat, then settles with one small bounce; mdFall is tilt / (PI/2) */
+    const mdDrop = clamp((fall - 0.78) / 0.07, 0, 1);
+    const mdBuck = clamp((fall - 0.85) / 0.02, 0, 1);
+    const mdTop = clamp((fall - 0.87) / 0.045, 0, 1);
+    const mdSet = clamp((fall - 0.915) / 0.025, 0, 1);
+    const mdFall = 0.07 * Math.sin(2 * Math.PI * mdDrop) + mdTop * mdTop * 1.0667 - 0.0667 * smooth(mdSet);
+    const mdSlump = (1 - Math.pow(1 - mdBuck, 3)) * (1 - 0.7 * smooth(mdSet));
+    const mdBounce = -2 * Math.sin(Math.PI * mdSet);
     const mdDark = smooth(clamp((fall - 0.86) / 0.10, 0, 1));
     let mdU = mix(MAIN_U - 0.02, MAIN_U - 0.14, four);
     let mdY = gy(0.10, mdU);
@@ -229,7 +238,7 @@
       const gU = NEST_U - 0.10;
       mdU = mix(gU, R0.u, up);
       const skyMd = skyY(mdU, mix(gy(0.08, gU), R0.y, up));
-      mdY = mix(skyMd, gy(0.10, mdU), mdFall);
+      mdY = mix(skyMd, gy(0.10, mdU), mdDrop * mdDrop) + mdBounce;
     }
     if (ret > 0) mdAmt = 0;
 
@@ -245,16 +254,22 @@
     const vTaint = clamp((velL - 0.04) / 0.16, 0, 1) * (1 - vCure);
     const vHelp = Math.sin(Math.PI * clamp((velL - 0.34) / 0.40, 0, 1));
     const vForge = smooth(clamp((velL - 0.78) / 0.16, 0, 1)) * (1 - four);
-    let cU = mix(MAIN_U - 0.24, NEST_U + 0.16, walkK);
+    /* r2 (owner 12-17, "fix all"): Cadmus ends in the gap between Mordrial and the Hound, in front of him, so the tallest stands beside the next tallest;
+       Velindra floats in the open sky right of the Hound, clear of the red root spikes */
+    let cU = mix(MAIN_U - 0.24, NEST_U - 0.03, walkK);
+    /* his walk outruns the eased camera and left him past the right edge;
+       the live camera holds him inside 0.86 of the frame (zoom-aware),
+       so he only slows, then lands on the same mark */
+    if (G.beat === idxOf("fifth")) cU = Math.min(cU, G.cam + 0.36 / Math.max(1, G.zoom || 1));
     let cAmt = cWar;
     let aelU = mix(MAIN_U - 0.32, NEST_U - 0.20, walkK);
     let aelAmt = aelWar;
-    let vU = mix(MAIN_U - 0.17, NEST_U - 0.34, walkK);
+    let vU = mix(MAIN_U - 0.17, NEST_U + 0.20, walkK);
     let vAmt = vCure;
     /* same terrain-bob fix as Mordrial above, for all three */
-    let cY = mix(gy(0.14, MAIN_U - 0.24), gy(0.06, NEST_U + 0.16), walkK);
+    let cY = mix(gy(0.14, MAIN_U - 0.24), gy(0.06, NEST_U - 0.03), walkK);
     let aelY = mix(gy(0.02, MAIN_U - 0.32), gy(0.00, NEST_U - 0.20), walkK);
-    let vY = mix(gy(0.20, MAIN_U - 0.17), gy(0.22, NEST_U - 0.34), walkK);
+    let vY = mix(gy(0.20, MAIN_U - 0.17), gy(0.22, NEST_U + 0.20), walkK);
     /* through the fight itself they hold their ground at the nest
        (cU/aelU/vU keep the "fifth" end value, since `fifth` is
        already at 1 by the time `fall` starts) instead of drifting
@@ -266,7 +281,17 @@
       fallStrikes[1] = Rc.strike * air;
       fallStrikes[2] = Ra.strike * air;
       fallStrikes[3] = Rv.strike * air;
-      const cY0 = cY, aelY0 = aelY, vY0 = vY;
+      const cY0 = cY, aelY0 = aelY, vY0 = vY, cU0 = cU;
+      /* Cadmus's fire footprints: the last footfalls (one per 0.28 s of the fall beat), sampled
+         from the same ring path, so no state is kept */
+      const dur = G.BEATS[idxOf("fall")].dur, tNow = fall * dur;
+      for (let k = Math.floor(tNow / 0.28), n = 0; n < 5 && k >= 0; n++, k--) {
+        const fk = k * 0.28 / dur, age = tNow - k * 0.28;
+        const airK = smooth(clamp(fk / 0.22, 0, 1)) * (1 - smooth(clamp((fk - 0.80) / 0.18, 0, 1)));
+        if (airK < 0.05 || age > 1.4) continue;
+        const Rk = ringFightAt(1, fk, ou, oy, 1);
+        cPrints.push({ u: mix(cU0, Rk.u, airK), y: mix(cY0, skyY(Rk.u, Rk.y), airK), age, side: k % 2 ? 1 : -1 });
+      }
       cY = mix(cY0, skyY(Rc.u, Rc.y), air);
       cU = mix(cU, Rc.u, air);
       aelY = mix(aelY0, skyY(Ra.u, Ra.y), air);
@@ -279,7 +304,7 @@
          to disappear into */
       const home = smooth(clamp(ret / 0.85, 0, 1));
       const fadeHome = mix(1, 0.10, clamp((ret - 0.45) / 0.55, 0, 1));
-      const cU0 = NEST_U + 0.16, aelU0 = NEST_U - 0.20, vU0 = NEST_U - 0.34;
+      const cU0 = NEST_U - 0.03, aelU0 = NEST_U - 0.20, vU0 = NEST_U + 0.20;   /* the fifth beat's end marks (r2) */
       cU = mix(cU0, CITY_U + 0.13, home);
       aelU = mix(aelU0, CITY_U + 0.34, home);
       vU = mix(vU0, CITY_U - 0.08, home);
@@ -300,8 +325,8 @@
     const houndBorn = clamp((fifthL - 0.62) / 0.26, 0, 1);
     /* the Hound stays at the fight too, instead of already walking
        west while Mordrial and Obrokxus are still at it */
-    let hU = mix(nestU, DUEL_U - 0.05, fallIn);
-    let hY = mix(gy(-0.04, nestU), gy(-0.06, DUEL_U - 0.05), fallIn);
+    let hU = mix(nestU + 0.058, DUEL_U - 0.05, fallIn);
+    let hY = mix(gy(-0.04, nestU + 0.058), gy(-0.06, DUEL_U - 0.05), fallIn);
     let hAmt = houndBorn;
     if (fall > 0 && ret <= 0) {
       const Rh = ringFightAt(4, fall, ou, oy, 1);
@@ -366,7 +391,6 @@
     const cWalk = walkingIn || inReturn;
     const aelWalk = walkingIn || inReturn;
     const vWalk = walkingIn || inReturn;
-    const hRun = inFall || inReturn;
 
     let army = 0;
     if (war > 0) army = mix(0, 0.32, clamp(war, 0, 1));
@@ -392,9 +416,16 @@
       aAmt = 0;
     }
 
+    /* seconds from the fall beat's start (the lift-off, up) and to their touch-down (down ends at 0.98 of the beat), for the jump squash */
+    const fallDur = G.BEATS[idxOf("fall")].dur;
+    const fallT = G.beat === idxOf("fifth") ? -(1 - fifthL) * G.BEATS[idxOf("fifth")].dur
+      : fallBeat ? fall * fallDur : G.beat === idxOf("return") ? fallDur + G.local : null;
+    const landAt = 0.98 * fallDur;
+
     return {
+      fallT, landAt, air, cPrints,
       ou, oy, oAmt, oFrom, oForm, oMorph, oHide, oAir, mu, my, mAmt, au, ay, aAmt,
-      mdU, mdY, mdAmt, mdFall, mdDark, cU, cY, cAmt, aelU, aelY, aelAmt, vU, vY, vAmt,
+      mdU, mdY, mdAmt, mdFall, mdSlump, mdDark, cU, cY, cAmt, aelU, aelY, aelAmt, vU, vY, vAmt,
       nestU, nestAmt, hU, hY, hAmt, army, civAmt, modern, corrupt, scar, mainRise,
       flee, fleeLin, war, stall, lock, four, fifth, fall, ret, et, etLin, born, dieM, godsOut,
       cad, ael, vel, mid, cadL, aelL, velL, fifthL, cMortal, teach, pact, pactHit,
@@ -405,7 +436,7 @@
       fallStrikes, etStrike: et > 0 ? escapeAt(etLin).strike : 0, etSearch: et > 0 ? escapeAt(etLin).search : 0,
       fallBeat, etBeat, lashM, elU, elDrop, elAmt, elY,
       oFace, mFace, aFace, mdFace, cFace, aelFace, vFace, hFace,
-      mdWalk, cWalk, aelWalk, vWalk, hRun,
+      mdWalk, cWalk, aelWalk, vWalk,
     };
   }
 
