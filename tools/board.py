@@ -14,7 +14,6 @@ import sys
 import tempfile
 import time
 
-CAP = 3
 BRAKE = 10
 ORDER = ["verdict", "question", "go", "done", "working", "waiting", "queued", "paused", "idle", "landed"]
 PREFIXES = [("NEEDS VERDICT:", "verdict"), ("QUESTION:", "question"), ("DONE:", "done"),
@@ -237,10 +236,10 @@ def show(peek=False, owner=None):
         meta = d["meta"]
         n = sum(1 for r in vis if r["state"] == "working")
         n_all = sum(1 for r in allv if r["state"] == "working")
-        head = "BOARD %s · %s · %d working (%d all) · cap %s" % (time.strftime("%H:%M"), owner or "?", n, n_all, meta.get("cap", CAP))
-        if meta.get("pace"):
-            head += " " + meta["pace"]
+        head = "BOARD %s · %s · %d working (%d all)" % (time.strftime("%H:%M"), owner or "?", n, n_all)
         out = [head]
+        if str(meta.get("pace", "")).startswith("usage ahead"):
+            out.append(meta["pace"])
         for r in vis:
             if r["session"] and r["state"] in ACT and r["at"] > r.get("seen", 0):
                 out.append("ACT %s %s %s: %s" % (r["state"], r["name"], r["session"], ACT[r["state"]].format(name=r["name"])))
@@ -333,14 +332,14 @@ def pace(week, left):
     wk = float(str(week).replace("%", "").strip())
     gone = (168 - parse_dur(left)) / 168 * 100
     ahead = wk - gone
-    cap = 1 if ahead > BRAKE or wk >= 90 else CAP
-    msg = "PACE: %d%% used, %d%% of the week gone (ahead by %d): cap %d" % (round(wk), round(gone), round(ahead), cap)
+    # A reminder only, never a limit: the board shows the line while usage runs ahead.
+    warn = "usage ahead of pace: %d%% used, %d%% of week gone" % (round(wk), round(gone)) if ahead > BRAKE or wk >= 90 else ""
 
     def fn(d):
-        d["meta"]["cap"] = cap
-        d["meta"]["pace"] = msg
+        d["meta"].pop("cap", None)
+        d["meta"]["pace"] = warn
     mutate(fn)
-    return msg
+    return warn or "on pace: %d%% used, %d%% of week gone" % (round(wk), round(gone))
 
 
 def flags(args):
@@ -478,8 +477,9 @@ def selftest():
         stop("x", "QUESTION: again")
         check("ACT after newer Stop", len(acts()) == 1 and not acts())
         check("peek keeps ACT", (stop("x", "DONE: p"), len([ln for ln in show(True) if ln.startswith("ACT ")]) == 1 and len(acts()) == 1)[1])
-        check("pace 49 / 4d 20h", "cap 1" in pace("49%", "4d 20h") and load(os.environ["BOARD_FILE"])["meta"]["cap"] == 1)
-        check("pace 20 / 4d", "cap 3" in pace("20", "4d") and load(os.environ["BOARD_FILE"])["meta"]["cap"] == 3)
+        check("pace 49 / 4d 20h", pace("49%", "4d 20h").startswith("usage ahead of pace") and show(True)[1].startswith("usage ahead of pace: 49% used"))
+        check("pace 20 / 4d", pace("20", "4d").startswith("on pace") and not load(os.environ["BOARD_FILE"])["meta"]["pace"] and not show(True)[1].startswith("usage"))
+        check("no cap on board", " cap " not in show(True)[0] + " ")
         add("q", task="later", state="queued")
         check("queued row", "queued:q" in rows() and rows()["queued:q"]["state"] == "queued")
         add("q", branch="claude/z", session="local_2")

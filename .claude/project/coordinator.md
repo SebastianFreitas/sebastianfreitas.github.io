@@ -25,7 +25,7 @@ One window for the owner. I start, clear, feed and land the sub-chats, and I rou
 
 ## Start
 - A task with no row gets one sub-chat: `start_session` user_asked, fresh, `use_worktree: true`. Only a read-only check shares my checkout.
-- **How many at once:** the cap in the board's first line (3; 1 when the week's usage is ahead of pace). Count every `working` or `waiting` row, other coordinators' too. Tasks that touch the same files never run together. Over the cap or blocked: `py -3 tools/board.py add <name> --task "<his words>" --state queued`; start it when a slot opens, telling him in one line.
+- **How many at once:** no cap (owner 2026-12-16: "stop with this contant shit"). Start and feed every chat at once; never queue for a slot. Only tasks that touch the same files never run together: the later one waits as `py -3 tools/board.py add <name> --task "<his words>" --state queued` and starts when the other lands, telling him in one line.
 - Model: every build and look chat runs on Opus medium (pass `model` and `effort: "medium"` in the `start_session` call, never later). Fable only in a chat his own message names for a plan or research.
 - Right after the start: `get_session` for its branch (not the folder name: the app reuses archived folders), then `py -3 tools/board.py add <name> --branch <branch> --session <local id> --task "<his words, short>"`.
 - Workflow changes go to the owner first.
@@ -67,4 +67,4 @@ One window for the owner. I start, clear, feed and land the sub-chats, and I rou
 - Review: review-guard passes a branch over 150 lines or three files when a `reviewer` or `reviewer-light` ran on its tip in any window (merges of `main` since are fine). If it refuses, the sub-chat runs the reviewer on its branch; I never review.
 
 ## Usage
-- At the start and end of each sitting read `get_usage` (ToolSearch "select:mcp__ccd_session_mgmt__get_usage"), then run `py -3 tools/usage-log.py --week <n> --fable <n> --five <n>` and `py -3 tools/board.py pace --week <n> --left "<the weekly resetsIn>"`. The second sets the cap. Tell him when the cap changes or the week nears 100%.
+- At the start and end of each sitting read `get_usage` (ToolSearch "select:mcp__ccd_session_mgmt__get_usage"), then run `py -3 tools/usage-log.py --week <n> --fable <n> --five <n>` and `py -3 tools/board.py pace --week <n> --left "<the weekly resetsIn>"`. That is a reminder only, never a limit: while usage runs ahead of the week the board prints one `usage ahead of pace: ...` line under its first line; pass it on to him in one line once per sitting, and change nothing.
