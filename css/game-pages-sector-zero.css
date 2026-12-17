@@ -10,9 +10,6 @@
       .gp-dia-widen .gp-dia-rail.gp-dia-under { grid-row: 3 / 5; height: auto; }
       /* the stack's heading "One edit can": a first li, no card; the fan line starts at the first card (heading 12px + gap .5rem + the usual 1.5rem) */
       .gp-dia-stack:has(> .sz-head)::after { top: calc(12px + var(--gp-1) + 1.5rem); }
-      /* FIG. 02, the storm: three columns, the stack as tall as the step cards and its three cards sharing that height */
-      .gp-dia-body.sz-storm { grid-template-columns: 1fr 1fr 1.8fr; }
-      .sz-storm .gp-dia-stack > li { flex: 1; }
     }
     .gp-meta { max-width: 30rem; }   /* the facts row ends at the lead's right edge, not over the photo (wraps to two lines) */
     .gp-dia-stack > li.sz-head { padding: 0; border: 0; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
@@ -23,7 +20,7 @@
     } }
     /* phone: no one-word last lines in the step cards, and the back rail's vertical label kept off the figure's right edge */
     @media (width < 600px) {
-      .gp-dia-flow > li > span, .gp-dia-stack > li > span, .sz-rec-fx > li > span { text-wrap: balance; }
+      .gp-dia-flow > li > span, .gp-dia-stack > li > span { text-wrap: balance; }
       .gp-dia-body { padding-right: var(--gp-2); }
     }
     /* phone: 24 px page padding (the opener bleed follows --gp-pad) and less inner padding in FIG. 01, so its effect cards keep two lines */
@@ -36,56 +33,38 @@
       .gp-dia-flow > li::before { grid-column: 1; grid-row: 1; left: -4px; top: calc(-1 * var(--gp-2) - 0.5px); font-size: var(--gp-num-sm); }   /* the card is a grid here: an absolute child is placed against its grid area, so pin it to column 1 (the pictogram column) */
     }
 
-    /* Sector Zero FIG. 05, Brian's worker record: <figure class="gp-figure"><div class="gp-figure-body sz-rec"><p class="sz-rec-head">path</p><dl class="sz-rec-file"><div><dt>Key:</dt> <dd>value</dd></div>…</dl>
-       <ul class="sz-rec-fx"><li><small>Field</small><svg class="gp-dia-ico" aria-hidden="true">…</svg><span>Effect<em>Second line</em></span></li>×3</ul></div><figcaption>…</figcaption></figure>
-       From 900 px one grid: file card in column 1 (its plate is ::before over all rows), the three effect cards in column 3 on the rows of Weight, Height, Password; each li's ::before/::after draw the hairline and the .go arrow (box shaft + border-triangle head) across column 2. Under 900 px the card is on top and the effects stack under it, each led by its field name (small). */
-    .gp-figure-body.sz-rec { display: grid; grid-template-columns: minmax(0, 18rem) 3.5rem minmax(0, 1fr); grid-template-rows: auto repeat(7, minmax(3.5rem, auto)); align-items: center; min-height: 0; }   /* every field row the same height, so the file reads evenly whether or not a row has an effect */
-    .gp-figure-body.sz-rec::before { content: ""; grid-column: 1; grid-row: 1 / span 8; align-self: stretch; border: 1px solid var(--type-cream); }
-    .sz-rec-head { grid-column: 1; grid-row: 1; margin: 0; padding: var(--gp-2) var(--gp-2) var(--gp-1); font: 400 var(--gp-fs-4)/1.4 var(--type-mono); color: var(--gp-label); }
-    .sz-rec-file { display: contents; }
-    .sz-rec-say { grid-column: 3; grid-row: 2 / 4; align-self: center; margin: 0; padding: 0; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
-    .sz-rec-say > b { display: block; font-weight: inherit; }
-    .sz-rec-say > em { display: block; margin-top: 6px; font-style: normal; font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-2); color: var(--gp-label); }
-    .sz-rec-file > div { grid-column: 1; margin: 0; padding: 0.3rem var(--gp-2); font: 400 var(--gp-fs-4)/1.4 var(--type-mono); color: var(--type-cream); }
-    .sz-rec-file > div:last-child { padding-bottom: var(--gp-2); }
-    .sz-rec-file > div:nth-child(1) { grid-row: 2; }
-    .sz-rec-file > div:nth-child(2) { grid-row: 3; }
-    .sz-rec-file > div:nth-child(3) { grid-row: 4; }
-    .sz-rec-file > div:nth-child(4) { grid-row: 5; }
-    .sz-rec-file > div:nth-child(5) { grid-row: 6; }
-    .sz-rec-file > div:nth-child(6) { grid-row: 7; }
-    .sz-rec-file > div:nth-child(7) { grid-row: 8; }
-    .sz-rec-file dt, .sz-rec-file dd { display: inline; margin: 0; }
-    .sz-rec-file dt { color: var(--gp-label); }
-    .sz-rec-fx { display: contents; list-style: none; margin: 0; padding: 0; }
-    .sz-rec-fx > li { grid-column: 3; position: relative; display: flex; align-items: center; gap: var(--gp-2); max-width: none; margin: 3px 0; padding: 0.35rem var(--gp-2); border: 1px solid var(--gp-hair); }
-    .sz-rec-fx > li:nth-child(1) { grid-row: 4; }
-    .sz-rec-fx > li:nth-child(2) { grid-row: 5; }
-    .sz-rec-fx > li:nth-child(3) { grid-row: 6; }
-    .sz-rec-fx > li:nth-child(4) { grid-row: 8; }
-    .sz-rec-fx .gp-dia-ico { width: 2rem; height: 2rem; margin: 0; }
-    .sz-rec-fx > li > span { font: 400 var(--gp-fs-4)/1.3 var(--type-read); color: var(--type-cream); }
-    .sz-rec-fx > li > span > em { display: block; margin-top: 2px; font-style: normal; font-size: var(--gp-fs-3); color: var(--gp-label); }
-    .sz-rec-fx > li > small { display: none; }
-    .sz-rec-fx > li::before {   /* hairline, then the arrow's 12x5 shaft; the head is ::after, tip on the card edge */
-      content: ""; position: absolute; right: 100%; top: calc(50% - 2.5px); width: 3.5rem; height: 5px;
-      background: linear-gradient(var(--gp-hair), var(--gp-hair)) 0 50% / calc(100% - 22px) 1px no-repeat, linear-gradient(var(--sz-arrow, var(--type-cream)), var(--sz-arrow, var(--type-cream))) right 10px center / 12px 5px no-repeat;
-    }
-    .sz-rec-fx > li::after { content: ""; position: absolute; right: 100%; top: calc(50% - 6px); width: 0; height: 0; border: 6px solid transparent; border-right: 0; border-left: 10px solid var(--sz-arrow, var(--type-cream)); }
-    /* red guides the eye (owner 2026-12-01: "use some red when we can in each graphic", no forced numbers): one category of red where reading starts, every field-to-effect arrow;
-       on phones, where the arrows are hidden, a small red square leads the first field label only */
-    .sz-rec-fx { --sz-arrow: var(--type-red); }
-    .sz-rec-fx > li > small::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }
-    @media (width < 900px) {
-      .gp-figure-body.sz-rec { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; align-items: start; }
-      .sz-rec-say { grid-column: 1; grid-row: 9; margin: var(--gp-2) 0 0; }   /* after the file card (rows 1 to 8), the effect cards' own gap */
-      .sz-rec-fx > li:nth-child(n) { grid-column: 1; grid-row: auto; flex-wrap: wrap; margin: var(--gp-2) 0 0; }
-      .sz-rec-fx > li > span { flex: 1 1 0; min-width: 0; }
-      .sz-rec-fx > li > small { display: block; flex: 0 0 100%; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
-      .sz-rec-fx > li::before, .sz-rec-fx > li::after { display: none; }
+    /* Sector Zero FIG. 07, Brian's worker record as one annotated file listing: <figure class="gp-figure"><div class="gp-figure-body sz-rec"><p class="sz-rec-bar"><span>path</span><b>stamp</b></p>
+       <ol class="sz-rec-file"><li><span class="sz-rec-kv"><b>Key:</b> value</span></li> or an effect line <li class="sz-rec-fxl"><span class="sz-rec-kv">…</span><span class="sz-rec-go"></span><span class="sz-rec-fx"><svg class="gp-dia-ico" aria-hidden="true">…</svg><span>Effect<em>Second line</em></span></span></li></ol></div><figcaption>…</figcaption></figure>
+       Every line is its own grid with the same four columns (line number | key: value | red leader | effect), so a line and its effect share one row. Red is the leader and its arrowhead only. Under 600 px the effect drops under its line, led by a down-right red leader. */
+    .gp-figure-body.sz-rec { padding: 0; min-height: 0; }
+    .sz-rec-bar { display: flex; max-width: none; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--gp-1) var(--gp-2); margin: 0; padding: var(--gp-1) var(--gp-2); border-bottom: 1px solid var(--type-cream); font: 400 var(--gp-fs-3)/1.4 var(--type-mono); color: var(--gp-label); }
+    .sz-rec-bar > b { font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
+    .sz-rec-bar > b::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 0.5em; vertical-align: 0.1em; background: var(--type-red); }
+    .sz-rec-file { list-style: none; margin: 0; padding: 0; counter-reset: sz-line; }
+    .sz-rec-file > li { display: grid; grid-template-columns: 2.75rem minmax(10rem, 1fr) minmax(1.5rem, 12rem) minmax(0, 28rem); align-items: center; max-width: none; margin: 0; padding: 0.25rem var(--gp-2) 0.25rem 0; counter-increment: sz-line; font: 400 var(--gp-fs-4)/1.4 var(--type-mono); }
+    .sz-rec-file > li::before { content: counter(sz-line); align-self: stretch; display: flex; align-items: center; justify-content: flex-end; padding-right: var(--gp-1); border-right: 1px solid var(--gp-hair); font-size: var(--gp-fs-2); color: var(--gp-label); opacity: 0.7; }
+    .sz-rec-kv { grid-column: 2; padding-left: var(--gp-2); color: var(--gp-label); }
+    .sz-rec-kv > b { font-weight: 400; }
+    .sz-rec-fxl { padding-top: 0.45rem; padding-bottom: 0.45rem; background: color-mix(in srgb, var(--type-cream) 6%, transparent); }
+    .sz-rec-fxl > .sz-rec-kv { color: var(--type-cream); }
+    .sz-rec-fxl > .sz-rec-kv > b { color: var(--gp-label); }
+    .sz-rec-go { grid-column: 3; position: relative; height: 1px; margin: 0 var(--gp-1) 0 var(--gp-1); background: repeating-linear-gradient(90deg, var(--gp-label) 0 2px, transparent 2px 6px); }
+    .sz-rec-go::after { content: ""; position: absolute; left: 100%; top: -3px; width: 5px; height: 5px; border-top: 1px solid var(--gp-label); border-right: 1px solid var(--gp-label); transform: translateX(-4px) rotate(45deg); }
+    .sz-rec-fx { grid-column: 4; display: flex; align-items: center; gap: var(--gp-2); margin-left: var(--gp-1); }
+    .sz-rec-fx .gp-dia-ico { flex: none; width: 2rem; height: 2rem; margin: 0; }
+    .sz-rec-fx > span { font: 400 var(--gp-fs-4)/1.3 var(--type-read); color: var(--type-cream); text-wrap: balance; }
+    .sz-rec-fx > span > em { display: block; margin-top: 2px; font-style: normal; font-size: var(--gp-fs-3); color: var(--gp-label); }
+    @media (width < 600px) {
+      .sz-rec-file > li { grid-template-columns: 2.25rem minmax(0, 1fr); padding-right: var(--gp-1); }
+      .sz-rec-file > li::before { grid-row: 1 / span 2; }
+      .sz-rec-kv { grid-row: 1; }
+      .sz-rec-go { display: none; }
+      .sz-rec-fx { grid-column: 2; grid-row: 2; position: relative; margin: var(--gp-1) 0 0 var(--gp-2); padding-left: 1.5rem; }
+      .sz-rec-fx::before { content: ""; position: absolute; left: 0.25rem; top: calc(-0.5rem - 2px); width: 0.75rem; height: calc(1rem + 2px); border-left: 1px dotted var(--gp-label); border-bottom: 1px dotted var(--gp-label); }
+      .sz-rec-fx::after { content: ""; position: absolute; left: calc(1rem + 2px); top: calc(50% - 3px); width: 5px; height: 5px; border-top: 1px solid var(--gp-label); border-right: 1px solid var(--gp-label); transform: rotate(45deg); }
     }
 
-    /* Sector Zero FIG. 04, the shell's commands: <figure class="gp-figure"><span class="sr-only">…</span><div class="gp-figure-body sz-shell"><div class="sz-shell-card"><p class="sz-shell-head">Head</p><dl><div><dt>cmd</dt><dd>Text.</dd></div>×4</dl></div><div class="sz-shell-card sz-shell-game">…×3</div></div><figcaption>…</figcaption></figure>
+    /* Sector Zero FIG. 05, the shell's commands: <figure class="gp-figure"><span class="sr-only">…</span><div class="gp-figure-body sz-shell"><div class="sz-shell-card"><p class="sz-shell-head">Head</p><dl><div><dt>cmd</dt><dd>Text.</dd></div>×4</dl></div><div class="sz-shell-card sz-shell-game">…×3</div></div><figcaption>…</figcaption></figure>
        Card 1 is quiet (hairline, body text), card 2 bright (cream line and text); side by side from 900 px, 2 : 3, same height. */
     .gp-figure-body.sz-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gp-3); min-height: 0; }
     .sz-shell-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--gp-hair); }
@@ -103,11 +82,17 @@
       .gp-figure-body.sz-shell { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--gp-4); }
     }
 
-    /* Sector Zero FIG. 03, the room plan: <figure class="gp-figure"><div class="gp-figure-body sz-room"><div class="sz-room-plan"><svg viewBox="40 -40 1340 600" aria-hidden="true">…</svg><span class="sz-room-tag">TRM</span>×3</div>
-       <dl class="sz-room-key"><div><dt>TRM</dt><dd><b>Name.</b> One line.</dd></div>×6</dl></div><figcaption>…</figcaption></figure>
-       Svg classes: sz-f solid fill (marks, dots), sz-n zone numerals with sz-w words.
-       Tag n's anchor is the leader's far end (left = (x - 40) / 1340, top = (y + 40) / 600) and the tag's transform picks which corner sits there; svg classes: sz-p wall band, sz-gf/sz-g floor grid, sz-s shelving and furniture, sz-t bay ticks, sz-o object, sz-h halo, sz-f solid mark, sz-b dimension lines and scale bar (text larger under 900 / 600 px). */
-    .gp-figure-body.sz-room { min-height: 0; }
+    /* Sector Zero FIG. 04, the room plan: <figure class="gp-figure"><div class="gp-figure-body sz-room"><div class="sz-room-plan"> two svgs </div></div><figcaption>…</figcaption></figure>
+       svg.sz-land (desktop) has viewBox -1 -1 1154 482; svg.sz-port (under 900) has viewBox -1 -1 482 1154, the desktop shapes in a
+       translate(480 0) rotate(90) group, with the numerals and scale bars upright outside it. Both carry every shape.
+       Classes: sz-p wall band, sz-gf/sz-g floor grid, sz-s shelving and furniture, sz-t bay ticks, sz-o object, sz-h halo,
+       sz-f solid mark (screen bars), sz-dc quiet desk clutter, sz-ch chair, sz-n/sz-w zone numerals and words, sz-b scale bars
+       (text larger under 900 px). Two tones: --sz-fill cabinets, boxes and chair, --sz-top worktops (table, desks). */
+    .gp-figure-body.sz-room { min-height: 0; padding: 24px; }
+    .gp-figure-body.sz-room { --sz-fill: #1f1e19; --sz-top: #3b3830; }
+    .sz-room-plan :is(.sz-s, rect.sz-o) { fill: var(--sz-fill); fill-opacity: 1; }
+    .sz-room-plan rect.sz-o { fill: var(--sz-top); }
+    .sz-room-plan .sz-b .sz-s { fill: none; }
     .sz-room-plan { position: relative; }
     .sz-room-plan svg { display: block; width: 100%; height: auto; }
     .sz-room-plan :is(path, rect, circle) { vector-effect: non-scaling-stroke; fill: none; stroke: var(--type-cream); stroke-width: 1.5px; }
@@ -120,47 +105,140 @@
     .sz-room-plan .sz-h { stroke: var(--type-cream); stroke-width: 1px; stroke-dasharray: 3 4; opacity: 0.35; }
     .sz-room-plan .sz-b text { font: 500 16px var(--type-mono); fill: var(--gp-label); }
     .sz-room-plan .sz-f { fill: var(--type-cream); stroke: none; }
-    .sz-room-plan .sz-n text { font: 700 48px var(--type-head); fill: var(--type-red); }
+    .sz-room-plan .sz-dc { opacity: 0.45; }
+    .sz-room-plan .sz-ch { stroke: var(--type-cream); stroke-width: 1.5px; }
+    .sz-room-plan .sz-n text { font: 700 34px var(--type-head); fill: var(--type-red); }
     .sz-room-plan .sz-n .sz-w { font: 500 var(--gp-fs-3) var(--type-mono); letter-spacing: var(--gp-tr-4); fill: var(--gp-label); }
     .sz-room-plan .sz-port { display: none; }
-    .sz-room-tag { position: absolute; white-space: nowrap; padding: 5px 6px; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--type-cream); background: var(--gp-plate); border: 1px solid var(--gp-hair); }
-    .sz-room-tag:nth-of-type(1) { left: 12.86%; top: 64.92%; transform: translate(-50%, -170%); }
-    .sz-room-tag:nth-of-type(2) { left: 90.22%; top: 27.17%; transform: translate(-50%, calc(-100% - 6px)); }
-    .sz-room-tag:nth-of-type(3) { left: 92.30%; top: 60.22%; transform: translate(calc(-100% - 10px), -50%); }
-    .sz-room-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-4) 0 0; }
-    .sz-room-key dt { margin: 0 0 var(--gp-1); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--type-cream); }
-    .sz-room-key dd { margin: 0; font: 400 var(--gp-fs-4)/1.5 var(--type-read); color: var(--gp-body); }
-    .sz-room-key dd b { font-weight: 500; color: var(--type-cream); }
     @media (width < 900px) {
       .gp-figure-body.sz-room { padding: var(--gp-3) var(--gp-1); }
-      .sz-room-key { padding: 0 var(--gp-1); }
-      .sz-room-tag { padding: 3px 4px; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-2); }
-      .sz-room-plan .sz-b text { font-size: 24px; }
-      /* Portrait plan (owner: "can we put it on the vertical on the phone?"; shown up to 899 px, owner 12-06): a second svg, the 14.40 m length running down, labels upright. */
+      /* Portrait plan (owner: "can we put it on the vertical on the phone?"; shown up to 899 px, owner 12-06): a second svg, the long side running down. */
       .sz-room-plan .sz-land { display: none; }
       .sz-room-plan .sz-port { display: block; }
       .sz-room-plan .sz-port .sz-gf { fill: url(#sz-grid-p); }
-      .sz-room-plan .sz-port .sz-b text { font-size: 26px; }
-      .sz-room-plan .sz-port .sz-b .sz-k { dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 18px; stroke-linejoin: round; }
+      .sz-room-plan .sz-port .sz-b text { font-size: 20px; }
       .sz-room-plan .sz-port .sz-n text { font-size: 64px; }
       .sz-room-plan .sz-port .sz-n .sz-w { font-size: var(--gp-fs-6); letter-spacing: var(--gp-tr-2); }
-      .sz-room-tag:nth-of-type(1) { left: 40.00%; top: 13.01%; transform: translate(10px, -50%); }
-      .sz-room-tag:nth-of-type(2) { left: 63.78%; top: 88.53%; transform: translate(-50%, calc(-100% - 6px)); }
-      .sz-room-tag:nth-of-type(3) { left: 40.00%; top: 92.44%; transform: translate(10px, calc(-100% - 6px)); }
     }
     @media (600px <= width < 900px) {
       .sz-room-plan { max-width: 480px; margin-inline: auto; }
+    }
+    @media (width >= 1200px) {
+      .sz-room-plan .sz-land .sz-n .sz-w { font-size: 14px; }
     }
     @media (900px <= width < 1200px) {
       /* The landscape plan scales to 0.54 to 0.74 here: 23 units keep every label at 12 px or more from 900. */
       .sz-room-plan .sz-land :is(.sz-b text, .sz-n .sz-w) { font-size: 23px; }
     }
-    @media (width < 600px) {
-      .sz-room-plan .sz-b text { font-size: 36px; }
-      /* 6.00 centred on its dimension line (x -60) with a plate knockout: the 20 units left of the line cannot hold 36px glyphs. Moves (-70, 240) to (-60, 240), turned -90. */
-      .sz-room-plan .sz-b .sz-v { transform-box: view-box; transform-origin: 0 0; transform: translate(-300px, 170px) rotate(-90deg); dominant-baseline: central; paint-order: stroke; stroke: var(--gp-plate); stroke-width: 10px; }
-      .sz-room-plan .sz-b .sz-m { display: none; }
-    }
 
+    /* ==== sz-setting (FIG. setting picture) ==== */
+    /* Sector Zero FIG. 02, the setting: <figure class="gp-figure"><span class="sr-only">…</span><div class="gp-figure-body sz-setting"><ol class="sz-set-list"><li><svg class="gp-dia-ico">…</svg><small>Label</small><span>Line.</span></li>×3</ol></div><figcaption>…</figcaption></figure>
+       Three beats left to right from 600 px, stacked rows under; the one red category is the 7 px square before each label. */
+    .gp-figure-body.sz-setting { min-height: 0; }
+    .sz-set-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gp-4) var(--gp-3); margin: 0; padding: 0; list-style: none; }
+    .sz-set-list > li { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: none; margin: 0; }
+    .sz-set-list .gp-dia-ico { margin: 0 0 var(--gp-2); }
+    .sz-set-list small { display: block; margin: 0 0 var(--gp-1); font: 500 var(--gp-fs-2)/1.3 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--type-cream); }
+    .sz-set-list small::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: var(--gp-1); background: var(--type-red); vertical-align: 1px; }
+    .sz-set-list span { font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
+    @media (width < 600px) {
+      .sz-set-list { grid-template-columns: minmax(0, 1fr); gap: var(--gp-3); }
+      .sz-set-list > li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: var(--gp-3); align-items: start; }
+      .sz-set-list .gp-dia-ico { grid-column: 1; grid-row: 1 / 3; width: 3.5rem; height: 3.5rem; margin: 0; }
+      .sz-set-list small, .sz-set-list span { grid-column: 2; }
+    }
+    @media (width >= 900px) {
+      .sz-set-list { gap: var(--gp-3); }
+      .sz-set-list > li + li { padding-left: var(--gp-3); border-left: 1px solid var(--gp-hair); }
+    }
+    /* ==== end sz-setting ==== */
+
+    /* ==== sz-storm2 (FIG. 03 storm strip) ==== */
+    /* one crate through a storm: five line-work panels, red numerals 1-5, the aside beneath */
+    .sz-st-strip { list-style: none; margin: 0; padding: 0; counter-reset: sz-st; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gp-3) var(--gp-2); }
+    .sz-st-strip > li { counter-increment: sz-st; display: flex; flex-direction: column; gap: var(--gp-1); min-width: 0; }
+    .sz-st-strip > li:last-child { grid-column: 1 / -1; }
+    .sz-st-strip > li::before { content: counter(sz-st); order: -1; font: 700 var(--gp-num-sm)/1 var(--type-head); color: var(--type-red); }
+    .sz-st-strip b { font: 500 var(--gp-fs-2)/1.2 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
+    .sz-st-strip span { font-size: var(--gp-fs-3); line-height: 1.45; color: var(--gp-body); }
+    .sz-st-aside { display: grid; grid-template-columns: auto 1fr; column-gap: var(--gp-2); align-items: center; margin-top: var(--gp-3); padding-top: var(--gp-2); border-top: 1px solid var(--gp-hair); }
+    .sz-st-aside .sz-st-file { grid-row: 1 / 3; width: 2.25rem; height: 2.25rem; fill: none; stroke: var(--type-cream); stroke-width: 1.5; }
+    .sz-st-aside .gp-dia-solid { fill: var(--type-cream); stroke: none; }
+    .sz-st-aside p { margin: 0; font: 500 var(--gp-fs-2)/1.6 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); }
+    @media (width < 900px) {
+      /* a row per panel: drawing left, numeral, head and line right */
+      .sz-st-strip { grid-template-columns: minmax(0, 1fr); gap: var(--gp-3); }
+      .sz-st-strip > li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--gp-3); row-gap: var(--gp-1); align-items: start; }
+      .sz-st-strip > li:last-child { grid-column: auto; }
+      .sz-st-strip > li::before { grid-column: 2; grid-row: 1; }
+      .sz-st-strip > li > b { grid-column: 2; grid-row: 2; }
+      .sz-st-strip > li > span { grid-column: 2; grid-row: 3; }
+
+      .sz-st-row { display: block; grid-column: 1; grid-row: 1 / 4; width: 6.5rem; height: auto; }
+
+      .sz-st-strip { background: #101010; }
+
+      .sz-st-strip > li { position: relative; }
+
+      .sz-st-strip > li:not(:last-child)::after { content: ""; position: absolute; left: calc(3.25rem - 0.75px); width: 1.5px; top: calc(6.5rem * 150 / 160); bottom: calc(-1 * var(--gp-3)); background: repeating-linear-gradient(to bottom, var(--type-cream) 0 3px, transparent 3px 9px); }
+
+      .sz-st-strip > li:nth-child(3)::after { bottom: calc(-1 * var(--gp-3) - 0.5rem); }
+
+      .sz-st-strip > li:nth-child(4) { background: #000; border-top: 1px solid var(--gp-label); border-bottom: 1px solid var(--gp-label); padding-block: 0.5rem; }
+
+      .sz-st-strip > li:nth-child(4)::after { top: calc(6.5rem * 150 / 160 + 0.5rem); bottom: calc(-1 * var(--gp-3) - 1px); }
+
+    }
+    @media (width < 600px) { .sz-storm2.gp-figure-body { padding: var(--gp-2); } }
+    @media (width >= 900px) { .sz-st-strip { grid-template-columns: 225fr 210fr 210fr 210fr 215fr; column-gap: 0; row-gap: var(--gp-2); margin-top: var(--gp-2); text-align: center; } .sz-st-strip > li { align-items: center; padding: 0 var(--gp-1); } .sz-st-strip > li:last-child { grid-column: 1; grid-row: 2; } }
+    .sz-st-defs { width: 0; height: 0; position: absolute; overflow: hidden; }
+    .sz-st-scene { display: none; }
+    .sz-st-scene, .sz-st-row { fill: none; stroke: var(--type-cream); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-hair { stroke: var(--gp-label); stroke-width: 1; }
+    .sz-st-scene .sz-st-path { stroke-dasharray: 3 6; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-dash { stroke-dasharray: 5 5; stroke: #c4c4c4; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-cone { fill: var(--type-cream); opacity: .09; stroke: none; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-lamp { stroke: var(--type-cream); }
+    .sz-st-scene .sz-st-room { stroke: #4a4a4a; stroke-width: 1; }
+    .sz-st-row .sz-st-room { stroke: #666; stroke-width: 1; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-old { stroke: #a8a8a8; stroke-width: 1.5; }
+    :is(.sz-st-scene, .sz-st-row) text.sz-st-b { fill: #101010; font-size: 20px; }
+    .sz-st-row text.sz-st-b { font-size: 17px; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-gust { stroke-width: 1; }
+    .sz-st-row .sz-st-gust { stroke-width: 1.5; stroke-linejoin: round; }
+    .sz-st-row .sz-st-tp { stroke-width: 2.2; }
+    .sz-st-row text.sz-st-ta { font-size: 34px; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-bolt { fill: var(--type-cream); stroke: none; }
+    :is(.sz-st-scene, .sz-st-row) .sz-st-flash { fill: var(--type-cream); opacity: 0.07; stroke: none; }
+    :is(.sz-st-scene, .sz-st-row) text { fill: var(--type-cream); stroke: none; font: 700 17px var(--type-head); }
+    .sz-st-scene .sz-st-num { fill: var(--type-red); font: 700 34px var(--type-head); }
+    #sz-tape :is(path, rect, circle), .sz-st-scene :is(path, rect, polyline, polygon, ellipse), .sz-st-row :is(path, rect, polygon, ellipse) { vector-effect: non-scaling-stroke; }
+    @media (width >= 900px) { .sz-st-scene { display: block; width: 100%; height: auto; } .sz-st-strip > li::before { display: none; } .sz-st-row { display: none; } }
+    /* ==== end sz-storm2 ==== */
+
+    /* ==== sz-friction (friction tools picture) ==== */
+    /* Sector Zero FIG. 06, friction tools: div.sz-friction > div.sz-fr-col ×3 (p.sz-fr-head, ul.sz-fr-tools > li, p.sz-fr-bar.sz-fr-long|short|none > span.sz-fr-lab + i). The bars sit end to end, so on desktop they read as one bar. */
+    .gp-figure-body.sz-friction { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); min-height: 0; }
+    .sz-fr-col { display: flex; flex-direction: column; }
+    .sz-fr-head { display: flex; align-items: baseline; gap: var(--gp-2); margin: 0; }
+    .sz-fr-n { font: 700 var(--gp-num)/1 var(--type-head); color: var(--type-red); }
+    .sz-fr-w { font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    .sz-fr-tools { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; flex: 1; }
+    .sz-fr-tools li { display: grid; grid-template-columns: 3rem 1fr; column-gap: var(--gp-2); grid-template-rows: auto 1fr; align-items: start; padding: var(--gp-2) 0; }
+    .sz-fr-tools .gp-dia-ico { grid-row: 1 / 3; margin: 0; }
+    .sz-fr-tools b { font: 500 var(--gp-fs-3)/1.2 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--type-cream); }
+    .sz-fr-tools span { font: 400 var(--gp-fs-4)/1.5 var(--type-read); color: var(--gp-body); }
+    .sz-fr-bar { position: relative; display: flex; align-items: center; height: 1.5rem; margin: var(--gp-2) 0 0; background: var(--gp-hair); }
+    .sz-fr-bar i { position: absolute; inset: 0 auto 0 0; background: var(--gp-label); }
+    .sz-fr-long i { width: 100%; }
+    .sz-fr-short i { width: 40%; }
+    .sz-fr-none i { width: 0; }
+    .sz-fr-lab { position: relative; z-index: 1; padding-left: var(--gp-1); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--type-cream); }
+    .sz-fr-bar:not(.sz-fr-long) .sz-fr-lab { color: var(--gp-label); }
+    .sz-fr-col:not(:first-child) .sz-fr-lab { visibility: hidden; }
+    @media (width >= 900px) {
+      .gp-figure-body.sz-friction { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--gp-3); }
+    }
+    /* ==== end sz-friction ==== */
   }
 }
