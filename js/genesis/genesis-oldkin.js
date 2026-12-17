@@ -51,9 +51,11 @@
     // sways onto alternate foot corners: pivots on the one that stays down
     const tilt = Math.sin(gait(o, x, 0.03)) * 0.16;
     const cornerX = x + (tilt > 0 ? 1 : -1) * 0.5 * w;
+    const tall = p && p.tall != null ? p.tall : 1, slit = p && p.slit != null ? p.slit : 1;
     ctx.save();
     ctx.translate(cornerX, y);
-    ctx.rotate(tilt);
+    ctx.rotate(tilt + (p && p.lean ? p.lean * Math.PI / 180 : 0));
+    ctx.scale(1 / Math.sqrt(tall), tall);
     const lx = x - 0.5 * w - cornerX, rx = x + 0.5 * w - cornerX;
     const taperY = -(h - 0.12 * h);
     litSplit(ctx, [
@@ -61,7 +63,7 @@
     ], o.lit, o.shade);
     // its own eye: a flat vertical slit, not the shared eyeDot
     ctx.beginPath();
-    ctx.ellipse((lx + rx) * 0.5, -0.8 * h, 0.008 * h, 0.03 * h, 0, 0, TAU);
+    ctx.ellipse((lx + rx) * 0.5, -0.8 * h, 0.008 * h, 0.03 * h * slit, 0, 0, TAU);
     ctx.fillStyle = "rgba(212,212,212,0.85)";
     ctx.fill();
     ctx.restore();
@@ -76,9 +78,11 @@
     const w = 0.20 * h;
     const tilt = Math.sin(gait(o, x, 0.03)) * 0.16;
     const cornerX = x + (tilt > 0 ? 1 : -1) * 0.5 * w;
+    const tall = p && p.tall != null ? p.tall : 1, slit = p && p.slit != null ? p.slit : 1;
     ctx.save();
     ctx.translate(cornerX, y);
-    ctx.rotate(tilt);
+    ctx.rotate(tilt + (p && p.lean ? p.lean * Math.PI / 180 : 0));
+    ctx.scale(1 / Math.sqrt(tall), tall);
     const lx = x - 0.5 * w - cornerX, rx = x + 0.5 * w - cornerX;
     const midX = (lx + rx) * 0.5;
     const footSpread = 0.18 * h, footH = 0.10 * h;
@@ -99,7 +103,7 @@
     circSplit(ctx, () => { ctx.beginPath(); ctx.ellipse(midX, headCy, 0.5 * headW, 0.5 * headH, 0, 0, TAU); },
       midX - 0.2 * headW, o.lit, o.shade, headH);
     ctx.beginPath();
-    ctx.ellipse(midX, headCy, 0.008 * h, 0.03 * h, 0, 0, TAU);
+    ctx.ellipse(midX, headCy, 0.008 * h, 0.03 * h * slit, 0, 0, TAU);
     ctx.fillStyle = "rgba(212,212,212,0.85)";
     ctx.fill();
 
@@ -150,11 +154,12 @@
   /* 3b. bundle — one mind, seven jittering wet lobes */
   function bundleBare(ctx, o, x, y, h, p) {
     const cx = x, cy = y - 0.5 * h;
+    const ga = p && p.gather != null ? p.gather : 0, pf = p && p.puff != null ? p.puff : 1, gz = p && p.gaze != null ? p.gaze : 1;
     let eyeX = cx, eyeY = cy;
     for (let k = 0; k < 7; k++) {
-      const r = mix(0.07 * h, 0.25 * h, hash1(o.idx * 10 + k));
+      const r = mix(0.07 * h, 0.25 * h, hash1(o.idx * 10 + k)) * pf;
       const ang = hash1(o.idx * 10 + k + 50) * TAU;
-      const dist = hash1(o.idx * 10 + k + 100) * 0.3 * h;
+      const dist = hash1(o.idx * 10 + k + 100) * 0.3 * h * (1 - 0.55 * ga);
       const jitter = Math.sin(G.t * (1.3 + k * 0.2) + o.ph + k) * 0.05 * h;
       const px = cx + Math.cos(ang) * dist + jitter, py = cy + Math.sin(ang) * dist;
       circSplit(ctx, () => { ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); },
@@ -163,7 +168,7 @@
     }
     // its own eye: a pale ring, not the shared eyeDot
     ctx.beginPath();
-    ctx.arc(eyeX, eyeY, 0.03 * h, 0, TAU);
+    ctx.arc(eyeX, eyeY, 0.03 * h * gz, 0, TAU);
     ctx.strokeStyle = "rgba(212,212,212,0.85)";
     ctx.lineWidth = Math.max(1, 0.012 * h);
     ctx.stroke();
@@ -175,8 +180,9 @@
   function bundleDressed(ctx, o, x, y, h, p) {
     const GP = window.GenEldPal;
     const sable = GP.tone("sable") || { lit: o.lit, mid: o.shade, shade: o.shade };
-    const cx = x, cy = y - 0.40 * h;
-    const r = 0.26 * h;
+    const ga = p && p.gather != null ? p.gather : 0, pf = p && p.puff != null ? p.puff : 1, gz = p && p.gaze != null ? p.gaze : 1;
+    const r = 0.26 * h * pf;
+    const cx = x, cy = y - 0.40 * h + (0.26 * h - r);
 
     // two stub legs, core bottom to the deck
     const legW = 0.07 * h, legTop = cy + r;
@@ -192,10 +198,10 @@
     // the three-lobed crown, jittering atop the core
     const angles = [-2.0944, -1.5708, -1.0472]; // -120°, -90°, -60°
     for (let k = 0; k < 3; k++) {
-      const lr = 0.08 * h;
+      const lr = 0.08 * h * pf * (k === 1 ? gz : 1);
       const jitter = Math.sin(G.t * 1.3 + o.ph + k) * 0.01 * h;
-      const lx = cx + Math.cos(angles[k]) * 0.28 * h;
-      const ly = cy + Math.sin(angles[k]) * 0.28 * h + jitter;
+      const lx = cx + Math.cos(angles[k]) * 0.28 * h * (1 - 0.4 * ga);
+      const ly = cy + Math.sin(angles[k]) * 0.28 * h * (1 - 0.4 * ga) + jitter;
       circSplit(ctx, () => { ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); },
         lx - 0.2 * lr, o.lit, o.shade, lr * 2);
     }
@@ -209,7 +215,7 @@
     ctx.stroke();
 
     // the sable muff, held across the front of the core
-    const mw = 0.44 * h, mh = 0.20 * h, c = 0.4 * mh, my = y - 0.34 * h;
+    const mw = 0.44 * h * (1 - 0.3 * ga), mh = 0.20 * h, c = 0.4 * mh, my = y - 0.34 * h - 0.2 * ga * (0.06 * h);
     const l = cx - 0.5 * mw, mr = cx + 0.5 * mw, top = my - 0.5 * mh, bot = my + 0.5 * mh;
     litSplit(ctx, [
       [l + c, top], [mr - c, top], [mr, top + c], [mr, bot - c], [mr - c, bot],
@@ -245,10 +251,11 @@
 
   /* 4b. needle — thin double-pointed spine, flat horizontal lit/shade cut */
   function needleBare(ctx, o, x, y, h, p) {
-    const cx = x, cy = y - 0.5 * h;
     const hl = 0.95 * h, th = Math.max(2, 0.07 * h);
-    const pitch = Math.sin(G.t * 1.7 + o.ph) * 0.15;
+    const jab = (p && p.jab) || 0, qv = (p && p.quiver) || 0, spl = (p && p.splay) || 0;
+    const pitch = Math.sin(Math.floor(G.t / (1.2 / (1 + 3 * qv))) * 2.3 + o.ph) * 0.15 * (1 + 0.6 * qv) + ((p && p.pitch) || 0) * Math.PI / 180 * o.side;
     const dx = Math.cos(pitch) * o.side, dy = Math.sin(pitch);
+    const cx = x + dx * jab * 0.4 * hl, cy = y - 0.5 * h + dy * jab * 0.4 * hl;
     const nx = -dy, ny = dx;
     const tipA = [cx + dx * hl, cy + dy * hl], tipB = [cx - dx * hl, cy - dy * hl];
     const midA = [cx + nx * th * 0.5, cy + ny * th * 0.5];
@@ -263,10 +270,10 @@
     ctx.fillStyle = o.shade;
     ctx.fillRect(cx - hl - th, cy, 2 * (hl + th), hl + th + 10);
     ctx.restore();
-    const back = 35 * Math.PI / 180;
+    const back = (35 + 35 * spl) * Math.PI / 180;
     const bx = nx * Math.cos(back) - dx * Math.sin(back);
     const by = ny * Math.cos(back) - dy * Math.sin(back);
-    const bw = Math.max(1, 0.03 * h), blen = 0.26 * h;
+    const bw = Math.max(1, 0.03 * h), blen = (0.26 + 0.12 * spl) * h;
     for (let k = 0; k < 3; k++) {
       const t = -0.3 + k * 0.3;
       const px = cx + dx * hl * t, py = cy + dy * hl * t;
@@ -287,9 +294,11 @@
     }
     if (h <= 0) return;
 
-    const elev = 70 * Math.PI / 180;
+    const jab = (p && p.jab) || 0, qv = (p && p.quiver) || 0;
+    const elev = (70 - ((p && p.pitch) || 0)) * Math.PI / 180 + qv * Math.sin(Math.floor(G.t / 0.3) * 2.3 + o.ph) * 0.2;
+    const spl = (p && p.splay) || 0;
     const ux = Math.cos(elev) * side, uy = -Math.sin(elev);
-    const L = 1.9 * h, th = Math.max(2, 0.07 * h);
+    const L = (1.9 + 0.5 * jab) * h, th = Math.max(2, 0.07 * h);
     const rearX = x, rearY = y; // rear barb, planted on the deck
     const frontX = rearX + ux * L, frontY = rearY + uy * L; // front tip, the beak
     const nx = -uy, ny = ux;
@@ -303,8 +312,8 @@
     litSplit(ctx, pts, o.lit, o.shade);
 
     // 3 barbs a side along the shaft
-    const back = 35 * Math.PI / 180;
-    const bw = Math.max(1, 0.03 * h), blen = 0.26 * h;
+    const back = (35 + 30 * spl) * Math.PI / 180;
+    const bw = Math.max(1, 0.03 * h), blen = (0.26 + 0.1 * spl) * h;
     for (const sgn of [-1, 1]) {
       const bx = nx * Math.cos(back) * sgn - ux * Math.sin(back);
       const by = ny * Math.cos(back) * sgn - uy * Math.sin(back);
@@ -455,7 +464,8 @@
   /* 6b. bloom — low wobbling blob with five pulsing wet bulbs */
   function bloomBare(ctx, o, x, y, h, p) {
     const face = o.side >= 0 ? 1 : -1;
-    const len = 1.2 * h, height = 0.55 * h, N = 12;
+    const za = p.za || 0, zs = p.zs != null ? p.zs : 1, zk = p.zk || 0;   // r102 pose: arch, swell, sink
+    const len = 1.2 * h, height = 0.55 * h * (1 + 0.3 * za) * (1 - 0.3 * zk), N = 12;
     const raw = [];
     let vMin = Infinity, vMax = -Infinity;
     for (let i = 0; i < N; i++) {
@@ -471,10 +481,10 @@
     litSplit(ctx, pts, o.lit, o.shade);
     const nearK = face > 0 ? 4 : 0;
     for (let k = 0; k < 5; k++) {
-      const bx = x + (k - 2) * 0.18 * h, by = y - height * 0.75;
+      const bx = x + (k - 2) * 0.18 * h, by = y - height * (0.75 - 0.45 * zk) - 0.12 * h * za;
       const pulse = 1 + 0.08 * Math.sin(G.t * 3 + k);
-      let br = mix(0.1 * h, 0.16 * h, hash1(o.idx * 7 + k)) * pulse;
-      if (k === nearK) br *= 1.6;
+      let br = mix(0.1 * h, 0.16 * h, hash1(o.idx * 7 + k)) * pulse * (1 - 0.35 * zk);
+      if (k === nearK) br *= 1.6 * zs;
       circSplit(ctx, () => { ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); },
         bx - 0.2 * br, o.lit, o.shade, br * 2);
       ctx.fillStyle = "rgba(184,184,184,0.6)";   // white x OLD_DIM (0.72)
@@ -494,7 +504,8 @@
     }
 
     // the shortened slug, same lobed silhouette formula, 0.7 hf long
-    const len = 0.7 * h, height = 0.4 * h, N = 12;
+    const za = p.za || 0, zs = p.zs != null ? p.zs : 1, zk = p.zk || 0, zd = p.zd || 0;   // r102 pose: arch, swell, sink, droop
+    const len = 0.7 * h, height = 0.4 * h * (1 + 0.3 * za) * (1 - 0.3 * zk), N = 12;
     const raw = [];
     let vMin = Infinity, vMax = -Infinity;
     for (let i = 0; i < N; i++) {
@@ -514,21 +525,21 @@
     for (let k = 0; k < 4; k++) {
       const u = k / 3;
       const bx = x - face * (0.1 * h + u * 0.35 * h);
-      const by = y - height * 0.85;
+      const by = y - height * (0.85 - 0.5 * zk) - 0.1 * h * za;
       const pulse = 1 + 0.06 * Math.sin(G.t * 3 + k);
-      const br = bulbR * pulse;
+      const br = bulbR * pulse * (1 - 0.35 * zk);
       circSplit(ctx, () => { ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); },
         bx - 0.2 * br, o.lit, o.shade, br * 2);
     }
 
     // the front bulb, forced up alone on a 0.6 hf stalk with a swan-neck
     // curve, the one tied on
-    const stalkH = 0.6 * h;
+    const stalkH = 0.6 * h * (1 + 0.25 * za) * (1 - 0.35 * zd) * (1 - 0.2 * zk);
     const stalkBaseX = x + face * 0.28 * h, stalkBaseY = y - height * 0.7;
     const neckX = stalkBaseX + face * 0.12 * h, neckY = stalkBaseY - stalkH * 0.55;
-    const bulbX = stalkBaseX, bulbY = stalkBaseY - stalkH;
+    const bulbX = stalkBaseX + face * 0.1 * h * zd, bulbY = stalkBaseY - stalkH;
     line(ctx, [[stalkBaseX, stalkBaseY], [neckX, neckY], [bulbX, bulbY]], o.lit, Math.max(1, 0.05 * h));
-    const frontR = bulbR * 1.6;
+    const frontR = bulbR * 1.6 * zs;
     const pulseF = 1 + 0.08 * Math.sin(G.t * 3 + 4);
     circSplit(ctx, () => { ctx.beginPath(); ctx.arc(bulbX, bulbY, frontR * pulseF, 0, TAU); },
       bulbX - 0.2 * frontR, o.lit, o.shade, frontR * 2);
@@ -569,6 +580,13 @@
     return [st[0], st[1] * 0.07 * h];
   }
 
+  // r101: the comb's held poses move its tines: kr 0..1 shears the tips toward the disc (left), ku 0..1 draws them up short, kb 0/1 bunches
+  // them toward the middle, kw 0/1 splays them wide; returns [tip x shift, length scale] for the tine rooted at tx
+  function combTine(p, tx, x, h) {
+    const kr = p.kr || 0, ku = p.ku || 0, kb = p.kb || 0, kw = p.kw || 0;
+    return [-0.3 * h * kr + (x - tx) * 0.75 * kb + (tx - x) * 0.7 * kw, 1 - 0.55 * ku - 0.2 * kb];
+  }
+
   /* 7b. comb — bar with a travelling wave of hanging teeth */
   function combBare(ctx, o, x, y, h, p) {
     const w = 1.2 * h;
@@ -581,7 +599,8 @@
       const tx = mix(x - 0.5 * w + 0.05 * w, x + 0.5 * w - 0.05 * w, k / 8);
       const wv = combStep(o, x, h, k, 0.7, p.scale);
       const col = k >= 5 ? o.shade : o.lit;
-      line(ctx, [[tx, barBot], [tx + wv[0], y - wv[1]]], col, tw);
+      const cp = combTine(p, tx, x, h);
+      line(ctx, [[tx, barBot], [tx + wv[0] + cp[0], mix(barBot, y - wv[1], cp[1])]], col, tw);
     }
   }
 
@@ -630,8 +649,9 @@
       const front = side > 0 ? u : (1 - u);
       const col = front > 0.5 ? o.lit : o.shade;
       const wv = combStep(o, x, h, k, 0.9, p.scale);
-      const kneeX = sx + 0.05 * h + 0.5 * wv[0], kneeY = mix(hipY, y, 0.55) - 0.5 * wv[1];
-      const footX = sx + wv[0], footY = y - wv[1];
+      const cp = combTine(p, sx, x, h);
+      const footX = sx + wv[0] + cp[0], footY = mix(hipY, y - wv[1], cp[1]);
+      const kneeX = sx + 0.05 * h + 0.5 * (wv[0] + cp[0]), kneeY = mix(mix(hipY, y, 0.55) - 0.5 * wv[1], mix(hipY, footY, 0.55), 1 - cp[1]);
       line(ctx, [[sx, hipY], [kneeX, kneeY]], col, legW);
       line(ctx, [[kneeX, kneeY], [footX, footY]], col, legW);
       // linen spats on the bottom 30% of the leg, a coal button on the outer side
@@ -662,10 +682,32 @@
     else veilBare(ctx, o, x, y, h, p);
   }
 
+  // r95 (root scene only, o.peek): the free right edge as a vertical hem of 3 waves, its phase stepped (0.4 s holds, seeded per step), still in reduced motion
+  function veilHem(o, h, xr, yT, yB) {
+    const step = G.reduced ? 0 : Math.floor(G.t / 0.4), sd = Math.sin(step * 12.9898 + (o.ph || 0) * 78.233) * 43758.5453;
+    const ph = (sd - Math.floor(sd)) * TAU, pts = [], pv = o.peekVis === undefined ? 1 : o.peekVis;   // pv: the sheet's end past the face / 0.022 W, so a hidden veil shows no teeth
+    for (let j = 0; j <= 12; j++) {
+      const v = j / 12;
+      pts.push([xr + Math.sin(ph + v * 3 * TAU) * 0.036 * h * pv, yT + (yB - yT) * v]);   // r96: 0.6 x the thinner sheet's ripple
+    }
+    return pts;
+  }
+
+  // r96 (peek only): a flat colour one step darker (k x its RGB), never darker than the pillar face behind (43,8,13)
+  function veilDark(c, k) {
+    let m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c), v;
+    if (m) v = [1, 2, 3].map((i) => parseInt(m[i], 16));
+    else if ((m = /(\d+)\D+(\d+)\D+(\d+)/.exec(c))) v = [+m[1], +m[2], +m[3]];
+    else return c;
+    const fl = [43, 8, 13];
+    return "rgb(" + v.map((a, i) => Math.round(Math.min(a, Math.max(a * k, fl[i])))).join(",") + ")";
+  }
+
   /* 8b. veil — a rippling sheet of cloth, the one without an eye */
   function veilBare(ctx, o, x, y, h, p) {
-    const half = 0.9 * h, amp = 0.08 * h;
-    const topY = y - 0.82 * h, botY = y - 0.16 * h;
+    const pk = o.peek ? 0.6 : 1;   // r96: at the peek the sheet is 0.6 x as tall about the same mid row, and darker
+    const half = 0.9 * h, amp = 0.08 * h * pk;
+    const midY = y - 0.49 * h, topY = midY - 0.33 * h * pk, botY = midY + 0.33 * h * pk;
     const phase = G.t * 2.2 + o.ph;
     const topPts = [], botPts = [];
     for (let i = 0; i <= 8; i++) {
@@ -675,20 +717,22 @@
     }
     const prevA = ctx.globalAlpha;
     ctx.globalAlpha = prevA * 0.75;
-    Paint.poly(ctx, topPts.concat(botPts.slice().reverse()));
-    ctx.fillStyle = o.lit;
+    const hem = o.peek ? veilHem(o, h, x + half, topPts[8][1], botPts[8][1]) : null;
+    Paint.poly(ctx, hem ? topPts.slice(0, 8).concat(hem, botPts.slice(0, 8).reverse()) : topPts.concat(botPts.slice().reverse()));
+    ctx.fillStyle = o.peek ? veilDark(o.lit, 0.7) : o.lit;
     ctx.fill();
     const bandH = 0.25 * (botY - topY);
     const bandPts = botPts.map(([px, py]) => [px, py - bandH]).concat(botPts.slice().reverse());
     Paint.poly(ctx, bandPts);
-    ctx.fillStyle = o.shade;
+    ctx.fillStyle = o.peek ? veilDark(o.shade, 0.64) : o.shade;
     ctx.fill();
     ctx.globalAlpha = prevA;
     for (let k = 0; k < 3; k++) {
-      const u = (k + 0.5) / 3, bx = x - half + u * 2 * half;
-      const by = botY + Math.sin(phase + 1.2 + u * TAU) * amp;
-      const sway = Math.sin(G.t * 2 + k) * 0.05 * h;
-      line(ctx, [[bx, by], [bx + sway, by + 0.26 * h]], o.lit, 1);
+      let u = (k + 0.5) / 3, bx = x - half + u * 2 * half;
+      let by = botY + Math.sin(phase + 1.2 + u * TAU) * amp;
+      if (hem) { bx = hem[12][0] - k * 0.07 * h; by = hem[12][1]; }   // the hairs hang from the hem's lower corner
+      const sway = hem && G.reduced ? 0 : Math.sin(G.t * 2 + k) * 0.05 * h;
+      line(ctx, [[bx, by], [bx + sway, by + 0.26 * h * pk]], o.peek ? veilDark(o.lit, 0.7) : o.lit, 1);
     }
   }
 
@@ -705,8 +749,9 @@
     // the new body: a thin sheet hanging from a shoulder line, 0.9 x 0.6 hf,
     // at 0.75 alpha, still rippling
     const shoulderY = y - 0.85 * h;
-    const halfW = 0.45 * h, sheetH = 0.6 * h;
-    const topY = shoulderY, botY = shoulderY + sheetH;
+    const pk = o.peek ? 0.6 : 1;   // r96: at the peek 0.6 x as tall about the same mid row, darker
+    const halfW = 0.45 * h, sheetH = 0.6 * h * pk;
+    const topY = shoulderY + 0.3 * h * (1 - pk), botY = topY + sheetH;
     const phase = G.t * 2.2 + o.ph;
     const topPts = [], botPts = [];
     for (let i = 0; i <= 8; i++) {
@@ -716,8 +761,9 @@
     }
     const prevA = ctx.globalAlpha;
     ctx.globalAlpha = prevA * 0.75;
-    Paint.poly(ctx, topPts.concat(botPts.slice().reverse()));
-    ctx.fillStyle = o.lit;
+    const hem = o.peek ? veilHem(o, h, x + halfW, topPts[8][1], botPts[8][1]) : null;
+    Paint.poly(ctx, hem ? topPts.slice(0, 8).concat(hem, botPts.slice(0, 8).reverse()) : topPts.concat(botPts.slice().reverse()));
+    ctx.fillStyle = o.peek ? veilDark(o.lit, 0.7) : o.lit;
     ctx.fill();
     ctx.globalAlpha = prevA;
 
@@ -742,14 +788,16 @@
     // the rings turn against each other, one with the roll and one against it
     const turn = gait(o, x, 0.03 / (p.scale || 1));
     ctx.lineWidth = 0.10 * h;
+    // r105 pose: twist degrees, ring minor-radius scale, swell size scale (all rest at today's look)
+    const tw = (p && p.twist || 0) * Math.PI / 180, rg = p && p.ring != null ? p.ring : 1, sw = p && p.swell != null ? p.swell : 1;
     for (let k = 0; k < 2; k++) {
-      const rot = (k === 0 ? 0.9 + turn : -0.9 - turn * 0.6);
+      const rot = (k === 0 ? 0.9 + turn + tw : -0.9 - turn * 0.6 - tw * 0.6);
       ctx.save();
       ctx.translate(x, cy);
       ctx.rotate(rot);
       ctx.strokeStyle = k === 0 ? o.lit : o.shade;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 0.5 * h, 0.18 * h, 0, 0, TAU);
+      ctx.ellipse(0, 0, 0.5 * h * sw, 0.18 * h * sw * rg, 0, 0, TAU);
       ctx.stroke();
       ctx.restore();
     }
@@ -763,7 +811,9 @@
     if (h <= 0) return;
     const gm = GP.tone("gunmetal") || { lit: "#7c8288", mid: "#4a4e52", shade: "#2c2e30" };
 
-    const wheelR = 0.35 * h, haloR = 0.22 * h, gap = 0.1 * h;
+    // r105 pose: twist degrees (halo tilt), ring ellipse height scale, swell size scale
+    const tw = (p && p.twist || 0) * Math.PI / 180, rg = p && p.ring != null ? p.ring : 1, sw = p && p.swell != null ? p.swell : 1;
+    const wheelR = 0.35 * h * sw, haloR = 0.22 * h * sw, gap = 0.1 * h;
     const wy = y - wheelR;
     const hy = wy - wheelR - gap - haloR;
 
@@ -776,7 +826,7 @@
     ctx.strokeStyle = o.lit;
     ctx.lineWidth = Math.max(1, 0.06 * h);
     ctx.beginPath();
-    ctx.arc(0, 0, wheelR, 0, TAU);
+    if (rg === 1) ctx.arc(0, 0, wheelR, 0, TAU); else ctx.ellipse(0, 0, wheelR, wheelR * rg, 0, 0, TAU);
     ctx.stroke();
     ctx.strokeStyle = o.shade;
     ctx.lineWidth = Math.max(1, 0.03 * h);
@@ -790,7 +840,7 @@
     ctx.strokeStyle = o.lit;
     ctx.lineWidth = Math.max(1, 0.05 * h);
     ctx.beginPath();
-    ctx.ellipse(x - 0.04 * h * Math.sin(gait(o, x, 0.03)), hy, haloR, haloR * 0.4, 0, 0, TAU);
+    ctx.ellipse(x - 0.04 * h * Math.sin(gait(o, x, 0.03)), hy, haloR, haloR * 0.4 * rg, tw, 0, TAU);
     ctx.stroke();
 
     // the crinolette cage: 5 open gunmetal hoops between the wheel and the
@@ -862,20 +912,25 @@
 
   /* 11b. chime — three swaying floating rings that periodically ring out */
   function chimeBare(ctx, o, x, y, h, p) {
-    const radii = [0.32 * h, 0.18 * h, 0.1 * h];
+    // r101 poses: cg opens the gaps, ct tilts the top ring toward the disc, cu1 / cu2 turn the top / middle ring to it, cq clenches, cd droops the top (held, no tween)
+    const cg = p.cg || 0, ct = p.ct || 0, cu1 = p.cu1 || 0, cu2 = p.cu2 || 0, cq = p.cq || 0, cd = p.cd || 0;
+    const sq = 1 - 0.2 * cq, nr = 1 - 0.25 * cq;
+    const radii = [0.32 * h * sq, 0.18 * h * sq, 0.1 * h * sq];
     const centers = [];
     let cy = y - 0.3 * h;
     for (let k = 0; k < 3; k++) {
       cy -= radii[k];
       const sway = Math.sin(G.t * 2 + k) * 0.04 * h;
-      centers.push([x + sway, cy]);
-      cy -= radii[k] + 0.06 * h;
+      const shift = k === 2 ? -(0.1 * ct + 0.1 * cu1) * h : k === 1 ? -0.07 * cu2 * h : 0;
+      centers.push([x + sway + shift, cy + (k === 2 ? 0.1 * cd * h : 0)]);
+      cy -= radii[k] + (0.06 + 0.1 * cg - 0.04 * cq) * h;
     }
     ctx.lineWidth = Math.max(1, 0.06 * h);
     ctx.strokeStyle = o.lit;
     for (let k = 0; k < 3; k++) {
+      const rx = radii[k] * nr * (k === 2 ? 1 - 0.35 * cu1 : k === 1 ? 1 - 0.3 * cu2 : 1);
       ctx.beginPath();
-      ctx.arc(centers[k][0], centers[k][1], radii[k], 0, TAU);
+      ctx.ellipse(centers[k][0], centers[k][1], rx, radii[k], 0, 0, TAU);
       ctx.stroke();
     }
     const frac = ((G.t + o.ph) % 2.2) / 2.2;
@@ -902,22 +957,25 @@
     }
 
     // the bell body: a trapezoid with a softly rounded top
-    const baseHalf = 0.25 * h, topHalf = 0.13 * h;
-    const baseY = y, topY = y - 0.55 * h;
+    // r101 poses: cg opens the stack (head lifts), ct tilts the head toward the disc, cu1 / cu2 turn the head / body top to it, cq clenches, cd droops the head (held, no tween)
+    const cg = p.cg || 0, ct = p.ct || 0, cu1 = p.cu1 || 0, cu2 = p.cu2 || 0, cq = p.cq || 0, cd = p.cd || 0;
+    const sq = 1 - 0.2 * cq, nr = 1 - 0.25 * cq, shear = -0.06 * cu2 * h;
+    const baseHalf = 0.25 * h * nr, topHalf = 0.13 * h * nr;
+    const baseY = y, topY = y - 0.55 * h * sq - 0.04 * cg * h;
     const bulge = 0.04 * h, nTop = 4;
-    const bellPts = [[x - baseHalf, baseY], [x + baseHalf, baseY], [x + topHalf, topY]];
+    const bellPts = [[x - baseHalf, baseY], [x + baseHalf, baseY], [x + topHalf + shear, topY]];
     for (let i = 1; i < nTop; i++) {
       const u = i / nTop;
       const tx = mix(topHalf, -topHalf, u);
       const ty = topY - Math.sin(u * Math.PI) * bulge;
-      bellPts.push([x + tx, ty]);
+      bellPts.push([x + tx + shear, ty]);
     }
-    bellPts.push([x - topHalf, topY]);
+    bellPts.push([x - topHalf + shear, topY]);
     litSplit(ctx, bellPts, o.lit, o.shade);
 
     // the ring head, swaying, with a cut hole through it
-    const headY = y - 0.78 * h;
-    const headX = x + Math.sin(G.t * 2 + 1) * 0.04 * h;
+    const headY = y - 0.78 * h * sq - 0.1 * cg * h + 0.1 * cd * h;
+    const headX = x + Math.sin(G.t * 2 + 1) * 0.04 * h - (0.1 * ct + 0.1 * cu1) * h;
     const headR = 0.14 * h;
     circSplit(ctx, () => { ctx.beginPath(); ctx.arc(headX, headY, headR, 0, TAU); },
       headX - 0.2 * headR, o.lit, o.shade, headR * 2);
@@ -1017,10 +1075,13 @@
     const hashes = angles.map((_, k) => hash1(o.idx * 13 + k));
     let tallest = 0;
     for (let k = 1; k < 4; k++) if (hashes[k] > hashes[tallest]) tallest = k;
-    const heights = hashes.map((v, k) => k === tallest ? 1.25 * h : mix(0.35 * h, 0.7 * h, v));
+    // r101 poses: pturn leans the points to the right, pflare splays them, psq squashes, pfold draws them in, phunch lowers them (held, no tween)
+    const pt = p.pturn || 0, pf = p.pflare || 0, pq = p.psq || 0, pd = p.pfold || 0, ph = p.phunch || 0;
+    const hm = 1 - 0.25 * pq - 0.15 * pd - 0.2 * ph;
+    const heights = hashes.map((v, k) => (k === tallest ? 1.25 * h : mix(0.35 * h, 0.7 * h, v)) * hm);
     const baseW = 0.14 * h;
     for (let k = 0; k < 4; k++) {
-      const a = angles[k];
+      const a = angles[k] * (1 + 0.6 * pf + 0.2 * pt - 0.7 * pd) + 0.3 * pt;
       const dx = Math.sin(a), dy = -Math.cos(a);
       const nx = Math.cos(a), ny = Math.sin(a);
       const tipX = x + dx * heights[k], tipY = y + dy * heights[k];
@@ -1065,23 +1126,27 @@
     }
 
     // the obelisk: one tall thin upright shard
-    const obH = 0.85 * h;
+    // r101 poses: pturn leans the tip to the right, pflare widens it, psq squashes it, pfold narrows it, phunch lowers it (held, no tween)
+    const pt = p.pturn || 0, pf = p.pflare || 0, pq = p.psq || 0, pd = p.pfold || 0, ph = p.phunch || 0;
+    const obH = 0.85 * h * (1 - 0.25 * pq - 0.15 * pd - 0.2 * ph);
     const apexY = y - 0.1 * h - obH;
     const baseY = y - 0.1 * h;
-    const halfW = 0.06 * h;
+    const halfW = 0.06 * h * (1 + 0.8 * pf + 0.5 * pq - 0.4 * pd);
+    const ax = x + 0.2 * obH * pt;
     const obeliskPts = [
       [x - halfW, baseY], [x + halfW, baseY],
-      [x + halfW * 0.4, apexY + 0.1 * obH], [x, apexY], [x - halfW * 0.4, apexY + 0.1 * obH],
+      [ax + halfW * 0.4, apexY + 0.1 * obH], [ax, apexY], [ax - halfW * 0.4, apexY + 0.1 * obH],
     ];
     litSplit(ctx, obeliskPts, o.lit, o.shade);
 
     // two stubs splayed at the base as a foot
     const footY = y;
     const stubs = [-1, 1];
+    const sp = 1 + 0.5 * pf - 0.5 * pd;
     for (const s of stubs) {
       const stubPts = [
         [x, baseY], [x + s * 0.02 * h, baseY],
-        [x + s * side * 0.22 * h, footY], [x + s * side * 0.14 * h, footY],
+        [x + s * side * 0.22 * h * sp, footY], [x + s * side * 0.14 * h * sp, footY],
       ];
       litSplit(ctx, stubPts, o.lit, o.shade);
     }
@@ -1095,7 +1160,7 @@
     const hatS = 0.25 * obH;
     const mourning = GP.tone("mourning") || { lit: o.lit, mid: o.shade, shade: o.shade };
     const veilFrac = (baseY - apexY) / hatS;
-    GA.draw(ctx, "hat", x, apexY, hatS, Object.assign({}, o._att, {
+    GA.draw(ctx, "hat", ax, apexY, hatS, Object.assign({}, o._att, {
       kind: "veiled", tone: "mourning", plume: 2, plumeTone: "plum", veil: veilFrac, lift: 0,
     }));
   }
@@ -1110,11 +1175,14 @@
   function swarmlingBare(ctx, o, x, y, h, p) {
     const cx = x, cy = y - 0.55 * h;
     const r = Math.max(1.2, 0.05 * h);
+    const spread = p && p.spread != null ? p.spread : 1, bunch = p && p.bunch || 0, lead = p && p.lead != null ? p.lead : 1;
+    // bunch: + toward the disc (left); the orbit centre slides that way and the orbit's width squeezes
+    const bx = cx - bunch * 0.25 * h, sq = 1 - 0.4 * Math.abs(bunch);
     for (let k = 0; k < 12; k++) {
       const ang = G.t * (0.8 + k * 0.13) + k * 2.1;
-      const rad = 0.4 * h * (0.5 + 0.5 * Math.sin(k));
-      const px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
-      circle(ctx, px, py, k === 0 ? r * 3 : r, o.lit);
+      const rad = 0.4 * h * (0.5 + 0.5 * Math.sin(k)) * spread;
+      const px = bx + Math.cos(ang) * rad * sq, py = cy + Math.sin(ang) * rad;
+      circle(ctx, px, py, k === 0 ? r * 3 * lead : r, o.lit);
     }
   }
 
@@ -1144,22 +1212,23 @@
     // the bell: eleven specks hanging still under the mast, one slot
     // snapping dark and back per beat
     const bellCY = mastBaseY + 0.2 * h;
-    const bellW = 0.3 * h;
+    const spread = p && p.spread != null ? p.spread : 1, bunch = p && p.bunch || 0, lead = p && p.lead != null ? p.lead : 1;
+    const bellW = 0.3 * h * spread;
     const r = Math.max(1.2, 0.045 * h);
     const nSpecks = 11;
     const snapSlot = Math.floor((G.t + o.ph) / 0.6) % nSpecks;
     for (let k = 0; k < nSpecks; k++) {
       const u = k / (nSpecks - 1);
-      const px = x + (u - 0.5) * bellW;
+      const px = x + (u - 0.5) * bellW - bunch * 0.12 * h;
       const py = bellCY + Math.abs(u - 0.5) * 0.25 * h;
       const lit = k === snapSlot ? o.shade : o.lit;
-      circle(ctx, px, py, r, lit);
+      circle(ctx, px, py, k === 5 ? r * lead : r, lit);
     }
 
     // the gamp umbrella: bulgy, loosely tied, open overhead, three times the
     // swarm's own width, sagging in eight scallops with a ferrule on top
     const navy = GP.tone("navy") || { lit: o.lit, mid: o.shade, shade: o.shade };
-    const canopyW = 3 * bellW;
+    const canopyW = 3 * 0.3 * h * spread;
     const canopyH = 0.35 * canopyW;
     const dip = 0.06 * canopyW;
     const canopyTopY = mastTopY - 0.1 * h;
@@ -1169,11 +1238,11 @@
     for (let k = 0; k <= nScallop; k++) {
       const u = k / nScallop;
       const rx = x + (u - 0.5) * canopyW;
-      rimPts.push([rx, canopyBotY]);
+      rimPts.push([rx, canopyBotY - (u - 0.5) * bunch * 0.15 * canopyW]);   // bunch tips the rim: + drops the disc (left) side
       if (k < nScallop) {
         const mu = (k + 0.5) / nScallop;
         const mx = x + (mu - 0.5) * canopyW;
-        rimPts.push([mx, canopyBotY + dip]);
+        rimPts.push([mx, canopyBotY + dip - (mu - 0.5) * bunch * 0.15 * canopyW]);
       }
     }
     const canopyPts = [[x, canopyTopY]].concat(rimPts);
@@ -1187,8 +1256,12 @@
   /* 14. mound — a huge low sliding hump with a single big eye */
   function mound(ctx, o, x, y, h, p) {
     const dressed = o.bro ? false : (o.dressed != null ? o.dressed : (O.dressNow ? O.dressNow() : false));
+    const rise = p && p.rise != null ? p.rise : 1, wide = p && p.wide != null ? p.wide : 1;   // r105: height / width scale, foot planted
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(wide, rise); ctx.translate(-x, -y);
     if (dressed && window.GenAttire && window.GenEldPal) moundDressed(ctx, o, x, y, h, p);
     else moundBare(ctx, o, x, y, h, p);
+    ctx.restore();
   }
 
   function moundBare(ctx, o, x, y, h, p) {
@@ -1196,7 +1269,9 @@
     const pts = [];
     for (let i = 0; i <= N; i++) {
       const a = Math.PI + (i / N) * Math.PI;
-      pts.push([x + Math.cos(a) * rx, y + Math.sin(a) * ry]);
+      const up = (p && p.shrug) ? -Math.sin(a) : 0;   // r92: the top of the heap shifts forward a step
+      const pin = 1 - 0.5 * (p && p.point != null ? p.point : 0) * Math.max(0, -Math.sin(a));   // r105: the top points pinch toward the peak
+      pts.push([x + Math.cos(a) * rx * pin + (o.side >= 0 ? 1 : -1) * 0.14 * h * up * ((p && p.shrug) || 0), y + Math.sin(a) * ry]);
     }
     for (let k = 2; k >= 0; k--) {
       const u = k / 2;
@@ -1208,6 +1283,7 @@
       circle(ctx, px, py, mix(0.05 * h, 0.08 * h, hash1(o.idx * 17 + k)), o.shade);
     }
     const face = o.side >= 0 ? 1 : -1;
+    if (p.open) litSplit(ctx, [[x + face * 0.1 * rx, y - 0.2 * h], [x + face * 0.4 * rx, y - 0.2 * h], [x + face * 0.4 * rx, y - 0.08 * h], [x + face * 0.1 * rx, y - 0.08 * h]], o.shade, o.shade);   // r92: a fold opens on the front
     eyeDot(ctx, x + face * 0.5 * rx, y - 0.38 * h, h, p.look, 0.07 * h);
   }
 
@@ -1230,9 +1306,11 @@
     const baseHalf = 0.45 * h;
     const frontBase = [x + face * baseHalf, y];
     const backBase = [x - face * baseHalf, y];
-    const peak = [x + face * 0.18 * h, y - 1.05 * h];
-    const frontCtrl = [x + face * 0.06 * h, y - 0.55 * h];
-    const backCtrl = [x - face * 0.7 * h, y - 0.45 * h];
+    const shr = (p && p.shrug) || 0;   // r92: the hood's peak shifts forward and lifts a step
+    const peak = [x + face * (0.18 + 0.14 * shr) * h, y - (1.05 + 0.06 * shr) * h];
+    const pt = (p && p.point != null ? p.point : 0);   // r105: the hood's peak narrows and sharpens
+    const frontCtrl = [x + face * (0.06 + 0.1 * pt) * h, y - 0.55 * h];
+    const backCtrl = [x - face * (0.7 - 0.4 * pt) * h, y - 0.45 * h];
     const nSeg = 8;
     const bodyPts = [];
     for (let i = 0; i <= nSeg; i++) bodyPts.push(qb(frontBase, frontCtrl, peak, i / nSeg));
@@ -1278,6 +1356,17 @@
     ctx.beginPath();
     ctx.arc(eyeX, eyeY, holeR, 0, TAU);
     ctx.stroke();
+
+    // r92: a window opens in the mantle's front for a held beat, the body showing through
+    if (p && p.open) {
+      const wx = x + face * 0.06 * h, wy = y - 0.52 * h, ww = 0.2 * h, wh = 0.14 * h;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(wx - ww / 2, wy - wh / 2, ww, wh);
+      ctx.clip();
+      litSplit(ctx, bodyPts, o.lit, o.shade);
+      ctx.restore();
+    }
 
     // the sealskin band across the hem's bottom 15%, with a highlight
     // along its lit (left) top edge

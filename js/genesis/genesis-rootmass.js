@@ -113,7 +113,8 @@ window.GenRootMass = (function () {
     const F = frame(W, H, 7), n = Math.floor(Sq * 12 + 1e-6);
     let g = 1, ph = 0, dy = 0;
     if (n === 37) dy = 0.012 * H; else if (n === 38) dy = 0.006 * H;
-    SHUDDER.forEach((s) => { const d = n - Math.round(s * 12); if (d === 0) { g *= 1.03; ph = 1.5; } else if (d === 1) { g *= 1.015; ph = 0.75; } });
+    const nw = Math.floor((window.GenRootStory ? GenRootStory.warp(Sq) : Sq) * 12 + 1e-6);   // r70a: the shudders are story time, the grips real
+    SHUDDER.forEach((s) => { const d = nw - Math.round(s * 12); if (d === 0) { g *= 1.03; ph = 1.5; } else if (d === 1) { g *= 1.015; ph = 0.75; } });
     const gr = window.GenRootStory && GenRootStory.grips;
     if (gr) gr.forEach((s) => { const d = n - Math.floor(s * 12 + 1e-6); if (d === 0 || d === 1) g *= 0.98; });
     if (g === 1 && !ph && !dy) return F;
@@ -247,7 +248,8 @@ window.GenRootMass = (function () {
       }
       // the lit band: sg its side, bf its thickness as a share of the width. The swelling keeps the side it starts on (the arm's),
       // as thick as the arm's band, and thins out before the fork; a ribbon's band follows the light and thins to nothing at each turn
-      const s1 = (cs[1].nx + cs[1].ny) < 0 ? 1 : -1;
+      // r103i: the swelling's band takes the arm's side at the wrist (back.lx, ly: the unit from the arm's centre to its lit edge)
+      const s1 = back && back.lx !== undefined ? (cs[1].nx * back.lx + cs[1].ny * back.ly >= 0 ? 1 : -1) : (cs[1].nx + cs[1].ny) < 0 ? 1 : -1;
       cs.forEach((q) => {
         const f = q.nx + q.ny, l = loc(q.x, q.y);
         q.sg = one ? s1 : f < 0 ? 1 : -1;
@@ -301,8 +303,8 @@ window.GenRootMass = (function () {
     const pts = via ? [sk].concat(bl ? bl.pts : via.length === undefined ? [via] : via, [Wr]).map((p) => ({ x: p.x, y: p.y })) : route(W, H, g, sock, T, d, U);
     // r54: the hand faces the way the arm arrives (hd, from the last route point to T) and the wrist sits inside the
     // hand's back lump at local (WA, -0.05) (clear of its hole), so arm and hand join; a lead-in at a 1.5 makes the arm arrive straight
-    const WA = 0.74, n = pts.length, lw = pts[n - 2], hl = Math.hypot(T.x - lw.x, T.y - lw.y);
-    const hd = bl ? bl.hd : hl >= U ? { x: (T.x - lw.x) / hl, y: (T.y - lw.y) / hl } : d;
+    const WA = 0.74, n = pts.length; let lw = pts[n - 2], hl = Math.hypot(T.x - lw.x, T.y - lw.y);
+    let hd = bl ? bl.hd : hl >= U ? { x: (T.x - lw.x) / hl, y: (T.y - lw.y) / hl } : d;
     const at = (a, b) => ({ x: T.x - hd.x * a * U - hd.y * b * U, y: T.y - hd.y * a * U + hd.x * b * U });
     pts[n - 1] = at(WA, -0.05);
     // blend mode: the lead-in is always added, never behind the last interior point
@@ -344,16 +346,21 @@ window.GenRootMass = (function () {
     for (let k = 0; k < m; k++) { const e = edge(base[k], 0.5); k ? ctx.lineTo(e[0], e[1]) : ctx.moveTo(e[0], e[1]); }
     for (let k = m - 1; k >= 0; k--) { const e = edge(base[k], -0.5); ctx.lineTo(e[0], e[1]); }
     ctx.closePath(); ctx.fill();
-    // lit band on the side facing the upper-left light; where the lit side switches it jumps
+    // lit band on the side facing the upper-left light
     // r54: one polygon per run of segments lit on the same side (no seams or ticks between per-segment quads)
+    // r103i: the band never changes sides along the arm: it keeps the side the arm's first 0.3 of its full length faces the light by
+    // (taken on the whole curve, so growth does not move it), full thickness to the wrist, and the hand's swelling carries it on
     ctx.fillStyle = lit;
-    const sgOf = (q) => ((q.nx + q.ny) < 0 ? 1 : -1);
+    let ke = 0;
+    while (ke < cs.length - 1 && cum[ke] < 0.3 * L) ke++;
+    const asg = ((cs[ke].x - cs[0].x) - (cs[ke].y - cs[0].y)) < 0 ? 1 : -1, sgOf = () => asg;
+    base.forEach((q) => { q.bf = 0.35; });
     for (let k0 = 0, k = 1; k < m; k++) {
       const sg = sgOf(base[k0]);
       if (k < m - 1 && sgOf(base[k]) === sg) continue;
       ctx.beginPath();
       for (let j = k0; j <= k; j++) { const e = edge(base[j], 0.5 * sg); j > k0 ? ctx.lineTo(e[0], e[1]) : ctx.moveTo(e[0], e[1]); }
-      for (let j = k; j >= k0; j--) { const e = edge(base[j], 0.15 * sg); ctx.lineTo(e[0], e[1]); }
+      for (let j = k; j >= k0; j--) { const e = edge(base[j], (0.5 - base[j].bf) * sg); ctx.lineTo(e[0], e[1]); }
       ctx.closePath(); ctx.fill();
       k0 = k;
     }
@@ -381,11 +388,11 @@ window.GenRootMass = (function () {
     // r58: the hand's swelling starts on the arm itself: its waved centre and width 0.42 U (r59, was 0.28) before the drawn end
     let kb = m - 1;
     while (kb > 0 && base[m - 1].s - base[kb].s < 0.42 * U) kb--;
-    const back = { x: base[kb].wx, y: base[kb].wy, w: base[kb].w };
+    const back = { x: base[kb].wx, y: base[kb].wy, w: base[kb].w, lx: base[kb].nx * asg, ly: base[kb].ny * asg };
     if (grow >= 3) splitHand(ctx, T.x, T.y, hd.x, hd.y, open, U, R, lit, shade, back, curl);
     // r54: the growing tip's closed hand puts its local (WA, -0.05) on the drawn end, as the whole arm does
     else if (tip) splitHand(ctx, tip.x + (tip.ux * WA - tip.uy * 0.05) * U, tip.y + (tip.uy * WA + tip.ux * 0.05) * U, tip.ux, tip.uy, 1, U, R, lit, shade, back, curl);
-    return { pts };
+    return { pts, hd };
   }
 
   return { draw, owns, sockets, pose, tones, arm, route, SNAPS, KIND };

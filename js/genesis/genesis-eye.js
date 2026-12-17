@@ -31,6 +31,25 @@ window.GenEye = (function () {
   let pileCut = 0;
   function setPileCut(k) { pileCut = Math.max(0, k | 0); }
 
+  /* r70b1: the story's carries lift dots off the pile; the cut keeps at least six back (the six it carries), and the carried ones
+     (the top survivors, one per carry) are not drawn from the grip tick. pileTaken: how many have been lifted. */
+  let pileTaken = 0;
+  function setPileTaken(k) { pileTaken = Math.max(0, k | 0); }
+  // how many dots (by rank, from the bottom) survive a cut of c rows
+  function keepN(n, W, H, c) {
+    if (c <= 0) return n;
+    const caps = pileLayout(n, W, H).caps;
+    let k = 0;
+    for (let r = 0; r < caps.length - c; r++) k += caps[r];
+    return Math.min(n, Math.max(6, k));
+  }
+  // the pile slot of the j-th carried dot (the top survivor of the full cut of 8 rows, then the next below)
+  function pileCarry(W, H, j) {
+    const n = window.GenSoup ? GenSoup.finalReds(W, H).length : 0;
+    if (n === 0) return { x: W * 0.5, y: H * PAL.floor };
+    return pileSlot(Math.max(0, keepN(n, W, H, 8) - 1 - j), n, W, H);
+  }
+
   /* the grey pile: one squat mound centred at K = (0.5 W, 0.84 H), rows
      stacked bottom-up, row 0 (bottom, widest) holds the most dust, each
      row above tapers toward a point, floor of 1 per row; wider than tall */
@@ -272,10 +291,7 @@ window.GenEye = (function () {
 
     /* the settled pile (t >= 99), one dot */
     function pileDot(i) {
-      if (pileCut > 0) {
-        const pr = pileRow(rank[i], n, W, H);
-        if (pr.row >= pr.rows - pileCut) return;
-      }
+      if (rank[i] >= keepN(n, W, H, pileCut) - pileTaken) return;
       const slot = pileSlot(rank[i], n, W, H);
       GenSoup.shaded(ctx, slot.x, slot.y, items[i].r * 0.8, PAL.dust, PAL.dustShade, m);
     }
@@ -308,10 +324,7 @@ window.GenEye = (function () {
         gx = it.x + (slot.x - it.x) * frac;
         gy = floorY + (slot.y - floorY) * frac;
       }
-      if (settled && pileCut > 0) {
-        const pr = pileRow(rank[i], n, W, H);
-        if (pr.row >= pr.rows - pileCut) continue;
-      }
+      if (settled && rank[i] >= keepN(n, W, H, pileCut) - pileTaken) continue;
       GenSoup.shaded(ctx, gx, gy, it.r * 0.8, PAL.dust, PAL.dustShade, m);
     }
 
@@ -364,5 +377,5 @@ window.GenEye = (function () {
     if (!noStar) drawPowerPoint(ctx, P.x, P.y, m, t);
   }
 
-  return { draw, drawPile, drawPowerPoint, pile, pool, setPileCut };
+  return { draw, drawPile, drawPowerPoint, pile, pool, setPileCut, setPileTaken, pileCarry };
 })();

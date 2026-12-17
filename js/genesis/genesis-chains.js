@@ -51,7 +51,7 @@ window.GenChains = (function () {
   // ---- ROUGH r3: everything happens inside the grey circle (the circle beat's disc).
   // One scene for chains (T 0..8) and corrupt (T 8..14.5): push into the disc, the universe dots
   // branch (grey, blue, red), a hand plucks red ones, a red mass presses the rim, pull out, cracks.
-  const CIRCLE_END = 7.5, CRACK = "#2a0a10", HAND = "#a3948f", HAND_L = "#cfc3bd";
+  const CIRCLE_END = 11.75, CRACK = "#2a0a10", HAND = "#a3948f", HAND_L = "#cfc3bd";
   const q12 = (v) => Math.floor(v * 12 + 1e-6) / 12;
   let sc = null, scKey = "", inThin = null, darkKeep = false;
 
@@ -200,7 +200,7 @@ window.GenChains = (function () {
     flatNow = false;
     if (!W || !H) return;
     // r50a: one story clock at 1x, the circle beat's own frame (the old camera scene below is kept, unused)
-    if (window.GenCircle) { GenCircle.draw(ctx, W, H, Math.min(22, CIRCLE_END + (reduced ? 14.5 : Math.max(0, T))), false); return; }
+    if (window.GenCircle) { GenCircle.draw(ctx, W, H, Math.min(40.5, CIRCLE_END + (reduced ? 28.75 : Math.max(0, T))), false); return; }
     if (reduced) T = 14.5;
     if (T < 0) T = 0;
     const key = W + "x" + H;

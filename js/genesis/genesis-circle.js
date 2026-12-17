@@ -205,8 +205,9 @@ window.GenCircle = (function () {
     // r53: grows to about 2x (cap 2.0; r52b capped 3.2); the S 6.0 growth is spread over 6.0, 6.25, 6.5
     // r52 fix A: the ONE star (the eye's, which no longer draws its own here) opens at the eye's spot and size,
     // hops to P in three held steps (S 1.0, 1.25, 1.5), then grows from the eye's size with no drop; rays held still (t 99)
-    const sc = Math.min(2.0, 1 + 0.6 * clamp((Math.floor(t / 0.25) * 0.25 - 3.4) / 4.0, 0, 1) + (window.GenRootStory ? GenRootStory.starBump(t) : 0));
-    const tab = t < 5.5 ? 0.012 : t < 6.0 ? 0.02 : t < 6.25 ? 0.0235 : t < 6.5 ? 0.029 : 0.034;
+    const ts = window.GenRootStory ? GenRootStory.warp(t) : t;   // r70a: the growth ramp runs on the story's clock, the bumps on their own (starBump)
+    const sc = Math.min(2.0, 1 + 0.6 * clamp((Math.floor(ts / 0.25) * 0.25 - 3.4) / 4.0, 0, 1) + (window.GenRootStory ? GenRootStory.starBump(t) : 0));
+    const tab = ts < 5.5 ? 0.012 : ts < 6.0 ? 0.02 : ts < 6.25 ? 0.0235 : ts < 6.5 ? 0.029 : 0.034;
     const hop = t < 1.0 ? 0 : t < 1.25 ? 1 / 3 : t < 1.5 ? 2 / 3 : 1;
     const x = lerp(geo.E.x, geo.P.x, hop), y = lerp(geo.E.y, geo.P.y, hop);
     if (window.GenEye) {
@@ -290,25 +291,26 @@ window.GenCircle = (function () {
 
   function draw(ctx, W, H, t, reduced) {
     if (!W || !H) return;
-    if (reduced) t = 22;
+    if (reduced) t = 40.5;
     if (t < 0) t = 0;
-    if (t > 22) t = 22;
+    if (t > 40.5) t = 40.5;   // r70a: the story's real length (story 22)
 
     const key = W + "x" + H;
     if (key !== geoKey) { geoKey = key; build(W, H); }
     if (!geo) return;
 
+    const tw = window.GenRootStory ? GenRootStory.warp(t) : t;   // r70a: the old ones' dress clock runs on the story's clock
     const arcCount = t >= 2.0 ? clamp(Math.floor((t - 2.0) / 0.15) + 1, 0, 8) : 0;
 
-    if (window.GenEye) { try { GenEye.setPileCut(arcCount); } catch (e) { /* skip cut */ } }
+    if (window.GenEye) { try { GenEye.setPileCut(arcCount); GenEye.setPileTaken(window.GenRootStory ? GenRootStory.taken(t) : 0); } catch (e) { /* skip cut */ } }
     if (window.GenRoles) {
-      try { GenRoles.draw(ctx, W, H, 99, reduced, t >= 11 ? t - 11 : -1, t); if (window.GenRootMass) GenRootMass.draw(ctx, W, H, t, reduced); }
+      try { GenRoles.draw(ctx, W, H, 99, reduced, tw >= 11 ? tw - 11 : -1, t); if (window.GenRootMass) GenRootMass.draw(ctx, W, H, t, reduced); }
       catch (e) { /* skip backdrop */ }
       finally {
-        if (window.GenEye) { try { GenEye.setPileCut(0); } catch (e) { /* skip cut */ } }
+        if (window.GenEye) { try { GenEye.setPileCut(0); GenEye.setPileTaken(0); } catch (e) { /* skip cut */ } }
       }
     } else if (window.GenEye) {
-      try { GenEye.setPileCut(0); } catch (e) { /* skip cut */ }
+      try { GenEye.setPileCut(0); GenEye.setPileTaken(0); } catch (e) { /* skip cut */ }
     }
 
     if (t >= 3.0) {

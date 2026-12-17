@@ -236,7 +236,7 @@ window.GenOld = (function () {
     const sd = (o.idx || 0) + 1;
     const tl = (G.t || 0) + sd * 1.37;
     // up to walk: distance rolled from the standing spot (plus the standing spot's offset from splitU), so the gait never runs backwards; after: world x, so the camera drift doesn't slide the feet
-    const phase = (G.beat <= G.idxOf("walk") ? Math.abs(STAND[o.kind].u - splitU) * W + Math.abs(x - sx(STAND[o.kind].u)) : Math.abs(x + G.cam * W - (splitU * W + W * 0.5))) * 0.045 * o.gait;
+    let phase = (G.beat <= G.idxOf("walk") ? Math.abs(STAND[o.kind].u - splitU) * W + Math.abs(x - sx(STAND[o.kind].u)) : Math.abs(x + G.cam * W - (splitU * W + W * 0.5))) * 0.045 * o.gait;
     const isFlyer = o.move === "fly";
     if (isFlyer) y = deckY - o.airY * H + Math.sin(G.t * 1.1 + o.ph) * 0.03 * H * smooth(clamp((emerge - 8.4 - GenTitanFight.ADD) / 1.0, 0, 1));
     else y = deckY - 2 + STAND[o.kind].lane * 0.012 * H;
@@ -251,12 +251,15 @@ window.GenOld = (function () {
     const rootId = G.BEATS[G.beat].id;
     if (o.side > 0 && flesh && (rootId === "root" || rootId === "enter")) {
       const T = rootId === "root" ? G.secs("root") : G.BEATS[G.idxOf("root")].dur + G.secs("enter");
-      const u = G.reduced ? 0 : smooth(clamp((T - 3.0) / (G.BEATS[G.idxOf("root")].dur + 2.6 - 3.0), 0, 1));
-      const baseX = r => mix(sx(r.side * (0.15 + 0.08 * hash1(r.idx * 7 + 1))), sx(ROOT_U - 0.06 - 0.10 * hash1(r.idx * 13 + 3)), clamp(walk * (0.70 + 0.14 * r.gait), 0, 1));
-      let lead = -Infinity;
-      for (const r of ROSTER) if (r.side > 0 && !CUT[r.kind]) lead = Math.max(lead, baseX(r));
-      const tx = (flesh.cx - flesh.rx - 0.03 * W) - 0.6 * (lead - baseX(o));
-      x = mix(x, tx, u);
+      const u = G.reduced ? 0 : clamp((T - 3.0) / (G.BEATS[G.idxOf("root")].dur + 2.6 - 3.0), 0, 1);   // linear: one steady pace for all
+      // the walk's line, fixed in the world: the leader at 850 px of a 1920 frame at root's camera, the rest behind it at the walk's spacing
+      let leadU = -Infinity;
+      for (const r of ROSTER) if (r.side > 0 && !CUT[r.kind] && r.move !== "fly") leadU = Math.max(leadU, STAND[r.kind].u);
+      const lineX = sx(ROOT_U - 1 + 850 / 1920);
+      const D = (flesh.cx - flesh.rx - 0.03 * W) - lineX;
+      x = lineX - 0.62 * (leadU - STAND[o.kind].u) * W + D * u;
+      if (isFlyer) x += 0.012 * W * Math.sin(G.t * 0.5 + o.ph) * smooth(clamp((emerge - 8.4 - GenTitanFight.ADD) / 1.0, 0, 1));
+      phase += D * u * 0.045 * (o.kind === "roller" ? 1 : 1.5) * o.gait;   // steps per body length of the walk (bodies 1.5x there); the roller turns by distance / (radius * scale), so it takes the plain distance
     } else if (o.side > 0 && flesh && cling > 0.05) {
       const ca = o.clingAng + G.t * o.spin * (1 - 0.85 * still);
       const bite = mix(1.08, 0.86, clamp(cling * 1.4, 0, 1));
@@ -308,7 +311,7 @@ window.GenOld = (function () {
       const Pt = 6 + 3 * hash1a(sd * 7.1);
       if (!dressHold && (tl % Pt) < 0.08 && p.e >= 0.85 && !held) {
         const tw = Math.sin(Math.PI * (tl % Pt) / 0.08);
-        const tk = G.beat === G.idxOf("walk") ? 1 - clamp(G.secs("walk") / 0.8, 0, 1) : 1;   // off while walking, faded in from the beat change
+        const tk = G.beat === G.idxOf("walk") ? 1 - clamp(G.secs("walk") / 0.8, 0, 1) : rootId === "root" ? 1 - clamp((G.secs("root") - 2.2) / 0.4, 0, 1) : rootId === "enter" ? 0 : 1;   // off while walking, faded in from the beat change; off again from root 2.2 to 2.6 s through enter
         p.x += 0.02 * H * tw * tw * tk * (hash1a(sd * 3.3) - 0.5 < 0 ? -1 : 1);
         p.rot += 0.04 * tw * tw * tk;
       }
@@ -475,7 +478,7 @@ window.GenOld = (function () {
 
   function gentlemanBare(ctx, o, x, y, h, p) {
     const phase = isFinite(p.phase) ? p.phase : 0;
-    const kneel = p.kneel || 0;
+    const kneel = p.kneel || 0, a = p.arm || 0;
     const lower = kneel * 0.18 * h;
     ctx.lineCap = "round"; ctx.lineJoin = "round";
 
@@ -516,8 +519,8 @@ window.GenOld = (function () {
       const side = k === 0 ? -1 : 1;
       const shX = x + side * 0.10 * h;
       const sw = -Math.sin(phase + k * Math.PI);
-      const handX = shX + 0.05 * h * sw;
-      const handY = y - 0.36 * h - lower;
+      const handX = k === 1 ? mix(shX + 0.05 * h * sw, x + 0.38 * h, a) : shX + 0.05 * h * sw;
+      const handY = k === 1 ? mix(y - 0.36 * h - lower, y - 1.06 * h - lower, a) : y - 0.36 * h - lower;
       litSplit(ctx, [
         [shX - 0.025 * h, shY], [shX + 0.025 * h, shY],
         [handX + 0.025 * h, handY], [handX - 0.025 * h, handY],
@@ -579,6 +582,8 @@ window.GenOld = (function () {
     const caneTipX = Math.max(x + 0.20 * h, hemRightX + 0.03 * h);
     const caneTipY = y - lower;
     const gripX = caneTipX, gripY = caneTipY - 1.1 * sCane;
+    const a = p.arm || 0, cn = (p.cane || 0) * Math.PI / 180, tp = p.tap || 0;
+    const gX = mix(gripX, x + 0.30 * h, a), gY = mix(gripY, y - 0.86 * h - lower, a) - 0.05 * h * tp;
 
     // back arm, behind everything
     Paint.poly(ctx, [
@@ -592,18 +597,18 @@ window.GenOld = (function () {
     GA.draw(ctx, "trousers", x, waistY, sTrouser, Object.assign({}, att.trousers, { sq }));
     ctx.save(); ctx.translate(x, 0); ctx.scale(COAT_NARROW, 1); ctx.translate(-x, 0); GA.draw(ctx, "coat", x, neckY, sCoat, att.coat); ctx.restore(); // tall and thin, not a bell
     GA.draw(ctx, "watch", x + 0.01 * h, y - 0.52 * h - lower, 0.06 * h, att.watch);
-    GA.draw(ctx, "cane", caneTipX, caneTipY, sCane, att.cane);
+    ctx.save(); ctx.translate(gX, gY); ctx.rotate(cn); ctx.translate(-gX, -gY); GA.draw(ctx, "cane", gX, gY + 1.1 * sCane, sCane, att.cane); ctx.restore();
 
     // front arm, reaching forward to the cane
     Paint.poly(ctx, [
       [x + 0.09 * h - 0.015 * h, shArmY], [x + 0.09 * h + 0.015 * h, shArmY],
-      [gripX + 0.015 * h, gripY], [gripX - 0.015 * h, gripY],
+      [gX + 0.015 * h, gY], [gX - 0.015 * h, gY],
     ]);
     ctx.fillStyle = armLit; ctx.fill();
 
-    GA.draw(ctx, "glove", gripX, gripY, 0.045 * h, att.glove);
-    if (p && p.gest > 0) {
-      const k = Math.sin(Math.PI * p.gest);
+    GA.draw(ctx, "glove", gX, gY, 0.045 * h, att.glove);
+    const k = p.hat !== undefined ? p.hat : (p.gest > 0 ? Math.sin(Math.PI * p.gest) : 0);
+    if (k > 0) {
       ctx.save();
       ctx.translate(x, brimY);
       ctx.rotate(-0.35 * k);
@@ -750,6 +755,9 @@ window.GenOld = (function () {
     // the kite rocks over its foot, pivoting from point to point as it goes
     if (G.reduced || h <= 0) return blinkerBody(ctx, o, x, y, h, p);
     ctx.save();
+    // r102: bh height, bw width, bl top lean (+ toward the disc, to its left), all about the foot (held poses from genesis-roles.js)
+    const bh = p.bh || 1, bw = p.bw || 1, bl = p.bl || 0;
+    if (bh !== 1 || bw !== 1 || bl) { ctx.translate(x, y); ctx.transform(bw, 0, 0.25 * bl, bh, 0, 0); ctx.translate(-x, -y); }
     ctx.translate(x, y);
     ctx.rotate(0.1 * Math.sin(p.phase * 0.8));
     ctx.translate(-x, -y);
@@ -768,7 +776,7 @@ window.GenOld = (function () {
       [x, y - pu(o, 0.5, 0.64) * h], [x + pu(o, 0.12, 0.10) * h, y - pu(o, 0.25, 0.22) * h],
       [x, y], [x - pu(o, 0.12, 0.10) * h, y - pu(o, 0.25, 0.22) * h],
     ], o.lit, o.shade);
-    if (p.sy < 0.15) {
+    if (p.sy < 0.15 || (!G.reduced && p.bs)) {
       ctx.fillStyle = "rgba(221,221,221,0.6)";
       ctx.fillRect(x - 0.25 * h, y - 0.26 * h, 0.5 * h, 0.02 * h);
     }
@@ -786,7 +794,7 @@ window.GenOld = (function () {
 
     // the pale blink bar, now up at 0.7h
     ctx.fillStyle = "rgba(221,221,221,0.6)";
-    ctx.fillRect(x - 0.25 * h, y - 0.72 * h, 0.5 * h, 0.02 * h);
+    ctx.fillRect(x - 0.25 * h, y - 0.72 * h, 0.5 * h, (!G.reduced && p.bs ? 0.006 : 0.02) * h);   // r102: bs shut snaps it to a thin line
 
     // bowler: crown 2x the neck width, dome 0.5x the crown wide tall
     const neckW = 0.08 * h, crownW = 2 * neckW;
@@ -801,29 +809,35 @@ window.GenOld = (function () {
 
   function roller(ctx, o, x, y, h, p) {
     const dressed = o.bro ? false : (o.dressed != null ? o.dressed : dressNow());
+    // r102: rsq 1 rest squashes it flatter and wider about its foot (held poses from genesis-roles.js)
+    const sq = !G.reduced && p.rsq ? p.rsq : 1;
+    ctx.save();
+    if (sq !== 1) { ctx.translate(x, y); ctx.scale(1 + (1 - sq) * 0.6, sq); ctx.translate(-x, -y); }
     if (dressed && window.GenAttire && window.GenEldPal) rollerDressed(ctx, o, x, y, h, p);
     else rollerBare(ctx, o, x, y, h, p);
+    ctx.restore();
   }
 
   function rollerBare(ctx, o, x, y, h, p) {
     const rBase = pu(o, 0.20, 0.17) * h, rTip = pu(o, 0.35, 0.43) * h, rDisc = pu(o, 0.12, 0.10) * h;
     // rolls on its tips: turn = distance / contact radius, the hub dipping between points
-    const rot = G.reduced ? 0 : (o.side >= 0 ? 1 : -1) * (p.phase / (0.045 * o.gait)) / (0.92 * rTip * (p.scale || 1));
-    const cx = x, cy = y - rTip * (G.reduced ? 1 : 0.96 + 0.04 * Math.cos(8 * rot));
+    const rot = G.reduced ? 0 : (o.side >= 0 ? 1 : -1) * (p.phase / (0.045 * o.gait)) / (0.92 * rTip * (p.scale || 1)) + (G.reduced ? 0 : (p.rtw || 0) * Math.PI / 180);
+    const rT = G.reduced ? rTip : rTip * (p.rpt || 1);   // r102: points length (tip radius)
+    const cx = x, cy = y - rT * (G.reduced ? 1 : 0.96 + 0.04 * Math.cos(8 * rot));
     const halfA = Math.asin(0.3); // 0.06h base half-width on a 0.20h circle
     const trace = () => {
       ctx.beginPath();
       for (let k = 0; k < 8; k++) {
         const a = rot + (k / 8) * TAU;
         ctx.moveTo(cx + Math.cos(a - halfA) * rBase, cy + Math.sin(a - halfA) * rBase);
-        ctx.lineTo(cx + Math.cos(a) * rTip, cy + Math.sin(a) * rTip);
+        ctx.lineTo(cx + Math.cos(a) * rT, cy + Math.sin(a) * rT);
         ctx.lineTo(cx + Math.cos(a + halfA) * rBase, cy + Math.sin(a + halfA) * rBase);
         ctx.closePath();
       }
       ctx.moveTo(cx + rDisc, cy);
       ctx.arc(cx, cy, rDisc, 0, TAU);
     };
-    litShade(ctx, trace, cx - rTip + 0.4 * 2 * rTip, o.lit, o.shade);
+    litShade(ctx, trace, cx - rT + 0.4 * 2 * rT, o.lit, o.shade);
   }
 
   // the star wheel stopped: one point grown into a peg leg planted on the
@@ -835,6 +849,7 @@ window.GenOld = (function () {
     const rBase = 0.20 * h;
     const crestW = 0.14 * h;
     const cx = x, cy = y - 0.5 * h;
+    const cpt = G.reduced ? 1 : (p.rpt || 1);   // r102: crest spike length and fan spread
     const trace = () => {
       ctx.beginPath();
       // peg leg: one point stretched down to the deck
@@ -843,9 +858,9 @@ window.GenOld = (function () {
       ctx.closePath();
       // crest fan: the other seven, closed into a narrow upward cluster
       for (let k = 0; k < 7; k++) {
-        const a = -Math.PI / 2 + (k / 6 - 0.5) * 0.7;
+        const a = -Math.PI / 2 + (k / 6 - 0.5) * 0.7 * cpt;
         ctx.moveTo(cx + Math.cos(a - 0.05) * rBase * 0.4, cy + Math.sin(a - 0.05) * rBase * 0.4);
-        ctx.lineTo(cx + Math.cos(a) * 0.35 * h, cy + Math.sin(a) * 0.35 * h);
+        ctx.lineTo(cx + Math.cos(a) * 0.35 * h * cpt, cy + Math.sin(a) * 0.35 * h * cpt);
         ctx.lineTo(cx + Math.cos(a + 0.05) * rBase * 0.4, cy + Math.sin(a + 0.05) * rBase * 0.4);
         ctx.closePath();
       }
@@ -874,19 +889,22 @@ window.GenOld = (function () {
   }
 
   function eyeCreatureBare(ctx, o, x, y, h, p) {
-    const r = 0.36 * h;
+    const op = p.open != null ? p.open : 1, pu = p.pupil != null ? p.pupil : 1;   // r104: the eye's job poses (genesis-roles.js eyePose)
+    const r = 0.36 * h * (op > 1 ? 1 + (op - 1) * 0.4 : 1);
+    const gap = op < 1 ? (1 - op) * 0.9 : 0;   // the arc's ends pinch in from top and bottom toward shut
     ctx.lineCap = "butt";
     ctx.lineWidth = 0.08 * h;
     ctx.strokeStyle = o.lit;
-    ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 0.5 + gap, Math.PI * 1.5 - gap); ctx.stroke();
     ctx.strokeStyle = o.shade;
-    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI * 0.5 + gap, Math.PI * 0.5 - gap); ctx.stroke();
     const dir = p.look >= x ? 1 : -1;
-    const pupilX = x + dir * 0.10 * h;
-    circle(ctx, pupilX, y, 0.16 * h, o.shade);
+    const pd = 0.103 * h * (p.px != null ? p.px : 1);   // r108b: 0.4 of the ring's radius at px 1.4, up and toward the disc
+    const pupilX = x + dir * pd * 0.82, pupilY = y - pd * 0.57;
+    circle(ctx, pupilX, pupilY, 0.16 * h * pu, o.shade);
     ctx.lineWidth = 0.02 * h;
     ctx.strokeStyle = "rgba(202,202,202,0.7)";
-    ctx.beginPath(); ctx.arc(pupilX, y, 0.17 * h, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(pupilX, pupilY, 0.17 * h * pu, 0, TAU); ctx.stroke();
   }
 
   // the eye transformed: an upright almond body with a heavy drooping lid,
@@ -911,8 +929,9 @@ window.GenOld = (function () {
 
     // heavy lid: a cap following the almond's own top outline, closed
     // with a straight drooping lower edge
-    const lidY = y - 0.13 * h;
-    const cosT = 0.13 / 0.31, sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
+    const op = p.open != null ? p.open : 1, pu = p.pupil != null ? p.pupil : 1;   // r104: the eye's job poses (genesis-roles.js eyePose)
+    const lidY = y - 0.13 * h + (1 - op) * 0.2 * h;
+    const cosT = (y - lidY) / (0.31 * h), sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
     const halfW = 0.22 * h * sinT * (1 - 0.15 * cosT * cosT);
     const rotated = pts.slice(N / 2).concat(pts.slice(0, N / 2));
     const lidArc = rotated.filter((pt) => pt[1] < lidY);
@@ -923,8 +942,8 @@ window.GenOld = (function () {
     Paint.poly(ctx, lidPoly); ctx.fillStyle = o.shade; ctx.fill();
 
     // pupil: a vertical slit diamond, inside the almond, below the lid
-    const pupilX = x + dir * 0.08 * h, pupilY = y + 0.03 * h;
-    const pw = 0.035 * h, ph2 = 0.15 * h;
+    const pupilX = x + dir * 0.08 * h * (p.px != null ? p.px : 1), pupilY = y + 0.03 * h;
+    const pw = 0.035 * h * pu, ph2 = 0.15 * h;
     Paint.poly(ctx, [[pupilX, pupilY - ph2], [pupilX + pw, pupilY], [pupilX, pupilY + ph2], [pupilX - pw, pupilY]]);
     ctx.fillStyle = "rgba(16,16,16,0.9)"; ctx.fill();
 
@@ -984,17 +1003,24 @@ window.GenOld = (function () {
 
   function massBare(ctx, o, x, y, h, p) {
     const cx = x, cy = y - 0.30 * h;
-    const faceAng = o.side >= 0 ? 0 : Math.PI;
+    const held = p && p.held;   // r92: in the story the body holds still and snaps between poses (bristle, hunch, lift, turn)
+    const faceAng = (o.side >= 0 || (held && p.turn)) ? 0 : Math.PI;
     const N = 14;
+    const fi = Math.round(faceAng / TAU * N) % N;
     const pts = [];
     for (let i = 0; i < N; i++) {
       const th = (i / N) * TAU;
-      const r = 0.30 * h * (1 + pu(o, 0.22, 0.30) * Math.sin(3 * th + G.t * 0.9 + o.ph) + 0.12 * Math.sin(5 * th - G.t * 1.3))
-        + 0.12 * h * Math.max(0, Math.cos(th - faceAng)) * (0.5 + 0.5 * Math.sin(G.t * 2));
-      const px = cx + Math.cos(th) * r;
-      const py = Math.min(cy + Math.sin(th) * r, y);
+      let r = held
+        ? 0.30 * h * (1 + 0.22 * Math.sin(3 * th + o.ph) + 0.12 * Math.sin(5 * th)) + 0.09 * h * (1 + 0.8 * (p.turn || 0)) * Math.max(0, Math.cos(th - faceAng))
+        : 0.30 * h * (1 + pu(o, 0.22, 0.30) * Math.sin(3 * th + G.t * 0.9 + o.ph) + 0.12 * Math.sin(5 * th - G.t * 1.3))
+          + 0.12 * h * Math.max(0, Math.cos(th - faceAng)) * (0.5 + 0.5 * Math.sin(G.t * 2));
+      if (held) r += (i % 2 ? 0.12 * h * p.bristle : 0) + (i === 10 || i === 11 ? 0.22 * h * p.lift : 0);
+      if (held && p.reach != null) r += 0.5 * h * p.reach * (i === fi ? 1 : (i === (fi + 1) % N || i === (fi + N - 1) % N) ? 0.35 : 0);   // r106: a tapered limb toward the root mass
+      const px = cx + Math.cos(th) * r * (held ? 1 + 0.10 * p.hunch : 1);
+      const py = Math.min(cy + Math.sin(th) * r * (held ? 1 - 0.22 * p.hunch : 1) + (held ? 0.30 * h * 0.22 * p.hunch : 0), y);
       pts.push([px, py]);
     }
+    if (held && p.size != null && p.size !== 1) pts.forEach((q) => { q[0] = x + (q[0] - x) * p.size; q[1] = y + (q[1] - y) * p.size; });
     litSplit(ctx, pts, o.lit, o.shade);
     if (o.bro) for (let i = 0; i < 2; i++) {
       const ha = o.ph + i * 2.4 + G.t * 0.4;
@@ -1025,6 +1051,17 @@ window.GenOld = (function () {
   function massDressed(ctx, o, x, y, h, p) {
     if (h <= 0) return;
     const side = o.side != null ? o.side : 1;
+    // r106: in the roles story the pose scales it about the foot, bristles it, leans its head out and puts out a limb
+    const held = !!(p && p.held);
+    const bri = held ? p.bristle || 0 : 0, lft = held ? p.lift || 0 : 0, trn = held ? p.turn || 0 : 0, rch = held ? p.reach || 0 : 0, hun = held ? p.hunch || 0 : 0;
+    const siz = held && p.size != null ? p.size : 1;
+    if (held) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(siz * (1 + 0.15 * hun), siz * (1 - 0.25 * hun));
+      ctx.translate(-x, -y);
+    }
+    const hdx = 0.10 * h * lft, hdy = -0.06 * h * lft;
 
     // pear column: 0.52h wide base, pinched to 0.26h at the neck (y-0.70h),
     // topped with a round head
@@ -1035,7 +1072,7 @@ window.GenOld = (function () {
       const hw = (0.52 - (0.52 - 0.26) * (t / 0.70)) * 0.5 * h;
       const py = Math.min(y - t * h, y);
       const wob = 0.02 * h * Math.sin(3 * t + G.t * 0.9 + o.ph);
-      pts.push([x - hw + wob, py]);
+      pts.push([x - hw + wob - (i % 2 ? 0.09 * h * bri : 0), py]);
     }
     // round head: a semicircle-ish arc of 8 points, left neck side over
     // the top to right neck side
@@ -1043,19 +1080,24 @@ window.GenOld = (function () {
     for (let i = 0; i <= 7; i++) {
       const t = i / 7;
       const ang = -Math.PI + t * Math.PI;
-      pts.push([headArcCx + headArcR * Math.cos(ang), headArcCy + headArcR * Math.sin(ang)]);
+      const hr = headArcR + (i % 2 ? 0.06 * h * bri : 0);
+      pts.push([headArcCx + hr * Math.cos(ang) + hdx, headArcCy + hr * Math.sin(ang) + hdy]);
     }
     for (let i = 7; i >= 0; i--) {
       const t = i / (N / 2);
       const hw = (0.52 - (0.52 - 0.26) * (t / 0.70)) * 0.5 * h;
       const py = Math.min(y - t * h, y);
       const wob = 0.02 * h * Math.sin(3 * t + G.t * 0.9 + o.ph);
-      pts.push([x + hw + wob, py]);
+      pts.push([x + hw + wob + (i % 2 ? 0.09 * h * bri : 0), py]);
+    }
+    if (rch > 0) {
+      const yb = y - 0.35 * h, xb = x + 0.195 * h, L = 0.45 * h * rch;
+      litSplit(ctx, [[x + 0.10 * h, yb - 0.08 * h], [xb + L, yb - 0.015 * h], [xb + L, yb + 0.015 * h], [x + 0.10 * h, yb + 0.08 * h]], o.lit, o.shade);
     }
     litSplit(ctx, pts, o.lit, o.shade);
 
     // two dark hollows on the head — its new face
-    const headCx = x, headCy = y - 1.0 * h + 0.04 * h;
+    const headCx = x + hdx + 0.05 * h * trn, headCy = y - 1.0 * h + 0.04 * h + hdy;
     circle(ctx, headCx - 0.07 * h + side * 0.02 * h, headCy, 0.035 * h, "rgba(16,16,16,0.85)");
     circle(ctx, headCx + 0.07 * h + side * 0.02 * h, headCy, 0.035 * h, "rgba(16,16,16,0.85)");
 
@@ -1101,6 +1143,7 @@ window.GenOld = (function () {
         ctx.fill();
       }
     });
+    if (held) ctx.restore();
   }
 
   const PAINT = { gentleman, strider, crawler, slider, floater, winged, blinker, roller, eye: eyeCreature, mass };
