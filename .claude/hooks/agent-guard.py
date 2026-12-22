@@ -8,6 +8,13 @@ reviewer on Fable at high while the owner picked Opus medium. Model and
 effort come only from the agent files and the owner's pick in the app
 (playbook "Models", owner 2026-10-12).
 
+One exception, the fall-back: `model: "opus"` and nothing else on a call
+to `plan-writer` or `Plan`. Their files pin Fable high, so when Fable's
+usage runs out the call fails; the caller sends it again with
+`model: "opus"` and the plan gets written on Opus (owner, 2026-12-21:
+"why fail when I run out of fable just use opus instead"). Any other
+model, any `effort`, and `opus` on any other agent stay refused.
+
 The Agent tool launches in the background unless told otherwise. In this
 workflow nothing happens in the window while a subagent works: the run
 window only manages implementers, the prepare window waits for Explore.
@@ -32,6 +39,9 @@ import json
 import sys
 
 WINDOW_REFUSED = {"general-purpose", "claude"}
+# The fall-back for a planning call that failed on Fable's usage limit.
+FALLBACK_AGENTS = {"plan-writer", "Plan"}
+FALLBACK_MODEL = "opus"
 
 
 def main():
@@ -48,6 +58,9 @@ def main():
                 "Explore (playbook \"Delegation\").")}}))
         return
     pinned = [k for k in ("model", "effort") if ti.get(k)]
+    if pinned == ["model"] and ti["model"] == FALLBACK_MODEL \
+            and who.split(":")[-1] in FALLBACK_AGENTS:
+        pinned = []
     if pinned:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",

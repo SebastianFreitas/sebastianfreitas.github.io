@@ -632,6 +632,16 @@ agent("no run_in_background key", {"subagent_type": "implementer", "prompt": "x"
 agent("general-purpose from a main window", {"subagent_type": "general-purpose", "prompt": "x"}, "refuse")
 agent("claude from a main window", {"subagent_type": "claude", "prompt": "x"}, "refuse")
 agent("general-purpose called by a subagent", {"subagent_type": "general-purpose", "prompt": "x"}, "allow", agent_id="a1")
+agent("fall-back: plan-writer with opus", {"subagent_type": "plan-writer", "prompt": "x", "model": "opus"}, "allow")
+agent("fall-back: Plan with opus", {"subagent_type": "Plan", "prompt": "x", "model": "opus"}, "allow")
+agent("fall-back: plan-writer with fable", {"subagent_type": "plan-writer", "prompt": "x", "model": "fable"}, "refuse")
+agent("fall-back: plan-writer with sonnet", {"subagent_type": "plan-writer", "prompt": "x", "model": "sonnet"}, "refuse")
+agent("fall-back: plan-writer with opus and effort",
+      {"subagent_type": "plan-writer", "prompt": "x", "model": "opus", "effort": "high"}, "refuse")
+agent("fall-back: Plan with effort only", {"subagent_type": "Plan", "prompt": "x", "effort": "high"}, "refuse")
+agent("fall-back: plan-reviewer with opus", {"subagent_type": "plan-reviewer", "prompt": "x", "model": "opus"}, "refuse")
+agent("fall-back: plan-writer with opus in the background",
+      {"subagent_type": "plan-writer", "prompt": "x", "model": "opus", "run_in_background": True}, "refuse")
 
 
 # poll-guard

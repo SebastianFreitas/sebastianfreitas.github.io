@@ -34,6 +34,9 @@ stop and you start a new one to finish the job."*
   phases, apply, continue) and commits what it wrote. Its prompt names
   the plan path, the job, and "answers since your last job: D<a>-D<b>".
   It returns what it wrote and questions ready to paste.
+- **Fable out:** the writer runs on Fable high from its own file. A
+  call that fails on Fable's usage or rate limit is sent again with
+  `model: "opus"` and the same prompt (playbook "Models").
 - **Cut off:** a writer at 1.25 times its 120k line (150k) is refused tools, so it
   reports `context line: continue from <where>`. The manager starts a
   fresh writer with job `continue`, never the same job from scratch.
@@ -362,7 +365,7 @@ every piece.
 ### Ready gate (all true, or keep going)
 
 - **Fresh-eyes review, capped.** One `plan-reviewer` subagent (Opus,
-  read-only; never the built-in `Plan` agent, which has no pinned model)
+  read-only; never the `Plan` agent, which designs and does not review)
   reads the whole plan file: give it the path and "check: build". It
   answers per phase *what would make this phase impossible to build, or
   make it build the wrong thing?*, with the line quoted, and knows that

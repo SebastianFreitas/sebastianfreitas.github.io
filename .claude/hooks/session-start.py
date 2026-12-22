@@ -470,7 +470,7 @@ def main():
             first = ""
         if "plan" not in first and "research" not in first:
             lines.append("MODEL: Fable is for plans and research; everyday "
-                         "windows run on Opus medium")
+                         "windows run on Opus 5.6 high")
 
     out = "\n".join(lines)
     if len(out) > LIMIT:

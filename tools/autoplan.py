@@ -68,7 +68,7 @@ BILLING_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"
 LIMIT_RE = re.compile(r"usage limit|rate limit|limit reached|out of (extra )?usage|limit will reset|resets at", re.I)
 
 _PLAN_NAME = "?"  # set by main() before the loop; safety_commit's message needs it
-_MODEL = "claude-opus-5-5"  # set by main() from --model; safety_commit's trailer names it
+_MODEL = "claude-opus-5-6"  # set by main() from --model; safety_commit's trailer names it
 
 
 def model_display_name(model_id: str) -> str:
@@ -860,8 +860,8 @@ def main() -> int:
     parser.add_argument("plan", nargs="?", default=None)
     parser.add_argument("--max-sessions", type=int, default=30)
     parser.add_argument("--budget", type=float, default=None)
-    parser.add_argument("--model", default="claude-opus-5-5")
-    parser.add_argument("--effort", default="medium")
+    parser.add_argument("--model", default="claude-opus-5-6")
+    parser.add_argument("--effort", default="high")
     parser.add_argument("--permission-mode", default="auto")
     parser.add_argument("--line", type=int, default=250000)
     parser.add_argument("--kill", type=int, default=300000)

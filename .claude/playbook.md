@@ -238,46 +238,58 @@ then bullets such as `- Comms uplink beside the dish (dBm or LOS).`
 
 ## Models
 
-Opus thinks and judges (main, plan runs, `plan-writer`, Plan,
-`reviewer`, `plan-reviewer`, `look-judge`), Sonnet does (`Explore`, `implementer`).
+Plans are written on Fable high, everything else runs on Opus 5.6 high
+(owner, 2026-12-21: "we still write plans on fable and run builds on
+opus"). Fable plans (`plan-writer`, `Plan`), Opus thinks and judges
+(main, plan runs, `reviewer`, `plan-reviewer`, `look-judge`), Sonnet
+does (`Explore`, `implementer`).
 A landing diff under 150 lines is reviewed by `reviewer-light` (Sonnet, a copy
 of `reviewer`), 150 lines or more by `reviewer` (Opus) (owner, 2026-11-25).
-Everyday windows run on Opus medium. The coordinator window runs on Sonnet
-medium because it only routes (owner, 2026-11-25: "any session parented by a
-weak model just doing this only"); its sub-chats stay on Opus medium. Fable is for plans and research
-(`session-start.py` prints a MODEL line when a Fable window starts on anything else).
+Everyday windows, a coordinator's sub-chats, prepared runs and plan
+runs are on `claude-opus-5-6` at high. The coordinator window runs on
+Sonnet medium because it only routes (owner, 2026-11-25: "any session
+parented by a weak model just doing this only").
 The reviewers moved to Opus because Sonnet 5.5 misses more on hard
 reviews and more of its comments are noise; it matches Opus on
-spec-driven code at half the cost (owner, 2026-10-05). When the owner
-picks Fable (`claude-fable-5-2`) for a session, only the main session
-and the agents that inherit its model (`plan-writer`, Plan,
-general-purpose, a built-in Explore) become Fable; the agent files that
-name `opus` or `sonnet` keep that model. Fable manages, writes specs and
-delegates every code change exactly as Opus does (owner, 2026-10-02).
-Fable runs only in a window the owner's own message names for a plan or
-research. Build and look chats (a coordinator's sub-chats, prepared
-runs, headless) run on Opus medium unless his message names Fable
-for that chat; a coordinator never starts or keeps a build chat on
+spec-driven code at half the cost (owner, 2026-10-05).
+The two plan helpers name `model: fable` and `effort: high` in their
+own files, so a plan is written on Fable high whatever the chat runs,
+and no chat is switched to Fable to plan (owner, 2026-12-21: "Only plan
+helpers"). `plan-writer` is the `/plan` skill's writer; `Plan` designs
+a plan or specs outside the skill and returns it as its reply. Each
+project keeps its own `.claude/agents/plan.md` and
+`.claude/agents/explore.md` (`model: sonnet`); without one the built-in
+agent of that name runs on the main model. The chat stays the manager:
+it writes the specs from the plan and delegates every code change
+(owner, 2026-10-02).
+A whole chat on Fable only when the owner's own message names one for a
+plan or research; a coordinator never starts or keeps a build chat on
 Fable on its own (owner, 2026-11-25, after Fable build chats took about
-a sixth of a week's spend).
-Plan runs use Opus: `autoplan.py` defaults to `claude-opus-5-5` at
-medium whatever the app shows, and a run never passes `--model` (owner,
-2026-10-12: plan on Fable, clear, run on Opus medium). No Haiku: a
-missed caller costs more than it saves (owner, 2026-10-01). Each project
-keeps its own `.claude/agents/explore.md` with `model: sonnet`; without
-one the built-in Explore runs on the main model. Effort: medium is the
-base everywhere, and anything above it is the owner's pick for a hard
-task or a long shot, never a default (owner, 2026-10-12). The main
-session defaults to medium (`modelSettings` in `.claude/settings.json`)
-until the owner picks another level in the app. `plan-writer` has no
-`effort:`, so it follows the session's effort as well as its model: a
-pick of Fable high reaches the research and math, where it pays, while
-an Opus medium session plans at Opus medium. Every other agent file
-fixes medium, which overrides the session's effort, so the agents that
-build and review never go above it. Autoplan's headless phases pass
-`--effort medium`. Model and effort come only from the agent files and
-the owner's pick: `agent-guard.py` refuses an Agent call that passes
-`model` or `effort`.
+a sixth of a week's spend). `session-start.py` prints a MODEL line when
+a Fable window starts on anything else.
+Fall-back: when a `plan-writer` or `Plan` call fails on Fable's usage
+or rate limit, the caller sends the same prompt again with
+`model: "opus"` and the plan is written on Opus (owner, 2026-12-21:
+"why fail when I run out of fable just use opus instead"). It is a
+retry of a failed call, not a meter: no hook can read Fable's usage.
+Plan runs use Opus: `autoplan.py` defaults to `claude-opus-5-6` at
+high whatever the app shows, and a run never passes `--model` (owner,
+2026-10-12: plan on Fable, clear, run on Opus). No Haiku: a
+missed caller costs more than it saves (owner, 2026-10-01).
+The agent files that say `opus` or `sonnet` keep the name and follow
+whatever it picks (owner, 2026-12-21: "Keep opus so it always works
+even with new models"); measured that day, the name gave 5.6 in some
+chats and 5.5 in others and in the terminal CLI.
+Effort: high for the main session, plan runs (`--effort high`) and the
+two plan helpers. Every other agent file fixes medium, which overrides
+the session's effort, so the agents that build and review never go
+above it (owner, 2026-12-21: "Keep both"). A window's default effort is
+`modelSettings` in `.claude/settings.json` until the owner picks a
+level in the app or a coordinator's start call passes one. Model and
+effort come only from the agent files and the owner's pick:
+`agent-guard.py` refuses an Agent call that passes `model` or `effort`,
+except the fall-back (`model: "opus"` alone, on `plan-writer` or
+`Plan`).
 
 ## Spec format
 
@@ -310,7 +322,7 @@ three-deliverable limits hold for everything else. Every spec has:
   only on the owner's OK: the owner runs it, or replies "merge it" /
   "land it" and you run it (`git-guard.py` checks their latest message).
 - **Autoplan:** `py -3 tools/autoplan.py [<name>] [--dry-run]
-  [--max-sessions N] [--budget USD] [--effort medium] [--line 250000]
+  [--max-sessions N] [--budget USD] [--effort high] [--line 250000]
   [--kill 300000] [--force]`. The window that launches it (or whose go
   prompt runs a plan) is a plan run's supervisor, with a 250k line.
   The headless 250k/300k assume a 1M window, unproven on 2026-11-23 (no
@@ -426,8 +438,9 @@ and the longer form of a few rules.
   and branch wrong (owner, 2026-10-01).
 - **Sketch rounds** and the main window's 40-line edit exception: owner,
   2026-11-25. Cost and convenience are not exceptions to the edit rule.
-- **Models and effort:** Opus judges, Sonnet does, no Haiku; only the
-  owner picks effort higher (detail: "Models").
+- **Models and effort:** Fable high plans (the two plan helpers), Opus
+  5.6 high runs the windows and judges, Sonnet does, no Haiku; the
+  other helpers stay at medium (detail: "Models").
 - **Context budget:** auto-compact is off (`DISABLE_AUTO_COMPACT`, owner's
   rule 2026-09-29). A prompt the owner types that starts `coordinator:`
   (or is just `coordinator`) makes its window the coordinator until

@@ -617,6 +617,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/usage-log.py` | Usage meter: `--week N --fable N` appends one line to `~/.claude/usage-readings.tsv` (spend, calls, over-150k spend since the last line); `--show [n]` prints recent lines with points per $100 |
 | `tools/scrollperf.py` | Scroll-jank measure (finds the toy canvas `figure.gp-stage canvas`) |
 | `.claude/agents/researcher.md` | Shared (synced). Lean agent (Read, Grep, Glob, Bash, Write, WebSearch, WebFetch; no CLAUDE.md): research across files and the web, writes a report to a named file; replaces general-purpose in research and writing briefs |
+| `.claude/agents/plan.md` | Project file (not synced). Replaces the built-in `Plan` agent: read-only, Fable high, designs a plan or specs outside `/plan` and returns it as its reply |
 | `.claude/agents/reviewer-light.md` | Shared (synced). Sonnet copy of reviewer for diffs under 150 lines |
 | `tools/cleanup.py` | Shared (synced). Deletes landed session branches and their worktrees |
 | `tools/try.py` | Shared (synced). Try or land a session branch |

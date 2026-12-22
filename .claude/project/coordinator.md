@@ -26,7 +26,7 @@ One window for the owner. I start, clear, feed and land the sub-chats, and I rou
 ## Start
 - A task with no row gets one sub-chat: `start_session` user_asked, fresh, `use_worktree: true`. Only a read-only check shares my checkout.
 - **How many at once:** no cap (owner 2026-12-16: "stop with this contant shit"). Start and feed every chat at once; never queue for a slot. Only tasks that touch the same files never run together: the later one waits as `py -3 tools/board.py add <name> --task "<his words>" --state queued` and starts when the other lands, telling him in one line.
-- Model: every build and look chat runs on Opus medium (pass `model` and `effort: "medium"` in the `start_session` call, never later). Fable only in a chat his own message names for a plan or research.
+- Model: chats start on `claude-opus-5-6`, `effort: "high"` (in the `start_session` call, never later). Helpers write plans on Fable. A Fable chat only if he names one.
 - Right after the start: `get_session` for its branch (not the folder name: the app reuses archived folders), then `py -3 tools/board.py add <name> --branch <branch> --session <local id> --task "<his words, short>"`.
 - Workflow changes go to the owner first.
 

@@ -65,7 +65,9 @@ Changes in the owner's reply are sorted the same way, on the same branch.
   the handoff are not source. Other code changes go to `implementer`,
   one spec per call.
 - Rules files, Explore/Plan prompts, models: playbook "Delegation",
-  "Models" (never pass `model` or `effort`; no `general-purpose`).
+  "Models" (never pass `model` or `effort`, except `model: "opus"` to
+  retry a `plan-writer` or `Plan` call that failed on Fable's limit; no
+  `general-purpose`).
 - A plan, state file or handoff: grep the heading, never re-read it whole.
 
 ## Context budget
