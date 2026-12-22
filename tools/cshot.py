@@ -2,7 +2,7 @@
 usage: py -3 tools/cshot.py <scene> <round> --beat <id> [--t a,b] [--fps 12] [--at t1,t2,..]
          [--also beat:t ...] [--crop x0,y0,x1,y1] [--closeup x0,y0,x1,y1] [--cols 4] [--cell 480]
          [--size 1920x1080] [--eval "<js>"] [--dump "<js expr>"] [--clip] [--root <checkout>]
-         [--grid (with --t a,b)] [--against <round>]
+         [--grid (with --t a,b)] [--against <round>] [--fast] [--evalfile <path>]
 Times are seconds from the start of --beat and may run on into the beats after it
 (--t a,b at --fps; --at explicit; neither: the whole beat). Every time is checked before the first
 frame; a time at the very end is shot 0.05 s before it. A cell's label is the time shot, then the
@@ -11,6 +11,11 @@ Writes snapshots/cshot/<scene>/r<round>/ (the round's old files are replaced): f
 sheet.png, closeup.png (--closeup), data.json (--dump: [{t, at, value}], at = the time reached),
 clip.webm (--clip, ffmpeg VP9, every frame 1/fps long). --also beat:t adds a frame of another beat
 as an extra cell (frames/f_<beat>_<t*60>.png). --root serves another checkout.
+--evalfile <path>: like --eval, the JS read from a file; both may be given (the file runs first).
+--fast: review clips on the GPU (same picture to the eye, not pixel-exact). Goes straight to the beat (no
+homepage visit), one page frame per output frame (never over 50 ms, the site's dt clamp), CSS transitions follow
+the scene clock, JPEG frames (frames/f_<t*60>.jpg), quicker clip encode; prints the renderer and the time split.
+Refuses --against, --pair, --grid and --fig.
 --grid (needs --t a,b; refuses --at and --fps): a tick is 1/12 s on the --beat clock; for each tick starting in
 [a,b) two frames are shot at 0.5 and 0.9 of it and the differing pixels counted (a pair whose real page times fall
 in different ticks is "straddle", not counted); prints GRID lines, data.json
@@ -41,7 +46,7 @@ from playwright.sync_api import sync_playwright
 argv = sys.argv[1:]
 if "--help" in argv or "-h" in argv or len(argv) < 2:
     print(__doc__); sys.exit(0)
-FLAGS = {"--clip", "--grid", "--x3", "--sweep"}
+FLAGS = {"--clip", "--grid", "--x3", "--sweep", "--fast"}
 def opts(name):
     return [argv[i + 1] for i, a in enumerate(argv) if a == name and i + 1 < len(argv)]
 def opt(name, default=None):
@@ -63,6 +68,25 @@ fps, cols, cell = float(opt("--fps", 12)), int(opt("--cols", 4)), int(opt("--cel
 if not 0 < fps <= 60: die("--fps must be above 0 and at most 60 (the page ticks 60 times a second)")
 W, H = (int(x) for x in opt("--size", "1920x1080").split("x"))
 dump, ev = opt("--dump"), opt("--eval")
+evfile, fast = opt("--evalfile"), "--fast" in argv
+if evfile:
+    if not Path(evfile).is_file(): die(f"--evalfile {evfile!r}: no such file")
+    evfile = Path(evfile).read_text(encoding="utf-8-sig")
+evals = [js for js in (evfile, ev) if js]
+if fast:
+    for flag in ("--against", "--pair", "--grid", "--fig"):
+        if flag in argv: die(f"--fast is for review clips; it does not go with {flag}")
+EXT = "jpg" if fast else "png"
+GPU = ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=d3d11", "--disable-lcd-text", "--force-color-profile=srgb"]
+# the CSS transitions follow the scene clock: each is held paused and moved by the step (a new one starts at 0)
+ANIMS_JS = """(ms) => {
+  if (!window.Gen || !Gen.active) return;
+  const seen = window.__cshotAnims || (window.__cshotAnims = new WeakSet());
+  for (const a of document.getAnimations()) {
+    if (seen.has(a)) a.currentTime += ms;
+    else { seen.add(a); a.pause(); a.currentTime = 0; }
+  }
+}"""
 if opt("--root"):
     snap.nav.ROOT = str(Path(opt("--root")).resolve())   # serve that checkout read-only
 BACKDROP = (0x0e, 0x12, 0x15)
@@ -263,7 +287,27 @@ if grid:
 out = ROOT / "snapshots" / "cshot" / scene / f"r{rnd}"
 WHERE = "Gen.BEATS[Gen.beat].id + ' ' + Gen.local.toFixed(2) + 's'"
 
+def tick(page, ms):
+    """--fast: jump the clock ms (due timers and frames fire once), then move the transitions."""
+    page.clock.fast_forward(ms)
+    page.evaluate(ANIMS_JS, ms)
+
+def load_fast(browser, base, bid):
+    _, page = snap.new_ctx(browser, viewport={"width": W, "height": H})
+    page.add_init_script("Math.random = () => 0.5")
+    page.goto(f"{base}/?genesis=1&gbeat={bid}")
+    page.wait_for_load_state("load")
+    page.evaluate("document.fonts.ready")
+    page.evaluate("window.__snapRelease()")        # nothing to hold: let the gate's site:enter through
+    deadline = time.time() + 60
+    while not page.evaluate("!!(window.Gen && Gen.local)"):
+        if time.time() > deadline: die("the cutscene clock never started (Gen.local stayed 0)")
+        tick(page, 16 if page.evaluate("!!(window.Gen && Gen.active)") else 200)
+    page._bid, page._at = bid, page.evaluate(f"Gen.secs('{bid}')")
+    return page, page.evaluate("Gen.BEATS.map(b => [b.id, b.dur])")
+
 def load(browser, base, bid):
+    if fast: return load_fast(browser, base, bid)
     page = snap.genesis_page(browser, base)
     page.set_viewport_size({"width": W, "height": H})
     page.add_init_script("Math.random = () => 0.5")
@@ -292,6 +336,7 @@ def check(bid, end, ts):
 def shoot(page, t, name):
     """Step to t s after the beat's start (17 ms before, then one 17 ms tick), then screenshot.
     Returns the file and where the page really is (beat id, seconds into it)."""
+    if fast: return shoot_fast(page, t, name)
     ms = max(0, round((t - page._at) * 1000) - 17)
     if ms: page.clock.run_for(ms)
     page.clock.run_for(17)
@@ -301,14 +346,31 @@ def shoot(page, t, name):
     real.append(page.evaluate(f"Gen.secs('{beat}')"))   # the --beat clock, running on past the beat's end (Gen.local restarts)
     return f, page.evaluate(WHERE)
 
+def shoot_fast(page, t, name):
+    step, left = min(1 / fps, 0.05), None
+    for _ in range(int(max(0, t - page._at) / step) * 3 + 20):
+        left = t - page._at
+        if left <= 0.008: break
+        tick(page, max(1, round(min(left, step) * 1000)))
+        page._at = page.evaluate(f"Gen.secs('{page._bid}')")
+    else: die(f"the cutscene clock stopped at {page._at:.3f} s, short of {t:g} s")
+    f = out / "frames" / name
+    page.screenshot(path=str(f), type="jpeg", quality=92, caret="hide")
+    real.append(page.evaluate(f"Gen.secs('{beat}')"))
+    return f, page.evaluate(WHERE)
+
 t0 = time.time()
 frames, extra, data = [], [], []     # (label, path)
 real = []                            # Gen.local after each shoot(), unrounded
 httpd, base = snap.nav.start_server()
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=snap.CHROME)
+        browser = p.chromium.launch(channel="chromium", args=GPU) if fast else p.chromium.launch(args=snap.CHROME)
         page, durs = load(browser, base, beat)
+        if fast:
+            renderer = page.evaluate("""(() => { const g = document.createElement("canvas").getContext("webgl");
+              const x = g && g.getExtension("WEBGL_debug_renderer_info"); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : "none"; })()""")
+        started = time.time()
         dur, end = span(durs, beat)
         if grid: times = [(n + q) / 12 for n in ticks for q in (0.5, 0.9)]
         elif at is not None: times = at
@@ -317,7 +379,7 @@ try:
             times = [a + k / fps for k in range(int((b - a) * fps + 1e-9) + 1)]   # never past b
         times = check(beat, end, times)                  # every time is checked before any stepping
         also = [(b, check(b, span(durs, b)[1], [t])[0]) for b, t in also]
-        if ev: page.evaluate(ev)
+        for js in evals: page.evaluate(js)
         olds = {}                                        # the older round, read before this one replaces its files
         if against is not None:
             for nm in [f"f_{round(t * 60):04d}.png" for t in times] + [f"f_{b}_{round(t * 60):04d}.png" for b, t in also]:
@@ -327,15 +389,16 @@ try:
         shutil.rmtree(out / "frames", ignore_errors=True)
         (out / "frames").mkdir(parents=True)
         for t in times:
-            f, where = shoot(page, t, f"f_{round(t * 60):04d}.png")
+            f, where = shoot(page, t, f"f_{round(t * 60):04d}.{EXT}")
             frames.append((f"{t:.2f} {where}", f))
             if dump: data.append({"t": round(t, 4), "at": round(page._at, 4), "value": page.evaluate(dump)})
         for b, t in also:
             pg, _ = load(browser, base, b)
-            if ev: pg.evaluate(ev)
-            f, where = shoot(pg, t, f"f_{b}_{round(t * 60):04d}.png")
+            for js in evals: pg.evaluate(js)
+            f, where = shoot(pg, t, f"f_{b}_{round(t * 60):04d}.{EXT}")
             extra.append((where, f))
         errs = list(snap.ERRORS)
+        stepped = time.time()
         snap.close_shared(); browser.close()
 finally:
     httpd.shutdown()
@@ -384,6 +447,7 @@ if shown or extra:
 if dump or grid:
     payload = {"ticks": [{"t": round(n / 12, 4), "px": "straddle" if straddle[i] else c, "real": [round(rt[i][0], 4), round(rt[i][1], 4)]} for i, (n, c) in enumerate(px)], **({"dump": data} if dump else {})} if grid else data
     (out / "data.json").write_text(json.dumps(payload), encoding="utf-8"); written.append(out / "data.json")
+clip_t = time.time()
 if "--clip" in argv:
     ff = shutil.which("ffmpeg")
     if not ff:
@@ -396,10 +460,12 @@ if "--clip" in argv:
     vf = ["crop=%d:%d:%d:%d" % (crop[2] - crop[0], crop[3] - crop[1], crop[0], crop[1])] if crop else []
     vf.append("crop=trunc(iw/2)*2:trunc(ih/2)*2")
     r = subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", ",".join(vf),
-                        "-r", str(fps), "-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", str(out / "clip.webm")], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                        "-r", str(fps), "-c:v", "libvpx-vp9", *(["-deadline", "realtime", "-cpu-used", "5", "-row-mt", "1", "-b:v", "8M"] if fast else []), "-pix_fmt", "yuv420p", str(out / "clip.webm")], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     lst.unlink()
     if r.returncode: die("ffmpeg failed: " + r.stderr[-300:])
     written.append(out / "clip.webm")
-print(out / "frames", f"({len(frames) + len(extra)} png)")
+print(out / "frames", f"({len(frames) + len(extra)} {EXT})")
 for w in written: print(w)
+if fast:
+    print(f"fast: start {started - t0:.1f} s, stepping {stepped - started:.1f} s, clip {time.time() - clip_t if '--clip' in argv else 0:.1f} s; renderer: {renderer}")
 print(f"cshot: {len(frames) + len(extra)} frames in {time.time() - t0:.1f} s")

@@ -1,13 +1,14 @@
 /* genesis-giants.js — the break beat's tier-3 giants, "the big bois": whole-designed
    flat shapes, screen-fixed, drawn where the old traces were. Giant A, the Leaning
-   Mass: a slab that sags on one side, held steps of tilt toward the bridge, never
-   touching it. Geometry from the approved sketch (frame 1600x900, pivot (1000,800),
+   Mass: a slab that sags on one side. The three push in from off screen, drift and
+   turn slowly as whole shapes, and leave. Geometry from the approved sketch (frame 1600x900, pivot (1000,800),
    tilt -30 deg, slid 420 px left, right supports dropped). */
 window.GenGiants = (function () {
   const G = window.Gen;
-  const TR_ON = 0.5, STEP_T0 = 0.5, STEP = 0.09, NSTEP = 12;   // 12 tilt steps from 0.5 s, the last at 1.49 s
-  const IN_D = 0.3, OUT_T = 1.6, OUT_D = 0.5;   // push in over 0.5 to 0.8 s; leave over 1.6 to 2.1 s
-  const T0 = -30, T1 = -42;   // tilt in degrees: top swings down toward the bridge
+  // the dome (A), the tall slab (B), the blade ship (C), in secs("break"): entry, then leaving; all gone by 3.35
+  const IN_T = [0.95, 1.25, 1.55], IN_D = 0.45, OUT_T = [2.1, 2.45, 2.8], OUT_D = 0.55;
+  const DRIFT = [[75, -6], [-60, -14], [-18, -55]];   // px/s at 1920 wide, never stopped
+  const T0 = -30;   // tilt in degrees
   const BREAK_STEPS = ["#212529", "#24282d", "#272b31", "#2a2e35"];   // GenEldPal TIER3 steps + 16 per channel, same relative steps
   const OX = -420, OY = -20, PV = [1000 + OX, 800 + OY];
   const A0 = T0 * Math.PI / 180;
@@ -124,15 +125,15 @@ window.GenGiants = (function () {
     path(ctx, polys, M);
     ctx.fill();
   }
-  function drawB(ctx, Mi, alpha, T) {   // Mi(i) = the map of strip i, so each strip (and the fold on it) can fall on its own
+  function drawB(ctx, M, alpha, T) {
     ctx.save();
     ctx.globalAlpha = alpha;
-    SH.bStrips.forEach((p, i) => fillAll(ctx, [p], SH.bDark.indexOf(i) >= 0 ? T[0] : T[1], Mi(i)));
+    SH.bStrips.forEach((p, i) => fillAll(ctx, [p], SH.bDark.indexOf(i) >= 0 ? T[0] : T[1], M));
     for (const i of SH.bDark) {
       ctx.save();
-      path(ctx, [SH.bStrips[i]], Mi(i));
+      path(ctx, [SH.bStrips[i]], M);
       ctx.clip();
-      fillAll(ctx, [SH.bFold], T[2], Mi(i));
+      fillAll(ctx, [SH.bFold], T[2], M);
       ctx.restore();
     }
     ctx.restore();
@@ -161,92 +162,111 @@ window.GenGiants = (function () {
     }
   }
 
-  function draw(ctx, W, H, tb) {
-    if (tb < TR_ON) return;
-    if (!SH) build();
-    const pal = window.GenEldPal ? GenEldPal.TIER3 : null;
-    if (!pal) return;
+  const unit = u => Math.max(0, Math.min(1, u));
+  function box(polys, M) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of polys) for (const v of p) { const q = M(v); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    return { x0, x1, y0, y1 };
+  }
+  // giant i at tb: a rigid turn and shift of its place M (never a scale), or null while it is away
+  function pose(i, tb, W, H, M, polys) {
     const red = G.reduced;
-    /* the whole approved sheet (two 1000x1009 panels, 4 sketch px per sheet px) is the screen, fitted by the tighter side and centred */
+    if (tb < IN_T[i] || tb >= (red ? OUT_T[i] : OUT_T[i] + OUT_D)) return null;
+    const k = W / 1920, b = box(polys, M), cx = (Math.max(0, b.x0) + Math.min(W, b.x1)) / 2, cy = (Math.max(0, b.y0) + Math.min(H, b.y1)) / 2;
+    const t = red ? 0 : tb - IN_T[i], away = red ? 0 : Math.pow(1 - unit(t / IN_D), 3), v = red ? 0 : unit((tb - OUT_T[i]) / OUT_D), out = v * v;
+    // standing tilt (the slab and the ship lie across the others), the turn on the way in, the drift, and the leaving: the dome rolls, the slab tips
+    const lean = [0, -9, 7][i], a = (lean + [-14, 6, -8][i] * away + [2.5, -3, -2][i] * t + [55, -48, -10][i] * out) * Math.PI / 180;
+    const c = Math.cos(a), s = Math.sin(a), turn = p => { const q = M(p), x = q[0] - cx, y = q[1] - cy; return [cx + x * c - y * s, cy + x * s + y * c]; };
+    let dx = DRIFT[i][0] * k * t, dy = DRIFT[i][1] * k * t;
+    if (away > 0) {   // from off screen: the dome from low left, the slab from above, the ship from the right
+      const n = box(polys, turn), m = 200 * k;
+      if (i === 0) { dx -= (n.x1 + m) * away; dy += 0.4 * H * away; }
+      else if (i === 1) { dx += 0.1 * W * away; dy -= (n.y1 + m) * away; }
+      else { dx += (W - n.x0 + m) * away; dy += 0.12 * H * away; }
+    }
+    if (out > 0) {   // down behind the bridge; over the top left; away to the right
+      const n = box(polys, turn), m = 200 * k;
+      if (i === 0) { dx += 0.12 * W * out; dy += (H - n.y0 + m) * out; }
+      else if (i === 1) { dx -= (n.x1 + m) * out; dy -= 0.7 * n.y1 * out; }
+      else { dx += (W - n.x0 + m) * out; dy -= 0.2 * H * out; }
+    }
+    return p => { const q = turn(p); return [q[0] + dx, q[1] + dy]; };
+  }
+  // the whole approved sheet (two 1000x1009 panels, 4 sketch px per sheet px) is the screen, fitted by the tighter side and centred
+  function places(W, H) {
+    if (!SH) build();
     const s = Math.min(W / 2000, H / 1009), ox = (W - 2000 * s) / 2, oy = (H - 1009 * s) / 2;
     const MA = p => [ox + s * (p[0] + 1000) / 4, oy + s * (p[1] + 2900) / 4];
     const MC = p => [ox + s * (1000 + (p[0] + 1100) / 4), oy + s * (p[1] + 1100) / 4];
-    const ku = red ? 1 : Math.min(1, Math.max(0, (tb - STEP_T0) / (NSTEP * STEP))), k = NSTEP * (0.5 - 0.5 * Math.cos(Math.PI * ku));   // continuous eased tilt, same start and end
-    const a = (T0 + (T1 - T0) * k / NSTEP) * Math.PI / 180 - A0;
-    const tr = ps => rot(ps, a, PV);
-    const bodies = SH.bodies.map(tr), sup = SH.sup.map(tr);
-    const folds = SH.folds.map(f => ({ p: tr(f.p), tone: f.tone }));
+    return [[MA, SH.bodies.concat(SH.sup)], [MA, SH.bStrips], [MC, [SH.hull, SH.slab]]];
+  }
+  // the map of giant i at tb (null while away), for the draw and for checks
+  function place(i, tb, W, H) {
+    const [M, polys] = places(W, H)[i];
+    return pose(i, tb, W, H, M, polys);
+  }
+
+  function draw(ctx, W, H, tb) {
+    if (tb < IN_T[0] || tb >= OUT_T[2] + OUT_D) return;
+    if (!SH) build();
+    if (!window.GenEldPal || !GenEldPal.TIER3) return;
     const T = BREAK_STEPS;   // the tier-3 steps lifted 16 so the silhouettes still read on the backdrop once the wash dims
-    if (red && tb >= 1.6) return;
-    /* each giant pushes in from its own frame edge (ease-out) and leaves the same way (ease-in), by an offset that
-       carries its whole box past that edge: A down and left, B up, C up and right */
-    const eIn = red ? 1 : 1 - Math.pow(1 - Math.min(1, (tb - TR_ON) / IN_D), 3), eOut = red ? 0 : Math.pow(Math.max(0, Math.min(1, (tb - OUT_T) / OUT_D)), 3);
-    const away = 1 - eIn + eOut;   // 1 = fully out at the edge, 0 = in place
-    const box = (polys, M) => {
-      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-      for (const p of polys) for (const v of p) { const q = M(v); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
-      return { x0, x1, y0, y1 };
-    };
-    const shift = (M, dx, dy, aw) => p => { const q = M(p); return [q[0] + dx * aw, q[1] + dy * aw]; };
-    const bA = box(bodies.concat(sup), MA), bC = box([SH.hull, SH.slab], MC);
-    const dA = H - bA.y0 + 4, dC = -(bC.y1 + 4);
-    const MAo = shift(MA, -0.35 * dA, dA, away), MCo = shift(MC, -0.35 * dC, dC, eOut);
-    /* B and C are born from the blast: one uniform scale about its centre (0.04 to 1, cubic ease-out) carries each to its place;
-       then C slides off up and right, and B's strips drop one after another (stagger 0.04 s, 0.26 s each, ease-in) */
-    const bu = red ? 1 : Math.min(1, Math.max(0, (tb - TR_ON) / 0.6)), sc = 0.04 + 0.96 * (1 - Math.pow(1 - bu, 3)), bx = W / 2, by = 0.46 * H;
-    const born = M => p => { const q = M(p); return [bx + sc * (q[0] - bx), by + sc * (q[1] - by)]; };
-    const fall = SH.bStrips.map((p, i) => {
-      const e = Math.pow(Math.max(0, Math.min(1, (tb - OUT_T - 0.04 * i) / 0.26)), 3);
-      return e * (H - box([p], MA).y0 + 4);
-    });
-    const MBi = i => { const f = fall[i]; return born(p => { const q = MA(p); return [q[0], q[1] + f]; }); };
-    const alpha = 1;
-    drawB(ctx, MBi, alpha, T);
-    drawC(ctx, born(MCo), alpha, T);
+    const MB = place(1, tb, W, H), MC = place(2, tb, W, H), MA = place(0, tb, W, H);
+    if (MB) drawB(ctx, MB, 1, T);
+    if (MC) drawC(ctx, MC, 1, T);
+    if (!MA) return;
+    const bodies = SH.bodies;
     ctx.save();
-    ctx.globalAlpha = alpha;
     ctx.fillStyle = T[0];
-    path(ctx, bodies.concat(sup), MAo);
+    path(ctx, bodies.concat(SH.sup), MA);
     ctx.fill();
     ctx.fillStyle = T[1];
-    path(ctx, [bodies[2]], MAo);
+    path(ctx, [bodies[2]], MA);
     ctx.fill();
     ctx.fillStyle = T[0];
-    path(ctx, [bodies[1]], MAo);
+    path(ctx, [bodies[1]], MA);
     ctx.fill();
     ctx.save();
-    path(ctx, bodies, MAo);
+    path(ctx, bodies, MA);
     ctx.clip();
-    for (const f of folds) { ctx.fillStyle = T[f.tone]; path(ctx, [f.p], MAo); ctx.fill(); }
+    for (const f of SH.folds) { ctx.fillStyle = T[f.tone]; path(ctx, [f.p], MA); ctx.fill(); }
     ctx.restore();
     ctx.restore();
   }
 
-  /* the killer's return: giant C (the hull that stands nearest the right frame edge) looms back behind the four rock
-     titans in the matter beat, sliding in 3.85-4.25, held to 5.35, sliding out 5.35-5.85 (secs("break")). It rises from
-     the right edge; its inner edge is rooted at sx(0) + KILLER_SIDE * 0.6 * H. Same body, value and layer as in the break. */
+  /* the killer's return: giant C (the hull that stands nearest the right frame edge) passes once behind the four rock
+     titans in the matter beat, T 13.3 to 16.35 (T = secs("break") + 5.5): in from the right edge, left and a little up
+     past the star's core (sx(0) + KILLER_SIDE * 0.6 * H) at 14.4, then bending up and out over the top. Same body, value
+     and layer as in the break. */
   const KILLER_SIDE = 1;
   function loom(ctx, W, H, ts) {
-    if (G.reduced || ts < 3.85 + G.TITAN_HOLD || ts >= 5.85 + G.TITAN_HOLD) return;
+    const t = ts + 5.5 - 13.3;
+    if (G.reduced || t < 0 || t >= 3.05) return;
     if (!SH) build();
     const pal = window.GenEldPal ? GenEldPal.TIER3 : null;
     if (!pal) return;
     const s = Math.min(W / 2000, H / 1009), oy = (H - 1009 * s) / 2;
-    let lo = Infinity, hi = -Infinity;
-    for (const p of SH.hull.concat(SH.slab)) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); }
     const s2 = s * 1.3;   // drawn 1.3x the break size so it fills the top right
-    const u = ts - G.TITAN_HOLD, eIn = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, (u - 3.85) / 0.4))), eOut = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, (u - 5.35) / 0.5)));
-    const out = (1 - eIn + eOut) * (G.W - G.sx(0) - 0.35 * H + 4);   // slides in from the right edge and back out through it, both ease-in-out (sine) so the edge creeps
-    const dx = G.sx(0) + KILLER_SIDE * (0.35 * H + out) - (1000 + (lo + 1100) / 4) * s2;
-    const MC = p => [dx + s2 * (1000 + (p[0] + 1100) / 4), oy - 0.08 * H + s2 * (p[1] + 1100) / 4];
+    const at = p => [s2 * (1000 + (p[0] + 1100) / 4), oy - 0.08 * H + s2 * (p[1] + 1100) / 4];
+    const b = box([SH.hull, SH.slab], at), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    // one speed all the way (px/s): enough to put the leading edge past the core at 14.4 and the whole body over the top by 16.35
+    const v = Math.max((W + 8 - (G.sx(0) + KILLER_SIDE * 0.6 * H - 0.04 * H)) / 1.1, 0.31 * H);
+    // only the heading changes: 7 degrees above due left, easing to 82 (T 14.3 to 15.4)
+    const climb = q => { const e = unit((q - 1) / 1.1); return (7 + 75 * e * e * (3 - 2 * e)) * Math.PI / 180; };
+    let x = W + 8 + (b.x1 - b.x0) / 2, y = cy + 0.04 * H;
+    const n = Math.ceil(t * 120), dt = n ? t / n : 0;
+    for (let i = 0; i < n; i++) { const h = climb((i + 0.5) * dt); x -= v * dt * Math.cos(h); y -= v * dt * Math.sin(h); }
+    const a = 0.08 * climb(t), co = Math.cos(a), si = Math.sin(a);   // a few degrees of tilt, nose up along the path
+    const MC = p => { const q = at(p), qx = q[0] - cx, qy = q[1] - cy; return [x + qx * co - qy * si, y + qx * si + qy * co]; };
     drawC(ctx, MC, 1, pal.steps.slice(1));   // one step lighter than the break's darkest, so it reads against the backdrop
+    return { x: x, y: y, box: box([SH.hull, SH.slab], MC) };
   }
 
   /* giant D, the Ringed Drift: the survivor titan's (rings, GenRockTitans.SURVIVOR) giant. Three floating masses that
      hold open holes: a wide lump with a through-hole and a notch cut to the backdrop, a tall tilted loop split and
      slipped aside, a pinched waist between them, and two small knots hanging below. Drawn once into a sprite in design
      units (D_H tall, foot at the bottom), flat fills from the dark tier-3 steps, no outline. */
-  const D_H = 1000, D_W = 900;
+  const D_H = 1000, D_W = 900, D_TOP = 70;   // D_TOP: sprite room above D_H for the slipped upper loop
   let DSP = null;
   function blob(cx, cy, rx, ry, a, wob) {
     const pts = [], n = wob.length, c = Math.cos(a), s = Math.sin(a);
@@ -262,7 +282,7 @@ window.GenGiants = (function () {
   }
   function buildD(T) {
     const c = document.createElement("canvas");
-    c.width = D_W; c.height = D_H;
+    c.width = D_W; c.height = D_H + D_TOP;
     const ctx = c.getContext("2d");
     const fill = (polys, col, rule) => { ctx.fillStyle = col; dPoly(ctx, polys); ctx.fill(rule || "evenodd"); };
     // the wide lump: through-hole, and a notch cut from the rim through the hole to the backdrop
@@ -279,6 +299,7 @@ window.GenGiants = (function () {
     const k2 = blob(250, 960, 34, 38, 0, [1, 0.85, 1.1, 0.9, 1.05, 0.8]);
     // lower loop part first, then the lump and waist, then the slipped upper part
     ctx.save();
+    ctx.translate(0, D_TOP);
     // loop lower half: everything of the loop below the cut line
     ctx.save();
     dPoly(ctx, [[[300, 392], [900, 262], [900, D_H], [300, D_H]]]);
@@ -287,7 +308,7 @@ window.GenGiants = (function () {
     ctx.restore();
     // loop upper half, slipped up and aside
     ctx.save();
-    dPoly(ctx, [[[0, 0], [D_W, 0], [900, 200], [300, 330]]]);
+    dPoly(ctx, [[[0, -D_TOP], [D_W, -D_TOP], [900, 200], [300, 330]]]);
     ctx.clip();
     ctx.translate(34, -40);
     fill([loopA, loopHole], T[1]);
@@ -313,8 +334,8 @@ window.GenGiants = (function () {
     const pal = window.GenEldPal ? GenEldPal.TIER3 : null;
     if (!pal) return;
     if (!DSP) DSP = buildD(pal.steps);
-    ctx.drawImage(DSP, x - D_W * scale / 2, footY - D_H * scale, D_W * scale, D_H * scale);
+    ctx.drawImage(DSP, x - D_W * scale / 2, footY - (D_H + D_TOP) * scale, D_W * scale, (D_H + D_TOP) * scale);
   }
 
-  return { draw, loom, KILLER_SIDE, drawD, D_H, D_W };
+  return { draw, place, loom, KILLER_SIDE, drawD, D_H, D_W };
 })();

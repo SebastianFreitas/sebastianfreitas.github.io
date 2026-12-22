@@ -11,13 +11,13 @@ window.GenRockTitans = (function () {
   const tn = (x, dy, len, w, curl) => ({ x: x, dy: dy, len: len, w: w, curl: curl });
   const LAYOUT = {
     titans: [
-      { family: "spires", rock: 0, root: -0.6, height: 0.48, core: { size: 0.09, dy: -0.36, rot: 0.3 },
+      { family: "spires", rock: 0, root: -0.416, height: 0.48, core: { size: 0.09, dy: -0.36, rot: 0.3 },
         pieces: pcs([["gentleman", 1.1, 0.03, -0.08, -0.45, 5, [[0.05, 0.25], [0.3, 0.05], [0.5, 0.3], [0.38, 0.62], [0.12, 0.5]]], ["tower", 1.3, 0.06, -0.1, 0.3, 9, box(0, 0, 1, 0.38, 0)], ["needle", 2.4, -0.03, -0.23, 1.2, 8, box(0, 0, 0.5, 1)], ["prism", 1.5, 0.05, -0.2, 0.7, 10, [[0, 0.1], [0.55, 0], [0.8, 0.6], [0.1, 0.7]]], ["strider", 0.7, -0.01, -0.2, -0.5, 7, box(0, 0, 0.33, 1, 0.02)]], S5),
         filler: [], body: { mode: "grounded", rocks: [rk(2, -0.04, -0.08, 0.085, 1.3, 1.0, 0), rk(0, 0.05, -0.07, 0.08, 1.2, 1.0, 0.2), rk(3, -0.02, -0.2, 0.085, 1.4, 1.2, -0.15), rk(1, -0.06, -0.31, 0.07, 1.3, 1.2, -0.45), rk(2, 0.07, -0.27, 0.05, 1.3, 1.0, 0.7), rk(0, -0.05, -0.36, 0.05, 1.0, 1.2, -0.3)] } },
-      { family: "rings", rock: 1, root: -0.2, height: 0.48, core: { size: 0.09, dy: -0.36, rot: -0.2 },
+      { family: "rings", rock: 1, root: -0.101, height: 0.48, core: { size: 0.09, dy: -0.36, rot: -0.2 },
         pieces: pcs([["chime", 1.6, 0.0, -0.25, -0.9, 21, box(0, 0.5, 1, 1)], ["pearl", 1.8, -0.01, -0.25, -0.3, 19, box(0, 0, 0.55, 0.95, 0.02)], ["knot", 2, 0.02, -0.24, 0.9, 17, box(0, 0, 0.85, 0.8)], ["bundle", 2.5, 0.0, -0.24, 1.0, 8, box(0.45, 0, 1, 0.75)], ["swarmling", 1.8, 0.02, -0.21, -0.5, 22, box(0, 0, 0.78, 1, 0)]], S5),
         filler: [], body: { mode: "floating", rocks: [rk(2, -0.03, -0.26, 0.085, 1.3, 1.0, 0), rk(0, 0.04, -0.25, 0.08, 1.2, 1.0, 0.2), rk(3, 0.0, -0.34, 0.075, 1.1, 1.3, 0.1), rk(1, 0.01, -0.41, 0.055, 1, 1.2, 0.3, false), rk(2, -0.02, -0.19, 0.05, 1.2, 0.8, 0.4, true)], tentacles: [tn(-0.08, -0.2, 0.14, 0.03, 0.08), tn(-0.03, -0.17, 0.09, 0.03, -0.07), tn(0.03, -0.17, 0.15, 0.032, 0.09), tn(0.08, -0.2, 0.11, 0.03, -0.07)] } },
-      { family: "blocks", rock: 2, root: 0.2, height: 0.48, core: { size: 0.09, dy: -0.36, rot: 0.1 },
+      { family: "blocks", rock: 2, root: 0.24, height: 0.48, core: { size: 0.09, dy: -0.36, rot: 0.1 },
         pieces: pcs([["husk", 1.5, -0.1, -0.07, -0.5, 13, [[0.35, 0.2], [0.85, 0.1], [0.8, 0.8], [0.45, 0.7]]], ["slab", 1.3, -0.09, -0.29, Q + 0.6, 9, [[0.45, 0.1], [1, 0], [0.85, 0.55], [0.6, 0.8]]], ["mass", 2.5, 0.04, -0.14, 0.6, 12, [[0.1, 0.15], [0.7, 0], [0.75, 0.55], [0.3, 0.7]]], ["crawler", 2.1, 0.08, -0.1, 1.0, 14, [[0.4, 0.15], [0.75, 0], [1, 0.45], [0.7, 1]]]], S4),
         filler: [], body: { mode: "grounded", rocks: [rk(2, -0.04, -0.08, 0.085, 1.3, 1.0, 0), rk(0, 0.05, -0.07, 0.08, 1.2, 1.0, 0.2), rk(3, 0.02, -0.2, 0.085, 1.4, 1.2, 0.15), rk(1, 0.06, -0.3, 0.07, 1.3, 1.2, 0.5), rk(2, -0.06, -0.25, 0.05, 1.3, 1.0, -0.7), rk(0, 0.06, -0.36, 0.05, 1.0, 1.2, 0.3)] } },
       { family: "sheets", rock: 3, root: 0.6, height: 0.48, core: { size: 0.09, dy: -0.36, rot: -0.4 },
@@ -34,6 +34,8 @@ window.GenRockTitans = (function () {
   function on(tb) { return tb >= 3.45; }
 
   const tx = (t) => G.sx(0) + t.root * G.H;
+  // fighter i's place in the fight; the tower (0) never leaves its own
+  const fightX = (i) => i ? G.sx(0) + (i - SURVIVOR) * 0.4 * G.H : tx(LAYOUT.titans[0]);
 
   // the piece's unrotated ink box as drawn alone, measured once per piece and size; only a window round the piece is painted and
   // scanned, grown until the ink stays well inside it (a window edge that is not the canvas edge), so the box equals the full scan's
@@ -94,10 +96,66 @@ window.GenRockTitans = (function () {
   const layers = [];
   // wide: the angry Slime's lean needs BOX.lw of room on the left; every other layer keeps BOX.l
   function layerSize(wide) { const B = GenTitanBodies.BOX; return [Math.ceil((B.r - (wide ? B.lw : B.l)) * G.H), Math.ceil((B.top - B.bottom) * G.H)]; }
-  function paintBody(c, name, t, hurt, f, wide) {
+  function paintBody(c, name, t, hurt, f, wide, arrive) {
     const B = GenTitanBodies.BOX, g = c.getContext("2d");
     g.clearRect(0, 0, c.width, c.height);
-    GenTitanBodies.draw(name, g, { x: -(wide ? B.lw : B.l) * G.H, footY: B.top * G.H, H: G.H, t: t, hurt: hurt, pain: f ? f.pain : 0, sad: f ? f.sad : 0, anger: f ? f.anger : 0 });
+    GenTitanBodies.draw(name, g, { x: -(wide ? B.lw : B.l) * G.H, footY: B.top * G.H, H: G.H, t: t, hurt: hurt, pain: f ? f.pain : 0, sad: f ? f.sad : 0, anger: f ? f.anger : 0, dent: f ? f.dent : 0, arrive: arrive });
+  }
+  // the struck tower: courses shift in turn from the foot up and settle, and blocks break out of it and fall, leaving gaps that stay.
+  // Courses are cut at these heights (H up from the foot); the plinth never moves. Blocks are [dx, h] corners in H.
+  const COURSE = [0.05, 0.10, 0.17, 0.24, 0.31, 0.36, 0.44, 0.60];
+  const SHED = [
+    [[-0.125, 0.43], [-0.072, 0.437], [-0.08, 0.485], [-0.125, 0.51]],
+    [[-0.13, 0.355], [-0.08, 0.358], [-0.092, 0.402], [-0.13, 0.395]],
+    [[0.036, 0.48], [0.075, 0.468], [0.12, 0.545], [0.045, 0.545]],
+    [[0.036, 0.245], [0.10, 0.238], [0.10, 0.29], [0.052, 0.282]],
+    [[-0.10, 0.145], [-0.046, 0.152], [-0.052, 0.198], [-0.10, 0.19]]
+  ];
+  let towerCut = null, towerC = null, towerSrc = null, towerKey = "";   // the layer, hurt and size a finished towerC was built from
+  function block(g, q, ox, fy) {
+    const H = G.H, T = Math.tan(3 * Math.PI / 180);
+    g.beginPath();
+    q.forEach((p, i) => g[i ? "lineTo" : "moveTo"](ox + (p[0] + p[1] * T) * H, fy - p[1] * H));
+    g.closePath();
+  }
+  function struckTower(c, u) {
+    const H = G.H, B = GenTitanBodies.BOX, ox = -B.l * H, fy = B.top * H, W = c.width;
+    // done: the last course has settled (every block is cut by then); the tower body does not move with the clock, so towerC holds
+    const done = (u - (COURSE.length - 1) * 0.04) / 0.22 >= 1, key = layers[0].h + "|" + W + "|" + c.height + "|" + H;
+    if (done && towerSrc === c && towerKey === key) return towerC;
+    towerSrc = done ? c : null; towerKey = key;
+    if (!towerC) { towerC = document.createElement("canvas"); towerCut = document.createElement("canvas"); }
+    [towerC, towerCut].forEach((k) => { if (k.width !== W || k.height !== c.height) { k.width = W; k.height = c.height; } k.getContext("2d").clearRect(0, 0, W, c.height); });
+    const a = towerCut.getContext("2d"), g = towerC.getContext("2d");
+    a.drawImage(c, 0, 0);
+    a.save(); a.globalCompositeOperation = "destination-out";
+    SHED.forEach((q, i) => { if (u >= i * 0.05) { block(a, q, ox, fy); a.fill(); } });
+    a.restore();
+    let y1 = c.height;
+    for (let k = 0; k <= COURSE.length; k++) {
+      const y0 = k < COURSE.length ? Math.round(fy - COURSE[k] * H) : 0, v = (u - (k - 1) * 0.04) / 0.22;
+      const off = k && v > 0 && v < 1 ? Math.round((4 + 5 * GenTitanFight.rnd(k, 31)) * H / 1009 * (k % 2 ? -1 : 1) * Math.sin(Math.PI * v)) : 0;
+      if (y1 > y0) g.drawImage(towerCut, 0, y0, W, y1 - y0, off, y0, W, y1 - y0);
+      y1 = y0;
+    }
+    return towerC;
+  }
+  // the broken blocks on their way down, over the bridge edge; lp is the tower layer's top left on the canvas
+  function fallingBlocks(ctx, c, u, lp) {
+    const H = G.H, B = GenTitanBodies.BOX, ox = -B.l * H, fy = B.top * H, T = Math.tan(3 * Math.PI / 180);
+    SHED.forEach((q, i) => {
+      const a = u - i * 0.05;
+      if (a < 0 || a > 1.5) return;
+      let mx = 0, mh = 0;
+      q.forEach((p) => { mx += p[0] / q.length; mh += p[1] / q.length; });
+      const px = ox + (mx + mh * T) * H, py = fy - mh * H, side = mx < 0 ? -1 : 1;
+      ctx.save();
+      ctx.translate(lp[0] + px + side * (0.09 + 0.03 * i) * H * a, lp[1] + py + (0.9 * a * a - 0.08 * a) * H);
+      ctx.rotate(side * (1.6 + 0.5 * i) * a);
+      ctx.translate(-px, -py);
+      block(ctx, q, ox, fy); ctx.clip(); ctx.drawImage(c, 0, 0);
+      ctx.restore();
+    });
   }
   // the layer, redrawn only when the body clock or its hurt moved (so reduced motion paints once)
   function bodyLayer(i, t, hurt, f) {
@@ -105,8 +163,11 @@ window.GenRockTitans = (function () {
     let L = layers[i];
     if (!L || L.key !== key) { const c = document.createElement("canvas"); c.width = sz[0]; c.height = sz[1]; L = layers[i] = { c: c, key: key, t: -1, h: 0, f: 0 }; }
     hurt = hurt || 0;
-    const fk = f ? f.pain + f.sad * 3 + f.anger * 7 : 0;
-    if (L.t !== t || L.h !== hurt || L.f !== fk) { paintBody(L.c, NAMES[i], t, hurt, f, wide); L.t = t; L.h = hurt; L.f = fk; }
+    const fk = f ? f.pain + f.sad * 3 + f.anger * 7 + f.dent * 13 : 0;
+    // the Slime's arrival, 0 to 1 over T 10.5 to 12 (T = break seconds + 5.5)
+    const arr = i === 2 && !G.reduced ? Math.max(0, Math.min(1, (G.secs("break") + 5.5 - 10.5) / 1.5)) : 1;
+    if (L.a !== arr) { L.a = arr; L.t = -1; }
+    if (L.t !== t || L.h !== hurt || L.f !== fk) { paintBody(L.c, NAMES[i], t, hurt, f, wide, arr); L.t = t; L.h = hurt; L.f = fk; }
     L.wide = wide;
     return L.c;
   }
@@ -119,8 +180,8 @@ window.GenRockTitans = (function () {
     return { x: tx(t) + (B.l + B.r) / 2 * H, y: (FOOT - B.top / 2) * H, h: B.top * H };
   }
 
-  // held snap count of titan i at matter time tm (offsets by landing order: east stone, west stone, flesh, meld)
-  const OFF = [0.15, 0.30, 0.45, 0];
+  // held snap count of titan i at matter time tm (offsets by rising order: tower, Shard-man, star, Slime last)
+  const OFF = [0.15, 0.65, 1.55, 1.05];
   // body clock: seconds since the titan became whole (snaps reached 5), 0 before and in reduced motion; it runs on through the clash
   function bodyT(i, tm, k) { return G.reduced || k < 5 ? 0 : Math.max(0, tm - OFF[i] - 1.6); }
   function snaps(i, tm) {
@@ -130,10 +191,10 @@ window.GenRockTitans = (function () {
 
   const mixv = (a, b, t) => a + (b - a) * t;
 
-  // the standing sway: the east stone (blocks), the flesh (rings) and the meld (sheets) shift their weight in slow held steps while they stand; the tower (0) is a rock and stays still.
+  // the standing sway: the east stone (blocks) and the flesh (rings) shift their weight in slow held steps while they stand; the tower (0) is a rock and stays still, the star (3) only turns (drawStar).
   // one rigid rotation + shift of the whole body about a pivot, never a reshape; [period s, phase, lean rad, drift H, bob H, grounded]
-  const SWAY = [null, [4.4, 0.3, 0.05, 0.012, 0.014, false], [3.6, 1.7, 0.06, 0.01, 0, true], [5.0, 3.1, 0.05, 0.014, 0.016, false]];
-  const SWAY_END = 4.55 + G.TITAN_HOLD - 3.45;   // matter time at which the sway has eased out (the first fire step lands on the victim, which stands straight)
+  const SWAY = [null, [4.4, 0.3, 0.05, 0.012, 0.014, false], [3.6, 1.7, 0.06, 0.01, 0, true], null];
+  const SWAY_END = 4.55 + G.TITAN_HOLD - 3.45;   // matter time at which the sway has eased out
   function swayApply(ctx, i, t, tm) {
     const w = SWAY[i];
     if (!w || G.reduced) return false;
@@ -150,7 +211,7 @@ window.GenRockTitans = (function () {
   // plan titans-clash phase 2: the debris proper. 126 rock wedges, 8 tentacle ribbons, 24 parts (19 piece sprites + 5 crops); one cached sprite each, built once in matter
   const DEG = Math.PI / 180, FIVE = ["roller", "bloom", "mound", "veil", "slider"];
   let debris = null, debrisKey = "";
-  const BURST = GenTitanFight.BURST, ADD = GenTitanFight.ADD, D_T0 = 3.0 + ADD;   // trade secs: the burst, the shift of everything after the old 1.6, and the survivor's / births' start
+  const BURST = GenTitanFight.BURST, ADD = GenTitanFight.ADD;   // trade secs: the burst, and the shift of everything after the old 1.6
   const burstStep = (tt) => tt < BURST ? 0 : Math.min(3, Math.floor((tt - BURST) / 0.4 + 1e-6) + 1);
   function crop(src, x, y, w, h) {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -340,7 +401,7 @@ window.GenRockTitans = (function () {
     ctx.restore();
   }
   const CHIP_FADE = 3;   // s the leftover chips take to fade out
-  const chipFadeT0 = () => 9 + ADD + 4;   // trade secs: 4 s into the walk, long after the last birth
+  const chipFadeT0 = () => 12 + ADD + 4;   // trade secs: 4 s into the walk, long after the last birth
   function drawChips(ctx, tt, out) {
     if (G.reduced) {   // reduced motion: the non-part deck and float chips at their rest, from trade 0; no out or part chips
       if (!debris || out || tt < 0) return;
@@ -377,7 +438,7 @@ window.GenRockTitans = (function () {
     if (G.reduced || !debris || tt < BURST || tt >= BURST + XLIFE) return;
     if (xtraFor !== debris) { xtra = debris.filter((ch) => ch.share === "out"); xtraFor = debris; }
     if (!xtra.length) return;
-    const a = tt - BURST, u = a / XLIFE, k = u < 0.4 ? 1 : (1 - u) / 0.6, H = G.H, x = G.sx(0) - SURVIVOR * 0.4 * H, rnd = GenTitanFight.rnd;
+    const a = tt - BURST, u = a / XLIFE, k = u < 0.4 ? 1 : (1 - u) / 0.6, H = G.H, x = fightX(0), rnd = GenTitanFight.rnd;
     for (let j = 0; j < XTRA; j++) {
       const ch = xtra[(j * 7) % xtra.length], id = 200 + j;
       const x0 = x + (rnd(id, 1) - 0.5) * 0.2 * H, y0 = (FOOT - 0.05 - 0.45 * rnd(id, 2)) * H;
@@ -394,99 +455,108 @@ window.GenRockTitans = (function () {
     drawChips(ctx, tt, false);
   }
 
-  // the titan rooted on the killer giant's side (root KILLER_SIDE * 0.6); it dies in break secs 4.65 to 5.85 and takes no part in the clash
+  // the titan rooted on the killer giant's side (root KILLER_SIDE * 0.6), the star; it dies in T 14.4 to 15.5 and takes no part in the clash
   const victim = () => LAYOUT.titans.findIndex((t) => Math.abs(t.root - (window.GenGiants ? GenGiants.KILLER_SIDE : 1) * 0.6) < 1e-6);
-  // the fire eats the titan from the top down in three held steps (4.55, 4.95, 5.35); each step the eaten third breaks into chunks of its own fills that fall in held steps to the rail
-  const FIRE_T = [4.55 + G.TITAN_HOLD, 4.95 + G.TITAN_HOLD, 5.35 + G.TITAN_HOLD];
-  // chunks per step: [x across the titan's width (0..1), y fraction in the eaten band, half size], in H
-  const CRUMB = [[0.1, 0.2, 0.02], [0.25, 0.7, 0.028], [0.4, 0.3, 0.018], [0.55, 0.8, 0.026], [0.78, 0.4, 0.022], [0.18, 0.9, 0.016], [0.62, 0.55, 0.03], [0.9, 0.85, 0.017]];
-  const FALL_D = 0.5;   // each chunk falls toward the rail and shrinks to nothing over 0.5 s
-  // the victim frozen on the form it shows when the first fire step lands, painted once per size into its own layer, with its ink bounds [x0, y0, x1, y1] in layer px
-  let frozen = null, frozenKey = "";
-  function frozenVictim(i) {
-    const key = i + "|" + G.W + "|" + G.H;
-    if (frozen && frozenKey === key) return frozen;
-    const c = document.createElement("canvas"), sz = layerSize();
-    c.width = sz[0]; c.height = sz[1];
-    paintBody(c, NAMES[i], Math.max(0, FIRE_T[0] - 3.45 - OFF[i] - 1.6));
-    const w = c.width, h = c.height, d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
-    let x0 = w, x1 = -1, y0 = h, y1 = -1;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    frozen = { c: c, b: x1 < 0 ? [0, 0, 1, 1] : [x0, y0, x1, y1] }; frozenKey = key;
-    return frozen;
+  // the star (the victim) from the moment it starts to turn (T = scene secs): one rigid piece turning, eased in; the passing giant's edge
+  // jolts it still at HIT, cracks run out for 0.2 s, at SNAP it breaks into STAR.pieces that drop, tip on the deck and slide off its front; gone by GONE.
+  const SPIN_T0 = 11.3, SPIN = 9 * DEG, SPIN_IN = 0.6, HIT = 14.4, SNAP = 14.6, GONE = 15.5;
+  const starSpin = (T) => { const s = Math.max(0, Math.min(T, HIT) - SPIN_T0); return SPIN * (s < SPIN_IN ? s * s / (2 * SPIN_IN) : s - SPIN_IN / 2); };
+  const FALL_G = 5, DROP_G = 8, TIP = 0.16, SLIDE = 0.07;   // H/s^2 to the deck and off it, secs tipping, H slid over the front edge
+  // where piece i is at T >= SNAP: centre x, y and turn (px, radians) from where it broke off; ox, oy that centre, r its reach
+  function starPiece(i, T, x, H) {
+    const S = GenTitanBodies.STAR, pc = S.pieces[i], th = starSpin(HIT), co = Math.cos(th), si = Math.sin(th), deck = FOOT * H;
+    const ox = x + (pc.c[0] * co - pc.c[1] * si) * H, oy = S.core(deck, H) + (pc.c[0] * si + pc.c[1] * co) * H;
+    const q = pc.pts.map((p) => { const dx = p[0] - pc.c[0], dy = p[1] - pc.c[1]; return [(dx * co - dy * si) * H, (dx * si + dy * co) * H]; });
+    const low = (a) => Math.max(...q.map((p) => p[0] * Math.sin(a) + p[1] * Math.cos(a)));
+    let far = q[0], r = 0;
+    q.forEach((p) => { const d = Math.hypot(p[0], p[1]); if (d > r) { r = d; far = p; } });
+    const rank = S.pieces.filter((o) => o.mass > pc.mass).length, side = ox < x ? -1 : 1;
+    const t = T - SNAP - 0.012 * rank, vx = side * (0.05 + 0.02 * (i % 3)) * H, w = side * (0.7 + 0.45 * ((i * 3) % 5));
+    const out = { ox: ox, oy: oy, r: r, x: ox, y: oy, a: 0 };
+    if (t <= 0) return out;
+    let tl = 0;
+    while (tl < 0.6 && oy + 0.5 * FALL_G * H * tl * tl + low(w * tl) < deck) tl += 1 / 240;
+    if (t < tl) { out.x = ox + vx * t; out.y = oy + 0.5 * FALL_G * H * t * t; out.a = w * t; return out; }
+    // on the deck: it tips toward lying flat (no more than 0.9 rad) while its foot slides over the front edge, then drops
+    const al = w * tl, lie = -Math.atan2(far[1], far[0]), turn = Math.max(-0.9, Math.min(0.9, lie + Math.PI * Math.round((al - lie) / Math.PI) - al));
+    const e = Math.min(1, (t - tl) / TIP), a = al + turn * e * e, d = Math.max(0, t - tl - TIP);
+    out.a = a + w * d;
+    out.x = ox + vx * t;
+    out.y = Math.max(oy, deck - low(a)) + SLIDE * H * e * e + 2 * SLIDE * H / TIP * d + 0.5 * DROP_G * H * d * d;
+    return out;
   }
-  const crumbPath = (ctx, ox, oy, r) => {
-    ctx.beginPath();
-    ctx.moveTo(ox - r, oy); ctx.lineTo(ox - r * 0.3, oy - r); ctx.lineTo(ox + r, oy - r * 0.4); ctx.lineTo(ox + r * 0.6, oy + r); ctx.lineTo(ox - r * 0.5, oy + r * 0.7); ctx.closePath();
-  };
-  function drawVictim(ctx0, t, i, ts) {
-    const H = G.H, pal = window.GenEldPal ? GenEldPal.TIER3 : null;
-    if (ts >= 5.85 + G.TITAN_HOLD) return;
-    const fz = frozenVictim(i), c = fz.c, b = fz.b, bw = b[2] - b[0], bh3 = (b[3] - b[1]) / 3, lp = layerPos(t);
-    const n = ts < FIRE_T[1] ? 1 : ts < FIRE_T[2] ? 2 : 3, yl = b[1] + bh3 * n;   // the fire's front; what is above it is eaten
-    const ctx = ctx0;
-    ctx.save(); ctx.translate(lp[0], lp[1]);   // everything below is in the layer's px
-    if (n < 3) { ctx.save(); ctx.beginPath(); ctx.rect(-lp[0], yl, G.W, G.H - lp[1] - yl); ctx.clip(); ctx.drawImage(c, 0, 0); ctx.restore(); }
-    if (pal) {
-      ctx.save();
-      ctx.fillStyle = pal.steps[1];   // the loom's own hull value, paler than the titan
-      const x0 = b[0] - 0.03 * H, w = bw + 0.06 * H, tn = 6, dip = [0.045, 0.02, 0.055, 0.03, 0.05, 0.025];   // six tongues, each reaching a little over the titan's remaining top
-      ctx.beginPath();
-      const pu = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, (ts - FIRE_T[2]) / 0.5)));   // with the loom, the column pulls up out of the top of the frame (ease-in-out)
-      ctx.translate(0, -pu * (yl + 0.07 * H + lp[1]));
-      ctx.moveTo(x0, -lp[1]); ctx.lineTo(x0 + w, -lp[1]);
-      for (let i = tn - 1; i >= 0; i--) {
-        const xm = x0 + w * (i + 0.5) / tn, hw = w / tn * 0.5;
-        ctx.lineTo(xm + hw, yl - 0.01 * H); ctx.lineTo(xm + hw * 0.2 * (i % 2 ? 1 : -1), yl + dip[i] * H); ctx.lineTo(xm - hw, yl - 0.01 * H);
+  let starC = null;
+  const STAR_O = { x: 0, footY: 0, H: 0, spin: 0, crack: 0, piece: null };
+  function drawStar(ctx, t, T) {
+    if (T >= GONE) return;
+    const H = G.H, cv = ctx.canvas, x = tx(t);
+    if (!starC) starC = document.createElement("canvas");
+    if (starC.width !== cv.width || starC.height !== cv.height) { starC.width = cv.width; starC.height = cv.height; }
+    const g = starC.getContext("2d");   // its own layer: the core's hole cuts through the paint
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(ctx.getTransform());
+    STAR_O.x = x; STAR_O.footY = FOOT * H; STAR_O.H = H;
+    STAR_O.crack = Math.max(0, Math.min(1, (T - HIT) / (SNAP - HIT)));
+    if (T < SNAP) {
+      const jolt = -0.022 * H * Math.sin(Math.PI * Math.max(0, Math.min(1, (T - HIT) / (SNAP - HIT))));   // knocked away from the giant and back
+      STAR_O.x = x + jolt; STAR_O.spin = starSpin(T); STAR_O.piece = null;
+      GenTitanBodies.draw(NAMES[3], g, STAR_O);
+    } else {
+      STAR_O.spin = starSpin(HIT);
+      const n = GenTitanBodies.STAR.pieces.length;
+      for (let i = n - 1; i >= 0; i--) {
+        const p = starPiece(i, T, x, H);
+        if (p.y - p.r > G.H) continue;
+        STAR_O.piece = i;
+        g.save();
+        g.translate(p.x, p.y); g.rotate(p.a); g.translate(-p.ox, -p.oy);
+        GenTitanBodies.draw(NAMES[3], g, STAR_O);
+        g.restore();
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
     }
-    for (let k = 0; k < n; k++) {
-      const age = ts - FIRE_T[k], u = age / FALL_D;
-      if (u >= 1) continue;
-      const y0 = b[1] + bh3 * k;
-      CRUMB.forEach((q, i) => {
-        const r = q[2] * H * (1 - u), ox = b[0] + q[0] * bw, oy = y0 + q[1] * bh3, f = u * u;
-        const dx = (i % 2 ? 1 : -1) * f * 0.03 * H, dy = f * Math.max(0, b[3] - oy);
-        ctx.save();
-        ctx.translate(dx, dy);
-        if (pal) { ctx.fillStyle = pal.steps[2]; crumbPath(ctx, ox, oy, r * 1.3); ctx.fill(); }   // a one-step lighter edge so a chunk reads against the backdrop
-        crumbPath(ctx, ox, oy, r);
-        ctx.clip();
-        ctx.drawImage(c, 0, 0);
-        ctx.restore();
-      });
-    }
-    ctx.restore();
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(starC, 0, 0); ctx.restore();
   }
 
-  /* giant D rises out of the Hollow (trade secs): from the burst (BURST) the Hollow breaks apart over HOLLOW_BREAK s while D, at its final size, rises from below the
-     bridge (eased) to its rest; it holds to D_T0 + 2.4 (no sway, no slide), then sinks back behind the bridge over 0.8 s (ease-in) and is gone at 6.2 + ADD. Drawn behind
-     the bridge in the giants' layer (bigD) the whole time. y values: D's foot in H (its top is 1.5 H above it; the screen's bottom edge is 1 H). */
-  const HOLLOW_RINGS = [FOOT - 0.48, FOOT], HOLLOW_BREAK = 1.2, D_REST = 1.9, D_HID = 2.6, D_SINK = D_T0 + 2.4;
+  /* giant D (trade secs): with the burst it rises from below the bridge, at its final size, over D_RISE s, stands whole and still until D_SINK and sinks back behind
+     the bridge over D_FALL s, so it stands clear about a second once the rubble has dropped, and is gone well before the pale shell breaks at 13.7. Drawn behind the hill's slabs. y values: D's foot in H (its top is 1.5 H above it). */
+  const HOLLOW_RINGS = [FOOT - 0.48, FOOT], HOLLOW_BREAK = 1.2, D_REST = 1.58, D_HID = 2.6, D_RISE = 0.8, D_SINK = BURST + 2.3, D_FALL = 0.75;
   function bigD(ctx) {
     if (G.reduced || !window.GenGiants) return;
     const tt = G.secs("trade");
-    if (tt < BURST || tt >= 6.2 + ADD) return;
+    if (tt < BURST || tt >= D_SINK + D_FALL) return;
     let y = D_REST;
-    if (tt < BURST + HOLLOW_BREAK) { const u = (tt - BURST) / HOLLOW_BREAK; y = mixv(D_HID, D_REST, u * u * (3 - 2 * u)); }
-    else if (tt >= D_SINK) { const u = Math.min(1, (tt - D_SINK) / 0.8); y = mixv(D_REST, D_HID, u * u); }
+    if (tt < BURST + D_RISE) { const u = (tt - BURST) / D_RISE; y = mixv(D_HID, D_REST, u * u * (3 - 2 * u)); }
+    else if (tt >= D_SINK) { const u = Math.min(1, (tt - D_SINK) / D_FALL); y = mixv(D_REST, D_HID, u * u * (3 - 2 * u)); }
     GenGiants.drawD(ctx, G.sx(0), y * G.H, 1.5 * G.H / GenGiants.D_H);
   }
 
   // grow in five held steps: snap 0 is the blast rock alone, then the body group (and the pieces whose snap has come) moves from the rock to its rest pose
   // reused every frame: the survivor's late paint, the Slime's lash paint (on its own scratch layer: its bites cut holes), and their draw options
   const LATE = { on: false, x: 0, t: 0, arms: 0, ff: null }, LASH = { on: false, x: 0, t: 0, ff: null };
-  const LATE_O = { x: 0, footY: 0, H: 0, t: 0, arms: 0, drop: 0 };
+  const LATE_O = { x: 0, footY: 0, H: 0, t: 0, arms: 0, drop: 0, armL: 0, armR: 0 };
+  const ENTRY = [[0, 0.8], [0, 0.8], [0.1, 0.8]];   // [start, length] in trade seconds of each fighter's slide to its place
   const LASH_O = { x: 0, footY: 0, H: 0, t: 0, hurt: 1, pain: 1, sad: 1, anger: 1, lash: 0, hx: 0 };
   let lashC = null, slimeC = null, stoneC = null;
   const STONE = { lit: "#33373b", shade: "#26292c", hi: "#33373b" };   // the Statue's own greys (PAL hi and lit), one step up from the goo's #26292c / #161a1d; no wet shine
   const STONE_O = { x: 0, footY: 0, H: 0, t: 0, hurt: 1, pain: 1, sad: 1, anger: 1, lash: 1, hx: 0, pal: STONE, angular: true };
-  const EDGE = new Float64Array(13);   // the hardening front's ragged edge: fixed offsets (fractions of H) at 13 rows
-  for (let i = 0; i < 13; i++) EDGE[i] = (GenTitanFight.rnd(i, 21) - 0.5) * 0.05;
-  // From the lash end (8.2 s) the goo layer g (already painted live) turns to stone: the front runs from the far arm tip to the Slime's foot; behind it the body is repainted
+  // the hardening's islands: centre from the Hollow's foot (fractions of H, y down), start and end in the stone phase's 0..1, full radius in H; the left side leads, the right is late
+  const PATCH = [[-0.34, -0.09, 0, 0.82, 0.24], [-0.22, -0.34, 0, 0.84, 0.23], [-0.19, -0.05, 0.04, 0.76, 0.13], [0.12, -0.24, 0.14, 0.96, 0.22],
+    [0.01, -0.44, 0.30, 0.93, 0.19], [-0.07, -0.13, 0.36, 0.90, 0.20], [0.45, -0.06, 0.54, 1, 0.23], [0.21, -0.03, 0.46, 0.94, 0.13],
+    [0.31, -0.28, 0.64, 1, 0.22], [0.55, -0.02, 0.74, 1, 0.14]];
+  // one path of all the islands grown to st, each an uneven 9-cornered shape, shrunk by inset (ctx units); every corner sets off and arrives at its own time
+  function patches(g, hx, H, st, inset) {
+    g.beginPath();
+    PATCH.forEach((p, i) => {
+      if (st <= p[2]) return;
+      for (let k = 0; k < 9; k++) {
+        const n = i * 9 + k, t0 = p[2] + 0.3 * (p[3] - p[2]) * GenTitanFight.rnd(n, 25), u = Math.max(0, Math.min(1, (st - t0) / (p[3] - t0)));
+        const a = (k + 0.7 * GenTitanFight.rnd(n, 21)) / 9 * 6.283, grow = 0.4 * Math.min(1, 7 * (st - p[2]) / (p[3] - p[2])) + 0.6 * u * u;
+        const d = Math.max(0, p[4] * H * (0.75 + 0.5 * GenTitanFight.rnd(n, 23)) * grow - inset);
+        g[k ? "lineTo" : "moveTo"](hx + p[0] * H + d * Math.cos(a), (FOOT + p[1]) * H + d * Math.sin(a));
+      }
+      g.closePath();
+    });
+  }
+  // From the lash end (8.2 s) the goo layer g (already painted live) turns to stone: hard-edged patches start on the far side, grow and join; inside them the body is repainted
   // with its clock stopped at 8.2 (no wobble, drips or lip motion), in stone greys, with a hard angular front and flat facets; the cracks come over it from 9.0.
   function stoneOver(g, sl, hx, tt) {
     const H = G.H, ff = sl.ff, st = ff.stone, ww = g.canvas.width, hh = g.canvas.height;
@@ -509,26 +579,15 @@ window.GenRockTitans = (function () {
     GenTitanFight.drawCracks(h, hx, (FOOT - 0.3) * H, H, ff.crack);
     if (st >= 1 && tt >= BURST) { GenTitanFight.shards(g, stoneC, hx, (FOOT - 0.3) * H, H, tt - BURST); return; }
     if (st >= 1) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, ww, hh); g.drawImage(stoneC, 0, 0); g.restore(); return; }
-    // the front rises from the base: a ragged horizontal edge sweeping up through the whole mound, so the stone covers its own outline and no vertical seam shows
-    const yf = (FOOT + 0.1) * H - 1.35 * H * st * st * (3 - 2 * st), x0 = hx - 0.8 * H, dx = 1.6 * H / 12;
+    // the patches take the goo's place; a thin hard band of the lit value rims their union, over the goo only
+    const bw = (3 + 2 * st) / g.getTransform().a;
     g.save();
-    g.beginPath(); g.moveTo(x0 - 3 * H, yf + 2 * H); g.lineTo(x0 - 3 * H, yf + EDGE[0] * H); g.lineTo(x0, yf + EDGE[0] * H);
-    for (let i = 1; i < 13; i++) g.lineTo(x0 + i * dx, yf + EDGE[i] * H);
-    g.lineTo(x0 + 12 * dx + 3 * H, yf + EDGE[12] * H); g.lineTo(x0 + 12 * dx + 3 * H, yf + 2 * H); g.closePath();
-    g.globalCompositeOperation = "destination-out"; g.fill();   // the goo behind the front goes; the stone takes its place
+    g.globalCompositeOperation = "source-atop"; g.fillStyle = STONE.lit;
+    patches(g, hx, H, st, 0); g.fill();
+    patches(g, hx, H, st, bw);
+    g.globalCompositeOperation = "destination-out"; g.fill();   // the goo inside goes; the stone takes its place
     g.globalCompositeOperation = "source-over"; g.clip();
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(stoneC, 0, 0);
-    g.restore();
-    g.save();   // the front itself: a ragged hard band of the lit value, 3 to 5 px wide, on the stone side only
-    g.globalCompositeOperation = "source-atop"; g.fillStyle = STONE.lit;
-    const bw = (3 + 2 * st) / g.getTransform().a;
-    g.beginPath(); g.moveTo(x0 - 3 * H, yf + EDGE[0] * H); g.lineTo(x0, yf + EDGE[0] * H);
-    for (let i = 1; i < 13; i++) g.lineTo(x0 + i * dx, yf + EDGE[i] * H);
-    g.lineTo(x0 + 12 * dx + 3 * H, yf + EDGE[12] * H);
-    g.lineTo(x0 + 12 * dx + 3 * H, yf + EDGE[12] * H + bw);
-    for (let i = 12; i >= 0; i--) g.lineTo(x0 + i * dx, yf + EDGE[i] * H + bw * (0.7 + 0.6 * ((i * 5) % 3) / 2));
-    g.lineTo(x0 - 3 * H, yf + EDGE[0] * H + bw);
-    g.closePath(); g.fill();
     g.restore();
   }
   function draw(ctx, tb) {
@@ -539,7 +598,7 @@ window.GenRockTitans = (function () {
 
     LAYOUT.titans.forEach((t, i) => {
       const k = snaps(i, tm), rp = GenMatter.rockPose(i);
-      if (i === victim() && !G.reduced) { const ts = G.secs("break"); if (ts >= FIRE_T[0]) { drawVictim(ctx, t, i, ts); return; } }
+      if (i === victim() && !G.reduced && tb + 5.5 >= SPIN_T0) { drawStar(ctx, t, tb + 5.5); return; }   // tb = break secs, the break starts at T 5.5
       if (k === 0) { if (rp) GenMatter.drawRockAt(ctx, GenMatter.ROCKS[t.rock], rp.x, rp.y, rp.rot, rp.size); return; }
       const tt = G.secs("trade"), tc = Math.min(tt, BURST - 0.001), frozen = tt >= BURST && tt < BURST + (i === 2 ? GenTitanFight.SHARD_LIFE : i === SURVIVOR ? HOLLOW_BREAK : GenTitanFight.HOLD) && !G.reduced;   // frozen: the warp tears the last pose apart (the Slime's stone breaks into pieces over SHARD_LIFE)
       const hurtable = (i === 0 || i === 2) && k === 5 && tt >= 0 && (tt < BURST || frozen) && !G.reduced;
@@ -547,20 +606,34 @@ window.GenRockTitans = (function () {
       if (k === 5 && tt >= 0) {
         // the close-in: one smooth move over the fight's close phase to the meet point (Hollow on it, Statue and Slime 0.4 H either side), then they stand until the burst (reduced motion: gone from trade 0)
         if ((tt < BURST || frozen) && !G.reduced && i !== victim()) {
-          const ff = GenTitanFight.at(tc), f = ff.close, sm = f * f * (3 - 2 * f), dx = (G.sx(0) + (i - SURVIVOR) * 0.4 * G.H - tx(t)) * sm;
-          if (i === SURVIVOR && ff.raise > 0) { late.on = true; late.x = tx(t) + dx; late.t = bodyT(i, tm, k); late.arms = ff.raise; late.ff = ff; return; }   // painted after the loop: rays go behind it, in front of the others
+          // the entry: the Shard-man and the Slime glide to their places; the tower does not move
+          const ff = GenTitanFight.at(tc), en = ENTRY[i] || ENTRY[0], f = Math.max(0, Math.min(1, (tc - en[0]) / en[1])), sm = f * f * (3 - 2 * f), dx = (fightX(i) - tx(t)) * sm;
+          if (i === SURVIVOR && ff.raise > 0) { late.on = true; late.x = tx(t) + dx + ff.shift * G.H; late.lean = ff.lean;late.t = bodyT(i, tm, k); late.arms = ff.raise; late.ff = ff; return; }   // painted after the loop: rays go behind it, in front of the others
           if (i === 2 && ff.lash > 0) { slimeLash.on = true; slimeLash.x = tx(t) + dx; slimeLash.t = bodyT(i, tm, k); slimeLash.ff = ff; }   // painted after the loop, in front of the Hollow
-          else if (frozen && i !== 2) GenTitanFight.breakAway(ctx, tt, BURST, GenTitanFight.HOLD, tx(t) + dx, G.H, () => ctx.drawImage(c, lp[0] + dx, lp[1]));
-          else { if (frozen) { ctx.save(); GenTitanFight.thin(ctx, tt, G.H); } ctx.drawImage(c, lp[0] + dx, lp[1]); if (frozen) ctx.restore(); }
+          else {
+            const jolt = i === 0 ? ff.jolt : -1, body = jolt >= 0 ? struckTower(c, jolt) : c, paint = () => { ctx.drawImage(body, lp[0] + dx, lp[1]); if (jolt >= 0) fallingBlocks(ctx, c, jolt, [lp[0] + dx, lp[1]]); };
+            if (frozen && i !== 2) GenTitanFight.breakAway(ctx, tt, BURST, GenTitanFight.HOLD, tx(t) + dx, G.H, paint);
+            else { if (frozen) { ctx.save(); GenTitanFight.thin(ctx, tt, G.H); } paint(); if (frozen) ctx.restore(); }
+          }
           if (hurtable && !slimeLash.on && tt < BURST) GenTitanFight.drawChips(ctx, tt, NAMES[i], tx(t) + dx, FOOT * G.H, G.H, bodyT(i, tm, k), G.sx(0));
         }
-        if (!G.reduced && tt >= BURST && tt < BURST + 0.8 && (i === 0 || i === 2)) GenTitanFight.drawChips(ctx, tt, NAMES[i], G.sx(0) + (i - SURVIVOR) * 0.4 * G.H, FOOT * G.H, G.H, bodyT(i, tm, k), G.sx(0));   // the fight's last chips finish their fall after the burst (bodies are gone)
+        if (!G.reduced && tt >= BURST && tt < BURST + 0.8 && (i === 0 || i === 2)) GenTitanFight.drawChips(ctx, tt, NAMES[i], fightX(i), FOOT * G.H, G.H, bodyT(i, tm, k), G.sx(0));   // the fight's last chips finish their fall after the burst (bodies are gone)
         return;
       }
-      if (k === 5 || !rp) { const sw = k === 5 && tt < 0 && swayApply(ctx, i, t, tm); ctx.drawImage(c, lp[0], lp[1]); if (sw) ctx.restore(); return; }
-      // one continuous handover: u runs 0 to 1 over 1.6 s (eased e); the body fades in over u 0 to 0.25, the rock melts out over u 0.05 to 0.25
-      const bb = bodyBox(t), uu = Math.max(0, Math.min(1, (tm - OFF[i]) / 1.6)), u = uu * uu * (3 - 2 * uu), s = mixv(Math.min(1, 2 * rp.size / bb.h), 1, u);
-      const gx = mixv(rp.x, bb.x, u), gy = mixv(rp.y, bb.y, u), gr = mixv(rp.rot, 0, u);
+      if (k === 5 || !rp) {
+        const sw = k === 5 && tt < 0 && swayApply(ctx, i, t, tm), u = (tb + 5.5 - 14.5) / 0.9;   // the Slime leans away from the breaking star: T 14.5 to 15.4
+        const ln = i === 2 && !G.reduced && u > 0 && u < 1;
+        if (ln) {   // a shear about the foot line, its top 10 px (at 1080) to the left at the middle
+          const sh = 10 / 1080 * G.H * Math.pow(Math.sin(Math.PI * u), 2) / bodyBox(t).h;
+          ctx.save(); ctx.transform(1, 0, sh, 1, -sh * FOOT * G.H, 0);
+        }
+        ctx.drawImage(c, lp[0], lp[1]); if (ln) ctx.restore(); if (sw) ctx.restore(); return;
+      }
+      // one continuous handover: u runs 0 to 1 over 1.3 s (eased out); the body fades in over u 0 to 0.25, the rock melts out over u 0.05 to 0.25
+      const bb = bodyBox(t), uu = Math.max(0, Math.min(1, (tm - OFF[i]) / 1.3)), u = 1 - Math.pow(1 - uu, 3), s = mixv(Math.min(1, 2 * rp.size / bb.h), 1, u);
+      // the tower rises tilted (radians), then sits
+      const lean = i ? 0 : -0.14 * Math.min(1, uu / 0.3) * Math.min(1, (1 - uu) / 0.3);
+      const gx = mixv(rp.x, bb.x, u), gy = mixv(rp.y, bb.y, u), gr = mixv(rp.rot, 0, u) + lean;
       ctx.save();
       ctx.globalAlpha = Math.min(1, uu / 0.25);
       ctx.translate(gx, gy); ctx.rotate(gr); ctx.scale(s, s); ctx.translate(-bb.x, -bb.y);
@@ -580,7 +653,8 @@ window.GenRockTitans = (function () {
     function drawHollow(c2, lt, ls) {
       const kb = Math.max(0, Math.min(1, (ls - 0.52) / 0.1)), ke = kb * kb * (3 - 2 * kb);   // the crash's knock-back: one rigid tilt away from the Slime (it stands on his right) and a small sink, about his foot
       c2.save();
-      if (ke > 0) { c2.translate(lt.x, FOOT * G.H + 0.012 * G.H * ke); c2.rotate(-0.14 * ke); c2.translate(-lt.x, -FOOT * G.H); }
+      if (ke > 0 || lt.lean) { c2.translate(lt.x, FOOT * G.H + 0.012 * G.H * ke); c2.rotate(lt.lean - 0.14 * ke); c2.translate(-lt.x, -FOOT * G.H); }
+      LATE_O.armL = lt.ff.armL; LATE_O.armR = lt.ff.armR;
       GenTitanBodies.draw(NAMES[SURVIVOR], c2, LATE_O);
       c2.restore();
     }
@@ -627,5 +701,5 @@ window.GenRockTitans = (function () {
     if (!G.reduced) { drawChips(ctx, G.secs("trade"), true); drawStatueBurst(ctx, G.secs("trade")); }
   }
 
-  return { on, draw, bigD, LAYOUT, buildDebris, debrisSteps,drawDebris, partRest };
+  return { on, draw, bigD, LAYOUT, buildDebris, debrisSteps,drawDebris, partRest, starSpin, starPiece };
 })();

@@ -399,6 +399,9 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 | `genesis-rocktitans.js` | Four rock titans: grow in matter, meet in trade and burst into debris the old ones grow from; see bullets | `window.GenRockTitans {on, draw, bigD, LAYOUT, buildDebris, debrisSteps, drawDebris, partRest}` |
 | `genesis-oldones.js` | 24 old ones, no two alike | `window.GenOld` (also `PAINT deckSpot litSplit eyeDot figCover captionBand OLD_DIM birthT birthK`) |
 | `genesis-oldkin.js` | Painters for the fourteen new old ones | extends `window.GenOld` |
+| `genesis-burst.js` | Trade burst: slabs and shards | `window.GenBurst` (`on draw drawFront`) |
+| `genesis-pale.js` | The pale body inside the burst titan | `window.GenPale` (`back front mouth`) |
+| `genesis-births.js` | Births out of the chunks | `window.GenBirths` (`on draw warm turn pose bounds TABLE`) |
 | `genesis-attire.js` | the attire kit (plan phase 7) | `window.GenAttire` |
 | `genesis-figures.js` | flat silhouette cast | `window.GenFig` |
 | `genesis-flight.js` | the warlocks' flying styles in the ring fight: Mordrial's wraith tail, Cadmus's burning footprints, Aelius's feathered wings, Velindra's iron engine with blade ribs, jets and red lightning | `window.GenFlight` |
@@ -461,7 +464,7 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 - `genesis-state.js`: `G.GOD_H` (0.16) is the gods' height as a fraction of the screen; `G.SERUS_SCALE` (2.0) is Serus's size multiple in the birth walk
 - `genesis-state.js`: `G.STRIKE_S0` (0.29) and `G.strikePulse(c)` are the gods' shared strike shape in deep and slip (act about 1.5 s of the 3.70 s cycle); `genesis-gods.js` `strikeOf` inverts `STRIKE_CA` from it
 - `genesis-tier3.js`: the Brim, Comb, Lintel and Arc as flat near-background shapes cut by the top edge, screen-fixed (undoes zoom and shake), `POSE` per beat with held-step motion `mv` (drift, lurch, enter, fade, pass, level; plan phase 17), `offset(k)` gives a being's current offset,
-- `genesis-giants.js`: A topples in held steps, B and C stand still; owner sketch sheet mapped to the screen, behind the bridge, screen-fixed; dark TIER3 tones; drawn in the explosion (they push in at tb 0.5 to 0.8 s and leave over 1.6 to 2.1 s).
+- `genesis-giants.js`: A, B and C cross one by one, each a rigid turn and shift (never a scale), rolling or tipping as it leaves; owner sketch sheet mapped to the screen, behind the bridge, screen-fixed; dark TIER3 tones; drawn in the explosion (in at tb 0.95, 1.25, 1.55 s; out from 2.1, 2.45, 2.8 s).
 - `genesis-giants.js`: `loom` brings C back in the matter beat to kill a rock titan.
 - `genesis-tier3.js`: `tines(k)` the comb's tine screen xs while it acts (plan phase 18), caption-box t1 clip, haze bands; `pocket(x, y)` makes far lights and motes skip round them; drawn right after `fillBg`
 - `genesis-void.js`: `fillBg`, `drawMotes`, `drawChaos` (the far realms: parallax dark blobs + far lights), `drawPoint` (pressure rings, mind specks, cracks),

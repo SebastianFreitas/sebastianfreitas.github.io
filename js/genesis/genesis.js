@@ -21,7 +21,7 @@ window.Genesis = (function () {
   const { FORCE, JUMP, reduced, BEATS, ROOT_U, MAIN_U, EAST_U, CITY_U, NEST_U, DIVE_DEPTH,
           FLEE_CAM_RATE, ET_CAM_RATE, TICK_STEP, TICK_SLACK, pending, idxOf, since, linear,
           only, sx } = G;
-  const { fillBg, drawMotes, drawChaos, drawPoint, drawRip, lightsAt, pushTrail, drawTrail,
+  const { fillBg, drawMotes, drawChaos, drawPoint, drawLastPoint, drawRip, lightsAt, pushTrail, drawTrail,
           drawOrb, drawRings, drawBeam, drawName } = GenVoid;
   const LAND_CUT = { x: 0, top: 0, bot: 0, w: 0, tipX: 0, tipY: 0, footX: 0, footY: 0 };
   const { chaseAt, chaseCamLead, escapeCam, escapeCamLead, drawRexLand, drawRexHole,
@@ -66,10 +66,11 @@ window.Genesis = (function () {
     if (warming || !b || !copyEl) return;
     if (overlay) overlay.dataset.beat = b.id || "";
     clearTimeout(copyTimer);
-    if (!b.line) {
+    if (!b.line || !b.dur) {   // a 0 s beat is passed straight through: its words never reach the DOM
       copyEl.classList.remove("on");
       copyEl.classList.add("out");
       if (tagEl) tagEl.textContent = "";
+      if (lineEl) lineEl.textContent = "";   // an empty caption takes no room: the painters that measure it see none
       say("");
       return;
     }
@@ -316,7 +317,7 @@ window.Genesis = (function () {
   /* build the lazy canvases and caches ahead of the first cutscene: paint the opening frames on a
      throwaway canvas at the size and DPR the bridge draws at, then put the state back; nothing shows.
      Each stage is warm only once it really finished, and only for that size: a resize makes it cold. */
-  let ws = { key: null, point: false, drawn: false, break: false, walk: false, deb: 0, debN: -1, tried: {} };
+  let ws = { key: null, point: false, drawn: false, break: false, walk: false, deb: 0, debN: -1, births: false, bir: 0, burst: false, tried: {} };
   function warmSize() {
     const b = window.Bridge;
     const dpr = b && b.W ? b.dpr : 1;
@@ -325,8 +326,8 @@ window.Genesis = (function () {
   function warmSkipped(forced) {
     return G.active || (reduced && !forced) || innerWidth <= 640 || innerHeight > innerWidth || !!(window.Bridge && Bridge.portrait);
   }
-  /* paints beat b (or runs work in it) at size z; true when it ran through */
-  function warmBeat(z, b, work) {
+  /* paints beat b (from its second `at`, the camera settled) or runs work in it, at size z; true when it ran through */
+  function warmBeat(z, b, work, at) {
     if (G.active) return false;
     const keep = { active: G.active, beat: G.beat, local: G.local, W: G.W, H: G.H, cam: G.cam, camTarget: G.camTarget, zoom: G.zoom, zoomDraw: G.zoomDraw, paused: G.paused };
     const cv = document.createElement("canvas");
@@ -342,6 +343,7 @@ window.Genesis = (function () {
       G.cam = 0; G.camTarget = 0; G.zoom = 1; G.zoomDraw = 0;
       G.W = z.W; G.H = z.H;
       go(idxOf(b));
+      if (at) { G.local = at; const aim = camAim(); G.cam = G.camTarget = aim.target; G.zoom = aim.zoom; }
       if (work) work(); else draw(ctx, { W: G.W, H: G.H });
       ok = true;
     } catch (e) {
@@ -359,11 +361,11 @@ window.Genesis = (function () {
     }
     return ok;
   }
-  /* runs the next cold unit (point, drawn, break, each debris step, walk); true while units remain */
+  /* runs the next cold unit (point, drawn, break, each debris step, walk, each birth measure, burst); true while units remain */
   function warmStep(forced) {
     if (warmSkipped(forced === true)) return false;
     const z = warmSize(), key = z.W + "|" + z.H + "|" + z.dpr;
-    if (ws.key !== key) ws = { key: key, point: false, drawn: false, break: false, walk: false, deb: 0, debN: -1, tried: {} };
+    if (ws.key !== key) ws = { key: key, point: false, drawn: false, break: false, walk: false, deb: 0, debN: -1, births: false, bir: 0, burst: false, tried: {} };
     for (const b of ["point", "drawn", "break"]) {
       if (ws[b] || ws.tried[b]) continue;
       ws.tried[b] = true;   // a stage that throws is not retried at this size, so neither the gate nor play() loops
@@ -386,12 +388,23 @@ window.Genesis = (function () {
       ws.walk = warmBeat(z, "walk");
       return true;
     }
+    const gb = window.GenBirths;
+    if (gb && gb.warm && !ws.births) {   // one creature a call; before the burst, whose frame draws them all
+      if (!warmBeat(z, "trade", () => { ws.births = gb.warm(ws.bir++) === true; })) ws.births = true;
+      return true;
+    }
+    if (window.GenBurst && !ws.burst && !ws.tried.burst) {
+      ws.tried.burst = true;
+      ws.burst = warmBeat(z, "trade", null, 9.8);   // its first frame, which cuts the slabs
+      return true;
+    }
     return false;
   }
   /* one function per unit, so the gate can run them a frame apart */
   function warmSteps() {
     if (warmSkipped()) return [];
-    const n = 4 + (window.GenRockTitans && GenRockTitans.debrisSteps ? GenRockTitans.debrisSteps().length : 0);
+    const n = 5 + (window.GenRockTitans && GenRockTitans.debrisSteps ? GenRockTitans.debrisSteps().length : 0)
+      + (window.GenBirths && GenBirths.warm ? GenOld.ROSTER.length : 0);
     return Array.from({ length: n }, () => warmStep);
   }
   function warm() {
@@ -600,10 +613,10 @@ window.Genesis = (function () {
     const oldZ = tbz < 6 ? mix(1.00, 1.05, smooth(tbz / 6)) : tbz < 10 ? mix(1.05, 0.97, smooth((tbz - 6) / 4)) : 1;
     const zoom = G.reduced ? 1
       : G.beat >= iBr && G.beat < G.idxOf("trade") ? Math.max(1, oldZ)
-      : G.beat === G.idxOf("trade") ? Math.max(1, oldZ, mix(zk[0], zk[1], smooth(G.local / Math.max(0.001, cur ? cur.dur : 1))))
+      : G.beat === G.idxOf("trade") ? Math.max(1, oldZ, mix(zk[0], zk[1], smooth(clamp(G.local / Math.max(0.001, cur ? cur.ease || cur.dur : 1), 0, 1))))
       : G.beat === G.idxOf("enter") ? enterZoom()
       : (G.beat >= G.idxOf("burst") && G.beat <= G.idxOf("drop")) && window.GenRexOut ? GenRexOut.cam(true).z  // the 1x frame (the whole womb), then in on the fist; drop pulls back from there
-      : Math.max(1, mix(zk[0], zk[1], smooth(G.local / Math.max(0.001, cur ? cur.dur : 1))));   // never below 1: a pulled-back frame shows dark strips beside the sea and bridge
+      : Math.max(1, mix(zk[0], zk[1], smooth(clamp(G.local / Math.max(0.001, cur ? cur.ease || cur.dur : 1), 0, 1))));   // never below 1: a pulled-back frame shows dark strips beside the sea and bridge
     return { target, rate: camRate, zoom };
   }
 
@@ -713,7 +726,8 @@ window.Genesis = (function () {
       ctx.translate(-zx, -zy);
     }
 
-    const uDrawn = since("drawn");
+    const uDrawn = G.beat === idxOf("point") || G.beat === idxOf("drawn")   // the bridge draws from T 2.2 to 4.4
+      ? smooth(clamp(((G.beat === idxOf("point") ? G.secs("point") : 2 + G.secs("drawn")) - 2.2) / 2.2, 0, 1)) : since("drawn");
     const uBreak = G.beat < idxOf("break") ? 0 : smooth(clamp(G.secs("break") / G.BREAK_SECS, 0, 1));   // pinned to the old 6 s
     const uWalk  = since("walk");
     const uRoot  = since("root");
@@ -763,22 +777,24 @@ window.Genesis = (function () {
         : G.beat === iPoint ? clamp(linear("point") * dPt / (dPt + dDr), 0, 1)
         : G.beat === iDrawn ? clamp((dPt + linear("drawn") * dDr) / (dPt + dDr), 0, 1)
         : 1;
-      const implode = tb >= 0 ? clamp(tb / 0.4, 0, 1) : 0;
-      const pointVis = tb >= 0.5 || G.beat > idxOf("break") ? 0
+      const pointVis = tb >= 2.1 || G.beat > idxOf("break") ? 0   // past 0.5 the point is gone; its rings fly open and out
         : (G.beat > iPoint ? 1 : mix(0.75, 1, linear("point")));
-      drawPoint(ctx, pointVis, 0, tension, implode);
+      drawPoint(ctx, pointVis, 0, tension);
 
       /* the instant the point breaks: a kick; the flash, ring and shake are drawn from tb */
       const breakLin = G.beat < idxOf("break") ? 0 : clamp(G.secs("break") / G.BREAK_SECS, 0, 1);   // pinned to the old 6 s
       if (breakLin > 0.20 && !broke) {
         broke = true;
         G.zoomKick = Math.max(G.zoomKick, 0.05);
-        G.rings.push({ x: sx(0), y: 0.46 * G.H, r: 6, a: 1, grey: true });
       }
       const tbs = G.secs("break");
-      if (window.GenGiants && tbs >= 3.85 + G.TITAN_HOLD && tbs < 5.85 + G.TITAN_HOLD) { ctx.save(); unzoom(ctx, z); GenGiants.loom(ctx, G.W, G.H, tbs); ctx.restore(); }   // the killer giant looms back behind the standing titans (10.4 to 5.85 s)
-      if (tbs >= 6.0 + G.TITAN_HOLD + GenTitanFight.ADD && tbs < 12.15 + G.TITAN_HOLD + GenTitanFight.ADD) { ctx.save(); unzoom(ctx, z); GenRockTitans.bigD(ctx); ctx.restore(); }   // the survivor, grown past a titan into giant D (trade 3.8 to 6.2 s), behind the bridge
-      if (GenRockTitans.on(tbs)) GenRockTitans.draw(ctx, tbs);   // rest-pose rock titans take the rocks' slot
+      if (window.GenGiants && tbs >= 2.8 + G.TITAN_HOLD && tbs < 5.85 + G.TITAN_HOLD) { ctx.save(); unzoom(ctx, z); GenGiants.loom(ctx, G.W, G.H, tbs); ctx.restore(); }   // the killer giant passes behind the standing titans (T 13.3 to 16.35)
+      const tTrade = G.secs("trade");
+      if (tTrade >= GenTitanFight.BURST && tTrade < 13) { ctx.save(); unzoom(ctx, z); GenRockTitans.bigD(ctx); ctx.restore(); }   // the survivor, grown into giant D, stands behind the breaking hill for about a second
+      // the birth modules take over today's drawing while on; births.on(10.9) is true once that module is ready at all
+      const burst = !!window.GenBurst && GenBurst.on(tTrade), births = !!window.GenBirths && GenBirths.on(tTrade), born = !!window.GenBirths && GenBirths.on(10.9);
+      if (burst) GenBurst.draw(ctx, tTrade);
+      else if (GenRockTitans.on(tbs)) GenRockTitans.draw(ctx, tbs);   // rest-pose rock titans take the rocks' slot
       else if (!(tb >= 0.5 && tb < 3)) GenMatter.drawRocks(ctx, tbs);   // outside the burst the rocks sit under the bridge too (inside it they are drawn with the clots)
       GenVoid.drawSpan(ctx, uDrawn);
       GenElem.draw(ctx);        // wave one: dust, air, wind, sound, colour, light (under the old ones, so the figures hide it)
@@ -794,10 +810,9 @@ window.Genesis = (function () {
       G.plain = plain;
       const gated = fn => { if (plain >= 0.99) return; ctx.save(); ctx.globalAlpha *= 1 - plain; fn(); ctx.restore(); };
       gated(() => GenOld.drawShards(ctx, clamp((breakLin - 0.22) / 0.70, 0, 1), lurched ? 0.15 : 0));
-      const tTrade = G.secs("trade");
-      const march = mix(0.05 * smooth(clamp((tTrade - 8.4 - GenTitanFight.ADD) / 1.6, 0, 1)), 1, G.linear("walk"));   // step off early, then a steady linear pace
+      const march = mix(0.05 * smooth(clamp((tTrade - 11.4 - GenTitanFight.ADD) / 1.6, 0, 1)), 1, G.linear("walk"));   // step off early, then a steady linear pace
       // the old ones still climbing out of the mass sit behind its stones
-      gated(() => GenOld.drawOldOnes(ctx, { emerge: tTrade, walk: march, cling: 0, still: 0, watch: 0, flesh: null, look: sx(0), layer: "inside" }));
+      if (!births) gated(() => GenOld.drawOldOnes(ctx, { emerge: tTrade, walk: march, cling: 0, still: 0, watch: 0, flesh: null, look: sx(0), layer: "inside" }));
       GenMatter.draw(ctx);      // wave two: flesh, stone, insects, storms; the stone gathers into the mass the old ones climb out of
 
       const pain = 0.4 + uRoot * 0.2 + uSwarm * 1.15 * (1 - uWomb) + uWomb * 0.12;
@@ -827,8 +842,12 @@ window.Genesis = (function () {
 
       /* the old ones climb out of the mass one by one through the trade beat, and start
          down the span before it ends, so the procession never stops */
-      if (tE < 2.5) gated(() => GenRockTitans.drawDebris(ctx, tTrade));   // deck and float chips of the titans' burst, behind the front old ones
-      if (G.beat < idxOf("burst")) GenOld.drawOldOnes(ctx, { emerge: tTrade, walk: march, cling, still, watch, flesh, look: flesh ? flesh.cx - flesh.rx : sx(0) });
+      if (tE < 2.5 && !born) gated(() => GenRockTitans.drawDebris(ctx, tTrade));   // deck and float chips of the titans' burst, behind the front old ones
+      if (window.GenPale) GenPale.back(ctx, tTrade);
+      if (births) GenBirths.draw(ctx, tTrade);
+      else if (G.beat < idxOf("burst")) GenOld.drawOldOnes(ctx, { emerge: tTrade, walk: march, cling, still, watch, flesh, look: flesh ? flesh.cx - flesh.rx : sx(0) });
+      if (window.GenPale) GenPale.front(ctx, tTrade);
+      if (burst) GenBurst.drawFront(ctx, tTrade);
 
       G.t = gtRaw;
       if (window.GenRexOut) GenRexOut.draw(ctx);   // burst, duel and drop: Rex and Obrokxus out of the womb, in front of it
@@ -876,10 +895,13 @@ window.Genesis = (function () {
       ctx.fillStyle = `rgba(200,200,205,${0.18 * G.flash})`;
       ctx.fillRect(-20, -20, G.W + 40, G.H + 40);
     }
-    if (tb >= 1.6 && tb < 3) {   // the clots outlast the wash: they hand over to the sea and the air
-      if (tb < 2.1 && window.GenGiants) { ctx.save(); unzoom(ctx, z); GenGiants.draw(ctx, G.W, G.H, tb); ctx.restore(); }   // the giants' exit (1.6 to 2.1 s), same layer as in the blast
-      GenElem.drawClots(ctx, tb);
-      GenMatter.drawRocks(ctx, tb);   // in front of the clots, under the bridge
+    if (tb >= 1.6 && tb < G.BEATS[idxOf("break")].dur) {   // the clots outlast the wash: they hand over to the sea and the air
+      if (window.GenGiants) { ctx.save(); unzoom(ctx, z); GenGiants.draw(ctx, G.W, G.H, tb); ctx.restore(); }   // the giants drift and leave (all gone by 3.35 s), same layer as in the blast
+      drawTorn(ctx, tb, sx(0), 0.46 * G.H);
+      if (tb < 3) {
+        GenElem.drawClots(ctx, tb);
+        GenMatter.drawRocks(ctx, tb);   // in front of the clots, under the bridge
+      }
       GenVoid.drawSpan(ctx, uDrawn);
     }
     if (tb >= 0.5 && tb < 1.6) {
@@ -892,37 +914,16 @@ window.Genesis = (function () {
       }
       const rx = sx(0), ry = 0.46 * G.H;
       const m = Math.min(G.W, G.H);
-      /* the shock ring: a sharp flat stroke in three held sizes, past the corners by 1.7 s; over the wash, under the core */
-      if (tb < 1.0) {
-        const rp = G.reduced ? 0.5 : tb < 0.62 ? 0.12 : tb < 0.75 ? 0.38 : tb < 0.88 ? 0.7 : 1;
-        const far = Math.hypot(Math.max(rx, G.W - rx), Math.max(ry, G.H - ry));
-        const lw = m * (rp < 0.2 ? 0.05 : rp < 0.5 ? 0.04 : rp < 0.8 ? 0.028 : 0.016);
-        ctx.globalAlpha = 1;
-        ctx.save();
-        ctx.strokeStyle = tb < 0.9 ? "#242424" : "#202020";
-        ctx.lineWidth = lw;
-        ctx.beginPath();
-        ctx.arc(rx, ry, Math.max(1, (far + lw) * rp), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-      /* the dark grey core disc at the point: two held sizes */
-      if (tb < 0.9) {
-        const cu = Math.min(1, Math.max(0, (tb - 0.5) / 0.4)), cr = m * 0.13 * (1 - cu * cu);   // one smooth shrink to nothing over 0.5 to 0.9, ease-in
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = "#262626";   // the dark grey disc: a hard edge, no halo
-        ctx.beginPath();
-        ctx.arc(rx, ry, cr * 0.99, 0, Math.PI * 2);
-        ctx.fill();
-      }
       ctx.globalAlpha = 1;
-      if (window.GenGiants) { ctx.save(); unzoom(ctx, z); GenGiants.draw(ctx, G.W, G.H, tb); ctx.restore(); }   // the giants live only in the blast (0.5 to 1.6 s), dark against its light, over the wash, under the clots and the bridge
+      if (window.GenGiants) { ctx.save(); unzoom(ctx, z); GenGiants.draw(ctx, G.W, G.H, tb); ctx.restore(); }   // the giants come in from 0.95 s, dark against its light, over the wash, under the torn ring, the clots and the bridge
+      drawTorn(ctx, tb, sx(0), 0.46 * G.H);
       GenElem.drawClots(ctx, tb);   // the clots thrown from the hole, under the bridge
       GenMatter.drawRocks(ctx, tb);   // the rocks in front of them, still under the bridge
       GenVoid.drawSpan(ctx, uDrawn);   // the bridge stays through the wash: drawn again over it
     }
 
     ctx.restore();
+    if (G.beat === idxOf("walk")) drawLastPoint(ctx, G.secs("walk"));   // screen space: the camera has drifted, the point lights where the opening's stood
 
     const imp = !!(window.GenRexOut && G.beat >= idxOf("burst") && G.beat <= idxOf("drop") && GenRexOut.impact(ctx));   // the Rex stretch's two impact frames: flat field and flat figures over everything above
     const noScrim = imp || !!(window.GenChains && (G.beat === idxOf("chains") || G.beat === idxOf("corrupt")) && GenChains.flatFloor());   // root's one-tone floor inside the grey circle is a flat field too
@@ -949,6 +950,33 @@ window.Genesis = (function () {
     ctx.translate(G.W * 0.5, G.H * 0.5);
     ctx.scale(1 / z, 1 / z);
     ctx.translate(-G.W * 0.5, -G.H * 0.5);
+  }
+
+  /* the burst: a torn ring round the point, uneven hard-edged pieces of the shock ring, each flying at its own speed and turning until it is off screen */
+  function drawTorn(ctx, tb, x, y) {
+    const a = G.reduced ? 0.25 : tb - 0.5;
+    if (a < 0 || (G.reduced && tb >= 1.0)) return;
+    const m = Math.min(G.W, G.H), h = GenVoid.hh, N = 22;
+    ctx.fillStyle = "#242424";
+    for (let i = 0; i < N; i++) {
+      if (i % 6 === 2 || i === 11) continue;   // the missing pieces: 17 left
+      const th = (i + 0.7 * (h(i, 1, 90) - 0.5)) * 6.283 / N;
+      const r = m * (0.07 + 0.17 * (1 - Math.exp(-a / 0.09)) + (0.45 + 0.65 * h(i, 2, 90)) * a);
+      const R = 0.24 * m, half = (0.35 + 0.75 * h(i, 3, 90)) * Math.PI / N, w = m * (0.012 + 0.05 * h(i, 4, 90) * h(i, 5, 90));
+      ctx.save();
+      ctx.translate(x + Math.cos(th) * r, y + Math.sin(th) * r);
+      ctx.rotate(th + (h(i, 6, 90) - 0.5) * 4.4 * a);
+      ctx.beginPath();
+      for (let j = 0; j < 10; j++) {   // out along the outer edge, back along the inner one, every corner torn differently
+        const out = j < 5, u = (out ? j : 9 - j) / 4, q = half * (2 * u - 1) + (h(i, j, 91) - 0.5) * half * 0.5;
+        const rr = R + (out ? 0.5 : -0.5) * w * (0.35 + 1.3 * h(i, j, 92));
+        const px = Math.cos(q) * rr - R, py = Math.sin(q) * rr;
+        j ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawInsidePlaceholder(ctx) {

@@ -7,13 +7,14 @@
    foot line, bottom: below it, negative) and holds all four bodies over their whole motion. */
 (function () {
   const NAMES = ["statue", "hollow", "slime", "changer"];
+  const STAR = {};   // the Changer's break-up pieces and core height, filled by its painter below
   const PAL = { lit: "#26292c", shade: "#161a1d", hi: "#33373b" };
   const BOX = { l: -0.26, lw: -0.34, r: 0.31, top: 0.68, bottom: -0.5 };
-  // the pieces each damage step breaks off, seven. Statue: [h up from the foot, height, depth] in H, off the right edge (x 0.085), biggest round the chest (h 0.35 to 0.45).
-  const STATUE_BITES = [[0.40, 0.07, 0.042], [0.30, 0.06, 0.042], [0.47, 0.05, 0.035], [0.35, 0.07, 0.077], [0.20, 0.05, 0.042], [0.43, 0.06, 0.07], [0.12, 0.04, 0.042]];
+  // the pieces each damage step breaks off, four. Statue: [h up from the foot, height, depth] in H, off the right edge (x 0.085), biggest round the chest (h 0.35 to 0.45).
+  const STATUE_BITES = [[0.40, 0.07, 0.042], [0.35, 0.07, 0.077], [0.43, 0.06, 0.07], [0.30, 0.06, 0.042]];
   const WOUND = "#0b0d0f";   // the exposed inside of a wound: clearly darker than the shade
   // Slime: [x, y, radius] in thousandths of H, on the left edge (facing the Hollow), biggest round the chest.
-  const SLIME_BITES = [[-196, 110, 56], [-172, 175, 48], [-145, 245, 45], [-196, 55, 39], [-125, 300, 36], [-185, 150, 64], [-168, 215, 53]];
+  const SLIME_BITES = [[-196, 110, 56], [-185, 150, 64], [-168, 215, 53], [-172, 175, 48]];
 
   function poly(ctx, pts) {
     ctx.beginPath();
@@ -74,7 +75,7 @@
     cut(ctx, path([[-0.006, 0.23], [0.006, 0.23], [0.006, 0.34], [-0.006, 0.34]]));
     cut(ctx, path([[0.01, 0.012], [0.07, 0.012], [0.07, 0.034], [0.01, 0.034]]));
 
-    // hurt 0..1 in seventh steps: each step shears a slab off the right edge (facing the Hollow) along straight breaks, leaving a stepped broken
+    // hurt 0..1 in quarter steps: each step shears a slab off the right edge (facing the Hollow) along straight breaks, leaving a stepped broken
     // face in the shade tone and a straight crack running on from it. The slab itself never moves.
     if (o.hurt > 0) {
       const n = Math.round(o.hurt * STATUE_BITES.length);
@@ -171,6 +172,10 @@
       const turn = function (c, i, th) { const vx = V[i][0] - V[c][0], vy = V[i][1] - V[c][1], cs = Math.cos(th), sn = Math.sin(th); const y0 = V[i][1]; V[i] = [V[c][0] + vx * cs - vy * sn, V[c][1] + vx * sn + vy * cs]; return V[i][1] - y0; };
       dA0 = turn(1, 0, -dd * Math.PI / 2); turn(3, 4, dd * Math.PI / 2); dB0 = turn(3, 5, dd * Math.PI / 2);
     }
+    // the blows: the struck arm turns about its shoulder, one rigid piece
+    const swing = function (c, i, th) { const vx = V[i][0] - V[c][0], vy = V[i][1] - V[c][1], cs = Math.cos(th), sn = Math.sin(th); V[i] = [V[c][0] + vx * cs - vy * sn, V[c][1] + vx * sn + vy * cs]; };
+    if (o.armL) { swing(3, 4, -o.armL); swing(3, 5, -o.armL); }
+    if (o.armR) swing(1, 0, o.armR);
     X += hFloatX(T) * H; Y += hFloatY(T) * H;
     const thr = [6.7, 5.3, 8.1].map(function (pp, i) { const a = TAU * (T - 1 - i * 0.4) / pp; return [18 / SH * Math.sin(a), 6 / SH * Math.sin(a * 0.8 + 1)]; });
 
@@ -281,7 +286,7 @@
       const GA = R.map(function (p) { return [(p[0] - 20) * 0.94 + 20, p[1] > 5 ? p[1] * 1.05 : p[1]]; });
       // the crest: the front column rooted at the foot, curling over to the left (the lip, points 6-9) with its underside hollow; the back stays low
       const lx = Math.max(-200, Math.min(0, (C + 400) * 0.5));
-      const CR = [[-260,2],[-200,60],[-140,160],[-110,300],[-110,450],[-140,560],[-230 + lx,620],[-330 + lx,650],[-300 + lx,730],[-220 + lx * 0.5,775],[-120,760],[10,500],[70,320],[125,230],[170,170],[210,100],[230,40],[244,2]];
+      const CR = [[-260,2],[-200,60],[-140,160],[-105,270],[-110,360],[-165,415],[-225 + lx,445],[-285 + lx,430],[-268 + lx,490],[-195 + lx * 0.5,512],[-90,505],[30,420],[90,310],[130,225],[170,170],[210,100],[230,40],[244,2]];
       // the crashed sheet: the lip landed beyond the Hollow (point 7, 0.25 H past him), the underside lies on the ground, the sheet over his box (his height + 50)
       const H1 = hd + 50;
       // already heap-like: wide foot, sloped sides (never vertical), a little taller and lumpier than the mound, a surge rolling out along the ground at each end
@@ -289,19 +294,22 @@
       // the mound: a heap of goo, wide low skirts both sides, shoulders sloping out, two clear bulges on top (his head 70 high, his shoulders 40) with the surface sagging between
       const MN = [[-170,4],[-470,4],[-525,8],[-450,50],[-355,H1 * 0.3],[-290,H1 * 0.5],[-250,H1 * 0.68],[-205,H1 * 0.86],[-145,H1 + 8],[-70,H1 + 58],[0,H1 + 22],[60,H1 - 12],[130,H1 + 28],[205,H1 + 5],[290,H1 * 0.62],[390,H1 * 0.3],[480,95],[570,8]];
       for (let i = 0; i < 18; i++) { CS[i][0] += C; MN[i][0] += C; }
-      const LAG = [0.3, 0.3, 0.3, 0.3, 0.25, 0.12, 0.05, 0, 0.05, 0.12, 0.22, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3];
+      const LAG = [0.3, 0.3, 0.3, 0.3, 0.25, 0.12, 0, 0, 0.05, 0.12, 0.22, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3];
       for (let j = 0; j < 9; j++) {
         CR.push([R[18 + j][0], R[18 + j][1]]);
         CS.push([190 + C - 360 * j / 8, R[18 + j][1]]);
         MN.push([C + 190 - 360 * j / 8, R[18 + j][1]]);
       }
-      let p = lerpPts(R, GA, sm(ls / 0.25));
-      p = lerpPts(p, CR, sm((ls - 0.25) / 0.2));
+      // risen at 0.25, then hung to 0.45: the lip (6-9, half at its neighbours) keeps creeping 60 forward and 25 down, eased but never still
+      const c = cl((ls - 0.23) / 0.22), creep = (c + sm(c)) / 2;
+      for (let i = 5; i <= 10; i++) { const k = creep * (i === 5 || i === 10 ? 0.5 : 1); CR[i] = [CR[i][0] - 60 * k, CR[i][1] - 25 * k]; }
+      let p = lerpPts(R, GA, sm(ls / 0.14));
+      p = lerpPts(p, CR, sm((ls - 0.11) / 0.14));
       // 0.45-0.60: the lip throws forward first (x leads, y follows: an arc) and lands, then the sheet behind it falls onto him
       const q = cl((ls - 0.45) / 0.15);
       p = p.map(function (pt, i) {
         if (i >= 18) { const w = sm(q); return [pt[0] + (CS[i][0] - pt[0]) * w, pt[1] + (CS[i][1] - pt[1]) * w]; }
-        const w = sm(cl((q - LAG[i]) / (0.6 + LAG[i] / 3))), wy = i >= 5 && i <= 9 ? w * w : w;
+        const w = sm(cl((q - LAG[i]) / (0.67 + LAG[i] / 10))), wy = i >= 5 && i <= 9 && i !== 6 ? w * w : w;   // 6 drops first, so the lip turns over without crossing
         return [pt[0] + (CS[i][0] - pt[0]) * w, pt[1] + (CS[i][1] - pt[1]) * wy];
       });
       p = lerpPts(p, MN, sm((ls - 0.6) / 0.2));
@@ -321,7 +329,7 @@
         const r1 = h1 - Math.floor(h1), r2 = h2 - Math.floor(h2), r3 = h3 - Math.floor(h3), r4 = h4 - Math.floor(h4);
         const lip = i < 13, sheet = i % 13 < 4;
         const ox = lip ? C - 250 : C - 10, oy = lip ? (hd + 50) * 0.7 : hd + 10;
-        const tau = (ls - ((lip ? 0.54 : 0.56) + r4 * 0.06)) / 0.25;
+        const tau = (ls - ((lip ? 0.55 : 0.56) + r4 * 0.06)) / 0.25;
         if (tau <= 0 || tau >= 0.6) continue;
         const vx = lip ? (r1 - 0.62) * 640 : (r1 - 0.5) * 700, rise = 110 + r2 * 200, vy = rise / 0.15, g = vy / 0.6, r0 = 6 + r3 * 8;
         const px = function (v) { return ox + vx * v; }, py = function (v) { return oy + vy * v - g * v * v; };
@@ -335,6 +343,20 @@
         const q = function (f, g) { const e = f < 0 ? f / T : 0; return [a[0] + ux * f + nx * (g + bend * e * e), a[1] + uy * f + ny * (g + bend * e * e)]; };
         out.push([q(rr, 0), q(rr * 0.7, rr * 0.72 * ka), q(0, rr * ka), q(-T * 0.5, wm * ka), q(-T, w2), q(-T - w2, 0), q(-T, -w2), q(-T * 0.5, -wm * kb), q(0, -rr * kb), q(rr * 0.7, -rr * 0.72 * kb)]);
       }
+      return out;
+    }
+
+    // a few drops off the hung lip (lash 0.26 on), each falling to the ground or under the crashing sheet; same coordinates as the spray
+    function dripSet(ls, C) {
+      const out = [], lx = Math.max(-200, Math.min(0, (C + 400) * 0.5));
+      [[0.26, -291, 428, 13], [0.31, -275, 429, 10], [0.35, -318, 416, 11], [0.39, -271, 426, 9]].forEach(function (d) {
+        const t = (ls - d[0]) * 3;   // seconds since it let go
+        if (t <= 0) return;
+        const x = d[1] + lx, y = d[2] - 1500 * t * t, r = d[3] * sm(t / 0.12) * Math.min(1, y / 60);
+        if (r < 1) return;
+        const tail = r * (1 + 1.6 * Math.min(1, t * 3));
+        out.push([[x, y - r], [x + r * 0.9, y - r * 0.4], [x + r * 0.55, y + r * 0.7], [x, y + tail], [x - r * 0.55, y + r * 0.7], [x - r * 0.9, y - r * 0.4]]);
+      });
       return out;
     }
 
@@ -372,6 +394,17 @@
         if (y > 0) y *= ys;
         x = x * xs - Math.max(0, y) * 0.3 * an + jx * wy;
         y += jy * wy;
+        const u = o.dent || 0;
+        if (u > 0) {
+          // the blow's dent (60 units deep at the fist, filled in 0.8 s) and a slow bulge running both ways round the body from it
+          const ex = x + 153, ey = y - 235, hit = sm(u / 0.1) * (1 - sm((u - 0.1) / 0.8)) * (1 - sm(ls / 0.1));
+          x += 60 * hit * Math.exp(-(ex * ex + ey * ey) / (80 * 80));
+          const cx = x, cy = y - 130, r = Math.hypot(cx, cy) || 1;
+          let d = Math.abs(Math.atan2(cy, cx) - Math.atan2(105, -153));
+          if (d > Math.PI) d = TAU - d;
+          const w = (d - 2.6 * u) / 0.35, b = 26 * Math.exp(-w * w) * sm(u / 0.15) * (1 - sm(u / 1.2)) * (1 - sm(ls / 0.1)) * clamp01(y / 60);
+          x += cx / r * b; y += cy / r * b;
+        }
         return [x, y];
       };
       // the lash: the outline blends rest, gathered, crest, crashed, mound; every other point (lips, drips, wounds, the core) is carried by the same flow, a smooth field of the outline points' displacements, so nothing is a scaled image
@@ -396,6 +429,7 @@
       if (o.probe) { const q = T(o.probe); o.probe[2] = X + q[0] * s; o.probe[3] = Y - q[1] * s; return; }
       const HEAP_ = BL || TT(HEAP);
       const SPRAY = ls > 0.5 && ls < 0.75 ? spraySet(ls, LD, o.hollowH === undefined ? 900 : o.hollowH / s) : [];
+      const FALLING = ls > 0.26 && ls < 0.65 ? dripSet(ls, LD) : [];
       const WEBS_ = hl < 0.01 ? [] : [web(-72, 216, 186, 6 * hl), web(104, 92, 66, 5 * hl)].map(TT);
       const LP = [8.1, 7.3, 8.9, 7.7], LF = [0.05, 0.31, 0.58, 0.82];
       const LIPS_ = LIPS.map(function (l, i) {
@@ -413,6 +447,29 @@
       });
       const DP = [3.1, 2.6, 4.3, 3.7], DF = [0.0, 0.37, 0.61, 0.83], DC = [-112, -20, 72, 165], DL = [58, 85, 62, 34], DW = [15, 17, 16, 14];
       const PINCH = 0.7;
+      // o.arrive 0..1 (missing = 1): one thick rope hangs, parts at 0.65, then the drips grow out (start times GS, 0.22 each)
+      const arr = o.arrive === undefined ? 1 : o.arrive, GS = [0.6, 0.72, 0.66, 0.78], ROPE_ = [];
+      if (arr < 1) {
+        const gr = sm(arr / 0.65), d = clamp01((arr - 0.65) / 0.2), len = 170 + 130 * gr, V = 0.55, neck = 30 - 27 * gr;
+        const bend = function (y) { return 40 + 22 * Math.sin(Math.PI * clamp01(-y / len)); };
+        // a closed outline from [y, half width] rows, top row first
+        const piece = function (rows) {
+          const a = rows.map(function (r) { return [bend(r[0]) - r[1], r[0]]; });
+          const b = rows.map(function (r) { return [bend(r[0]) + r[1], r[0]]; }).reverse();
+          return TT(a.concat(b));
+        };
+        const up = [[8, 40], [-len * 0.22, 38 - 20 * gr], [-len * V, neck]];
+        const low = [[-len * V, neck], [-len * 0.72, 30 - 12 * gr], [-len * 0.88, 36], [-len, 14]];
+        if (arr < 0.65) ROPE_.push(piece(up.concat(low.slice(1))));
+        else {
+          // the upper end draws back into the body and is gone by 0.85; the lower end falls, thinning to nothing
+          const r = sm(d), thin = 1 - sm((d - 0.5) / 0.5), keep = 1 - sm((d - 0.5) / 0.5);
+          if (d < 1) {
+            ROPE_.push(piece(up.map(function (q, i) { return [i ? q[0] * (1 - r) : q[0], (i === 2 ? q[1] + 12 * Math.sin(Math.PI * r) : q[1]) * keep]; })));
+            ROPE_.push(piece(low.map(function (q) { return [q[0] - 500 * d * d, q[1] * thin]; })));
+          }
+        }
+      }
       const DRIPS_ = hl < 0.01 ? [] : DC.map(function (c, i) {
         const u = (t / DP[i] + DF[i]) % 1, a = Math.min(1, u / PINCH);
         const e = Math.sin(Math.PI / 2 * a);
@@ -421,10 +478,11 @@
           const b = clamp01((u - PINCH) / 0.15), r = 0.5 - 0.5 * Math.cos(Math.PI * b);
           f = 1.7 - 1.35 * r; m = 0.45 + 0.55 * r;
         }
-        const len = DL[i] * f * (1 + 1.2 * sd) * hl, w = DW[i] * (1 + 0.3 * sd) * hl;
+        const g = arr < 1 ? sm((arr - GS[i]) / 0.22) : 1;
+        const len = DL[i] * f * (1 + 1.2 * sd) * hl * g, w = DW[i] * (1 + 0.3 * sd) * hl * Math.min(1, 4 * g);
         for (let j = 0; j < 2; j++) {
           const tau = (u + j - PINCH) * DP[i];
-          if (tau < 0) continue;
+          if (tau < 0 || arr < 1) continue;
           const dpx = 0.5 * GRAV * 1000 * tau * tau;
           const ty = -(DL[i] * 1.7 + 4) - dpx;
           if (-ty > FALL_END * 1000) continue;
@@ -441,7 +499,7 @@
       function paint() {
       // inside the body (fill nonzero = union)
       ctx.fillStyle = pal.lit;
-      [HEAP_].concat(WEBS_, DRIPS_, beads, SPRAY).forEach(function (b) { ctx.beginPath(); blob(b); ctx.fill(); });
+      [HEAP_].concat(WEBS_, ROPE_, DRIPS_, beads, SPRAY, FALLING).forEach(function (b) { ctx.beginPath(); blob(b); ctx.fill(); });
 
       // shade: the part of the heap not covered by itself moved up-left (right and under side)
       ctx.save();
@@ -482,6 +540,7 @@
       // once the mass has crashed the patch grows to a band all along the upper-left edge of the outline, so it follows the slope
       const gb = sm((ls - 0.6) / 0.4);
       sliver(HEAP_, 8 + 6 * gb, 8 + 6 * gb, -118, 300, 60 + 3000 * gb, 40 + 3000 * gb, 0.8 * (1 - gb));
+      if (ROPE_.length) sliver(ROPE_[0], 9, 0, 20, -50, 16, 45, 0);
       if (DRIPS_.length) { sliver(DRIPS_[1], 5, 0, -32, -30, 9, 24, 0); sliver(DRIPS_[2], 5, 0, 62, -22, 9, 18, 0); }
 
       // inside the heap: sadness darkens it flat; pain flickers pale spots and veins up; anger sets one hard pale core
@@ -516,7 +575,7 @@
         ctx.restore();
       }
 
-      // hurt 0..1 in seventh steps: each step tears a scoop off the left edge (facing the Hollow), ragged soft lips, and goo strands hang from the tear
+      // hurt 0..1 in quarter steps: each step tears a scoop off the left edge (facing the Hollow), ragged soft lips, and goo strands hang from the tear
       // and stretch and drip. Every point goes through the body's own transform (jolt, sag, lean, lash), so the tear moves with the body.
       if (o.hurt > 0 && hl > 0.001) {
         const n = Math.round(o.hurt * SLIME_BITES.length);
@@ -557,31 +616,37 @@
       ctx.restore();
     };
   })();
-  // The Changer: 12 forms of splinters, a new one every 0.4 s, around a fixed core and hole.
-  // Stands DROP lower than the others (92 px at the sketch's H of 1009); its tips reach below the foot line.
+  // The Changer: one fixed set of splinters round a core with a hole. It turns (o.spin, radians, about the core), cracks (o.crack 0..1,
+  // from the core out) and breaks into rigid pieces (o.piece: one of STAR.pieces, painted where it sits in the whole star).
+  // The core stands LIFT above the foot line, so the longest down spike's tip just clears the deck.
   (function () {
     const D = Math.PI / 180;
-    // per form: [angle in degrees (y down, -90 is up), length, heavy?]
-    const FORMS = [
-      [[-90, .36, 1], [-103, .27, 1], [-78, .25, 1], [90, .27, 1], [104, .21, 1], [-66, .18, 1],
-       [-96, .30], [-84, .20], [-114, .15], [-70, .13], [97, .20], [80, .17], [122, .11], [-126, .09]],
-      [[-162, .34, 1], [-138, .30, 1], [-112, .22, 1], [-18, .31, 1], [12, .24, 1], [76, .15, 1],
-       [-150, .27], [-124, .17], [-34, .22], [-4, .17], [26, .12], [100, .13], [-100, .12]],
-      [[52, .345, 1], [70, .29, 1], [22, .36, 1], [38, .35, 1], [-6, .27, 1],
-       [86, .24], [10, .30], [60, .20], [118, .12], [145, .13], [-170, .20], [-150, .14]]
-    ];
+    // [angle in degrees (y down, -90 is up), length, heavy?]
+    const FORM = [[-90, .36, 1], [-103, .27, 1], [-78, .25, 1], [90, .27, 1], [104, .21, 1], [-66, .18, 1],
+      [-96, .30], [-84, .20], [-114, .15], [-70, .13], [97, .20], [80, .17], [122, .11], [-126, .09]];
     const WID = [.090, .085, .080, .076, .072, .070], TWID = [.030, .026, .022, .018, .016, .014, .012, .012];
     const KINK = { 0: 20, 2: -22, 4: 18 };
-    const DROP = 92 / 1009;
+    const LIFT = .27, GAP = 3;   // H, px
+    const R = 0.058;
+    const CORE = [[-1.0, -0.15], [-0.45, -0.95], [0.55, -0.9], [1.0, 0.1], [0.4, 0.95], [-0.6, 0.85]];
+    // the cracks, clockwise, in the seams between the splinters: [angle, length H, turn of the two inner kinks in degrees]
+    const SEAMS = [[-99.5, .25, 3, -1.5], [-74, .22, -3, 1.5], [8, .064, 6, -5], [86, .23, -2.5, 1.5], [100.5, .17, 3, -1.5], [178, .064, -6, 5]];
+    // a crack's points, H from the core: from the centre, two kinks, the tip
+    const CRACKS = SEAMS.map(function (c) {
+      return [[0, 0], [c[0] + c[2], .42], [c[0] + c[3], .7], [c[0], 1]].map(function (p) { return [Math.cos(p[0] * D) * p[1] * c[1], Math.sin(p[0] * D) * p[1] * c[1]]; });
+    });
+
+    // a splinter's centre line: root, two points out, tip (bent by kink past .55)
+    function spine(cx, cy, H, ang, len, kink) {
+      const L = len * H, a1 = ang * D, a2 = (ang + kink) * D;
+      const k = [cx + Math.cos(a1) * L * .55, cy + Math.sin(a1) * L * .55];
+      return [[cx, cy], [cx + Math.cos(a1) * L * .28, cy + Math.sin(a1) * L * .28], k, [k[0] + Math.cos(a2) * L * .45, k[1] + Math.sin(a2) * L * .45]];
+    }
 
     function splinter(ctx, pal, cx, cy, H, ang, len, w, kink) {
-      const L = len * H, W = w * H;
+      const W = w * H;
       const a1 = ang * D, a2 = (ang + kink) * D, am = (a1 + a2) / 2;
-      const P = [[cx, cy]];
-      P.push([cx + Math.cos(a1) * L * .28, cy + Math.sin(a1) * L * .28]);
-      const k = [cx + Math.cos(a1) * L * .55, cy + Math.sin(a1) * L * .55];
-      P.push(k);
-      P.push([k[0] + Math.cos(a2) * L * .45, k[1] + Math.sin(a2) * L * .45]);
+      const P = spine(cx, cy, H, ang, len, kink);
       const dirs = [a1, a1, am, a2], hw = [.45, .5, .35, 0];
       let nx = -Math.sin(am), ny = Math.cos(am);
       if (nx * -1 + ny * -1 < 0) { nx = -nx; ny = -ny; }
@@ -596,84 +661,123 @@
       poly(ctx, P.concat(shade.slice().reverse())); ctx.fillStyle = pal.shade; ctx.fill();
     }
 
-    function grp(f, heavy) {
-      return f.filter(function (s) { return !!s[2] === heavy; }).map(function (s) { return [s[0], s[1]]; }).sort(function (a, b) { return b[1] - a[1]; });
-    }
-    function base(i) { return { h: grp(FORMS[i], true), t: grp(FORMS[i], false) }; }
-    function map2(f, fn) { return { h: f.h.map(fn), t: f.t.map(fn) }; }
-    function turn(f, d) { return map2(f, function (s) { return [s[0] + d, s[1]]; }); }
-    function mirror(f) { return map2(f, function (s) { return [180 - s[0], s[1]]; }); }
-    function swapLens(f) {
-      function sw(a) { return a.map(function (s, i) { return [s[0], a[(i + 2) % a.length][1]]; }); }
-      return { h: sw(f.h), t: sw(f.t) };
-    }
-    const VAR = [base(0), base(1), base(2), mirror(base(1)), turn(base(0), 35), swapLens(base(2)),
-      turn(base(1), 40), swapLens(base(0)), turn(base(2), -30), mirror(base(2)), swapLens(base(1)), turn(base(0), -40)];
-    const SEQ = [0, 4, 1, 9, 2, 6, 3, 10, 5, 7, 11, 8];
-    const HOLD = .28, SWING = .12, T = .4;
-    function ease(p) { p = Math.max(0, Math.min(1, p)); return 1 - Math.pow(1 - p, 4); }
+    // longest first in each weight, then all of them longest first: long ones behind, short ones in front
+    function grp(heavy) { return FORM.filter(function (s) { return !!s[2] === heavy; }).sort(function (a, b) { return b[1] - a[1]; }); }
+    const SPIKES = grp(true).map(function (s, i) { return [s[0], s[1], WID[i], 0]; })
+      .concat(grp(false).map(function (s, i) { return [s[0], s[1], TWID[i], KINK[i] || 0]; }))
+      .sort(function (a, b) { return b[1] - a[1]; });
 
-    function blend(A, B, i, u, delay) {
-      const a = A[i], b = B[i];
-      const p = ease((u - HOLD - delay) / (SWING - .03));
-      const aa = a ? a[0] : b[0], ba = b ? b[0] : a[0];
-      const d = ((ba - aa + 540) % 360 + 360) % 360 - 180;
-      return [aa + d * p, (a ? a[1] : 0) + ((b ? b[1] : 0) - (a ? a[1] : 0)) * p];
+    // each piece is the star between two cracks: its cut edges, outline points (H from the core), centre and weight, for the fall
+    const PIECES = SEAMS.map(function (c, j) {
+      const d = SEAMS[(j + 1) % SEAMS.length], span = (d[0] - c[0] + 360) % 360;
+      const within = function (deg) { return (deg - c[0] + 720) % 360 < span; };
+      const edgeA = CRACKS[j], edgeB = CRACKS[(j + 1) % SEAMS.length];
+      const far = function (deg) { return [Math.cos(deg * D), Math.sin(deg * D)]; };
+      const sector = edgeA.concat([far(c[0]), far(c[0] + span / 2).map(function (v) { return v * 1.5; }), far(d[0])], edgeB.slice(1).reverse());
+      const pts = edgeA.concat(edgeB.slice(1));
+      const keep = function (p) { if (within(Math.atan2(p[1], p[0]) / D)) pts.push(p); };
+      let mass = 0, mx = 0, my = 0;
+      CORE.forEach(function (p) { keep([p[0] * R, p[1] * R]); });
+      SPIKES.forEach(function (s) {
+        const P = spine(0, 0, 1, s[0], s[1], s[3]), a1 = s[0] * D, nx = -Math.sin(a1) * s[2] * .5, ny = Math.cos(a1) * s[2] * .5;
+        const bx = Math.cos(a1) * R, by = Math.sin(a1) * R, m = s[1] * s[2];
+        [[bx + nx, by + ny], [bx - nx, by - ny], [P[2][0] + nx * .7, P[2][1] + ny * .7], [P[2][0] - nx * .7, P[2][1] - ny * .7], P[3]].forEach(keep);
+        if (!within(s[0])) return;
+        mass += m; mx += m * (P[1][0] + P[2][0]) / 2; my += m * (P[1][1] + P[2][1]) / 2;
+      });
+      return { edges: [edgeA, edgeB], sector: sector, pts: pts, c: [mx / mass, my / mass], mass: mass };
+    });
+    // every splinter's outline and the core's, all wound the same way, so one clip takes their union
+    const OUTLINES = SPIKES.map(function (s) {
+      const P = spine(0, 0, 1, s[0], s[1], s[3]), hw = [.45, .5, .35, 0], A = [], B = [];
+      P.forEach(function (p, i) {
+        const d = (s[0] + [0, 0, .5, 1][i] * s[3]) * D, ox = -Math.sin(d) * hw[i] * s[2], oy = Math.cos(d) * hw[i] * s[2];
+        A.push([p[0] + ox, p[1] + oy]); B.push([p[0] - ox, p[1] - oy]);
+      });
+      return A.concat(B.reverse());
+    }).concat([CORE.map(function (p) { return [p[0] * R, p[1] * R]; })]).map(function (q) {
+      const area = q.reduce(function (a, p, i) { const n = q[(i + 1) % q.length]; return a + p[0] * n[1] - n[0] * p[1]; }, 0);
+      return area < 0 ? q.slice().reverse() : q;
+    });
+    const HOLE = [[-0.95, 0.05], [-0.2, -1.0], [0.85, -0.5], [0.7, 0.75], [-0.45, 0.9]].map(function (p) { return [p[0] * 0.036, p[1] * 0.036]; });
+    // add a closed ring given in H from the core to the current path
+    function ringPath(ctx, q, cx, cy, H) {
+      q.forEach(function (p, i) { if (i) ctx.lineTo(cx + p[0] * H, cy + p[1] * H); else ctx.moveTo(cx + p[0] * H, cy + p[1] * H); });
+      ctx.closePath();
     }
-    function fit(ang, len, kink) {
-      const a1 = ang * D, a2 = (ang + kink) * D;
-      const ex = .55 * Math.cos(a1) + .45 * Math.cos(a2), ey = .55 * Math.sin(a1) + .45 * Math.sin(a2);
-      let m = len;
-      if (ex < -1e-3) m = Math.min(m, .185 / -ex); else if (ex > 1e-3) m = Math.min(m, .265 / ex);
-      if (ey > 1e-3) m = Math.min(m, .27 / ey);
-      return Math.min(m, .36);
-    }
-    function motionSet(t) {
-      const k = Math.floor(t / T), u = t - k * T;
-      const A = VAR[SEQ[((k % SEQ.length) + SEQ.length) % SEQ.length]], B = VAR[SEQ[(((k + 1) % SEQ.length) + SEQ.length) % SEQ.length]];
-      const out = [];
-      function run(ga, gb, heavy, widths) {
-        const n = Math.max(ga.length, gb.length);
-        for (let i = 0; i < n; i++) {
-          const s = blend(ga, gb, i, u, heavy ? .03 : 0);
-          const ang = s[0] + Math.sin(t * 5.2 + i * 1.7 + (heavy ? 0 : 2.1)) * 1.1;
-          const kink = heavy ? 0 : (KINK[i] || 0);
-          const w = widths[i] * Math.min(1, s[1] / .05);
-          out.push([ang, Math.min(s[1], fit(ang, s[1], kink)), heavy, w, kink]);
+
+    function corePts(cx, cy, H) { return CORE.map(function (p) { return [cx + p[0] * R * H, cy + p[1] * R * H]; }); }
+
+    // dark cracks, grown from the core to the fraction g of their length; 2 px at the core to 0.8 px at the tip (at 1080)
+    function cracks(ctx, cx, cy, H, g) {
+      const px = H / 1080;
+      CRACKS.forEach(function (q) {
+        const len = [];
+        let all = 0;
+        for (let i = 1; i < q.length; i++) { const l = Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); len.push(l); all += l; }
+        const from = .03, to = from + (all - from) * g, half = function (d) { return (1 - .6 * Math.max(0, Math.min(1, (d - from) / (to - from)))) * px; };
+        let d = 0;
+        for (let i = 0; i < len.length && d < to; i++) {
+          const a = q[i], b = q[i + 1], k = Math.min(1, (to - d) / len[i]);
+          const x0 = cx + a[0] * H, y0 = cy + a[1] * H, x1 = x0 + (b[0] - a[0]) * k * H, y1 = y0 + (b[1] - a[1]) * k * H;
+          const nx = -(b[1] - a[1]) / len[i], ny = (b[0] - a[0]) / len[i], w0 = half(d), w1 = half(d + len[i] * k);
+          atop(ctx, WOUND, function (c) { poly(c, [[x0 + nx * w0, y0 + ny * w0], [x1 + nx * w1, y1 + ny * w1], [x1 - nx * w1, y1 - ny * w1], [x0 - nx * w0, y0 - ny * w0]]); });
+          atop(ctx, WOUND, function (c) { c.beginPath(); c.arc(x1, y1, w1, 0, 2 * Math.PI); });
+          d += len[i];
         }
-      }
-      run(A.h, B.h, true, WID); run(A.t, B.t, false, TWID);
-      return out.filter(function (s) { return s[1] > .004; }).sort(function (a, b) { return b[1] - a[1]; });
+      });
+    }
+    // the broken edge's side face: a thin darker band inside the piece along both of its cuts
+    function sideFace(ctx, pc, cx, cy, H) {
+      ctx.save();
+      ctx.beginPath();
+      OUTLINES.forEach(function (q) { ringPath(ctx, q, cx, cy, H); });
+      ctx.clip();
+      ctx.globalAlpha *= .55; ctx.strokeStyle = WOUND; ctx.lineWidth = 7 * H / 1080; ctx.lineJoin = "round";
+      pc.edges.forEach(function (q) {
+        const n = q.length, a = q[n - 2], b = q[n - 1], k = 1 / Math.hypot(b[0] - a[0], b[1] - a[1]);
+        ctx.beginPath();
+        q.concat([[b[0] + (b[0] - a[0]) * k, b[1] + (b[1] - a[1]) * k]]).forEach(function (p, i) { if (i) ctx.lineTo(cx + p[0] * H, cy + p[1] * H); else ctx.moveTo(cx + p[0] * H, cy + p[1] * H); });
+        ctx.stroke();
+      });
+      ctx.restore();
     }
 
     bodies.changer = function (ctx, o) {
-      const H = o.H, cx = o.x, cy = o.footY - 0.27 * H + DROP * H;
-      // long ones behind, short ones in front
-      motionSet(o.t).forEach(function (s) { splinter(ctx, o.pal, cx, cy, H, s[0], s[1], s[3], s[4]); });
+      const H = o.H, cx = o.x, cy = o.footY - LIFT * H - GAP;
+      const pc = o.piece == null ? null : PIECES[o.piece];
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(o.spin || 0); ctx.translate(-cx, -cy);
+      if (pc) {   // a piece: the whole star inside its two cuts, never over the hole
+        ctx.beginPath(); ringPath(ctx, pc.sector, cx, cy, H); ctx.clip();
+        ctx.beginPath(); ctx.rect(cx - H, cy - H, 2 * H, 2 * H); ringPath(ctx, HOLE, cx, cy, H); ctx.clip("evenodd");
+      }
+      SPIKES.forEach(function (s) { splinter(ctx, o.pal, cx, cy, H, s[0], s[1], s[2], s[3]); });
       // the core: shade, one lit facet on its left
-      const R = 0.058 * H;
-      const core = [[-1.0, -0.15], [-0.45, -0.95], [0.55, -0.9], [1.0, 0.1], [0.4, 0.95], [-0.6, 0.85]];
-      const cp = core.map(function (p) { return [cx + p[0] * R, cy + p[1] * R]; });
+      const cp = corePts(cx, cy, H), r0 = R * H;
       poly(ctx, cp); ctx.fillStyle = o.pal.shade; ctx.fill();
-      poly(ctx, [cp[0], cp[1], [cx - 0.1 * R, cy - 0.3 * R], [cx - 0.15 * R, cy + 0.4 * R], cp[5]]);
+      poly(ctx, [cp[0], cp[1], [cx - 0.1 * r0, cy - 0.3 * r0], [cx - 0.15 * r0, cy + 0.4 * r0], cp[5]]);
       ctx.fillStyle = o.pal.lit; ctx.fill();
-      // the hole: irregular pentagon, same in every form
-      const r = 0.036 * H;
-      const hole = [[-0.95, 0.05], [-0.2, -1.0], [0.85, -0.5], [0.7, 0.75], [-0.45, 0.9]];
-      cut(ctx, function (c) {
-        poly(c, hole.map(function (p) { return [cx + p[0] * r, cy + p[1] * r]; }));
-      });
+      if (pc) sideFace(ctx, pc, cx, cy, H);
+      else {
+        if (o.crack > 0) cracks(ctx, cx, cy, H, o.crack);
+        // the hole: irregular pentagon
+        cut(ctx, function (c) { c.beginPath(); ringPath(c, HOLE, cx, cy, H); });
+      }
+      ctx.restore();
     };
+    STAR.pieces = PIECES;
+    STAR.core = function (footY, H) { return footY - LIFT * H - GAP; };
   })();
 
   function draw(name, ctx, o) {
     const fn = bodies[name]; if (!fn) return;
-    fn(ctx, { x: o.x, footY: o.footY, H: o.H, t: o.t || 0, pal: o.pal || PAL, arms: o.arms || 0, hurt: o.hurt || 0, pain: o.pain || 0, sad: o.sad || 0, anger: o.anger || 0, lash: o.lash || 0, drop: o.drop || 0, part: o.part, hx: o.hx, hollowH: o.hollowH, angular: o.angular });
+    fn(ctx, { x: o.x, footY: o.footY, H: o.H, t: o.t || 0, pal: o.pal || PAL, arms: o.arms || 0, hurt: o.hurt || 0, pain: o.pain || 0, sad: o.sad || 0, anger: o.anger || 0, lash: o.lash || 0, drop: o.drop || 0, armL: o.armL || 0, armR: o.armR || 0, dent: o.dent || 0, part: o.part, arrive: o.arrive, hx: o.hx, hollowH: o.hollowH, angular: o.angular, spin: o.spin, crack: o.crack, piece: o.piece });
   }
 
   // where the Slime's body point o.probe = [x, y, 0, 0] (thousandths of H) lands after its motion: the answer is written into o.probe[2], o.probe[3]
   function slimePoint(o) { bodies.slime(null, o); }
   function cover(ls) { return slimeCover(ls); }   // 0..1: how far the Hollow is inside the Slime (the swallow), from the lash's own 0..1 progress
 
-  window.GenTitanBodies = { NAMES: NAMES, PAL: PAL, BOX: BOX, draw: draw, slimePoint: slimePoint, cover: cover, STATUE_BITES: STATUE_BITES, SLIME_BITES: SLIME_BITES };
+  window.GenTitanBodies = { STAR: STAR, NAMES: NAMES, PAL: PAL, BOX: BOX, draw: draw, slimePoint: slimePoint, cover: cover, STATUE_BITES: STATUE_BITES, SLIME_BITES: SLIME_BITES };
 })();

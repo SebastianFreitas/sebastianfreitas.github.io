@@ -2,12 +2,19 @@
    reused object with each phase's 0..1 progress (0 before it, 1 after it). Draws nothing. Loaded before genesis-state.js. */
 window.GenTitanFight = (function () {
   const T = {
-    close: [0.0, 1.0], raise: [1.0, 2.2], rays: [2.2, 5.2], hurt: [2.4, 5.2], pain: [2.8, 3.7],
-    sad: [3.7, 4.45], anger: [4.45, 5.2], lash: [5.2, 8.2], stone: [8.2, 9.0], crack: [9.0, 9.8]
+    close: [0.0, 1.0], raise: [1.0, 2.2], rays: [2.2, 5.2], hurt: [2.55, 5.2], pain: [2.8, 3.7],
+    sad: [3.7, 4.45], anger: [4.45, 5.2], lash: [5.2, 8.2], stone: [8.0, 9.0], crack: [9.0, 9.8]
   };
   const BURST = T.crack[1], ADD = BURST - 1.6;   // ADD: seconds everything that used to follow the old 1.6 s burst now starts later
-  const PULSES = 7;   // damage steps, evenly from hurt[0] to the lash
-  const SPIN = 25 * Math.PI / 180, RAMP = 0.25, DIE = 0.3;   // the fan's turn (rad/s), its rise and its death (s)
+  const PULSES = 4;   // damage steps, evenly from hurt[0] to the lash
+  const HITS = [2.55, 4.05];   // the Shard-man's two blows land: left arm on the tower, right arm on the Slime
+  const sm = (v) => { v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); };
+  // one blow at u seconds from its landing: drawn back (back 0..1, 0.35 s), struck in 0.12 s, held 0.1 s, slow recover
+  function blow(u) {
+    const wind = sm((u + 0.47) / 0.35), k = u < -0.12 ? 0 : u < 0 ? Math.pow((u + 0.12) / 0.12, 2) : 1, rest = 1 - sm((u - 0.1) / 0.8);
+    return { back: wind * (1 - k), hit: k * rest };
+  }
+  const SPIN = 25 * Math.PI / 180, RAMP = 0.25;   // the fan's turn (rad/s) and its rise (s)
   const out = { pulse: -1, age: 0, burst: 0, ray: 0, spin: 0, cov: 0 };
   Object.keys(T).forEach((k) => { out[k] = 0; });
 
@@ -17,11 +24,22 @@ window.GenTitanFight = (function () {
     if (s < r[0] || s >= r[1]) { out.pulse = -1; out.age = 0; }
     else { out.pulse = Math.min(PULSES - 1, Math.floor((s - r[0]) / len)); out.age = (s - r[0] - out.pulse * len) / len; }
     out.burst = s >= BURST ? 1 : 0;
-    // the rays' strength: up fast at the T, held with a slow uneven breathing, down over DIE from the lash
+    // the rays' strength: up fast at the T, held with a slow uneven breathing, off at the burst
     const r0 = T.rays[0], on = Math.min(1, Math.max(0, (s - r0) / RAMP));
     out.cov = cover(s);
     out.ray = on * on * (3 - 2 * on) * (s >= BURST ? 0 : 1) * (0.82 + 0.18 * Math.sin(s * 1.7) * Math.sin(s * 0.63 + 1));
     out.spin = (s - r0) * SPIN;
+    // the rays swell on each blow and sink to a third between
+    let sw = 0;
+    HITS.forEach((h) => { sw = Math.max(sw, sm((s - h + 0.12) / 0.12) * (1 - sm((s - h - 0.1) / 0.8))); });
+    out.swell = 0.34 + 0.66 * sw;
+    // the Shard-man's pose: arm turns (radians, up is drawn back), lean (radians, + to the right) and shift (H)
+    const a = blow(s - HITS[0]), b = blow(s - HITS[1]);
+    out.armL = a.back * 1.0 - a.hit * 0.12; out.armR = b.back * 1.0 - b.hit * 0.12;
+    out.lean = (a.back - b.back) * 0.06 + (b.hit - a.hit) * 0.05;
+    out.shift = (a.back - b.back) * 0.035 + (b.hit - a.hit) * 0.03;
+    out.jolt = s >= HITS[0] ? s - HITS[0] : -1;   // seconds since the tower was struck
+    out.dent = s >= HITS[1] - 0.03 && s < HITS[1] + 1.2 ? s - HITS[1] + 0.03 : 0;
     return out;
   }
 
@@ -34,7 +52,7 @@ window.GenTitanFight = (function () {
     const cov = f.cov;
     // pass 0: the rays still whole, one path; pass 1: the rays the swallow is taking in, each shorter and dimmer
     for (let pass = 0; pass < 2; pass++) {
-      ctx.globalAlpha = 0.34 * f.ray;
+      ctx.globalAlpha = 0.34 * f.ray * f.swell;
       ctx.beginPath();
       for (let i = 0; i < RAYS; i++) {
         const h = Math.sin((i + 1) * 12.9898) * 43758.5453, r = h - Math.floor(h);
@@ -44,8 +62,8 @@ window.GenTitanFight = (function () {
         const k = (cov - (0.1 + 0.8 * Math.abs(Math.atan2(sa, ca)) / Math.PI)) / 0.1;
         const live = k <= 0 ? 1 : k >= 1 ? 0 : 1 - k * k * (3 - 2 * k);
         if (live <= 0 || (live === 1) !== (pass === 0)) continue;
-        const len = reach * (0.6 + 0.4 * r) * live, w = reach * (0.0012 + 0.001 * r);
-        if (pass) { ctx.globalAlpha = 0.34 * f.ray * live; ctx.beginPath(); }
+        const len = reach * (0.6 + 0.4 * r) * live * (0.55 + 0.45 * f.swell), w = reach * (0.0012 + 0.001 * r);
+        if (pass) { ctx.globalAlpha = 0.34 * f.ray * f.swell * live; ctx.beginPath(); }
         ctx.moveTo(cx - sa * w, cy + ca * w); ctx.lineTo(cx + ca * len, cy + sa * len); ctx.lineTo(cx + sa * w, cy - ca * w);
         ctx.closePath();
         if (pass) ctx.fill();
@@ -55,15 +73,15 @@ window.GenTitanFight = (function () {
     ctx.restore();
   }
 
-  // How hurt the Statue and the Slime are, in held steps: one more seventh with each damage step (0 before, 1 once they end).
+  // How hurt the Statue and the Slime are, in held steps: one more quarter with each damage step (0 before, 1 once they end).
   function level(f) { return f.pulse >= 0 ? (f.pulse + 1) / PULSES : f.hurt >= 1 ? 1 : 0; }
 
   function rnd(i, k) { const h = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return h - Math.floor(h); }
 
-  const LIFE = 0.8, TILT = Math.tan(3 * Math.PI / 180), LASH_SPAWNS = 4, SPAWNS = PULSES + LASH_SPAWNS;
+  const LIFE = 0.8, TILT = Math.tan(3 * Math.PI / 180), LASH_SPAWNS = 2, SPAWNS = PULSES + LASH_SPAWNS;
   const PO = { x: 0, footY: 0, H: 0, t: 0, pain: 0, sad: 0, anger: 0, lash: 0, hx: 0, probe: [0, 0, 0, 0] };   // reused: the Slime's body probe
   function prog(r, s) { return s <= r[0] ? 0 : s >= r[1] ? 1 : (s - r[0]) / (r[1] - r[0]); }
-  // When spawn j breaks (trade secs): the seven damage steps, then four flakes during the lash.
+  // When spawn j breaks (trade secs): the four damage steps, then two flakes during the lash.
   function spawnAt(j) { return j < PULSES ? T.hurt[0] + j * (T.hurt[1] - T.hurt[0]) / PULSES : T.lash[0] + 0.15 + 0.15 * (j - PULSES); }
   // The pieces a hurt body loses, seen leaving: from each spawn the piece (and two crumbs) falls from the exact spot it broke off, in the body's own tone and the
   // missing piece's size, tumbling and shrunk to nothing in LIFE seconds. The Slime's spot is probed through its own motion at the moment of the break (t is its body
@@ -102,31 +120,16 @@ window.GenTitanFight = (function () {
     ctx.fill();
   }
 
-  /* the warp: from the Slime's landing a few cut pieces of the painted scene round the hit point jump sideways and up and down, each on its own moments.
-     Pinch (WARP[0] to BURST), then jumps until WARP[3], the last 0.4 s in quarter steps. 13 pieces of four kinds from a fixed table (PC), none in the bridge's box. */
-  const WARP = [BURST - 0.15, BURST, BURST + 0.7, BURST + 1.1], HOLD = 0.5, THIN = 14;   // HOLD: the frozen bodies' life after the burst (s)
-  // x, y of the centre from the hit point, w, h, slant (all in H); kind 0 sliver, 1 slab, 2 block, 3 slanted cut; max shift x, y per kind (H)
+  /* the warp: from the Slime's landing a few slivers and wedges of the painted scene round the hit point slide off their places at slants and ease back, each on its own
+     time (WARP[0] to WARP[2]). Fixed table (PC), none reaching the bridge's box. */
+  const WARP = [BURST - 0.15, BURST, BURST + 0.75], HOLD = 0.5, THIN = 14;   // HOLD: the frozen bodies' life after the burst (s)
+  // x, y of the middle from the hit point (H), length (H), slant (deg), width at each end (H), shift (CSS px, signed, along dir), dir (deg), start and end (s after WARP[0])
   const PC = [
-    [-0.02, -0.03, 0.30, 0.006, 0, 0], [0.05, 0.06, 0.22, 0.010, 0, 0], [-0.10, -0.14, 0.38, 0.004, 0, 0], [0.12, 0.18, 0.16, 0.008, 0, 0],
-    [0.08, -0.04, 0.05, 0.30, 0, 1], [-0.12, 0.07, 0.035, 0.22, 0, 1], [0.24, -0.10, 0.07, 0.18, 0, 1],
-    [-0.04, 0.02, 0.06, 0.045, 0, 2], [0.17, 0.04, 0.10, 0.07, 0, 2], [-0.20, -0.06, 0.045, 0.05, 0, 2], [-0.27, 0.15, 0.12, 0.09, 0, 2],
-    [0.0, 0.22, 0.20, 0.05, 0.08, 3], [-0.06, -0.24, 0.14, 0.11, -0.10, 3]];
-  const MS = [[0.3, 0.01], [0.06, 0.12], [0.1, 0.08], [0.2, 0.04]], NP = PC.length, JN = 4;
-  const jt = new Float32Array(NP * JN), jx = new Float32Array(NP * JN), jy = new Float32Array(NP * JN), jc = new Uint8Array(NP), pe = new Float32Array(NP);
-  let built = false;
-  function build() {   // own start, own jump moments (uneven), own end for each piece
-    built = true;
-    for (let i = 0; i < NP; i++) {
-      const m = MS[PC[i][5]], n = 2 + Math.floor(rnd(i, 21) * 3);
-      let t = 0.02 + 0.45 * rnd(i, 22);
-      jc[i] = n;
-      for (let j = 0; j < n; j++) {
-        jt[i * JN + j] = t; t += 0.07 + 0.2 * rnd(i, 23 + j);
-        jx[i * JN + j] = (rnd(i, 30 + j) - 0.5) * 2 * m[0]; jy[i * JN + j] = (rnd(i, 40 + j) - 0.5) * 2 * m[1];
-      }
-      pe[i] = Math.min(WARP[3] - BURST, Math.max(t, 0.55 + 0.5 * rnd(i, 27)));
-    }
-  }
+    [-0.17, -0.12, 0.26, 24, 0.034, 0.002, 14, 31, 0.00, 0.62], [0.13, -0.17, 0.19, -38, 0.004, 0.047, -9, -22, 0.07, 0.81],
+    [0.02, -0.03, 0.34, 11, 0.022, 0.006, 18, 4, 0.03, 0.90], [-0.24, 0.05, 0.14, -63, 0.052, 0.003, 7, -48, 0.12, 0.55],
+    [0.22, 0.02, 0.21, 52, 0.003, 0.031, -16, 66, 0.01, 0.73], [-0.06, 0.11, 0.23, -17, 0.041, 0.010, -11, -9, 0.15, 0.86],
+    [0.09, 0.09, 0.12, 71, 0.028, 0.001, 5, 83, 0.09, 0.50], [-0.12, -0.23, 0.11, -29, 0.002, 0.026, 4, -41, 0.18, 0.68],
+    [0.28, -0.11, 0.13, -74, 0.019, 0.005, 12, -60, 0.05, 0.58], [0.16, 0.16, 0.17, -46, 0.001, 0.038, -8, -31, 0.11, 0.78]];
   let wc = null, wg = null;
   function stepOf(t) {   // which held arrangement the clock is in (-1 before the chaos)
     let r = t - WARP[1], i = 0;
@@ -134,47 +137,29 @@ window.GenTitanFight = (function () {
     while (i < 40) { const d = 0.06 + 0.04 * rnd(i, 9); if (r < d) break; r -= d; i++; }
     return i;
   }
-  function edge(d, hp) { const e = Math.max(0, Math.min(1, d / (0.25 * hp))); return e * e * (3 - 2 * e); }   // 0 at a frame edge, 1 a quarter H inside
   function warp(ctx, t, hx, hy, W, H) {
-    if (t < WARP[0] || t >= WARP[3] || window.GEN_NOWARP) return;   // GEN_NOWARP: debug switch for the span-untouched check
+    if (t < WARP[0] || t >= WARP[2] || window.GEN_NOWARP) return;   // GEN_NOWARP: debug switch for the span-untouched check
     const cv = ctx.canvas, pr = cv.width / W, cw = cv.width, ch = cv.height;
     if (!wc) { wc = document.createElement("canvas"); wg = wc.getContext("2d"); }
     if (wc.width !== cw || wc.height !== ch) { wc.width = cw; wc.height = ch; }
     wg.setTransform(1, 0, 0, 1, 0, 0); wg.clearRect(0, 0, cw, ch); wg.drawImage(cv, 0, 0);
-    if (!built) build();
-    const pinch = t < WARP[1], k = pinch ? (t - WARP[0]) / (WARP[1] - WARP[0]) : 0, r = t - BURST;
     const hxp = hx * pr, hyp = hy * pr, hp = H * pr, yb = Math.floor(0.575 * hp);   // yb: just above the span's box (it starts at 0.58 H): nothing is read from or drawn into it
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.beginPath(); ctx.rect(0, 0, cw, yb); ctx.clip();
-    for (let i = 0; i < NP; i++) {
-      const c = PC[i], n = jc[i], sk = Math.abs(c[4]) * hp;
-      let ox = 0, oy = 0;
-      if (!pinch) {   // one eased slide over the piece's life: home, through its own spots (each reached with the speed easing to nothing), home
-        if (r < jt[i * JN] || r >= pe[i]) continue;
-        const f = (r - jt[i * JN]) / (pe[i] - jt[i * JN]) * (n + 1), q = Math.min(n, Math.floor(f)), e = f - q, m = e * e * (3 - 2 * e);
-        const ax = q ? jx[i * JN + q - 1] : 0, ay = q ? jy[i * JN + q - 1] : 0, bx = q < n ? jx[i * JN + q] : 0, by = q < n ? jy[i * JN + q] : 0;
-        ox = ax + (bx - ax) * m; oy = ay + (by - ay) * m;
-      }
-      const bw = Math.max(1, Math.round(c[2] * hp + 2 * sk)), bk = Math.max(1, Math.round(c[3] * hp));
-      const px = hxp + c[0] * hp, py = hyp + c[1] * hp;
-      const w = edge(Math.min(px - bw / 2, cw - px - bw / 2, py - bk / 2, ch - py - bk / 2), hp);
-      let dcx = pinch ? px - c[0] * hp * 0.06 * k * w : px + ox * hp * w;
-      let dcy = pinch ? py : py + oy * hp * w;
-      const lim = 0.4 * hp;   // reach: no piece's edge goes further than 0.4 H from the hit point
-      if (lim > bw / 2) dcx = Math.max(hxp - lim + bw / 2, Math.min(hxp + lim - bw / 2, dcx));
-      if (lim > bk / 2) dcy = Math.max(hyp - lim + bk / 2, Math.min(hyp + lim - bk / 2, dcy));
-      const sx0 = Math.round(px - bw / 2), sy0 = Math.round(py - bk / 2);
-      if (sx0 < 0 || sy0 < 0 || sx0 + bw > cw || sy0 + bk > yb) continue;
-      const dx0 = Math.round(dcx - bw / 2), dy0 = Math.round(dcy - bk / 2);
-      if (sk > 0) {   // the slanted cut: the parallelogram's own shape is the window
-        const pw = c[2] * hp / 2, ph = bk / 2, sg = c[4] * hp;
-        ctx.save(); ctx.beginPath();
-        ctx.moveTo(dcx - pw + sg, dcy - ph); ctx.lineTo(dcx + pw + sg, dcy - ph); ctx.lineTo(dcx + pw - sg, dcy + ph); ctx.lineTo(dcx - pw - sg, dcy + ph);
-        ctx.closePath(); ctx.clip();
-        ctx.drawImage(wc, sx0, sy0, bw, bk, dx0, dy0, bw, bk);
-        ctx.restore();
-      } else ctx.drawImage(wc, sx0, sy0, bw, bk, dx0, dy0, bw, bk);
-    }
+    PC.forEach((c) => {
+      const a = t - WARP[0] - c[8];
+      if (a <= 0 || t - WARP[0] >= c[9]) return;
+      const inw = Math.min(1, a / 0.12), back = Math.max(0, (a - 0.12) / (c[9] - c[8] - 0.12));
+      const m = c[6] * pr * inw * inw * (3 - 2 * inw) * (1 - back * back * (3 - 2 * back)), d = c[7] * Math.PI / 180, g = c[3] * Math.PI / 180;
+      const x = hxp + c[0] * hp, y = hyp + c[1] * hp, ux = Math.cos(g) * c[2] * hp / 2, uy = Math.sin(g) * c[2] * hp / 2;
+      const nx = -Math.sin(g) * hp / 2, ny = Math.cos(g) * hp / 2;
+      ctx.save(); ctx.beginPath();
+      ctx.moveTo(x - ux + nx * c[4], y - uy + ny * c[4]); ctx.lineTo(x + ux + nx * c[5], y + uy + ny * c[5]);
+      ctx.lineTo(x + ux - nx * c[5], y + uy - ny * c[5]); ctx.lineTo(x - ux - nx * c[4], y - uy - ny * c[4]);
+      ctx.closePath(); ctx.clip();
+      ctx.drawImage(wc, 0, 0, cw, yb, m * Math.cos(d), m * Math.sin(d), cw, yb);
+      ctx.restore();
+    });
     ctx.restore();
   }
   // the frozen bodies thin out after the burst: a clip of the horizontal bands that survive this jump (fewer each time); the caller saves and restores
@@ -211,73 +196,101 @@ window.GenTitanFight = (function () {
   // how far the Hollow is inside the Slime at trade second s (the swallow): 0 before the maw closes in, 1 once it has closed on him
   function cover(s) { return window.GenTitanBodies.cover(prog(T.lash, s)); }
 
-  function stone(s) { return prog(T.stone, s); }   // 0..1: how far the hardening has travelled from the far arm tip back to the Slime's foot
-  function crack(s) { return prog(T.crack, s); }   // 0..1: how far the cracks have spread from the chest point
+  function stone(s) { return prog(T.stone, s); }   // 0..1: how far the hardening's islands have grown
+  function crack(s) { return prog(T.crack, s); }   // 0..1: how far the cracks have spread from their origins
 
-  // The cracks: a fixed seeded table (same every run), in units of H from the chest point. Main cracks run out in jittered steps and throw short branches.
-  // Each segment keeps its distance from the chest at both ends, so the front of the spread (crack 0..1 times CMAX) reveals it by length.
-  const CMAIN = 11, CSEGS = 600;
-  const CX0 = new Float64Array(CSEGS), CY0 = new Float64Array(CSEGS), CX1 = new Float64Array(CSEGS), CY1 = new Float64Array(CSEGS), CD0 = new Float64Array(CSEGS), CD1 = new Float64Array(CSEGS), CW = new Float64Array(CSEGS);
-  let CN = 0, CMAX = 0;
-  function crackWalk(x, y, ang, steps, len, w, d, k) {
-    for (let i = 0; i < steps && CN < CSEGS; i++) {
-      ang += (rnd(k + i, 3) - 0.5) * 0.9;
-      const l = len * (0.7 + 0.6 * rnd(k + i, 5)), nx = x + Math.cos(ang) * l, ny = y + Math.sin(ang) * l, nd = d + l;
-      CX0[CN] = x; CY0[CN] = y; CX1[CN] = nx; CY1[CN] = ny; CD0[CN] = d; CD1[CN] = nd; CW[CN] = w; CN++;
-      if (nd > CMAX) CMAX = nd;
-      if (w === 1 && i > 0 && i < steps - 1 && rnd(k + i, 7) < 0.7) crackWalk(nx, ny, ang + (rnd(k + i, 9) < 0.5 ? -1 : 1) * (0.45 + 0.5 * rnd(k + i, 11)), 3, len * 0.55, 0.55, nd, k * 7 + i * 13 + 1);
-      x = nx; y = ny; d = nd;
+  // The break: one shared cut of the stone, in units of H from the chest point. V: the joints; CUT: the pieces between the cracks, as joint names. A joint may lie
+  // on a neighbour's long side (Y and T joins). A0..C0 are outside the stone, so the outer pieces reach past every edge of the hill.
+  const V = {
+    K0: [-0.62, -0.34], K1: [0.68, -0.34], K2: [0.68, 0.42], K3: [-0.62, 0.42], U: [-0.07, -0.34], Vt: [0.17, -0.34], L: [-0.62, 0.09], R: [0.68, 0.12],
+    S: [-0.27, 0.42], Tb: [-0.03, 0.42], X: [0.27, 0.42], n: [-0.04, -0.09], P: [-0.10, 0.00], W: [0.10, -0.08], Q: [0.01, 0.07], B: [0.15, 0.01],
+    b1: [0.22, 0.03], b2: [0.15, 0.09], E: [0.24, 0.10], c1: [0.12, 0.17], c2: [0.14, 0.24], C: [0.05, 0.20], g: [-0.10, 0.23],
+    M: [-0.29, 0.10], A: [-0.23, 0.14], a1: [-0.17, 0.09], a2: [-0.16, 0.17], a3: [-0.27, 0.21]
+  };
+  const CUT = ["U Vt W Q P n", "K0 U n P a1 M L", "L M a3 S K3", "a3 g Tb S", "Q C g a2 a1 P", "g C c2 X Tb", "Q W B b2 c1 C", "W Vt K1 R E b1 B",
+    "E R K2 X c2", "B b1 E b2", "b2 E c2 c1", "C c1 c2", "A a1 a2", "A a2 g a3", "M a1 A a3"].map((s) => s.split(" "));
+  const ORIGIN = { A: 0, B: 0.16, C: 0.24 };   // where the cracking starts, and how late (as a crack length in H)
+  const rim = (a, b) => [0, 1].some((i) => V[a][i] === V[b][i] && (V[a][i] === V.K0[i] || V[a][i] === V.K2[i]));   // a side of the outer box: straight, never drawn
+  const EDGES = new Map();   // "a b" (names in order) to its kinked line, the same for both pieces beside it
+  function edge(a, b) {
+    const key = a < b ? a + " " + b : b + " " + a;
+    let e = EDGES.get(key);
+    if (!e) {
+      const [na, nb] = key.split(" "), id = EDGES.size;
+      let pts = [V[na], V[nb]];
+      if (!rim(na, nb)) for (let lv = 0; lv < 2; lv++) {   // two rounds of sideways kinks at the middles
+        const next = [pts[0]];
+        for (let i = 1; i < pts.length; i++) {
+          const p = pts[i - 1], q = pts[i], k = (rnd(id * 16 + lv * 4 + i, 5) - 0.5) * (lv ? 0.22 : 0.3), m = 0.4 + 0.2 * rnd(id * 16 + lv * 4 + i, 7);
+          next.push([p[0] + (q[0] - p[0]) * m - (q[1] - p[1]) * k, p[1] + (q[1] - p[1]) * m + (q[0] - p[0]) * k], q);
+        }
+        pts = next;
+      }
+      EDGES.set(key, e = { a: na, b: nb, pts, len: pts.reduce((n, q, i) => n + (i ? Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0) });
     }
+    return e;
   }
-  for (let m = 0; m < CMAIN; m++) crackWalk(0, 0, (m + rnd(m, 1) * 0.6) / CMAIN * Math.PI * 2, 6, 0.14, 1, 0, 100 + m * 20);
+  const SHN = CUT.length, SHX = [], SHY = [];
+  CUT.forEach((names) => {
+    const X = [], Y = [];
+    names.forEach((a, i) => {
+      const b = names[(i + 1) % names.length], e = edge(a, b), pts = e.a === a ? e.pts : e.pts.slice().reverse();
+      for (let k = 0; k < pts.length - 1; k++) { X.push(pts[k][0]); Y.push(pts[k][1]); }
+    });
+    SHX.push(Float64Array.from(X)); SHY.push(Float64Array.from(Y));
+  });
 
-  // Draws the cracks onto a layer already holding the stone mass (source-atop: only on the mass). c is the 0..1 spread; the oldest cracks widen from 0.5 and show the
-  // Hollow's ray grey inside, brightest at the chest. ctx's transform is in canvas units, H the body height.
+  // The crack segments: every inner side, growing from its end nearer an origin. Each keeps its distance from the origin along the cracks at both ends, so the front
+  // of the spread (crack 0..1 times CMAX) reveals it by length.
+  const inner = [...EDGES.values()].filter((e) => !rim(e.a, e.b)), DIST = {};
+  Object.keys(V).forEach((k) => { DIST[k] = k in ORIGIN ? ORIGIN[k] : 1e9; });
+  for (let again = true; again;) {
+    again = false;
+    inner.forEach((e) => [[e.a, e.b], [e.b, e.a]].forEach(([a, b]) => { if (DIST[a] + e.len < DIST[b] - 1e-9) { DIST[b] = DIST[a] + e.len; again = true; } }));
+  }
+  const SEGS = [];
+  let CMAX = 0;
+  inner.forEach((e) => {
+    const fwd = DIST[e.a] <= DIST[e.b], pts = fwd ? e.pts : e.pts.slice().reverse();
+    let d = DIST[fwd ? e.a : e.b];
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1], q = pts[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      SEGS.push({ x0: p[0], y0: p[1], x1: q[0], y1: q[1], d0: d, d1: d + l, w: e.len > 0.1 ? 1 : 0.6 });
+      d += l;
+    }
+    CMAX = Math.max(CMAX, d);
+  });
+
+  // Draws the cracks onto a layer already holding the stone mass (source-atop: only on the mass). c is the 0..1 spread; the oldest cracks widen from 0.5.
+  // ctx's transform is in canvas units, H the body height.
   function drawCracks(ctx, cx, cy, H, c) {
     if (c <= 0) return;
-    const front = c * CMAX, lit = Math.max(0, (c - 0.5) / 0.5);
+    const front = c * CMAX, wide = Math.max(0, (c - 0.5) / 0.5);
     ctx.save();
     ctx.globalCompositeOperation = "source-atop";
     ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (let pass = 0; pass < 2; pass++) {
-      if (pass && lit <= 0) break;
-      ctx.strokeStyle = pass ? "#b9bcc0" : "#0b0d0f";
-      for (let i = 0; i < CN; i++) {
-        const f = Math.min(1, (front - CD0[i]) / (CD1[i] - CD0[i]));
-        if (f <= 0) continue;
-        const age = Math.max(0, 1 - CD0[i] / (CMAX * 0.7)), extra = lit * age * 0.012 * H * (CW[i] === 1 ? 1 : 0.5);
-        const base = (CW[i] === 1 ? 0.005 : 0.003) * H;
-        if (pass && extra < 0.0015 * H) continue;
-        ctx.globalAlpha = pass ? (0.25 + 0.4 * lit) * (1 - 0.5 * CD0[i] / CMAX) : 1;
-        ctx.lineWidth = pass ? extra * 0.6 : base + extra;
-        ctx.beginPath();
-        ctx.moveTo(cx + CX0[i] * H, cy + CY0[i] * H);
-        ctx.lineTo(cx + (CX0[i] + (CX1[i] - CX0[i]) * f) * H, cy + (CY0[i] + (CY1[i] - CY0[i]) * f) * H);
-        ctx.stroke();
-      }
+    ctx.strokeStyle = "#0b0d0f";
+    for (const s of SEGS) {
+      const f = Math.min(1, (front - s.d0) / (s.d1 - s.d0));
+      if (f <= 0) continue;
+      ctx.lineWidth = (0.004 + 0.005 * wide * Math.max(0, 1 - s.d0 / (CMAX * 0.7))) * s.w * H;
+      ctx.beginPath();
+      ctx.moveTo(cx + s.x0 * H, cy + s.y0 * H);
+      ctx.lineTo(cx + (s.x0 + (s.x1 - s.x0) * f) * H, cy + (s.y0 + (s.y1 - s.y0) * f) * H);
+      ctx.stroke();
     }
     ctx.restore();
   }
 
-  // The pieces: the stone between two neighbouring main cracks (a wedge from the chest point out past both tips), built once from the table above.
-  // From the burst each flies out along its own direction in held steps with a small turn; the lit crack value shows in the gaps, narrowing to nothing.
+  // The pieces of CUT. From the burst each flies out along its own direction in held steps with a small turn; the lit crack value shows in the gaps, narrowing to nothing.
   const SH_STEP = 0.15, SHARD_LIFE = 0.9, SH_D = [0.05, 0.2, 0.45, 0.85, 1.4, 2.1], SH_K = [1, 0.4, 0.15, 0, 0, 0];
-  const SHN = CMAIN, SHX = [], SHY = [], SHDX = new Float64Array(SHN), SHDY = new Float64Array(SHN), SHSP = new Float64Array(SHN), SHROT = new Float64Array(SHN);
-  {
-    const MX = [], MY = [];   // each main crack's end points, in order
-    for (let m = 0; m < CMAIN; m++) { MX.push([0]); MY.push([0]); }
-    let n = 0;
-    for (let i = 0; i < CN; i++) if (CW[i] === 1) { const m = Math.floor(n / 6); if (m < CMAIN) { MX[m].push(CX1[i]); MY[m].push(CY1[i]); } n++; }
-    const far = (m) => { const x = MX[m], y = MY[m], k = x.length - 1, dx = x[k] - x[k - 1], dy = y[k] - y[k - 1], l = Math.hypot(dx, dy) || 1; return [x[k] + dx / l * 3, y[k] + dy / l * 3]; };
-    for (let m = 0; m < CMAIN; m++) {
-      const q = (m + 1) % CMAIN, fa = far(m), fb = far(q), px = MX[m].slice(), py = MY[m].slice();
-      px.push(fa[0], fb[0]); py.push(fa[1], fb[1]);
-      for (let k = MX[q].length - 1; k >= 1; k--) { px.push(MX[q][k]); py.push(MY[q][k]); }
-      SHX.push(Float64Array.from(px)); SHY.push(Float64Array.from(py));
-      const ang = Math.atan2(fa[1] + fb[1], fa[0] + fb[0]);
-      SHDX[m] = Math.cos(ang); SHDY[m] = Math.sin(ang); SHSP[m] = 0.7 + 0.6 * rnd(m, 41); SHROT[m] = (rnd(m, 43) - 0.5) * 0.5;
-    }
-  }
+  const SHDX = new Float64Array(SHN), SHDY = new Float64Array(SHN), SHSP = new Float64Array(SHN), SHROT = new Float64Array(SHN);
+  CUT.forEach((names, m) => {
+    let x = 0, y = 0;
+    names.forEach((k) => { x += V[k][0]; y += V[k][1]; });
+    const ang = Math.atan2(y, x);
+    SHDX[m] = Math.cos(ang); SHDY[m] = Math.sin(ang); SHSP[m] = 0.7 + 0.6 * rnd(m, 41); SHROT[m] = (rnd(m, 43) - 0.5) * 0.5;
+  });
   // g's transform is the world transform (as for drawCracks); src is the cracked stone mass painted in device pixels; a is the time since the burst (< SHARD_LIFE).
   function shards(g, src, cx, cy, H, a) {
     const s = Math.min(5, Math.floor(a / SH_STEP + 1e-6)), m = g.getTransform(), sc = m.a, e = m.e, f = m.f, w = g.canvas.width, h = g.canvas.height;
@@ -307,5 +320,5 @@ window.GenTitanFight = (function () {
     g.restore();
   }
 
-  return { T, BURST, ADD, PULSES, HOLD, SHARD_LIFE, at, drawRays, level, rnd, drawChips, warp, thin, breakAway, cover, stone, crack, drawCracks, shards };
+  return { T, BURST, ADD, PULSES, HOLD, SHARD_LIFE, at, drawRays, level, rnd, drawChips, warp, thin, breakAway, cover, stone, crack, drawCracks, shards, SHX, SHY };
 })();

@@ -26,20 +26,15 @@ window.Gen = (function () {
   // { id: "rex", dur: 7.5, tag: "XVI · Rex Immotus",
   //   line: "Rex Immotus came into being so vast that he tore his universe apart and kept growing past many more, until the chains settled round him like rivers." },
   G.BEATS = [
-    { id: "point", dur: 2.0, tag: "I · Before the record",
-      line: "Only a point, and all that would ever be inside it. Then the span, cold and straight: the first law." },
-    { id: "drawn", dur: 3.5, tag: "I · Before the record",
-      line: "Only a point, and all that would ever be inside it. Then the span, cold and straight: the first law." },
-    { id: "break", dur: 3.45, tag: "III · The breaking",
-      line: "The point broke. What came out of it we cannot name. It had no colour of its own, and no shape that would hold." },
+    { id: "point", dur: 2.0, tag: "I · Before the record" },
+    { id: "drawn", dur: 3.5, tag: "I · Before the record" },
+    { id: "break", dur: 3.45, tag: "III · The breaking" },
     { id: "elements", dur: 0, tag: "IV · What had no body",
       line: "First came what had no body: the dust, the air, the wind, the sound, the colour and the light. No law held for long, and every law changed its mind." },
-    { id: "matter", dur: 2.5 + G.TITAN_HOLD, tag: "V · Matter",
-      line: "Then came matter: flesh, and stone, and things that were both. It floated, it fell, it broke. Small lives crawled out of it and died where they crawled." },
-    { id: "trade", dur: 9.0 + GenTitanFight.ADD, tag: "VI · The old ones",
-      line: "The four stones would not stay stones. They rose taller than the span, met at one point and broke, and out of what they left every old one was born." },
-    { id: "walk",  dur: 7.0, tag: "VII · One side",
-      line: "Some took the span west, and of them nothing is written. This record follows those who went east." },
+    { id: "matter", dur: 2.5 + G.TITAN_HOLD, tag: "V · Matter" },
+    // ease: the beat's old length; eases over the beat run at that speed, then hold
+    { id: "trade", dur: 12.0 + GenTitanFight.ADD, ease: 9.0 + GenTitanFight.ADD, tag: "VI · The old ones" },
+    { id: "walk",  dur: 8.5, ease: 7.0, tag: "VII · One side" },
     { id: "root",  dur: 5.8, tag: "VIII · Primordisentia",
       line: "At the far end they found a cry, and the cry was a body, greater than the sky." },
     { id: "enter", dur: 5.0, tag: "IX · Inward",
@@ -373,13 +368,13 @@ window.Gen = (function () {
     const i = G.idxOf(id);
     if (G.beat < i) return 0;
     if (G.beat > i) return 1;
-    return smooth(G.local / Math.max(0.001, G.BEATS[i].dur));
+    return smooth(clamp(G.local / Math.max(0.001, G.BEATS[i].ease || G.BEATS[i].dur), 0, 1));
   };
   G.linear = function (id) {
     const i = G.idxOf(id);
     if (G.beat < i) return 0;
     if (G.beat > i) return 1;
-    return clamp(G.local / Math.max(0.001, G.BEATS[i].dur), 0, 1);
+    return clamp(G.local / Math.max(0.001, G.BEATS[i].ease || G.BEATS[i].dur), 0, 1);
   };
   G.only = function (id) {
     const i = G.idxOf(id);

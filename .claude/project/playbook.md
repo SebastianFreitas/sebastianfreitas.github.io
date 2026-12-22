@@ -19,7 +19,7 @@ Local tools run with `py -3`; the cloud container has only `python3`.
   beats and writes `<scene>-<beat>.png`.
 - **Cutscene round shots:** `py -3 tools/cshot.py <scene> <round> --beat <id>
   [--t a,b --fps 12 | --at t1,t2] [--also beat:t] [--crop/--closeup x0,y0,x1,y1]
-  [--dump "<js>"] [--eval "<js>"] [--clip] [--root <checkout>]
+  [--dump "<js>"] [--eval "<js>"] [--evalfile <path>] [--fast (review clips on the GPU)] [--clip] [--root <checkout>]
   [--t a,b --grid (moving pixels inside each 1/12 s tick)]
   [--against <round> (pixels differing from that round's frames)]` steps the page
   and writes `snapshots/cshot/<scene>/r<round>/` (`sheet.png`, `closeup.png`,

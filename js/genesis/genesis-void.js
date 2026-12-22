@@ -113,13 +113,25 @@
   }
 
   let pulsePh = 0, pulseLast = 0;
-  function drawPoint(ctx, amt, crack, tension, implode) {
+  function drawPoint(ctx, amt, crack, tension) {
     if (amt < 0.01 && crack < 0.02) return;
     const cx = sx(0), cy = G.H * 0.46;
     const m = Math.min(G.W, G.H);
-    const tn = tension || 0, im = implode || 0;
+    const tn = tension || 0;
     const still = G.reduced && tn > 0;
-    const sc = 1 - Math.floor(im * 4) / 4;
+    // T = scene seconds from the point beat; tb = secs("break")
+    const iP = G.idxOf("point"), iB = G.idxOf("break");
+    const T = G.beat === iP ? G.secs("point") : G.beat === iP + 1 ? 2 + G.secs("drawn") : G.beat >= iB ? 5.5 + G.secs("break") : 0;
+    const tb = T - 5.5, a = tb - 0.5;   // a: seconds since the burst
+    // the eyelid: the rings narrow in height over T 4.2 to 5.5, fly open past full size on the burst, settle, then leave the screen
+    const shut = G.reduced ? 0 : Math.min(1, Math.max(0, (T - 4.2) / 1.3));
+    let lid = 1 - 0.88 * shut * shut * (3 - 2 * shut), wide = 1;
+    if (a >= 0 && !G.reduced) {
+      const u = Math.min(1, a / 0.3), o = Math.min(1, u * 2), back = Math.max(0, u * 2 - 1), gone = Math.min(1, Math.max(0, (a - 0.5) / 1.1));
+      lid = 0.12 + 0.88 * (1 - (1 - o) * (1 - o));
+      wide = (1 + 0.3 * (1 - (1 - o) * (1 - o)) - 0.3 * back * back * (3 - 2 * back)) * (1 + 11 * gone * gone * gone);
+    }
+    const sc = a < 0 ? 1 : 0;   // the point holds its size until the burst takes it
     if (tn <= 0) pulsePh = G.t;
     else pulsePh += Math.min(0.1, Math.max(0, G.t - pulseLast)) * (1 + 2 * tn);
     pulseLast = G.t;
@@ -127,13 +139,13 @@
     const pull = 1 - 0.55 * tn;
 
     ctx.lineWidth = 1;
-    for (let k = 0; sc > 0 && k < 5; k++) {
-      const base = (0.10 + 0.07 * k) * m * sc;
+    for (let k = 0; !(a >= 1.6 || (G.reduced && a >= 0)) && k < 5; k++) {
+      const base = (0.10 + 0.07 * k) * m;
       const f = tt * 0.22 + k * 0.2;
       const r = base * (1 - 0.08 * (f - Math.floor(f)));
       ctx.strokeStyle = `rgba(120,128,124,${0.16 * amt * (1 - 0.12 * k)})`;
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, 6.283);
+      ctx.ellipse(cx, cy, r * wide, r * wide * lid, 0, 0, 6.283);
       ctx.stroke();
     }
 
@@ -141,11 +153,16 @@
     const live = G.reduced ? 0 : G.t;
     const trem = G.reduced ? 0 : tn * tn * 2.5;
     const tx = cx + Math.sin(G.t * 53) * trem, ty = cy + Math.cos(G.t * 61) * trem;
-    const br = 1 + 0.25 * Math.sin(live * 3.4);
+    // heartbeat: a strong beat, a weak one 0.22 s after, the gaps closing; the last one stays swollen until the burst
+    const thump = d => d < 0 ? 0 : d < 0.07 ? d / 0.07 : Math.exp((0.07 - d) / 0.11);
+    let beat = 0;
+    for (const b of [0.7, 2.0, 3.0, 3.8, 4.4, 4.85]) beat = Math.max(beat, thump(T - b), 0.55 * thump(T - b - 0.22));
+    beat = Math.max(beat, Math.min(1, Math.max(0, (T - 5.15) / 0.07)));
+    const br = live || !G.reduced ? 0.8 + 0.45 * beat : 1;
     ctx.fillStyle = "#8c8c8c";
     if (sc > 0) { ctx.beginPath(); ctx.arc(tx, ty, (4 + 3 * amt) * sc * br, 0, 6.283); ctx.fill(); }
     ctx.fillStyle = "#b4b4b4";
-    ctx.beginPath(); ctx.arc(tx, ty, sc > 0 ? Math.max(1.5, (3 + 2 * amt) * sc * br) : 1.5, 0, 6.283); ctx.fill();
+    if (sc > 0) { ctx.beginPath(); ctx.arc(tx, ty, Math.max(1.5, (3 + 2 * amt) * br), 0, 6.283); ctx.fill(); }
 
     if (crack > 0.02) {
       ctx.strokeStyle = `rgba(180,180,180,${0.85 * crack})`;
@@ -424,11 +441,11 @@
     const bx0 = dx0 / sxk, bx1 = dx1 / sxk, by0 = dy0 / syk, by1 = dy1 / syk; // same box in CSS px
     const first = Math.floor((cam - 0.5) / SPAN_BAY_U) - 1;
     const last = Math.ceil((cam + 0.5) / SPAN_BAY_U) + 1;
-    const arrived = (id, b, k) => v || G.secs(id) >= hh(b, 0, k) * G.beatDur(id) * 0.8;
+    const arrived = (id, b, k) => v || G.secs(id) >= hh(b, 0, k) * (G.BEATS[G.idxOf(id)].ease || G.beatDur(id)) * 0.8;
     // a pier's nests grow up out of the pier over 0.4 s (ease-out), in 48ths (fine for a 165 Hz display) so the offscreen redraws only while a nest is growing
     const nestGrow = b => {
       if (v) return 1;
-      const t = clamp((G.secs("walk") - hh(b, 0, 21) * G.beatDur("walk") * 0.8) / 0.4, 0, 1);
+      const t = clamp((G.secs("walk") - hh(b, 0, 21) * G.BEATS[G.idxOf("walk")].ease * 0.8) / 0.4, 0, 1);
       return Math.round((1 - (1 - t) * (1 - t)) * 48) / 48;
     };
     // everything in the offscreen depends on these only: blit it when none changed
@@ -650,7 +667,32 @@
     ctx.restore();
   }
 
+  // the last image, u = seconds of the walk beat (T - 36.65): the opening's point and rings, where it stood, grow from nothing (T 43.8), one double beat, and narrow to nothing (44.8)
+  function drawLastPoint(ctx, u) {
+    const t = u - 7.15;
+    if (t <= 0 || t >= 1) return;
+    const ease = v => { const c = Math.min(1, Math.max(0, v)); return c * c * (3 - 2 * c); };
+    const rise = ease(t / 0.35), size = rise * (1 - ease((t - 0.65) / 0.35));
+    const w = t - 0.53;   // the weak second beat, full at T 44.4
+    const beat = Math.max(t <= 0.35 ? rise : Math.exp((0.35 - t) / 0.11), w < 0 ? 0 : 0.55 * (w < 0.07 ? w / 0.07 : Math.exp((0.07 - w) / 0.11)));
+    const br = G.reduced ? 1 : 0.8 + 0.45 * beat;
+    const cx = G.W * 0.5, cy = G.H * 0.46, m = Math.min(G.W, G.H);
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 5; k++) {
+      const f = (G.reduced ? 0 : t * 0.22) + k * 0.2;
+      const r = (0.10 + 0.07 * k) * m * (1 - 0.08 * (f - Math.floor(f))) * size;
+      ctx.strokeStyle = `rgba(120,128,124,${0.16 * (1 - 0.12 * k)})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r, 0, 0, 6.283);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#8c8c8c";
+    ctx.beginPath(); ctx.arc(cx, cy, 7 * br * size, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#b4b4b4";
+    ctx.beginPath(); ctx.arc(cx, cy, 5 * br * size, 0, 6.283); ctx.fill();
+  }
+
   window.GenVoid = Object.assign(window.GenVoid || {}, {
-    fillBg, drawMotes, drawChaos, drawPoint, drawSpan, paintSpan, SPAN_BAY_U, paintLimb, hh,
+    fillBg, drawMotes, drawChaos, drawPoint, drawLastPoint, drawSpan, paintSpan, SPAN_BAY_U, paintLimb, hh,
   });
 })();
