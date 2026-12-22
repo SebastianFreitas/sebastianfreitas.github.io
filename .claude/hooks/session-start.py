@@ -4,6 +4,8 @@
    .claude/modes/<mode>.md plus the project's own additions from
    .claude/project/modes/<mode>.md when present. CLAUDE.md keeps only the rules every mode
    shares, so each session loads one mode's rules instead of all three.
+   A coordinator window (never edits or ships) in worktree mode gets one
+   line pointing at those two files instead.
 2. On a fresh start or /clear: the branch, and the paths already
    uncommitted (made by another session, never by this one).
 3. On a fresh start, /clear or compaction: the head of the handoff left
@@ -29,7 +31,9 @@
 SessionStart also fires after compaction ("compact") and on resume; the
 mode rules and the handoff head are printed again then (compaction drops
 them), but not the dirty-path list, which by then holds this session's
-own edits.
+own edits. Whether the window is a coordinator is read on compaction and
+resume from its own context-watch state, and after /clear from the board
+row of its branch; a startup window never counts as one.
 
 Plain stdout on SessionStart is added to the session's context.
 Never fails the hook: any error exits 0.
@@ -129,6 +133,25 @@ def mode_rules(root, mode):
     if extra:
         text = text + "\n\n" + extra
     return text
+
+
+def coordinator_window(d, mode, source, main_root, branch) -> bool:
+    """True when this window is a coordinator: on compact and resume by its
+    own context-watch state, after /clear by the board row of its branch."""
+    if mode != "worktree":
+        return False
+    try:
+        if source in ("compact", "resume"):
+            p = os.path.join(session_dir(d["transcript_path"]), "context-watch.state.json")
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)["main"]["run"] == "coordinator"
+        if source == "clear":
+            p = os.environ.get("BOARD_FILE") or os.path.join(main_root, ".claude", "board.json")
+            with open(p, encoding="utf-8") as f:
+                return json.load(f)["rows"][branch]["role"] == "coordinator"
+    except Exception:
+        pass
+    return False
 
 
 def handoff_head(body):
@@ -383,7 +406,14 @@ def main():
         where += f"; main checkout {main_root}"
     lines.append(f"MODE: {mode} ({where}). "
                  + (head[0] if head else ""))
-    lines.append(mode_rules(root, mode))
+    if coordinator_window(d, mode, source, main_root, branch):
+        lines.append("MODE RULES: not printed (coordinator window: it never "
+                     "edits or ships). If this window's first prompt is not "
+                     "`coordinator`, read .claude/modes/worktree.md and "
+                     ".claude/project/modes/worktree.md before any edit or "
+                     "git command.")
+    else:
+        lines.append(mode_rules(root, mode))
     lines.extend(plan_lines(root))
     lines.append("")
 

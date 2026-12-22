@@ -1342,6 +1342,76 @@ def _modes_fit(c):
 check("session-start: every mode file plus its project half fits under the cap", _modes_fit)
 
 
+def _worktree(c):
+    c.sh(*GIT, "commit", "--allow-empty", "-qm", "base")
+    wt = os.path.join(c.root, "wt")
+    c.sh("git", "worktree", "add", "-q", "-b", "claude/co", wt)
+    os.makedirs(os.path.join(wt, ".claude", "modes"))
+    with open(os.path.join(wt, ".claude", "modes", "worktree.md"), "w", encoding="utf-8") as f:
+        f.write("MARKER mode rule\n")
+    return wt
+
+
+def _board(c, **row):
+    c.file(".claude/board.json", json.dumps({"rows": {"claude/co": row}}))
+
+
+def _start(c, wt, source):
+    p = c.payload(None, None, event="SessionStart", source=source)
+    p["cwd"] = wt
+    return c.run("session-start.py", p)[1]
+
+
+def _rules_printed(out):
+    return "MARKER mode rule" in out and "MODE RULES: not printed" not in out
+
+
+def _rules_skipped(out):
+    return (any(l.startswith("MODE: worktree") for l in out.splitlines())
+            and "MODE RULES: not printed" in out and "MARKER mode rule" not in out)
+
+
+def _coord_clear(c):
+    wt = _worktree(c)
+    _board(c, role="coordinator")
+    out = _start(c, wt, "clear")
+    return _rules_skipped(out), out[:400]
+
+
+check("session-start: a coordinator's worktree after /clear gets the MODE line and a pointer, no mode rules",
+      _coord_clear)
+
+
+def _normal_window(c):
+    wt = _worktree(c)
+    outs = [_start(c, wt, "clear")]
+    _board(c, state="working")
+    outs.append(_start(c, wt, "clear"))
+    _board(c, role="coordinator")
+    outs.append(_start(c, wt, "startup"))
+    return all(_rules_printed(o) for o in outs), "\n".join(o[:200] for o in outs)
+
+
+check("session-start: a normal worktree window gets the mode rules", _normal_window)
+
+
+def _coord_own_state(c):
+    wt = _worktree(c)
+    state = os.path.join(c.session_dir(), "context-watch.state.json")
+    os.makedirs(c.session_dir(), exist_ok=True)
+    with open(state, "w", encoding="utf-8") as f:
+        json.dump({"main": {"run": "coordinator"}}, f)
+    skipped = [_start(c, wt, s) for s in ("compact", "resume")]
+    os.remove(state)
+    _board(c, role="coordinator")
+    printed = _start(c, wt, "compact")
+    ok = all(_rules_skipped(o) for o in skipped) and _rules_printed(printed)
+    return ok, "\n".join(o[:200] for o in skipped + [printed])
+
+
+check("session-start: compaction and resume go by the window's own state", _coord_own_state)
+
+
 def run_case(name, expect, fn, xfail):
     root = tempfile.mkdtemp(prefix="hooks-test-")
     try:

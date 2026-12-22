@@ -616,7 +616,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/gp/games.json` | The four games' data (shared fields, `page`, `card`, `switch`), ring order SZ VS CN HL, `switchOrder` SZ VS HL CN; read by `tools/gpbuild.py` |
 | `tools/gp/page.html` | Game page template (head with `{{social}}` og/twitter block, top bar, `main`, `a.back`, `{{opener}}` (`header.gp-head`), `{{body}}`, `{{endnav}}` (`nav.case-nav`), switcher, footer, scripts); filled by `tools/gpbuild.py` |
 | `tools/gp/<slug>.body.html` | Per-game page body between the opener and the end nav (both built from `games.json`) (four files: sector-zero, voidscape, conclusus, heavylight); edit these, not `projects/` |
-| `tools/board.py` | Coordinator board: `record(event)` (called by board-hook), `--peek`, `--as`, `selftest`, `pace` (reminder line only, no cap); each coordinator sees only rows it `add`ed (`owner` = its branch via `me()`) plus no-owner rows; state in `.claude/board.json` / `board.md` (gitignored), `BOARD_FILE` overrides |
+| `tools/board.py` | Coordinator board: `record(event)` (called by board-hook), `--peek`, `--as`, `--all`, `selftest`, `pace` (reminder line only, no cap); each coordinator sees only rows it `add`ed (`owner` = its branch via `me()`) plus no-owner rows |
 | `tools/usage-log.py` | Usage meter: `--week N --fable N` appends one line to `~/.claude/usage-readings.tsv` (spend, calls, over-150k spend since the last line); `--show [n]` prints recent lines with points per $100 |
 | `tools/scrollperf.py` | Scroll-jank measure (finds the toy canvas `figure.gp-stage canvas`) |
 | `.claude/agents/researcher.md` | Shared (synced). Lean agent (Read, Grep, Glob, Bash, Write, WebSearch, WebFetch; no CLAUDE.md): research across files and the web, writes a report to a named file; replaces general-purpose in research and writing briefs |
@@ -641,6 +641,8 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `projects/heavylight.html`: uses `media/heavylight/lamps.jpg`
 - `css/bridge.css`: the notes' reading-window override block (bezel, `.nhead`, HUD palette) sits under the `---- reading window` comment.
 - `tools/workcut.py`: sizes are `WxH`, `@z` opens at zoom, `~z` zooms while open.
+- `tools/board.py`: default print = ACT lines, rows in a `KEEP` state and rows changed since that area's last print (`meta.shown`), the rest one "not shown:" line; `--all` and a window's first print (`meta.win`, bumped by `record`) are the full board
+- `tools/board.py` state: `.claude/board.json` / `board.md` (gitignored; `board.md` always full), `BOARD_FILE` overrides
 - `index.html`: `.obj-ghost` is a hidden measuring copy of main's layout. div.stage holds the Work rows (own zoom by --stage-s); each Work row has its hover clip (`video.obj-clip`) and button (`span.obj-go`). Inline head script is only the service-worker purge
 - `hudshot.py`: `--x <world x>`, `--site <SITES id>` (implies `--claimed`), `--read <n>`, `--burn <s>`, `--hurt [parts]` / `--sev <0..1>` (damage via `Bridge.takeDamage`, shot name gains `-hurt`), `--touch` (phone check, no shot); imports `tools/snap.py`
 
@@ -779,6 +781,7 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 - `.claude/project/gp-spec.md`: the spec template the game-page chats copy (worktree line, Read first, fixed Acceptance, fault checklist); project-only
 - `.claude/project/verify.md`: the portfolio's Verify steps (sketch round, flows, snap.py landing capture, toyshot, workcut, ffshot); project-only, never in workflow.lock. `CLAUDE.md` Verify points to it.
   `coordinator.md` (the coordinator window's procedure; it keeps no state, the board does), `sub-chat.md` (rules for a chat the coordinator started; its first line goes to the board),
+- `coordinator.md`'s reasons and long cases (clearing, landing, usage) live in the project `playbook.md` "Coordinator: ..." sections.
 - Shared workflow (synced with the owner's other projects): optional `settings.json` (merged into `.claude/settings.json` by `sync.py push`) and `file-guard.json`, plus `tools/try_project.py`; hooks: `git-guard.py`, `file-guard.py`, `context-watch.py`, `stop-guard.py`, `session-start.py`
 - `.claude/hooks/board-hook.py`: UserPromptSubmit and Stop hook; loads the checkout's `tools/board.py` and calls `record(event)` (prompt = working, turn end = first line); silent, always exits 0
 - `.claude/project/settings.json`: project hook fragment (board-hook on UserPromptSubmit and Stop) that `sync.py push` appends to `.claude/settings.json`
