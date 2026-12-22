@@ -20,10 +20,10 @@ this round replaces its files); prints AGAINST lines. --pair <round> = --against
 per compared frame in the round (that round's frame left, this one right).
 Figure mode (--fig, checked ahead of --beat; no cutscene, the real GenFig.drawWarlock on a plain canvas):
   py -3 tools/cshot.py mainland <round> --fig cadmus|mordrial|aelius|velindra [--h 1400] [--face -1] [--wide 1.7]
-    [--beside mordrial (cadmus only)] [--x3] [--pose stand,walk,cast] [--pair <round>] [--thin 4]
+    [--beside mordrial (cadmus only)] [--x3] [--pose stand,walk,half,cast] [--pair <round>] [--thin 4]
   writes fig_<name>[_beside][_x3][_L]_<pose>.png into the round (never frames/, sheet, closeup, data, clip;
   nothing is deleted). walk: Gen.t stepped 1/60 so the walk eases in, shot where the hem sway is widest;
-  cast: where the staff tip is furthest out; stand: Gen.t 0; the Gen.t used is printed. --x3 pastes a 3x
+  half: cast at hot 0.5; cast: where the returned cast point is furthest out; stand: Gen.t 0; the Gen.t used is printed. --x3 pastes a 3x
   nearest-neighbour copy beside it. --pair <round>: pair_<same name> (that round's picture left, new right)
   and "diff px: n". --thin 4: prints each piece of the 4 reds, void and horn colours (area in scene px2, box),
   failing ones (no 40x40 square at h 1400) marked, then "failing: n of m"; writes nothing.
@@ -72,7 +72,7 @@ FIG_JS = """({name, beside, h, face, pose, W, Hc}) => {
   const who = { cadmus: [ORB.cadmus, "c", 1.7], mordrial: [md, "md", 0], aelius: [ORB.aelius, "ael", 3.4], velindra: [ORB.velindra, "v", 5.1] };
   const draw = (g, k, x, y, ph) => {
     const w = who[k];
-    return F.drawWarlock(g, x, y, h, Object.assign({}, w[0]), { face: k === name ? face : 1, pose, key: w[1], ph: w[2], air: 0 });
+    return F.drawWarlock(g, x, y, h, Object.assign({}, w[0]), { face: k === name ? face : 1, pose: pose === "half" ? "stand" : pose, cast: pose === "half" ? 0.5 : undefined, key: w[1], ph: w[2], air: 0 });
   };
   const xs = beside ? { mordrial: 0.55 * h, cadmus: 1.30 * h } : { [name]: 0.5 * W };
   const yf = Hc - 0.06 * h, order = Object.keys(xs);
@@ -83,14 +83,13 @@ FIG_JS = """({name, beside, h, face, pose, W, Hc}) => {
     const idle = 0.008 * h * Math.sin(G.t * 2 * Math.PI / 2.75 + who[name][2]);
     return Math.abs(idle * (1 - amt) - 0.035 * h * Math.cos(2 * th) * amt);
   };
-  const reach = () => Math.abs((who[name][0].gnarl ? 0.92 : 1) * 0.42 * h);   // the cast tip's x out from the figure (reach undefined)
   let best = 0;
   if (pose !== "stand") {
     let bv = -1; G.t = 0;
     for (let i = 0; i < 12 + 165; i++) {     // 0.2 s so the walk eases in, then one cycle of the idle drift (2.75 s)
       G.t = i / 60;
-      for (const k of order) draw(scratch, k, xs[k], yf);
-      const v = pose === "walk" ? sway() : reach();
+      let gp = null; for (const k of order) { const r = draw(scratch, k, xs[k], yf); if (k === name) gp = r; }
+      const v = pose === "walk" ? sway() : Math.abs(gp.gx - xs[name]);   // the returned cast point, furthest out
       if (i >= 12 && v > bv + 1e-9) { bv = v; best = G.t; }
     }
   }
@@ -172,7 +171,7 @@ def fig_mode():
     beside = opt("--beside")
     if beside not in (None, "mordrial") or (beside and name != "cadmus"): die("--beside mordrial goes with --fig cadmus")
     poses = ["sweep"] if sweep else opt("--pose", "stand").split(",")
-    if not sweep and any(p not in ("stand", "walk", "cast") for p in poses): die("--pose is stand, walk and/or cast, comma separated")
+    if not sweep and any(p not in ("stand", "walk", "half", "cast") for p in poses): die("--pose is stand, walk, half and/or cast, comma separated")
     thin, pair, x3 = opt("--thin"), opt("--pair"), "--x3" in argv
     W, Hc = (2.0 if beside else num(opt("--wide", 1.2), "--wide")) * h, 1.66 * h   # --wide 1.7: room for Velindra's legs
     out = ROOT / "snapshots" / "cshot" / scene / f"r{rnd}"; out.mkdir(parents=True, exist_ok=True)
