@@ -21,7 +21,7 @@ window.Genesis = (function () {
   const { FORCE, JUMP, reduced, BEATS, ROOT_U, MAIN_U, EAST_U, CITY_U, NEST_U, DIVE_DEPTH,
           FLEE_CAM_RATE, ET_CAM_RATE, TICK_STEP, TICK_SLACK, pending, idxOf, since, linear,
           only, sx } = G;
-  const { fillBg, drawMotes, drawChaos, drawPoint, drawLastPoint, drawRip, lightsAt, pushTrail, drawTrail,
+  const { fillBg, drawMotes, drawChaos, drawPoint, drawOpening, drawLastPoint, drawRip, lightsAt, pushTrail, drawTrail,
           drawOrb, drawRings, drawBeam, drawName } = GenVoid;
   const LAND_CUT = { x: 0, top: 0, bot: 0, w: 0, tipX: 0, tipY: 0, footX: 0, footY: 0 };
   const { chaseAt, chaseCamLead, escapeCam, escapeCamLead, drawRexLand, drawRexHole,
@@ -60,6 +60,7 @@ window.Genesis = (function () {
   }
   let broke = false;
   let impOn = false;   // the overlay carries .flat: an impact frame or root's one-tone floor is showing
+  let roundOn = false;   // the overlay carries .round: from the point to the burst
   let warming = false;   // warm() draws on a throwaway canvas: no caption, no bar
   function paintCopy(immediate) {
     const b = BEATS[G.beat];
@@ -915,6 +916,7 @@ window.Genesis = (function () {
       const rx = sx(0), ry = 0.46 * G.H;
       const m = Math.min(G.W, G.H);
       ctx.globalAlpha = 1;
+      drawOpening(ctx, 1);   // the point's rings, flung out over the wash, under the giants, the torn ring, the debris and the bridge
       if (window.GenGiants) { ctx.save(); unzoom(ctx, z); GenGiants.draw(ctx, G.W, G.H, tb); ctx.restore(); }   // the giants come in from 0.95 s, dark against its light, over the wash, under the torn ring, the clots and the bridge
       drawTorn(ctx, tb, sx(0), 0.46 * G.H);
       GenElem.drawClots(ctx, tb);   // the clots thrown from the hole, under the bridge
@@ -928,6 +930,8 @@ window.Genesis = (function () {
     const imp = !!(window.GenRexOut && G.beat >= idxOf("burst") && G.beat <= idxOf("drop") && GenRexOut.impact(ctx));   // the Rex stretch's two impact frames: flat field and flat figures over everything above
     const noScrim = imp || !!(window.GenChains && (G.beat === idxOf("chains") || G.beat === idxOf("corrupt")) && GenChains.flatFloor());   // root's one-tone floor inside the grey circle is a flat field too
     if (overlay && !warming && noScrim !== impOn) { impOn = noScrim; overlay.classList.toggle("flat", noScrim); }   // the overlay's soft dark scrim (bridge.css .genesis) would show on the flat field: off for those frames
+    const round = G.beat === idxOf("point") || G.beat === idxOf("drawn") || (G.beat === idxOf("break") && G.secs("break") < 0.5);   // until the burst the scrim is round: an oval shows behind the rings
+    if (overlay && !warming && round !== roundOn) { roundOn = round; overlay.classList.toggle("round", round); }
 
     if (G.beat === idxOf("trade") && !G.reduced && !warming) GenTitanFight.warp(ctx, G.secs("trade"), sx(0), (0.64 - 0.3) * G.H, G.W, G.H);   // the end of reality warps: the painted scene breaks up round the hit point, before the fades; the caption and controls are not on this canvas
 

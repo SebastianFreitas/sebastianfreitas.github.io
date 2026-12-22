@@ -467,7 +467,7 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 - `genesis-giants.js`: A, B and C cross one by one, each a rigid turn and shift (never a scale), rolling or tipping as it leaves; owner sketch sheet mapped to the screen, behind the bridge, screen-fixed; dark TIER3 tones; drawn in the explosion (in at tb 0.95, 1.25, 1.55 s; out from 2.1, 2.45, 2.8 s).
 - `genesis-giants.js`: `loom` brings C back in the matter beat to kill a rock titan.
 - `genesis-tier3.js`: `tines(k)` the comb's tine screen xs while it acts (plan phase 18), caption-box t1 clip, haze bands; `pocket(x, y)` makes far lights and motes skip round them; drawn right after `fillBg`
-- `genesis-void.js`: `fillBg`, `drawMotes`, `drawChaos` (the far realms: parallax dark blobs + far lights), `drawPoint` (pressure rings, mind specks, cracks),
+- `genesis-void.js`: `fillBg`, `drawMotes`, `drawChaos` (the far realms: parallax dark blobs + far lights), `drawPoint` (pressure rings, mind specks, cracks), `drawOpening` (its rings and flakes, drawn over the burst's wash),
 - `genesis-void.js`: `paintSpan(ctx, {W,H,camX,deckY,ky,fogEnd})` (the same span body with explicit inputs and a settled beat; the homepage bridge) and `drawSpan` (the monumental bridge: slab, piers, arches, dark red rail)
 - `genesis-void.js` `drawSpan`: deck and hanging cities from `trade`, pier nests from `walk`, plan phase 19; clears, masks and blits only a device-pixel box around the span, plan phase 23
 - `genesis-circle.js`: roles end state as backdrop; a grey thread rises from the pile and draws the ring in 8 held arcs from the bottom (pile shrinks a row per arc via `GenEye.setPileCut`), the rose thread + power point from P,

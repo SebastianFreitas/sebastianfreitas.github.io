@@ -406,6 +406,7 @@ html.bar-peek .topbar { transform: none; pointer-events: auto; z-index: 99; tran
   cursor: default;
   background: radial-gradient(ellipse 70% 55% at 50% 48%, rgba(8,11,13,0.22) 0%, transparent 70%);
 }
+.genesis.round { background: radial-gradient(circle 52vmin at 50% 46%, rgba(8,11,13,0.22) 0%, transparent 100%); }   /* point to burst: round, centred on the point */
 .genesis.flat { background: none; }   /* a Rex impact frame, or root's one-tone floor (chains, corrupt): the scrim would show as a soft blotch on the flat field */
 .genesis[hidden] { display: none; }
 

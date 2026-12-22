@@ -112,42 +112,153 @@
     ctx.globalAlpha = 1;
   }
 
-  let pulsePh = 0, pulseLast = 0;
+  // the broken rings: radius (of the short side), typical width and centre offset (px at 1080p), turn speed (rad/s)
+  const RINGS = [
+    { r: 0.098, w: 3.8, s: 0.16, x: 2, y: -3 },
+    { r: 0.148, w: 1.8, s: -0.11, x: -4, y: 1 },
+    { r: 0.232, w: 5.4, s: 0.06, x: 3, y: 4 },
+    { r: 0.270, w: 1.5, s: -0.085, x: -2, y: -5 },
+    { r: 0.385, w: 3.6, s: 0.038, x: 5, y: 2 },
+  ];
+  const STRONG = [0.7, 2.0, 3.0, 3.8, 4.4, 4.85];   // heartbeat times; a weak beat follows each by 0.22 s
+  const ease = v => { const c = Math.min(1, Math.max(0, v)); return c * c * (3 - 2 * c); };
+  const wave = d => d < 0 ? 0 : d < 0.08 ? ease(d / 0.08) : Math.exp((0.08 - d) / 0.16);
+
+  // the pieces of ring k: seed index, start angle, length
+  const PIECES = [];
+  function pieces(k) {
+    if (PIECES[k]) return PIECES[k];
+    const out = PIECES[k] = [];
+    for (let th = 6.283 * hh(k, 0, 119), end = th + 6.233, i = 0; th < end; i++) {
+      const gap = hh(k, i, 121) < 0.18 ? 0.34 + 0.4 * hh(k, i, 122) : 0.03 + 0.12 * hh(k, i, 122);
+      const len = Math.min(end - th, 0.09 + 1.05 * hh(k, i, 120) * hh(k, i, 120));
+      out.push({ i, th, len });
+      th += len + gap;
+    }
+    return out;
+  }
+  const shiftOf = (k, i) => hh(k, i, 125) < 0.18 ? (hh(k, i, 126) < 0.5 ? -1 : 1) * (6 + 7 * hh(k, i, 127)) : 0;   // px at 1080p
+  const kickOf = (k, i) => (0.3 + 1.4 * hh(k, i, 133)) * 0.011;   // of the short side, at the top of a strong beat
+
+  // one torn piece of band: a true arc, cut ends slanted, both edges swelling and thinning together over `knots` seeded widths
+  function arcPiece(ctx, x, y, r, a0, len, w, k, i, knots) {
+    const n = Math.max(2, Math.ceil(len * r / Math.max(2, 5 * Math.min(G.W, G.H) / 1080)));
+    const sk0 = (hh(k, i, 140) - 0.5) * w * 1.8 / r, sk1 = (hh(k, i, 141) - 0.5) * w * 1.8 / r;
+    ctx.beginPath();
+    for (let side = 0; side < 2; side++) {
+      for (let j = 0; j <= n; j++) {
+        const q = side ? n - j : j, sg = side ? -1 : 1;
+        const th = a0 + sg * sk0 + (len + sg * (sk1 - sk0)) * q / n;
+        const t = knots * q / n, t0 = Math.floor(t), seed = 170 + t0;
+        const h0 = hh(k, i, seed), rr = r + sg * 0.5 * w * (0.65 + 0.7 * (h0 + (hh(k, i, seed + 1) - h0) * ease(t - t0)));
+        const px = x + Math.cos(th) * rr, py = y + Math.sin(th) * rr;
+        side || j ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // turn = seconds of slow turning; T = the opening's clock for the drag and the burst (0: at rest); pulse(k) = the wave on ring k
+  function drawRings(ctx, cx, cy, turn, T, alpha, size, pulse) {
+    const m = Math.min(G.W, G.H), s = m / 1080 * size, a = T - 6.0, D = Math.hypot(G.W, G.H) * 0.75;
+    const shake = ease((T - 5.2) / 0.35) * 1.8 * s;
+    // the hold keeps the drag's value until the burst, rising a little; flung, the pieces sink to the rock's value
+    const hold = (0.13 + 0.02 * ease((T - 5.5) / 0.5)) * ease((T - 5.1) / 0.3), sink = 1 - 0.36 * ease(a / 0.12);
+    for (let k = 0; k < RINGS.length; k++) {
+      const R = RINGS[k], p = pulse(k), dir = Math.sign(R.s);
+      for (const { i, th, len } of pieces(k)) {
+        const mid0 = th + len / 2, knots = len * R.r * 1080 / 90;   // a new width about every 90 px of the resting arc
+        // the drag: each piece leaves at its own time and all have arrived by 5.5
+        const s0 = 4.2 + 0.65 * hh(k, i, 130), v = Math.min(1, Math.max(0, (T - s0) / (5.5 - s0)));
+        const u = ease(v), spin = dir * (1.4 + 2.6 * hh(k, i, 131)) * ease(v * Math.sqrt(v));
+        const near = m * (0.036 + 0.088 * Math.pow(hh(k, i, 132), 1.2)) * size;
+        const shift = shiftOf(k, i) * s, kick = p * kickOf(k, i) * m * (1 - u);
+        const r = (R.r * m * size + shift) * (1 - u) + near * u + kick;
+        const span = len * (1 + 0.45 * u), mid = mid0 + R.s * turn + spin;
+        const w = Math.min(7, Math.max(1, R.w * (0.4 + 1.2 * hh(k, i, 123)))) * s * (1 - 0.2 * u);
+        const x = cx + R.x * s * (1 - u) + Math.sin(T * 57 + k * 3 + i * 7) * shake;
+        const y = cy + R.y * s * (1 - u) + Math.cos(T * 71 + k * 5 + i * 11) * shake;
+        const al = (0.15 + 0.1 * hh(k, i, 128) + Math.max(0.2 * p, hold) + 0.04 * u) * sink * alpha;
+        ctx.fillStyle = `rgba(120,128,124,${al})`;
+        ctx.save();
+        if (a > 0) {   // flung: the piece keeps its shape, flies out at its own speed and tumbles
+          const fly = m * 0.04 * (1 - Math.exp(-a / 0.06)) + D * (0.7 + 1.3 * hh(k, i, 134)) * a;
+          const out = mid + (hh(k, i, 135) - 0.5) * 0.5;
+          const px = x + Math.cos(mid) * r, py = y + Math.sin(mid) * r;
+          ctx.translate(px + Math.cos(out) * fly, py + Math.sin(out) * fly);
+          ctx.rotate((hh(k, i, 136) - 0.5) * 9 * a);
+          ctx.translate(-px, -py);
+        }
+        arcPiece(ctx, x, y, r, mid - span / 2, span, w, k, i, knots);
+        if (hh(k, i, 124) < 0.2) {   // doubled: a thinner splinter beside it
+          const off = (hh(k, i, 137) < 0.5 ? -1 : 1) * (6 + 4 * hh(k, i, 138)) * s;
+          arcPiece(ctx, x, y, r + off, mid - span * 0.3 + (hh(k, i, 139) - 0.5) * span * 0.5, span * (0.3 + 0.35 * hh(k, i, 129)), Math.max(1, 1.6 * s), k + 7, i, knots * 0.5);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  // slivers of the band broken off by the strong beats of T 0 to 4: they start on their ring, along it, then peel off inward; gone by T 4.9
+  function drawFlakes(ctx, cx, cy, T, alpha) {
+    const m = Math.min(G.W, G.H), s = m / 1080, gone = ease((T - 4.4) / 0.5);
+    if (gone >= 1) return;
+    for (let b = 0; b < 4; b++) {
+      for (let j = 0; j < 6; j++) {
+        const k = 1 + Math.floor(hh(b, j, 160) * 4), R = RINGS[k], life = 1.3 + 1.1 * hh(b, j, 161);
+        const d = T - STRONG[b] - 0.07 * k - 0.04;
+        if (d < 0 || d >= life) continue;
+        // it leaves a real piece of the ring, where the beat has just pushed that piece
+        const long = pieces(k).filter(q => q.len > 0.2), pc = long[Math.floor(hh(b, j, 162) * long.length)];
+        const th = pc.th + pc.len * (0.2 + 0.6 * hh(b, j, 159)) + R.s * (T - d) + (hh(b, j, 163) - 0.5) * 0.15 * d;
+        const r = R.r * m + shiftOf(k, pc.i) * s + 0.75 * kickOf(k, pc.i) * m - (14 + 24 * hh(b, j, 164)) * s * d * (0.4 + 0.6 * ease(d / 0.6));
+        const L = (4 + 7.2 * hh(b, j, 165)) * s, hw = L * (0.16 + 0.1 * hh(b, j, 168)), sag = L * (0.15 + 0.25 * hh(b, j, 169));
+        ctx.fillStyle = `rgba(120,128,124,${0.38 * alpha * ease(d / 0.12) * (1 - ease(d / life)) * (1 - gone)})`;
+        ctx.save();
+        ctx.translate(cx + R.x * s + Math.cos(th) * r, cy + R.y * s + Math.sin(th) * r);
+        ctx.rotate(th + 1.571 + (hh(b, j, 167) - 0.5) * 2.2 * d);   // +y points inward
+        ctx.beginPath();
+        ctx.moveTo(-L, sag);
+        ctx.lineTo(-L * (0.2 + 0.3 * hh(b, j, 166)), -hw);
+        ctx.lineTo(L * 0.45, -hw * 0.6);
+        ctx.lineTo(L, sag * 1.2);
+        ctx.lineTo(L * 0.3, hw);
+        ctx.lineTo(-L * 0.45, hw * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // T = scene seconds from the point beat
+  function openingT() {
+    const iP = G.idxOf("point"), iB = G.idxOf("break");
+    return G.beat === iP ? G.secs("point") : G.beat === iP + 1 ? 2 + G.secs("drawn") : G.beat >= iB ? 5.5 + G.secs("break") : 0;
+  }
+
+  // the opening's rings and flakes: drawn by drawPoint, but over the burst's wash (break 0.5 to 1.6) by genesis.js
+  function drawOpening(ctx, amt) {
+    const cx = sx(0), cy = G.H * 0.46;
+    const T = openingT(), a = T - 6.0;   // a: seconds since the burst
+    if (amt < 0.01 || a >= 1.6 || (G.reduced && a >= 0)) return;
+    const rt = G.reduced ? 0 : T;
+    // each beat crosses the rings from the inside out
+    const pulse = k => { let p = 0; for (const b of STRONG) p = Math.max(p, wave(rt - b - 0.07 * k), 0.55 * wave(rt - b - 0.22 - 0.07 * k)); return p; };
+    drawRings(ctx, cx, cy, Math.min(rt, 5.5), rt, amt, 1, pulse);
+    drawFlakes(ctx, cx, cy, rt, amt);
+  }
+
   function drawPoint(ctx, amt, crack, tension) {
     if (amt < 0.01 && crack < 0.02) return;
     const cx = sx(0), cy = G.H * 0.46;
-    const m = Math.min(G.W, G.H);
     const tn = tension || 0;
-    const still = G.reduced && tn > 0;
-    // T = scene seconds from the point beat; tb = secs("break")
-    const iP = G.idxOf("point"), iB = G.idxOf("break");
-    const T = G.beat === iP ? G.secs("point") : G.beat === iP + 1 ? 2 + G.secs("drawn") : G.beat >= iB ? 5.5 + G.secs("break") : 0;
-    const tb = T - 5.5, a = tb - 0.5;   // a: seconds since the burst
-    // the eyelid: the rings narrow in height over T 4.2 to 5.5, fly open past full size on the burst, settle, then leave the screen
-    const shut = G.reduced ? 0 : Math.min(1, Math.max(0, (T - 4.2) / 1.3));
-    let lid = 1 - 0.88 * shut * shut * (3 - 2 * shut), wide = 1;
-    if (a >= 0 && !G.reduced) {
-      const u = Math.min(1, a / 0.3), o = Math.min(1, u * 2), back = Math.max(0, u * 2 - 1), gone = Math.min(1, Math.max(0, (a - 0.5) / 1.1));
-      lid = 0.12 + 0.88 * (1 - (1 - o) * (1 - o));
-      wide = (1 + 0.3 * (1 - (1 - o) * (1 - o)) - 0.3 * back * back * (3 - 2 * back)) * (1 + 11 * gone * gone * gone);
-    }
+    const T = openingT();
+    const tb = T - 5.5, a = tb - 0.5;   // tb = secs("break"); a: seconds since the burst
     const sc = a < 0 ? 1 : 0;   // the point holds its size until the burst takes it
-    if (tn <= 0) pulsePh = G.t;
-    else pulsePh += Math.min(0.1, Math.max(0, G.t - pulseLast)) * (1 + 2 * tn);
-    pulseLast = G.t;
-    const tt = still ? 0 : pulsePh;
-    const pull = 1 - 0.55 * tn;
 
-    ctx.lineWidth = 1;
-    for (let k = 0; !(a >= 1.6 || (G.reduced && a >= 0)) && k < 5; k++) {
-      const base = (0.10 + 0.07 * k) * m;
-      const f = tt * 0.22 + k * 0.2;
-      const r = base * (1 - 0.08 * (f - Math.floor(f)));
-      ctx.strokeStyle = `rgba(120,128,124,${0.16 * amt * (1 - 0.12 * k)})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, r * wide, r * wide * lid, 0, 0, 6.283);
-      ctx.stroke();
-    }
+    if (!(G.beat === G.idxOf("break") && G.secs("break") >= 0.5 && G.secs("break") < 1.6)) drawOpening(ctx, amt);
 
     // a tremor that grows with tension
     const live = G.reduced ? 0 : G.t;
@@ -156,7 +267,7 @@
     // heartbeat: a strong beat, a weak one 0.22 s after, the gaps closing; the last one stays swollen until the burst
     const thump = d => d < 0 ? 0 : d < 0.07 ? d / 0.07 : Math.exp((0.07 - d) / 0.11);
     let beat = 0;
-    for (const b of [0.7, 2.0, 3.0, 3.8, 4.4, 4.85]) beat = Math.max(beat, thump(T - b), 0.55 * thump(T - b - 0.22));
+    for (const b of STRONG) beat = Math.max(beat, thump(T - b), 0.55 * thump(T - b - 0.22));
     beat = Math.max(beat, Math.min(1, Math.max(0, (T - 5.15) / 0.07)));
     const br = live || !G.reduced ? 0.8 + 0.45 * beat : 1;
     ctx.fillStyle = "#8c8c8c";
@@ -671,21 +782,14 @@
   function drawLastPoint(ctx, u) {
     const t = u - 7.15;
     if (t <= 0 || t >= 1) return;
-    const ease = v => { const c = Math.min(1, Math.max(0, v)); return c * c * (3 - 2 * c); };
     const rise = ease(t / 0.35), size = rise * (1 - ease((t - 0.65) / 0.35));
     const w = t - 0.53;   // the weak second beat, full at T 44.4
     const beat = Math.max(t <= 0.35 ? rise : Math.exp((0.35 - t) / 0.11), w < 0 ? 0 : 0.55 * (w < 0.07 ? w / 0.07 : Math.exp((0.07 - w) / 0.11)));
     const br = G.reduced ? 1 : 0.8 + 0.45 * beat;
     const cx = G.W * 0.5, cy = G.H * 0.46, m = Math.min(G.W, G.H);
-    ctx.lineWidth = 1;
-    for (let k = 0; k < 5; k++) {
-      const f = (G.reduced ? 0 : t * 0.22) + k * 0.2;
-      const r = (0.10 + 0.07 * k) * m * (1 - 0.08 * (f - Math.floor(f))) * size;
-      ctx.strokeStyle = `rgba(120,128,124,${0.16 * (1 - 0.12 * k)})`;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy, r, r, 0, 0, 6.283);
-      ctx.stroke();
-    }
+    // quieter than the opening: one wave with its double beat
+    const pulse = k => G.reduced ? 0 : 0.6 * Math.max(wave(t - 0.27 - 0.04 * k), 0.55 * wave(t - 0.52 - 0.04 * k));
+    drawRings(ctx, cx, cy, G.reduced ? 0 : u, 0, 1, size, pulse);
     ctx.fillStyle = "#8c8c8c";
     ctx.beginPath(); ctx.arc(cx, cy, 7 * br * size, 0, 6.283); ctx.fill();
     ctx.fillStyle = "#b4b4b4";
@@ -693,6 +797,6 @@
   }
 
   window.GenVoid = Object.assign(window.GenVoid || {}, {
-    fillBg, drawMotes, drawChaos, drawPoint, drawLastPoint, drawSpan, paintSpan, SPAN_BAY_U, paintLimb, hh,
+    fillBg, drawMotes, drawChaos, drawPoint, drawOpening, drawLastPoint,drawSpan, paintSpan, SPAN_BAY_U, paintLimb, hh,
   });
 })();
