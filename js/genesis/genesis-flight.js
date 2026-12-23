@@ -1,197 +1,194 @@
-/* genesis-flight.js — each warlock's own way of flying in the fall beat's
-   ring fight. Mordrial floats (a long wraith tail of robe), Cadmus walks on
-   air (burning footprints), Aelius has feathered wings, Velindra an iron
-   demon engine with red-lightning rocket jets. Every part takes
-   o = { x, y(foot), h, f(face), a(the warlock's alpha), fl(0..1 flight), t },
-   draws behind the body (call it before drawWarlock), and is scaled by
-   a * fl so nothing shows on the ground. Deterministic: no Math.random. */
+/* genesis-flight.js — Aelius's fire kit (palmFlame, healStream, healWrap),
+   which takes plain arguments and is drawn by the saga and the ritual. He has
+   no flight part (he glides, no fire under him); the other three's moving
+   cloaks are in genesis-figures. Deterministic: no Math.random. */
 window.GenFlight = (function () {
-  const { fillPoly, shadedPoly } = GenFig;
-  const { flatGlow, mixHex } = GenPaint;
-  const TAU = Math.PI * 2, DEG = Math.PI / 180;
-  const mix = (a, b, u) => a + (b - a) * u;
+  const { fillPoly } = GenFig;
+  const TAU = Math.PI * 2;
   const clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
-  function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
 
-  /* ---- Mordrial: the robe runs on into a long wraith tail that streams back ---- */
-  function mordrialBack(ctx, o) {
-    const { x, y, h, f } = o, k = o.a * o.fl;
-    if (k < 0.01) return;
-    ctx.save(); ctx.globalAlpha = k;
-    /* one sharp straight-sided cloth point swept back like the cape's: root, tip,
-       a stiff flutter on t; its length is cut so the tip stays above the ground line */
-    const room = o.ground === undefined ? Infinity : o.ground - 2 - (y - 0.05 * h);
-    const point = (x0, w0, len, back, ph, cl, cs) => {
-      const sw = 0.012 * h * Math.sin(o.t * 2.6 + ph);
-      const d = Math.max(0, Math.min(len * h, room)), s = d / (len * h || 1);
-      const tip = [x0 - f * back * h * s + sw, y - 0.05 * h + d];
-      const w = w0 * h;
-      const A = [x0 - w, y - 0.05 * h], B = [x0 + w, y - 0.05 * h];
-      fillPoly(ctx, [A, tip, B], cl);
-      fillPoly(ctx, [[x0, A[1]], tip, B], cs);
-    };
-    point(x + 0.14 * h, 0.085, 0.52, 0.40, 2.4, "#5c0810", "#5c0810");
-    point(x, 0.226, 0.78, 0.46, 0, "#ece2d4", "#a3101c");
-    point(x - 0.15 * h, 0.08, 0.44, 0.30, 1.3, "#c4b7a8", "#c4b7a8");
-    ctx.restore();
-  }
-
-  /* ---- Cadmus: a burning footprint, age in seconds (1.4 s life) ---- */
-  function cadmusPrint(ctx, px, py, h, a, age) {
-    const k = 1 - age / 1.4;
-    if (k <= 0.01) return;
-    const hot = clamp01(1 - age / 0.45), sc = 0.3 + 0.7 * k;
-    ctx.save(); ctx.globalAlpha = a * Math.min(1, k * 1.8);
-    flatGlow(ctx, px, py - 0.1 * h, (0.2 + 0.14 * hot) * h, "255,120,40", 0.6 + 0.4 * hot);
-    const st = Math.floor(age * 12);
-    const tongue = (ox, th, w, sway, col) => fillPoly(ctx, [
-      [px + ox - w, py], [px + ox - w * 0.75, py - th * 0.45], [px + ox + sway, py - th],
-      [px + ox + w * 0.55, py - th * 0.4], [px + ox + w, py]], col);
-    const cols = ["#b8340c", "#f47a1c", "#ffd9a0"], hs = [1, 0.66, 0.36], ws = [1, 0.68, 0.36];
-    for (let l = 0; l < 3; l++) {
-      for (let i = 0; i < 5; i++) {
-        const r = hash(st * 7 + i * 3 + 1), r2 = hash(st * 5 + i + 9);
-        const th = (0.3 + 0.24 * r) * h * sc * (1 - 0.2 * Math.abs(i - 2)) * hs[l];
-        tongue((i - 2) * 0.058 * h * sc, th, 0.05 * h * sc * ws[l], (r2 - 0.5) * 0.09 * h * sc, cols[l]);
-      }
-    }
-    /* the sole: a flat hot slab under the flames */
-    const rx = 0.17 * h * sc, ry = 0.03 * h * sc;
-    ctx.fillStyle = "#f47a1c"; ctx.beginPath(); ctx.ellipse(px, py, rx, ry, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#ffe9c4"; ctx.beginPath(); ctx.ellipse(px, py, rx * 0.66, ry * 0.55, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
-
-  /* ---- Aelius: feathered wings, an arm of three bones with rows of blade feathers ---- */
-  const PRIM = [0.60, 0.71, 0.76, 0.74, 0.69, 0.64, 0.59, 0.55];
-  function wing(ctx, sx, sy, S, side, q, q2, dim) {
-    const tone = (c) => dim > 0 ? mixHex(c, "#2c3238", dim) : c;
-    const F1 = tone("#dedacb"), F1s = tone("#b0ada0"), C1 = tone("#f1eee2"), C1s = tone("#cdc9ba"), R1 = tone("#fbf9f2"), R1s = tone("#e2dfd2");
-    const P = (p) => [sx + side * p[0] * S, sy - p[1] * S];
-    const dir = (a) => [Math.cos(a), Math.sin(a)];
-    /* the arm: shoulder, elbow, wrist, hand tip; q raises it, q2 (lagging) swings the hand */
-    const a1 = mix(8, 58, q) * DEG, a2 = mix(-6, 44, q) * DEG, a3 = mix(-34, 22, q2) * DEG;
-    const Sh = [0, 0];
-    const El = [0.25 * Math.cos(a1), 0.25 * Math.sin(a1)];
-    const Wr = [El[0] + 0.36 * Math.cos(a2), El[1] + 0.36 * Math.sin(a2)];
-    const Hd = [Wr[0] + 0.30 * Math.cos(a3), Wr[1] + 0.30 * Math.sin(a3)];
-    const arm = [Hd, Wr, El, Sh], seg = [0.30, 0.36, 0.25], tot = 0.91;
-    /* a point u along the arm, 0 at the hand tip, 1 at the shoulder */
-    const at = (u) => {
-      let d = u * tot;
-      for (let i = 0; i < 3; i++) {
-        if (d <= seg[i] || i === 2) { const v = clamp01(d / seg[i]); return [mix(arm[i][0], arm[i + 1][0], v), mix(arm[i][1], arm[i + 1][1], v)]; }
-        d -= seg[i];
-      }
-    };
-    /* the feather angle at u: along the hand at the tip, hanging down at the body */
-    const pIn = a3 - 72 * DEG;
-    const ang = (u) => u < 0.33 ? mix(a3 + 4 * DEG, pIn, u / 0.33) : mix(pIn, mix(-104, -92, q) * DEG, (u - 0.33) / 0.67);
-    /* one blade feather, two flat tones split down its spine (the lit half faces left) */
-    const blade = (r, a, L, w, bend, cl, cs) => {
-      const d = dir(a), n = [-d[1], d[0]];
-      const pt = (al, ac) => P([r[0] + d[0] * al * L + n[0] * ac, r[1] + d[1] * al * L + n[1] * ac]);
-      const b = bend * L;
-      const A = pt(0, w * 0.5), B = pt(0.55, b * 0.3 + w * 0.6), C = pt(0.86, b * 0.74 + w * 0.42), T = pt(1, b);
-      const D = pt(0.82, b * 0.67 - w * 0.5), E = pt(0.55, b * 0.3 - w * 0.56), Fp = pt(0, -w * 0.5);
-      const r0 = pt(0, 0), m1 = pt(0.55, b * 0.3);
-      fillPoly(ctx, [A, B, C, T, D, E, Fp], side < 0 ? cl : cs);
-      fillPoly(ctx, [r0, m1, T, D, E, Fp], side < 0 ? cs : cl);
-    };
-    /* flight feathers: the secondaries from the body out, then the primaries to the tip */
-    for (let j = 8; j >= 0; j--) {
-      const u = mix(0.36, 0.97, j / 8);
-      blade(at(u), ang(u), mix(0.56, 0.27, j / 8), 0.112, -0.07, F1, F1s);
-    }
-    for (let j = 7; j >= 0; j--) {
-      const u = 0.33 * j / 7;
-      blade(at(u), ang(u), PRIM[j], 0.105, -0.10, F1, F1s);
-    }
-    /* the greater coverts, half as long, a tone lighter */
-    for (let j = 12; j >= 0; j--) {
-      const u = mix(0.03, 0.98, j / 12);
-      blade(at(u), ang(u) + 3 * DEG, mix(0.30, 0.19, j / 12), 0.088, -0.06, C1, C1s);
-    }
-    /* the lesser coverts, a short pale row along the arm */
-    for (let j = 10; j >= 0; j--) {
-      const u = mix(0.06, 0.98, j / 10);
-      blade(at(u), ang(u) + 6 * DEG, mix(0.15, 0.12, j / 10), 0.075, -0.04, R1, R1s);
-    }
-    /* the arm itself: a smooth pale ridge, thick at the shoulder, a point at the hand tip */
-    const top = [], bot = [];
-    for (let i = 0; i <= 12; i++) {
-      const u = i / 12, p = at(u), p2 = at(Math.min(1, u + 0.04)), p1 = at(Math.max(0, u - 0.04));
-      const tx = p1[0] - p2[0], ty = p1[1] - p2[1], tl = Math.hypot(tx, ty) || 1;
-      const nx = -ty / tl, ny = tx / tl, th = mix(0.012, 0.062, Math.pow(u, 0.7));
-      top.push(P([p[0] + nx * th, p[1] + ny * th])); bot.push(P([p[0] - nx * th * 0.8, p[1] - ny * th * 0.8]));
-    }
-    fillPoly(ctx, top.concat(bot.reverse()), R1);
-  }
-  function aeliusBack(ctx, o) {
-    const { x, y, h } = o, k = o.a * o.fl;
-    if (k < 0.01) return;
-    ctx.save(); ctx.globalAlpha = k;
-    const sy = y - 0.66 * h, w = o.t * TAU / 1.1;
-    const fl = (ph) => 0.5 + 0.5 * Math.sin(w + ph);
-    /* the right wing sits in the body's shade: a step darker, a touch behind the beat */
-    wing(ctx, x + 0.05 * h, sy, h * o.fl, 1, fl(-0.3), fl(-1.2), 0.34);
-    wing(ctx, x - 0.05 * h, sy, h * o.fl, -1, fl(0), fl(-0.9), 0);
-    ctx.restore();
-  }
-
-  /* ---- Velindra: two small red jets with red lightning burn out from under her hem; the engine is inside the cloak ---- */
-  function velindraJets(ctx, o) {
-    const { map, h } = o, k = o.a * o.fl;
-    if (k < 0.01) return;
-    ctx.save(); ctx.globalAlpha = k;
-    const lit = "#6e4654", shade = "#34202b";
-    const step = Math.floor(o.t * 12);
-    /* along the hem's own direction */
-    const p0 = map(-0.05, 0.60), p1 = map(-0.06, 0.20);
-    const dl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1;
-    const ux = (p1[0] - p0[0]) / dl, uy = (p1[1] - p0[1]) / dl, nx = -uy, ny = ux;
-    const noz = [map(-0.10, 0.25), map(0.0, 0.29)];
-    /* the jets first (behind the bells) */
-    for (let n = 0; n < 2; n++) {
-      const [qx, qy] = noz[n];
-      flatGlow(ctx, qx + ux * 0.12 * h, qy + uy * 0.12 * h, 0.18 * h, "255,40,40", 0.6);
-      const L = (n ? 0.8 : 1) * (0.62 - 0.14 * hash(step * 2 + n)) * h, w = (n ? 0.8 : 1) * 0.075 * h;
-      const cone = (len, hw, col) => fillPoly(ctx, [
-        [qx - nx * hw * 0.7, qy - ny * hw * 0.7], [qx + ux * len * 0.22 - nx * hw, qy + uy * len * 0.22 - ny * hw],
-        [qx + ux * len, qy + uy * len],
-        [qx + ux * len * 0.22 + nx * hw, qy + uy * len * 0.22 + ny * hw], [qx + nx * hw * 0.7, qy + ny * hw * 0.7]], col);
-      cone(L, w, "#8f0d1e"); cone(L * 0.76, w * 0.67, "#ff3b3b"); cone(L * 0.46, w * 0.34, "#ffe1e1");
-    }
-    /* the two nozzle bells, mostly hidden: only the dark rims show between the hem points */
-    const bw = [[0.022, 0.040], [0.022, 0.040]];
-    for (let n = 0; n < 2; n++) {
-      const [qx, qy] = noz[n], w0 = bw[n][0] * h, w1 = bw[n][1] * h, ln = 0.06 * h;
-      shadedPoly(ctx, [[qx - nx * w0 - ux * ln * 0.4, qy - ny * w0 - uy * ln * 0.4], [qx + nx * w0 - ux * ln * 0.4, qy + ny * w0 - uy * ln * 0.4],
-        [qx + nx * w1 + ux * ln * 0.6, qy + ny * w1 + uy * ln * 0.6], [qx - nx * w1 + ux * ln * 0.6, qy - ny * w1 + uy * ln * 0.6]], qx - 0.01 * h, lit, shade);
-    }
-    /* red lightning down the jets: new shapes every 1/12 s, from the step number's hash */
-    ctx.lineJoin = "round"; ctx.lineCap = "round";
-    const lw = Math.max(1.2, 0.010 * h);
-    const stroke = (pts) => {
-      for (const [wd, col] of [[lw * 3.2, "rgba(255,40,40,0.28)"], [lw, "#ff6a6a"], [lw * 0.4, "#ffe1e1"]]) {
-        ctx.strokeStyle = col; ctx.lineWidth = wd;
-        ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.stroke();
-      }
-    };
-    /* each bolt stays inside its own jet and crosses its middle: never splayed out, where it reads as a leg */
-    for (let bo = 0; bo < 2; bo++) {
-      const sd = step * 11 + bo * 5, [qx, qy] = noz[bo], reach = (bo ? 0.36 : 0.46) * (0.8 + 0.3 * hash(sd)) * h;
-      const pts = [[qx, qy]];
-      for (let s = 1; s <= 8; s++) {
-        const off = ((s + step + bo) % 2 ? 1 : -1) * (0.018 + 0.034 * hash(sd + s * 3)) * h * (1 - 0.5 * s / 8), al = reach * (s - 0.3 * hash(sd + s * 7)) / 8;
-        pts.push([qx + ux * al + nx * off, qy + uy * al + ny * off]);
-      }
-      stroke(pts);
+  /* ---- Aelius: one fire recipe (palm flame, heal stream, heal wrap).
+     Flat tongues, green tips over gold over a white-gold core, flickering on t ---- */
+  const FQ = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+  /* a small flame at a point (x, y = its base), sized from a height h and amount amt 0..1 */
+  function palmFlame(ctx, x, y, h, amt, t) {
+    if (amt < 0.02) return;
+    /* times the caller's alpha, so it fades in and out with him */
+    ctx.save(); ctx.globalAlpha *= Math.min(1, amt * 1.5);
+    /* cupped flame, about 0.3 h tall: four tongues rising and swaying, white-gold core, gold body, green only on the two tallest tips (8 polygons) */
+    const H = 0.45 * h * amt, w = 0.045 * h * amt;
+    const dx = [-1.1, 0, 1.1], hs = [0.7, 1, 0.78], ph = [1.1, 0, 2.7], cv = [0.35, -0.1, -0.35];
+    for (let i = 0; i < 3; i++) {
+      const fk = 0.88 + 0.12 * Math.sin(t * (11 + i * 2.3) + ph[i] * 2.3), ln = H * hs[i] * fk, lean = cv[i] + Math.sin(t * (6 + i) + ph[i]) * 0.1;
+      curlT(ctx, x + dx[i] * w, y, ln, w, lean, "#e8a43a", 0, x + dx[i] * w * 0.2);
+      if (i !== 0) curlT(ctx, x + dx[i] * w, y, ln * 0.62, w * 0.5, lean, "#fff7d6", 0, x + dx[i] * w * 0.2);
+      if (i === 1) curlT(ctx, x + dx[i] * w, y, ln, w, lean, "#1ea064", 0.8);
     }
     ctx.restore();
   }
+  const CQ = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+  /* a curved tongue from (bx,by) rising len, half-width w at the base, curling sideways by lean * len at the tip; drawn from fraction u0 up (3 points per edge);
+     a whole tongue (u0 0) has its widest point a fifth of the way up and narrows below to a point at footX, so a flame rises out of the palm */
+  function curlT(ctx, bx, by, len, w, lean, col, u0, footX) {
+    const whole = !u0; if (whole) u0 = 0.2;
+    const q = CQ, um = (u0 + 1) * 0.5, K = lean * len;
+    const w0 = w * (1 - u0 * u0 * 0.9), w1 = w * (1 - um * um * 0.9) * 0.8;
+    q[0][0] = bx + K * u0 * u0 - w0; q[0][1] = by - len * u0;
+    q[1][0] = bx + K * um * um - w1; q[1][1] = by - len * um;
+    q[2][0] = bx + K; q[2][1] = by - len;
+    q[3][0] = bx + K * um * um + w1; q[3][1] = by - len * um;
+    q[4][0] = bx + K * u0 * u0 + w0; q[4][1] = by - len * u0;
+    q[5][0] = whole ? footX : bx + K * u0 * u0; q[5][1] = whole ? by + 0.4 * w : by - len * u0;
+    fillPoly(ctx, q, col);
+  }
+  /* fire travelling A (his palm flame) to B: a river of flame leaving the palm with no gap. 24 samples, a gentle wave (at most 1.5 waves, 0.097 h high);
+     half-width 0.0193 h at the palm to 0.058 h near the target (h is about 0.112 H as the callers pass it, so 0.004 H to 0.012 H); p 0..1 is its head, a 0..1 fades it.
+     Three swells (1.6x the local width) run palm to target, one trip in 2.2 s. One gold body polygon, one white-gold core polygon, one flat translucent gold band
+     (alpha 0.25, 2.5x the body), 8 licks (gold, nearly along the stream, trailing back, a tip polygon each: white-gold, 3 green) sliding with the swells,
+     3 gold tongues rising from the arrival point: 22 polygons */
+  const SX = new Float32Array(24), SY = new Float32Array(24), SW = new Float32Array(24);
+  const BP = []; for (let i = 0; i < 48; i++) BP.push([0, 0]);
+  /* closed outline of the stream: top edge out, bottom edge back, each at n samples with the half-width scaled by k */
+  function streamPoly(ctx, n, nx, ny, k, col) {
+    for (let i = 0; i < n; i++) {
+      const w = SW[i] * k;
+      BP[i][0] = SX[i] + nx * w; BP[i][1] = SY[i] + ny * w;
+      BP[2 * n - 1 - i][0] = SX[i] - nx * w; BP[2 * n - 1 - i][1] = SY[i] - ny * w;
+    }
+    fillPoly(ctx, BP, col);
+  }
+  /* a tongue from (cx,cy) toward unit (dx,dy): half-width wd at the base, tip leaning sw sideways */
+  function fireTongue(ctx, cx, cy, dx, dy, len, wd, sw, col) {
+    const q = FQ, ex = -dy, ey = dx;
+    q[0][0] = cx - ex * wd; q[0][1] = cy - ey * wd;
+    q[1][0] = cx + dx * len * 0.5 - ex * wd * 0.5; q[1][1] = cy + dy * len * 0.5 - ey * wd * 0.5;
+    q[2][0] = cx + dx * len + ex * sw; q[2][1] = cy + dy * len + ey * sw;
+    q[3][0] = cx + dx * len * 0.5 + ex * wd * 0.5; q[3][1] = cy + dy * len * 0.5 + ey * wd * 0.5;
+    q[4][0] = cx + ex * wd; q[4][1] = cy + ey * wd;
+    fillPoly(ctx, q, col);
+  }
+  function healStream(ctx, ax, ay, bx, by, p, h, t, a) {
+    p = clamp01(p); a = a === undefined ? 1 : a;
+    if (p < 0.01 || a < 0.02) return;
+    const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+    ctx.save(); ctx.globalAlpha = clamp01(a);
+    const N = 23, nw = Math.PI * 2 * Math.min(1.5, Math.max(0.5, d / (3 * h))), sp = t * 0.45;
+    /* swell factor at position s (0..1 along the full stream): three bumps, 1 + 0.6 at the top, travelling palm to target */
+    const swell = (s) => {
+      let m = 0;
+      for (let k = 0; k < 3; k++) { const dd = s - ((sp + k / 3) % 1); if (dd > -0.13 && dd < 0.13) m += 0.5 * (1 + Math.cos(dd * Math.PI / 0.13)); }
+      return 1 + 0.6 * Math.min(1, m);
+    };
+    /* a new stream starts thin with a narrow tip and widens as it grows; full width from p 0.75 and 0.6 h long; a shorter one (healing himself) stays thin on purpose: full width there is a spiky clump over his hand */
+    const op = clamp01(p / 0.75), young = 1 - op * op * (3 - 2 * op), thin = Math.min(1, 0.25 + 0.75 * p * d / (0.6 * h));
+    for (let i = 0; i <= N; i++) {
+      const s = i / N, u = p * s, off = Math.sin(u * nw - t * 5) * 0.097 * h * Math.min(1, u * d / (0.35 * h));
+      SX[i] = ax + dx * u + nx * off; SY[i] = ay + dy * u + ny * off;
+      SW[i] = h * (0.0193 + 0.039 * Math.sin(Math.min(1, s * 1.15) * 1.5708)) * swell(s) * thin * (1 - 0.95 * young * s * s);
+    }
+    /* the warm band, the body and the core: one polygon each, no seams */
+    ctx.globalAlpha = clamp01(a) * 0.25; streamPoly(ctx, N + 1, nx, ny, 2.5, "#e8a43a");
+    ctx.globalAlpha = clamp01(a); streamPoly(ctx, N + 1, nx, ny, 1, "#e8a43a"); streamPoly(ctx, N + 1, nx, ny, 0.35, "#fff7d6");
+    /* flame tongues along the edges, leaning back toward him and upward, flickering; the seed shifts them 6 times a second */
+    /* licks: thin and long, lying along the stream (within about 12 degrees), trailing back toward him, riding the swells */
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? 1 : -1, s0 = (sp * 1.15 + i * 0.37) % 1, k = Math.min(N, Math.max(2, Math.round(s0 * N))), w = SW[k];
+      const len = SW[k] * (2.4 + 0.5 * Math.sin(t * 9 + i * 2.3)), ang = (0.12 + 0.08 * Math.sin(t * 7 + i * 1.9)) * -side;
+      const ddx = -(ux * Math.cos(ang) - uy * Math.sin(ang)), ddy = -(uy * Math.cos(ang) + ux * Math.sin(ang));
+      const cx = SX[k] + nx * side * w * 0.7, cy = SY[k] + ny * side * w * 0.7, wd = w * 0.28;
+      fireTongue(ctx, cx, cy, ddx, ddy, len, wd, 0, "#e8a43a");
+      fireTongue(ctx, cx + ddx * len * 0.6, cy + ddy * len * 0.6, ddx, ddy, len * 0.4, wd * 0.4, 0, i % 3 === 0 ? "#1ea064" : "#fff7d6");
+    }
+    /* the arriving end blooms into three short tongues rising from the arrival point, like a flame catching */
+    const grow = clamp01(p * 3), ex = SX[N], ey = SY[N];
+    for (let i = 0; i < 3; i++) {
+      const len = h * (0.15 + 0.04 * Math.sin(t * 13 + i * 1.7)) * (i === 1 ? 1 : 0.75) * grow, tl = (i - 1) * 0.18;
+      fireTongue(ctx, ex + (i - 1) * 0.035 * h, ey, tl, -1, len, 0.026 * h, Math.sin(t * 11 + i) * 0.2 * len, "#e8a43a");
+    }
+    ctx.restore();
+  }
+  /* fire round a standing figure (x, y = foot, height h): amt 0..1, a low band of licks and tongues rise from the ground and sway
+     (0 to 0.5), hold, then sink into the figure rising and fading (after 0.6) */
+  const FT = []; for (let i = 0; i < 16; i++) FT.push([0, 0]);
+  const FT13 = FT.slice(0, 13); // the same points without the underside's three
+  const FU = [0, 0.15, 0.35, 0.55, 0.75, 0.9];
+  /* a flame tongue from (bx,by), height len, half-width w at the wide rounded base, belly, S-curve taper to a tip sw sideways; drawn from fraction u0 up (13 points).
+     With dp > 0 the underside closes in a leaf point (16): the sides' lowest points sit lift above (bx,by) and curve to one
+     tip dp below it, leaning by lean and swayed by ds */
+  function flameS(ctx, bx, by, len, w, sw, col, u0, dp = 0, lift = 0, lean = 0, ds = 0) {
+    const q = FT;
+    for (let k = 0; k < 6; k++) {
+      const u = u0 + (1 - u0) * FU[k], wd = w * Math.pow(1 - u, 0.75) * (1 + 0.25 * Math.sin(u * Math.PI));
+      const c = bx + sw * (u * u * (3 - 2 * u) - 0.25 * Math.sin(u * TAU)), yy = by - len * u;
+      q[k][0] = c - wd; q[k][1] = yy; q[12 - k][0] = c + wd; q[12 - k][1] = yy;
+    }
+    q[6][0] = bx + sw; q[6][1] = by - len;
+    q[0][1] -= lift; q[12][1] -= lift;
+    if (dp > 0) {
+      const y0 = q[0][1], x0 = (q[0][0] + q[12][0]) / 2, hw = (q[12][0] - q[0][0]) / 2;
+      const tipY = by - len * u0 + dp, D = tipY - y0;
+      q[13][0] = x0 + 0.62 * hw + 0.6 * lean; q[13][1] = y0 + 0.6 * D;
+      q[14][0] = x0 + lean + ds; q[14][1] = tipY;
+      q[15][0] = x0 - 0.62 * hw + 0.6 * lean; q[15][1] = y0 + 0.6 * D;
+    }
+    fillPoly(ctx, dp > 0 ? q : FT13, col);
+  }
+  /* tongue base x (in h), height (in h) and side: two tall tongues each side, the outer ones tallest */
+  const AX = [-0.27, -0.16, 0.16, 0.27], AH = [0.9, 0.6, 0.56, 0.84], AD = [-1, -1, 1, 1];
+  const BX = [-0.2, -0.1, 0, 0.1, 0.2], BH = [0.1, 0.14, 0.08, 0.13, 0.11];
+  /* underside tip depths below the base line, in h (tall, front, low band): a shallow bowl, each off the curve by its own amount */
+  const DA = [0.032, 0.135, 0.187, 0.05], DF = [0.247, 0.191], DB = [0.149, 0.188, 0.276, 0.22, 0.086];
+  function healWrap(ctx, x, y, h, amt, t, a, air = 0) {
+    if (amt < 0.02) return;
+    const sink = clamp01((amt - 0.6) / 0.4), grow = clamp01(amt * 2.2);
+    const A = Math.min(1, amt * 3) * (1 - sink) * (a === undefined ? 1 : a);
+    ctx.save(); ctx.globalAlpha = 0.7 * A;
+    /* white-gold fire: a faint oval halo ring (body area cut out, 1 polygon), 4 tall tongues (0.56 to 0.9 h) each gold + white-gold core + one side lick (12),
+       green tips on the two outer ones (2), 2 short front tongues (2), a low band of 5 licks at the feet (5), 4 embers above the head: 26 polygons.
+       air 0..1 (the healed one off the ground, and always 1 for the child): the flames' underside closes into a shallow bowl of leaf points and the halo turns
+       half a step, all in proportion; 0 is the flat ground base; the polygon count is the same */
+    const wind = 0.04 * Math.sin(t * 1.7) + 0.03;
+    const q = FQ, gs = grow * (1 - 0.5 * sink), cy = y - 0.5 * h - 0.5 * sink * h;
+    ctx.globalAlpha = 0.15 * A; ctx.beginPath();
+    for (let i = 0; i < 14; i++) { const g = i * TAU / 14 + air * TAU / 28, px = x + Math.cos(g) * 0.34 * h * grow, py = cy + Math.sin(g) * 0.58 * h * grow; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.closePath();
+    for (let i = 0; i < 14; i++) { const g = i * TAU / 14 + air * TAU / 28, px = x + Math.cos(g) * 0.24 * h * grow, py = cy + Math.sin(g) * 0.5 * h * grow; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.fillStyle = "#e8a43a"; ctx.fill("evenodd"); ctx.globalAlpha = 0.7 * A;
+    const by = y - 0.5 * sink * h;
+    /* one tongue with its underside: depth d (in h), k the layer's share of it; the tip leans to the middle */
+    const leaf = (bx, len, w, sw, col, d, k, clk) => {
+      const lift = Math.min(0.06 * h * gs, 0.12 * len);
+      const lean = Math.max(-0.5 * w, Math.min(0.5 * w, (x - bx) * 0.35));
+      flameS(ctx, bx, by, len, w, sw, col, 0, d * h * gs * k * air, lift * air, lean * air, 0.12 * w * Math.sin(clk * 0.6 + 1.3) * air);
+    };
+    for (let i = 0; i < 4; i++) {
+      const ph = i * 1.9, d = AD[i], bx = x + AX[i] * h;
+      const len = h * AH[i] * (0.9 + 0.1 * Math.sin(t * (7 + i * 1.3) + ph)) * gs, w = 0.16 * len;
+      const sw = len * (d * 0.15 + wind + Math.sin(t * (3 + i * 0.9) + ph) * 0.05);
+      const clk = t * (7 + i * 1.3) + ph;
+      leaf(bx, len, w, sw, "#e8a43a", DA[i], 1, clk);
+      leaf(bx, len * 0.6, w * 0.5, sw * 0.6, "#fff7d6", DA[i], 0.55, clk);
+      const l2 = len * 0.3, sw2 = d * l2 * (0.5 + 0.15 * Math.sin(t * 8 + ph));
+      flameS(ctx, bx + 0.5 * sw + d * 0.5 * w, by - 0.5 * len, l2, 0.16 * l2, sw2, "#e8a43a", 0, 0.2 * l2 * air);
+      if (i === 0 || i === 3) flameS(ctx, bx, by, len, w, sw, "#1ea064", 0.82, 0.06 * len * air);
+    }
+    for (let i = 0; i < 2; i++) {
+      const hh = i ? 0.19 : 0.24, len = h * hh * (0.9 + 0.1 * Math.sin(t * (9 + i * 2) + i * 2.4)) * gs;
+      leaf(x + (i ? 0.07 : -0.05) * h, len, 0.16 * len, len * (0.12 * (i ? 1 : -1) + wind + Math.sin(t * (5 + i) + i) * 0.05), "#e8a43a", DF[i], 1, t * (9 + i * 2) + i * 2.4);
+    }
+    for (let i = 0; i < 5; i++) {
+      const len = h * BH[i] * (0.9 + 0.1 * Math.sin(t * (10 + i * 1.7) + i * 2.1)) * gs;
+      leaf(x + BX[i] * h, len, 0.5 * len, len * (wind * 2 + Math.sin(t * (6 + i) + i * 1.3) * 0.15), "#fff7d6", DB[i], 0.7, t * (10 + i * 1.7) + i * 2.1);
+    }
+    for (let i = 0; i < 4; i++) {
+      const p = (t * 0.45 + i * 0.25) % 1, ex = x + (i - 1.5) * 0.09 * h + Math.sin(t * 3 + i * 2) * 0.02 * h, ey = y - h * (1.02 + 0.3 * p), e = 0.016 * h;
+      ctx.globalAlpha = A * grow * (1 - p) * 0.9;
+      q[0][0] = ex; q[0][1] = ey - e; q[1][0] = ex + e * 0.7; q[1][1] = ey;
+      q[2][0] = ex; q[2][1] = ey + e; q[3][0] = ex - e * 0.7; q[3][1] = ey; q[4][0] = ex; q[4][1] = ey - e;
+      fillPoly(ctx, q, "#fff7d6");
+    }
+    ctx.restore();
+  }
 
-  return { mordrialBack, cadmusPrint, aeliusBack, velindraJets };
+  return { palmFlame, healStream, healWrap };
 })();

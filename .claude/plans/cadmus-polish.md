@@ -1,6 +1,6 @@
 # Cadmus polish
 
-Stage: running
+Stage: stopped (owner, 2026-12-21: the work went on as sub-chat rounds r5 to r14 after 2026-12-16; the next polish steps are the new plan `cadmus-motion.md`)
 Started: 2026-12-15
 Procedure: `.claude/skills/plan/interview.md` (the interview), then `run.md` (state in `.claude/plans/cadmus-polish.state.md` while running).
 Path: light

@@ -2,12 +2,25 @@
 (function () {
   const G = window.Gen;
   const { smooth, clamp, mix } = Util;
+  /* vel34: jellyfish travel as a pure function of seconds t: from t0 to T one steady trip, speed easing in over r s
+     (smoothstep), cruising flat, easing out over r s; no back-step, no overshoot, no settle; 0 before t0, exactly 1 from T */
+  function travelK(t, t0, T, r) {
+    if (t <= t0) return 0;
+    if (t >= T) return 1;
+    const vm = 1 / (T - t0 - r), s = (x) => x * x * x * (1 - x / 2);   /* s: integral of smoothstep, 1/2 at 1 */
+    const u = t - t0, w = T - t;
+    if (u < r) return vm * r * s(u / r);
+    if (w < r) return 1 - vm * r * s(w / r);
+    return vm * (r / 2 + (u - r));
+  }
   const { MAIN_U, EAST_U, WEST_U, CITY_U, NEST_U, BURY_U, idxOf, since, linear } = G;
   const { mainSurfY, rexSurfY } = GenPaint;
+  const aelFloY = new Float64Array(24);
   const { yWob } = GenVoid;
   const { chaseAt, chaseFightAt, escapeAt, ringFightAt } = GenRex;
 
-  function sagaAt() {
+  /* pathOnly: leaves out md (his cloak walks his whole path), for a caller that samples many times in one frame */
+  function sagaAt(pathOnly) {
     if (G.beat < idxOf("flee")) return null;
     const flee = since("flee");
     const fleeLin = linear("flee");
@@ -33,7 +46,7 @@
     const air = up * (1 - down);
     const lashM = fall > 0.74 && fall < 0.82 ? Math.pow(Math.sin((fall - 0.74) / 0.08 * Math.PI), 2) : 0;
     const fallStrikes = [0, 0, 0, 0, 0];
-    const cPrints = [];
+    let vHit = 0, vHitT = -1, vRing = null;   /* vRing: her fall-ring height before the ground clamp, for her cloak's path samples */
     /* the fight against Obrokxus happens on vorgath's own ground —
        deep in the red zone, not walked back to the middle. Nest and
        duel share that ground; the duel spot sits a little short of
@@ -76,6 +89,44 @@
 
     const gy = (lane, wu) => GenMain.surfYAt(wu == null ? MAIN_U : wu, mainRise, scar) - 12 - lane * 0.075 * G.H;
     const skyY = (u, y) => Math.min(y, mainSurfY(u, mainRise, scar) - 14);
+    /* the orb in the fall beat, dt seconds ago */
+    const fallOrb = (p, dt) => {
+      const upP = smooth(clamp(p / 0.22, 0, 1));
+      return {
+        ou: mix(EAST_U, DUEL_U, clamp(p / 0.22, 0, 1)) + Math.sin(p * 14) * 0.04 * upP,
+        oy: mix(yWob(0.2 - 1.35 * dt, 0.026), G.H * 0.40 + Math.sin(p * 11 + 1) * span * 0.05, upP)
+          + 0.14 * G.H * smooth(clamp((p - 0.78) / 0.22, 0, 1)),
+      };
+    };
+    const teachAt = (p) => Math.sin(Math.PI * clamp((p - 0.12) / 0.36, 0, 1));
+    const ritualAt = (p) => smooth(clamp((p - 0.28) / 0.10, 0, 1)) * (1 - smooth(clamp((p - 0.84) / 0.10, 0, 1)));
+    /* where Mordrial's feet are, from the beat values alone, so a past moment can be asked for too */
+    const mdFeet = (four, fifthL, fall, ou, oy) => {
+      let u = mix(MAIN_U - 0.02, MAIN_U - 0.14, four);
+      let y = gy(0.10, u), strike = 0;
+      const walkK = smooth(clamp(fifthL / 0.34, 0, 1));
+      if (fifthL > 0) {
+        /* all four cross to the nest together for the Hound's birth,
+           not just Cadmus; blend the endpoint heights rather than
+           sampling the live terrain across that whole crossing, or
+           they bob over every ripple of ground on the way. */
+        u = mix(MAIN_U - 0.14, NEST_U - 0.10, walkK);
+        y = mix(gy(0.08, MAIN_U - 0.14), gy(0.08, NEST_U - 0.10), walkK);
+      }
+      if (fall > 0) {
+        const up = smooth(clamp(fall / 0.22, 0, 1));
+        const dieM = smooth(clamp((fall - 0.76) / 0.20, 0, 1));
+        const mdDrop = clamp((fall - 0.78) / 0.07, 0, 1);
+        const mdBounce = -2 * Math.sin(Math.PI * clamp((fall - 0.915) / 0.025, 0, 1));
+        const R0 = ringFightAt(0, fall, ou, oy, 1 - dieM);
+        strike = R0.strike * up * (1 - dieM);
+        const gU = NEST_U - 0.10;
+        u = mix(gU, R0.u, up);
+        const skyMd = skyY(u, mix(gy(0.08, gU), R0.y, up));
+        y = mix(skyMd, gy(0.10, u), mdDrop * mdDrop) + mdBounce;
+      }
+      return { u, y, strike };
+    };
 
     /* ---- the chase, and the flank that ends it -----------------
        Obrokxus is in front the whole way west and the two lights are
@@ -96,9 +147,7 @@
     } else if (ret > 0) {
       oAmt = 0;
     } else if (fall > 0) {
-      ou = mix(EAST_U, DUEL_U, fallIn) + Math.sin(fall * 14) * 0.04 * up;
-      oy = mix(yWob(0.2, 0.026), G.H * 0.40 + Math.sin(fall * 11 + 1) * span * 0.05, up);
-      oy += 0.14 * G.H * smooth(clamp((fall - 0.78) / 0.22, 0, 1));
+      ({ ou, oy } = fallOrb(fall, 0));
       oAmt = mix(1, 0, clamp((fall - 0.86) / 0.14, 0, 1));
     } else {
       oAmt = 1;
@@ -218,38 +267,78 @@
     const mdSet = clamp((fall - 0.915) / 0.025, 0, 1);
     const mdFall = 0.07 * Math.sin(2 * Math.PI * mdDrop) + mdTop * mdTop * 1.0667 - 0.0667 * smooth(mdSet);
     const mdSlump = (1 - Math.pow(1 - mdBuck, 3)) * (1 - 0.7 * smooth(mdSet));
-    const mdBounce = -2 * Math.sin(Math.PI * mdSet);
     const mdDark = smooth(clamp((fall - 0.86) / 0.10, 0, 1));
-    let mdU = mix(MAIN_U - 0.02, MAIN_U - 0.14, four);
-    let mdY = gy(0.10, mdU);
-    let mdAmt = born * (1 - 0.75 * mdDark);
+    const feet = mdFeet(four, fifthL, fall, ou, oy);
+    const mdU = feet.u, mdY = feet.y;
+    /* solid until he lies still (8.08 s), then down to a quarter; mdDark keeps its own clock (the ring) */
+    let mdAmt = born * (1 - 0.75 * smooth(clamp((fall - 0.94) / 0.05, 0, 1)));
     const walkK = smooth(clamp(fifthL / 0.34, 0, 1));
-    if (fifth > 0) {
-      /* all four cross to the nest together for the Hound's birth,
-         not just Cadmus; blend the endpoint heights rather than
-         sampling the live terrain across that whole crossing, or
-         they bob over every ripple of ground on the way. */
-      mdU = mix(MAIN_U - 0.14, NEST_U - 0.10, walkK);
-      mdY = mix(gy(0.08, MAIN_U - 0.14), gy(0.08, NEST_U - 0.10), walkK);
-    }
-    if (fall > 0) {
-      const R0 = ringFightAt(0, fall, ou, oy, 1 - dieM);
-      fallStrikes[0] = R0.strike * up * (1 - dieM);
-      const gU = NEST_U - 0.10;
-      mdU = mix(gU, R0.u, up);
-      const skyMd = skyY(mdU, mix(gy(0.08, gU), R0.y, up));
-      mdY = mix(skyMd, gy(0.10, mdU), mdDrop * mdDrop) + mdBounce;
-    }
+    if (fall > 0) fallStrikes[0] = feet.strike;
+    /* ael-w1: Aelius's path is a closed form of the time tl (seconds from the fifth beat's start; the fall beat follows, then the return),
+       so lag can ask where he was. ael-p2a: he flies at one even speed: the normalised integral of
+       smoothstep(t/0.4) * smoothstep((3.57 - t)/0.4), t in seconds of the beat */
+    const aelFD = G.BEATS[idxOf("fifth")].dur, aelFALLD = G.BEATS[idxOf("fall")].dur, aelRETD = G.BEATS[idxOf("return")].dur;
+    const aelTl = G.beat === idxOf("fifth") ? fifthL * aelFD : fallBeat ? aelFD + fall * aelFALLD : G.beat === idxOf("return") ? aelFD + aelFALLD + G.local : null;
+    /* outside those three beats he stands on the frame's own ground */
+    const aelNow = aelTl != null ? aelTl : fifthL * aelFD + fall * aelFALLD + linear("return") * aelRETD;
+    const aelR = (s) => s * s * s - s * s * s * s / 2;
+    const aelAt = (tl) => {
+      const fl = clamp((tl - aelFD) / aelFALLD, 0, 1), rt = clamp(tl - aelFD - aelFALLD, 0, 6.46);
+      const sc = aelTl == null ? scar : rt > 0 ? 1 : fl > 0 ? mix(0.95, 1, fl) : mix(0.86, 0.95, smooth(clamp(tl / aelFD, 0, 1)));
+      const gAt = (lane, wu) => GenMain.surfYAt(wu, mainRise, sc) - 12 - lane * 0.075 * G.H;
+      const aelT = clamp(tl, 0, 3.57);
+      const aelK = (aelT < 0.4 ? 0.4 * aelR(aelT / 0.4) : aelT < 3.17 ? 0.2 + (aelT - 0.4) : 3.17 - 0.4 * aelR((3.57 - aelT) / 0.4)) / 3.17;
+      let u = mix(MAIN_U - 0.32, NEST_U - 0.20, aelK);
+      let y = mix(gAt(0.02, MAIN_U - 0.32), gAt(0.00, NEST_U - 0.20), aelK);
+      if (rt > 0) {
+        /* the walk west into the city */
+        const aelU0 = NEST_U - 0.20;
+        const aelHome = (rt < 0.4 ? 0.4 * aelR(rt / 0.4) : rt < 6.06 ? 0.2 + (rt - 0.4) : 6.06 - 0.4 * aelR((6.46 - rt) / 0.4)) / 6.06;
+        u = mix(aelU0, CITY_U + 0.34, aelHome);
+        y = mix(gAt(0.00, aelU0), gAt(0.02, CITY_U + 0.34), aelHome);
+      } else if (fl > 0) {
+        /* the ring fight: Obrokxus where he was then (his height wobbles on the clock while he rises) */
+        const upT = smooth(clamp(fl / 0.22, 0, 1)), airT = upT * (1 - smooth(clamp((fl - 0.80) / 0.18, 0, 1)));
+        const cu = mix(EAST_U, DUEL_U, clamp(fl / 0.22, 0, 1)) + Math.sin(fl * 14) * 0.04 * upT;
+        const cy = mix(yWob(0.2 - 1.35 * (aelNow - tl), 0.026), G.H * 0.40 + Math.sin(fl * 11 + 1) * span * 0.05, upT)
+          + 0.14 * G.H * smooth(clamp((fl - 0.78) / 0.22, 0, 1));
+        const Ra = ringFightAt(2, fl, cu, cy, 1);
+        let aelFlo = 1e9, aelFloW = 0, aelWSum = 0;
+        const aelJ0 = Math.floor((cu - 0.24) / 0.025) + 1, aelJ1 = Math.ceil((cu + 0.24) / 0.025) - 1;
+        for (let j = aelJ0; j <= aelJ1; j++) {
+          if (Math.abs(j * 0.025 - cu) >= 0.24) continue;
+          const yi = mainSurfY(j * 0.025, mainRise, sc);
+          aelFloY[j - aelJ0] = yi;
+          aelFlo = Math.min(aelFlo, yi);
+        }
+        for (let j = aelJ0; j <= aelJ1; j++) {
+          if (Math.abs(j * 0.025 - cu) >= 0.24) continue;
+          const cs = Math.cos(Math.PI * (j * 0.025 - cu) / 0.48), w = cs * cs;
+          aelWSum += w;
+          aelFloW += w * Math.exp(-(aelFloY[j - aelJ0] - aelFlo) / 8);
+        }
+        const aelFloor = aelFlo - 8 * Math.log(aelFloW / aelWSum) - 14;
+        /* a dive of the ring may lower his line, never lift it: compare with the undived y (ringFightAt's strike radius taken back out) */
+        const aelRy = Math.max(Ra.y, cy + (Ra.y - cy) / mix(1, 0.014 / 0.19, Ra.strike));
+        const aelLo = Math.min(aelRy, aelFloor), aelSm = aelLo - 11 * Math.log(Math.exp(-(aelRy - aelLo) / 11) + Math.exp(-(aelFloor - aelLo) / 11));
+        y = mix(y, aelSm, airT);
+        u = mix(u, Ra.u, airT);
+      }
+      return { u, y };
+    };
     if (ret > 0) mdAmt = 0;
 
     const cWar = smooth(clamp((cadL - 0.56) / 0.20, 0, 1));
     const cMortal = clamp(cadL / 0.12, 0, 1) * (1 - cWar);
-    const teach = Math.sin(Math.PI * clamp((cadL - 0.12) / 0.36, 0, 1));
+    const teach = teachAt(cadL);
     const pact = smooth(clamp((cadL - 0.36) / 0.14, 0, 1)) * (1 - smooth(clamp((cadL - 0.82) / 0.16, 0, 1)));
     const pactHit = cadL > 0.56 && cadL < 0.70 ? Math.sin(Math.PI * (cadL - 0.56) / 0.14) : 0;
     const aelWar = smooth(clamp((aelL - 0.54) / 0.22, 0, 1));
     const aelChild = clamp((aelL - 0.04) / 0.14, 0, 1) * (1 - aelWar);
     const bless = Math.sin(Math.PI * clamp((aelL - 0.20) / 0.52, 0, 1));
+    /* ael-m3: once the blessing has reached him (and he has faded in) he casts: stream out, wrap climbing the child, the child stands */
+    const aelHeal = Math.sin(Math.PI * clamp((aelL - 0.52) / 0.26, 0, 1));
+    const aelCure = smooth(clamp((aelL - 0.62) / 0.08, 0, 1));
     const vCure = smooth(clamp((velL - 0.58) / 0.20, 0, 1));
     const vTaint = clamp((velL - 0.04) / 0.16, 0, 1) * (1 - vCure);
     const vHelp = Math.sin(Math.PI * clamp((velL - 0.34) / 0.40, 0, 1));
@@ -260,16 +349,99 @@
     /* his walk outruns the eased camera and left him past the right edge;
        the live camera holds him inside 0.86 of the frame (zoom-aware),
        so he only slows, then lands on the same mark */
-    if (G.beat === idxOf("fifth")) cU = Math.min(cU, G.cam + 0.36 / Math.max(1, G.zoom || 1));
     let cAmt = cWar;
-    let aelU = mix(MAIN_U - 0.32, NEST_U - 0.20, walkK);
+    /* r14a: Cadmus travels with weight. Everything below is a closed form of the time tl (seconds from the
+       fifth beat's start; the fall beat follows at tl = fifth dur): the march (set-off dip, steps with a push
+       surge, a soft stop and settle), the takeoff crouch, the descent and the landing dip. Y is in h, down positive. */
+    const hCp = 0.13 * G.H, FD = G.BEATS[idxOf("fifth")].dur, FALLD = G.BEATS[idxOf("fall")].dur;
+    const CU0 = MAIN_U - 0.24, CU1 = NEST_U - 0.03, TW = 0.34 * FD, LAND = 0.98 * FALLD, RETD = G.BEATS[idxOf("return")].dur;
+    const pxU = (G.sx(1) - G.sx(0)) || 1;
+    const spring = (t) => t <= 0 ? 0 : Math.pow(t / 0.3, 2) * Math.exp(2 * (1 - t / 0.3));
+    const bump = (x, w) => { const s = Math.sin(Math.PI * clamp(x / w, 0, 1)); return s * s; };
+    const marchP = (x) => {
+      const t0 = 0.14, TT = TW - t0, ra = 0.55, rb = 0.7, vc = 1 / (TT - ra / 2 - rb / 2), xx = x - t0;
+      const q = (s) => s * s * s - s * s * s * s / 2;
+      if (xx <= 0) return 0;
+      if (xx < ra) return vc * ra * q(xx / ra);
+      if (xx < TT - rb) return vc * (ra / 2 + xx - ra);
+      return xx >= TT ? 1 : 1 - vc * rb * q((TT - xx) / rb);
+    };
+    const cadAt = (tl) => {
+      const o = { u: CU1, y: 0, lift: 0 };
+      /* r14h: he flies. lift is the hem's height above the ground in h (up positive), without the float (F.cadFlo, drawn in the figure, every beat):
+         a dip then a rise as he gathers speed, a drift past the mark and a damped settle (0.3 s) at each stop. No steps, no foot phase */
+      const DIP = 0.025;
+      if (tl < FD) {
+        const x = Math.max(0, tl), P = marchP(x), e = 0.02, x0 = Math.max(0, x - e);
+        const vn = (marchP(x + e) - marchP(x0)) / (x + e - x0) * ((TW - 0.14) - 0.275 - 0.35);
+        o.u = mix(CU0, CU1, P) + 0.02 * hCp / pxU * spring(x - TW); o.y = mix(gy(0.14, CU0), gy(0.06, CU1), smooth(P));
+        o.lift = 0.015 * vn - DIP * bump(x - 0.04, 0.2) - 0.01 * spring(x - TW);
+        /* soft hold at the camera's edge: slow into it, not a hard clamp */
+        if (G.beat === idxOf("fifth")) { const lim = G.cam + 0.36 / Math.max(1, G.zoom || 1), s0 = lim - 0.2, d = o.u - s0; if (d > 0) o.u = s0 + 0.2 * Math.tanh(d / 0.2); }
+        return o;
+      }
+      const ft = tl - FD, fl = ft / FALLD, upc = smooth(clamp(fl / 0.22, 0, 1)), air = upc * (1 - smooth(clamp((fl - 0.80) / 0.18, 0, 1)));
+      const Rc = ringFightAt(1, Math.min(1, fl), ou, oy, 1);
+      o.u = mix(CU1, Rc.u, air); o.y = mix(gy(0.06, CU1), skyY(Rc.u, Rc.y), air);
+      /* takeoff: the same dip then rise as at the set-off; the return after the fight settles on the same spring */
+      o.lift = -0.008 * bump(ft, 0.3) - 0.015 * spring(ft - LAND);
+      /* the hood stays on screen: a soft floor under the float's top (hood 1.446 h), 0.03 H under the frame's edge at the fall's zoom (closed form, plus the drawn zoom's lag and strike kick) */
+      const z = Math.max(1, mix(1.10, 1.00, smooth(fl))) + 0.015, lim = G.H * (0.5 - 0.47 / z), Fl = window.GenFig.cadFlo;
+      const E = lim - (o.y - (o.lift + Fl.FB + Fl.FA + 1.446) * hCp), k = 0.05 * hCp;
+      o.cap = k * Math.log(1 + Math.exp(E / k)); o.y += o.cap;
+      /* return beat: the settle runs on, and he glides west */
+      if (ft > FALLD) {
+        const rl = clamp((ft - FALLD) / RETD, 0, 1), home = smooth(clamp(smooth(rl) / 0.85, 0, 1));
+        const ru0 = CU1, ru1 = CITY_U + 0.13;
+        o.u = mix(ru0, ru1, home); o.y = mix(gy(0.06, ru0), gy(0.10, ru1), home);
+        o.lift += 0.015 * Math.sin(Math.PI * home);
+      }
+      return o;
+    };
+    const cTl = G.beat === idxOf("fifth") ? fifthL * FD : G.beat === idxOf("fall") ? FD + fall * FALLD : G.beat === idxOf("return") ? FD + FALLD + G.local : null;
+    const c0 = cTl == null ? null : cadAt(cTl);
+    const cMove = cTl > FD + FALLD ? null : c0;
+    const cH = (tl) => { const c = cadAt(tl); return [c.u * pxU / hCp, (c.y - c.lift * hCp) / hCp]; };
+    const cMo = { lift: 0, cap: 0, lag: null, lagEnd: 0 };
+    if (c0) {
+      const x0 = c0.u * pxU / hCp, y0 = (c0.y - c0.lift * hCp) / hCp;
+      /* lag(dt): where he was dt seconds ago, from here, in h as [x, y]; from dt = lagEnd back it is the fifth beat's start */
+      cMo.lag = (dt) => { const [x, y] = cH(Math.max(0, cTl - dt)); return [x - x0, y - y0]; };
+      cMo.lagEnd = cTl;
+      cMo.lift = c0.lift;
+      cMo.cap = c0.cap || 0;
+    }
+    const aelP = aelAt(aelNow);
+    const aelU = aelP.u, aelY = aelP.y;
+    /* lag(dt): where he was dt seconds ago, from here, in h as [x, y]; from dt = lagEnd back it is the fifth beat's start */
+    const aMo = { lag: null, lagEnd: 0 };
+    if (aelTl != null) {
+      const hA = 0.07 * G.H, pxA = G.sx(1) - G.sx(0);
+      const x0 = aelU * pxA / hA, y0 = aelY / hA;
+      aMo.lag = (dt) => { const c = aelAt(Math.max(0, aelTl - dt)); return [c.u * pxA / hA - x0, c.y / hA - y0]; };
+      aMo.lagEnd = aelTl;
+    }
     let aelAmt = aelWar;
-    let vU = mix(MAIN_U - 0.17, NEST_U + 0.20, walkK);
+    /* vel30 (owner 12-18, 25% slower): her own, slower walk clock; 3.57 s becomes 4.76 s */
+    const vK = travelK(fifthL * 10.5, 0.45, 4.76, 0.7);
+    let vU = mix(MAIN_U - 0.17, NEST_U + 0.20, vK);
+    /* vel30 (owner 12-18, "shorter walk-in for Velindra only"): she outran the camera too and cast from
+       past the right edge (2.8-4.8 s); the live camera holds her inside 0.92 of the frame, right of
+       Cadmus's 0.86, so she slows, casts in view and lands on the same mark */
+    let vHeld = false, vFree = null;   /* her fifth-beat path before the camera cap: what her cloak's clock samples */
+    if (G.beat === idxOf("fifth")) {
+      /* vel34: soft width 0.008 u, so it never touches her cruise (the free path reaches the cap only in her ease-out, from about 4.0 s); vel31: a soft min (0.02 u) instead of a hard one, so she eases off the camera's hold onto her mark rather than
+         stopping dead; while it still holds her more than 0.004 u short of her path she has not arrived (no cast yet) */
+      const cap = G.cam + 0.42 / Math.max(1, G.zoom || 1), z = (cap - vU) / 0.008;
+      vFree = vU;
+      vU = cap - 0.008 * (z > 30 ? z : Math.log1p(Math.exp(z)));
+      vHeld = vFree - vU > 0.004;
+    }
     let vAmt = vCure;
     /* same terrain-bob fix as Mordrial above, for all three */
     let cY = mix(gy(0.14, MAIN_U - 0.24), gy(0.06, NEST_U - 0.03), walkK);
-    let aelY = mix(gy(0.02, MAIN_U - 0.32), gy(0.00, NEST_U - 0.20), walkK);
-    let vY = mix(gy(0.20, MAIN_U - 0.17), gy(0.22, NEST_U + 0.20), walkK);
+    if (cMove && G.beat === idxOf("fifth")) { cU = cMove.u; cY = cMove.y; }
+    let vY = mix(gy(0.20, MAIN_U - 0.17), gy(0.22, NEST_U + 0.20), vK);
     /* through the fight itself they hold their ground at the nest
        (cU/aelU/vU keep the "fifth" end value, since `fifth` is
        already at 1 by the time `fall` starts) instead of drifting
@@ -281,43 +453,41 @@
       fallStrikes[1] = Rc.strike * air;
       fallStrikes[2] = Ra.strike * air;
       fallStrikes[3] = Rv.strike * air;
-      const cY0 = cY, aelY0 = aelY, vY0 = vY, cU0 = cU;
-      /* Cadmus's fire footprints: the last footfalls (one per 0.28 s of the fall beat), sampled
-         from the same ring path, so no state is kept */
-      const dur = G.BEATS[idxOf("fall")].dur, tNow = fall * dur;
-      for (let k = Math.floor(tNow / 0.28), n = 0; n < 5 && k >= 0; n++, k--) {
-        const fk = k * 0.28 / dur, age = tNow - k * 0.28;
-        const airK = smooth(clamp(fk / 0.22, 0, 1)) * (1 - smooth(clamp((fk - 0.80) / 0.18, 0, 1)));
-        if (airK < 0.05 || age > 1.4) continue;
-        const Rk = ringFightAt(1, fk, ou, oy, 1);
-        cPrints.push({ u: mix(cU0, Rk.u, airK), y: mix(cY0, skyY(Rk.u, Rk.y), airK), age, side: k % 2 ? 1 : -1 });
-      }
+      const cY0 = cY, vY0 = vY, cU0 = cU;
       cY = mix(cY0, skyY(Rc.u, Rc.y), air);
       cU = mix(cU, Rc.u, air);
-      aelY = mix(aelY0, skyY(Ra.u, Ra.y), air);
-      aelU = mix(aelU, Ra.u, air);
+      if (cMove && fallBeat) { cU = cMove.u; cY = cMove.y; }
       vY = mix(vY0, skyY(Rv.u, Rv.y), air);
       vU = mix(vU, Rv.u, air);
+      vRing = { y: Rv.y, top: skyY(Rv.u, Infinity), k: 1 - up, air };
+      /* vel-anim-7d: she is hit at the fall beat's start; a closed-form recoil (decaying spring) pushes her back and up, gone by 0.9 s so the ring path takes over without a pop.
+         vel32: an impulse, critically damped ((t/0.135) e^(1 - t/0.135)): offset 0 on the cut, knocked away from Obrokxus first (peak 0.07 u at 0.135 s), then eased back with no overshoot.
+         cos put the full push on the cut (the clip only showed her sliding toward him); a sin spring overshot and whipped her back toward him at about 40 px a frame */
+      if (fallBeat) {
+        const th = fall * G.BEATS[idxOf("fall")].dur, rw = 1 - smooth(clamp((th - 0.6) / 0.3, 0, 1)), rc = (th / 0.135) * Math.exp(1 - th / 0.135) * rw;
+        vHitT = th; vU += 0.07 * rc * (vU >= ou ? 1 : -1); vY -= 0.012 * G.H * rc;
+        vHit = -0.22 * (th / 0.2) * Math.exp(1 - th / 0.2) * rw; /* vel33: critically damped, peak 0.22 rad at 0.2 s */
+      }
     }
     if (ret > 0) {
       /* victory won, they walk west into the city they are about
          to disappear into */
       const home = smooth(clamp(ret / 0.85, 0, 1));
+      /* vel34: one steady trip (ease in, cruise, ease out), not surges; the real clock (linear), since `ret` is itself eased */
+      const homeV = travelK(linear("return") * 7.6, 0, 6.46, 0.7);
       const fadeHome = mix(1, 0.10, clamp((ret - 0.45) / 0.55, 0, 1));
-      const cU0 = NEST_U - 0.03, aelU0 = NEST_U - 0.20, vU0 = NEST_U + 0.20;   /* the fifth beat's end marks (r2) */
+      const cU0 = NEST_U - 0.03, vU0 = NEST_U + 0.20;   /* the fifth beat's end marks (r2) */
       cU = mix(cU0, CITY_U + 0.13, home);
-      aelU = mix(aelU0, CITY_U + 0.34, home);
-      vU = mix(vU0, CITY_U - 0.08, home);
+      vU = mix(vU0, CITY_U - 0.08, homeV);
       cY = mix(gy(0.06, cU0), gy(0.10, CITY_U + 0.13), home);
-      aelY = mix(gy(0.00, aelU0), gy(0.02, CITY_U + 0.34), home);
-      vY = mix(gy(0.22, vU0), gy(0.20, CITY_U - 0.08), home);
+      vY = mix(gy(0.22, vU0), gy(0.20, CITY_U - 0.08), homeV);
       cAmt *= fadeHome;
       aelAmt *= fadeHome;
       vAmt *= fadeHome;
     }
 
     const nestU = NEST_U;
-    const ritual = smooth(clamp((fifthL - 0.28) / 0.10, 0, 1)) * (1 - smooth(clamp((fifthL - 0.84) / 0.10, 0, 1)));
+    const ritual = ritualAt(fifthL);
     const drain = smooth(clamp((fifthL - 0.46) / 0.42, 0, 1));
     const nestAmt = fifthL > 0
       ? mix(0.25, 1, clamp(fifthL * 2.4, 0, 1)) * (1 - clamp((fifthL - 0.70) / 0.25, 0, 1))
@@ -328,17 +498,36 @@
     let hU = mix(nestU + 0.058, DUEL_U - 0.05, fallIn);
     let hY = mix(gy(-0.04, nestU + 0.058), gy(-0.06, DUEL_U - 0.05), fallIn);
     let hAmt = houndBorn;
+    let hGo = 0;   /* 1 while he lopes home, 0 at either end of the walk */
+    const hGU = hU, hGY = hY;   /* his ground spot, before the ring blend: where the attack's last bound lands */
+    let hGone = 0;   /* h flown on the way home, for the cloak's wave */
     if (fall > 0 && ret <= 0) {
       const Rh = ringFightAt(4, fall, ou, oy, 1);
       fallStrikes[4] = Rh.strike * air;
       hY = mix(hY, skyY(Rh.u, Rh.y), air);
       hU = mix(hU, Rh.u, air);
     }
+    let hCrouch = 0, hTrav = 0, hLopeX = 0, hWait = false;
     if (ret > 0) {
-      const homeH = smooth(clamp(ret / 0.85, 0, 1));
+      /* he stands, crouches, and springs: a short quadratic ease-in to a cruise (V of the walk a second), then eased back onto the slow curve, which ends it */
+      const tau = G.beat === idxOf("return") ? G.local : G.BEATS[idxOf("return")].dur;
+      const T0 = 1.10, ramp = 0.35, V = 0.22, k = 0.03, t0 = Math.max(0, tau - T0);
+      const base = smooth(clamp(ret / 0.85, 0, 1)), line = V * (t0 < ramp ? t0 * t0 / (2 * ramp) : t0 - ramp / 2);
+      const d = tau < 4 ? line - base : -1;
+      const homeH = tau < 2.4 || d >= k ? line : d <= -k ? base : base + (d + k) * (d + k) / (4 * k);
+      hCrouch = smooth(clamp((tau - 0.83) / 0.17, 0, 1)) * (1 - smooth(clamp((tau - 1.02) / 0.18, 0, 1)));
+      hWait = homeH === 0;
       hU = mix(DUEL_U - 0.05, CITY_U - 0.28, homeH);
       hY = mix(gy(-0.06, DUEL_U - 0.05), gy(-0.06, CITY_U - 0.28), homeH);
       hAmt = mix(1, 0.12, clamp((ret - 0.45) / 0.55, 0, 1));
+      /* e: h (0.10 G.H) to the nearer end of his walk */
+      const e = Math.min(Math.abs(hU - (DUEL_U - 0.05)), Math.abs(hU - (CITY_U - 0.28))) * G.W / (0.10 * G.H);
+      hGo = smooth(clamp(e / 0.6, 0, 1));
+      /* a whole number of cloak cycles over the walk, so neither end jumps */
+      const L = Math.abs(CITY_U - 0.28 - (DUEL_U - 0.05)) * G.W / (0.10 * G.H);
+      hGone = Math.max(1, Math.round(0.14 * L)) / 0.14 * homeH;
+      hTrav = L * homeH;
+      hLopeX = hTrav + 0.55 * 2.4;   /* so he sets off at lope phase 0.55: hinds under him, about to drive */
     }
 
     /* Eldrin, the fifth beat's mortal witness: he walks in and drops
@@ -389,8 +578,10 @@
     const walkingIn = inFifth && fifthL < 0.34;
     const mdWalk = inFour || walkingIn;
     const cWalk = walkingIn || inReturn;
-    const aelWalk = walkingIn || inReturn;
-    const vWalk = walkingIn || inReturn;
+    const aelWalk = (inFifth && fifthL < 0.302) || (inReturn && linear("return") < 0.7974);
+    const aelReady = !inFifth || fifthL >= 0.364;
+    const vArrive = (inFifth && (fifthL < 0.453 + 0.06 || vHeld)) || inReturn;
+    const vWalk = vArrive;
 
     let army = 0;
     if (war > 0) army = mix(0, 0.32, clamp(war, 0, 1));
@@ -422,21 +613,104 @@
       : fallBeat ? fall * fallDur : G.beat === idxOf("return") ? fallDur + G.local : null;
     const landAt = 0.98 * fallDur;
 
+    /* what drives Mordrial's cloak: formulas of beat time and path, nothing carried frame to frame */
+    const mdCloak = () => {
+      const STEP = 1 / 30, h = 0.117 * G.H;
+      const start = (id) => G.BEAT_START[idxOf(id)], dur = (id) => Math.max(0.001, G.BEATS[idxOf(id)].dur);
+      const at = (id, s) => clamp((s - start(id)) / dur(id), 0, 1);
+      const now = G.BEAT_START[G.beat] + G.local;
+      const feetAt = (s) => {
+        const p = at("fall", s), o = fallOrb(p, now - s);
+        return mdFeet(smooth(at("four", s)), at("fifth", s), p, o.ou, o.oy);
+      };
+
+      const T = now - start("fall");
+      let S = 0;
+      if (T > 0) {
+        const tau = T - 7.31;
+        if (T < 6.71) S = air;
+        else if (tau < 0) S = 1;
+        else if (tau < 0.45) S = 0.095 + 0.905 * Math.cos(Math.PI * tau / 0.45);
+        else if (tau < 1.1) S = -0.81 * (1 - smooth((tau - 0.45) / 0.65));
+      }
+
+      /* the topple (7.48 to 7.87 s): the cloth lags the turn, swings through once when he stops, still by 8.41 */
+      let turn = 0;
+      if (T > 7.48 && T < 8.41) { const q = T - 7.87; turn = q < 0 ? smooth((T - 7.48) / 0.39) : q < 0.26 ? 0.2 + 0.8 * Math.cos(Math.PI * q / 0.26) : -0.6 * (1 - smooth((q - 0.26) / 0.28)); }
+
+      let vx = 0, vy = 0;
+      if (T < 7.48) {
+        /* his speed over the last 0.27 s, weighted to the middle, so a strike's dive turns the hem over a few frames; it fades out by the knee buckle */
+        let a = feetAt(now);
+        [1, 2, 3, 4, 4, 3, 2, 1].forEach((w, k) => {
+          const b = feetAt(now - (k + 1) * STEP);
+          vx += w / 20 * clamp((G.sx(a.u) - G.sx(b.u)) / h / STEP, -3, 3);
+          vy += w / 20 * clamp((a.y - b.y) / h / STEP, -3, 3);
+          a = b;
+        });
+        const live = 1 - smooth(clamp((T - 7.31) / 0.17, 0, 1));
+        vx *= live; vy *= live;
+      }
+
+      let gone = 0;
+      const t0 = start("fifth"), t1 = Math.min(now, start("fall") + dur("fall"));
+      if (t1 > t0) {
+        let p = feetAt(t0), s0 = t0;
+        for (let k = 1; s0 < t1; k++) {
+          const s = Math.min(t0 + k * STEP, t1), q = feetAt(s);
+          gone += Math.min(Math.hypot(G.sx(q.u) - G.sx(p.u), q.y - p.y) / h, 3 * (s - s0));
+          p = q; s0 = s;
+        }
+      }
+
+      /* the same three tests as mdPose, at any time */
+      const casting = (s) => {
+        if (teachAt(at("cadmus", s)) > 0.1 || ritualAt(at("fifth", s)) > 0.1) return true;
+        const p = at("fall", s);
+        return p > 0 && mdFeet(0, 0, p, 0, 0).strike > 0.05;
+      };
+      /* when casting last became v, looking back 12 s at most; the edge is found by halving */
+      const turned = (s, v) => {
+        for (let k = 1; k <= 360; k++) {
+          if (casting(s - k * STEP) === v) continue;
+          let lo = s - k * STEP, hi = s - (k - 1) * STEP;
+          for (let i = 0; i < 20; i++) {
+            const m = (lo + hi) / 2;
+            if (casting(m) === v) hi = m; else lo = m;
+          }
+          return hi;
+        }
+        return null;
+      };
+      const rise = (age) => smooth(clamp(age / 0.5, 0, 1));
+      const on = casting(now), edge = turned(now, on);
+      let cast = on ? 1 : 0;
+      if (edge !== null) {
+        if (on) cast = rise(now - edge);
+        else {
+          const began = turned(edge - 1e-5, true);
+          cast = (began === null ? 1 : rise(edge - began)) * (1 - rise(now - edge));
+        }
+      }
+      return { S, cast, vx, vy, gone, turn };
+    };
+
     return {
-      fallT, landAt, air, cPrints,
-      ou, oy, oAmt, oFrom, oForm, oMorph, oHide, oAir, mu, my, mAmt, au, ay, aAmt,
-      mdU, mdY, mdAmt, mdFall, mdSlump, mdDark, cU, cY, cAmt, aelU, aelY, aelAmt, vU, vY, vAmt,
-      nestU, nestAmt, hU, hY, hAmt, army, civAmt, modern, corrupt, scar, mainRise,
+      md: mdAmt > 0.01 && !pathOnly ? mdCloak() : null,
+      fallT, landAt, air, cMo, aMo,
+      ouPin: DUEL_U + Math.sin(0.30 * 14) * 0.04, ou, oy, oAmt, oFrom, oForm, oMorph, oHide, oAir, mu, my, mAmt, au, ay, aAmt,
+      mdU, mdY, mdAmt, mdFall, mdSlump, mdDark, cU, cY, cAmt, aelU, aelY, aelAmt, vU, vY, vAmt, vHit, vHitT, vPath: vFree ?? vU, vRing,
+      nestU, nestAmt, hU, hY, hGU, hGY, hAmt, hGo, hGone, hCrouch, hTrav, hLopeX, hWait, army, civAmt, modern, corrupt, scar, mainRise,
       flee, fleeLin, war, stall, lock, four, fifth, fall, ret, et, etLin, born, dieM, godsOut,
       cad, ael, vel, mid, cadL, aelL, velL, fifthL, cMortal, teach, pact, pactHit,
-      aelChild, bless, vTaint, vHelp, vForge, ritual, drain, hBorn: houndBorn,
+      aelChild, aelHeal, aelCure, bless, vTaint, vHelp, vForge, ritual, drain, hBorn: houndBorn,
       fightW: war > 0 ? 0 : F.w, strikeM: F.strikeM, strikeA: F.strikeA,
       cycM: F.cycM, cycA: F.cycA,
       etCyc: et > 0 ? escapeAt(etLin).cyc : 0, etCw: et > 0 ? escapeAt(etLin).cw : 0,
       fallStrikes, etStrike: et > 0 ? escapeAt(etLin).strike : 0, etSearch: et > 0 ? escapeAt(etLin).search : 0,
       fallBeat, etBeat, lashM, elU, elDrop, elAmt, elY,
       oFace, mFace, aFace, mdFace, cFace, aelFace, vFace, hFace,
-      mdWalk, cWalk, aelWalk, vWalk,
+      mdWalk, cWalk, aelWalk, aelReady, vWalk, vArrive,
     };
   }
 

@@ -404,8 +404,8 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 | `genesis-births.js` | Births out of the chunks | `window.GenBirths` (`on draw warm turn pose bounds TABLE`) |
 | `genesis-attire.js` | the attire kit (plan phase 7) | `window.GenAttire` |
 | `genesis-figures.js` | flat silhouette cast | `window.GenFig` |
-| `genesis-flight.js` | the warlocks' flying styles in the ring fight: Mordrial's wraith tail, Cadmus's burning footprints, Aelius's feathered wings, Velindra's iron engine with blade ribs, jets and red lightning | `window.GenFlight` |
-| `genesis-titans.js` | adds `drawTitan` (`"rex"`: stand/lunge/grapple/fall, `cool`; `"obrokxus"` = his first form, the blob: stand/lunge/climb/flee; `"centihorse"`/`"worm"` dispatch to genesis-obrok.js) and `drawHound` | extends `window.GenFig` |
+| `genesis-flight.js` | flying style in the ring fight: Aelius's fire kit (`palmFlame`, `healStream`, `healWrap`); Mordrial's, Cadmus's and Velindra's moving cloaks are in genesis-figures | `window.GenFlight` |
+| `genesis-titans.js` | adds `drawTitan` (`"rex"`: stand/lunge/grapple/fall, `cool`; `"obrokxus"` = his first form, the blob: stand/lunge/climb/flee; `"centihorse"`/`"worm"` dispatch to genesis-obrok.js) and `drawHound` (options below) | extends `window.GenFig` |
 | `genesis-duo.js` | Rex Immotus (stone blocks) and Obrokxus form 1 (centipede), drawn by `genesis-rexout.js` | `GenDuo.drawRex`, `rexPlates`, `drawRexFingers`, `rexAnchors`, `rexJoints`, `drawObrok1` |
 | `genesis-voidforms.js` | Void Rex and Obrokxus (bullets) | `GenVoidForms` (exports: see bullets below; `growK(t0, t1, t)` is the pulsed 0..1 growth) |
 | `genesis-obrok.js` | Obrokxus's later forms | extends `window.GenFig` |
@@ -420,11 +420,14 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 | `genesis-rex.js` | Rex chase, fight and the ending | `window.GenRex` |
 | `genesis-valkhar.js` | Valkhar scene beats gods..stalemate inside Rex (rough): five gods from the left, form 2 right, battle, wall + city + meat land, war and stalemate figures, form 2 breaks, form 3 beams out | `window.GenValkhar` |
 | `genesis-depths.js` | `drawDepths`: rock, ribs, stalactites, the pocket, Obrokxus in Rex's grip, three gods (almur, maelu, ulden) striking him (deep and slip; no army, D38), the year counter | `window.GenDepths` |
-| `genesis-saga-state.js` | `sagaAt` | extends `window.GenSaga` |
+| `genesis-saga-state.js` | `sagaAt`; `aMo` (Aelius's `lag`) | extends `window.GenSaga` |
 | `genesis-ritual.js` | the warlock births and the Hound's ritual | `window.GenRitual` |
-| `genesis-saga.js` | The saga painter and live world | extends `window.GenSaga` |
+| `genesis-saga.js` | The saga painter and live world; passes `lag` | extends `window.GenSaga` |
 | `genesis.js` | Cutscene conductor: DOM, transport (`play`, `playScene` = `playSegment`, `segmentSeen`, `skip`, `seek`, `seaming`); full play veil-fades at each scene seam, camera, draw; `warm` pre-paints beat starts offscreen | `window.Genesis` |
 
+- `genesis-titans.js`: `drawHound` options `pose, aim, vx, vy, gone, bend, shake, shakeLag, whip, shakeLag2, idle, lope`; `F.houndMouth(..., shake)`; `F.houndSole`, `F.houndPlant`, `F.houndReach`, `F.houndGait` (the air gallop only), `F.houndLope` (the gallop home).
+  - `F.houndMix` (blends two poses), `F.hdWind` (strength of the cloak and tail wind, 1 = full); `GenSaga.houndDbg` and `GenSaga.birthDbg` hold debug numbers, set in `genesis-saga.js`.
+  - `F.houndNum` (`sole`, `rump`, `sil`, `spineLen`, `root`, `strip`, `rear`, `hemTrail`, `hemLift`, `hood`, `idle`, `nape`); `sil`, `strip`, `rear`, `hemTrail`, `hemLift`, `hood`, `idle` and `nape` only while `F.houndWant` is set. Likewise `F.velDbg` needs `F.velWant`, `F.cadNum` `F.cadWant`, `aelDump` `F.aelWant` (cshot sets them).
 - `genesis-state.js`: beat `shed` sits after `burst` (the void Rex's change); its caption and `duel`'s sit in a right column (`css/bridge.css`, `.genesis-copy` by `data-beat`).
 - `genesis-voidforms.js` exports: `drawPlateBreak`, `plateRevealClip`, `drawRexVoid`, `rexVoidPolys`, `rexVoidTable`, `rexVoidAnchors`, `drawRexChange`, `drawRexRubble`, `rexChangeAnchor`, `growK`, `drawObrokVoid`, `voidErodeClip`, `drawVoidErode`, `rexErodeParts`, `VPOSE`.
 - `growK(t0, t1, t)`: pulsed 0..1 (three heaves); `o.g0` makes `drawRexChange` swell womb size to full.
@@ -464,7 +467,8 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 - `genesis-state.js`: `G.GOD_H` (0.16) is the gods' height as a fraction of the screen; `G.SERUS_SCALE` (2.0) is Serus's size multiple in the birth walk
 - `genesis-state.js`: `G.STRIKE_S0` (0.29) and `G.strikePulse(c)` are the gods' shared strike shape in deep and slip (act about 1.5 s of the 3.70 s cycle); `genesis-gods.js` `strikeOf` inverts `STRIKE_CA` from it
 - `genesis-tier3.js`: the Brim, Comb, Lintel and Arc as flat near-background shapes cut by the top edge, screen-fixed (undoes zoom and shake), `POSE` per beat with held-step motion `mv` (drift, lurch, enter, fade, pass, level; plan phase 17), `offset(k)` gives a being's current offset,
-- `genesis-giants.js`: A, B and C cross one by one, each a rigid turn and shift (never a scale), rolling or tipping as it leaves; owner sketch sheet mapped to the screen, behind the bridge, screen-fixed; dark TIER3 tones; drawn in the explosion (in at tb 0.95, 1.25, 1.55 s; out from 2.1, 2.45, 2.8 s).
+- `genesis-giants.js`: A, B and C cross one by one, each a rigid turn and shift (never a scale), rolling or tipping as it leaves
+- `genesis-giants.js`: owner sketch sheet mapped to the screen, behind the bridge, screen-fixed; dark TIER3 tones; drawn in the explosion (in at tb 0.95, 1.25, 1.55 s; out from 2.1, 2.45, 2.8 s).
 - `genesis-giants.js`: `loom` brings C back in the matter beat to kill a rock titan.
 - `genesis-tier3.js`: `tines(k)` the comb's tine screen xs while it acts (plan phase 18), caption-box t1 clip, haze bands; `pocket(x, y)` makes far lights and motes skip round them; drawn right after `fillBg`
 - `genesis-void.js`: `fillBg`, `drawMotes`, `drawChaos` (the far realms: parallax dark blobs + far lights), `drawPoint` (pressure rings, mind specks, cracks), `drawOpening` (its rings and flakes, drawn over the burst's wash),
@@ -489,8 +493,14 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 - `genesis-oldkin.js`: every east-goer (tower bundle slab comb chime mound swarmling prism bloom veil needle knot) switches `<kind>Bare`/`<kind>Dressed` on `O.dressNow`, each Dressed a new body with its clothes per D28), registered into `GenOld.PAINT`
 - `genesis-attire.js`: flat garment painters registered by `reg(piece, kind, spec)` and drawn with `draw(ctx, piece, x, y, s, opt)` (unit coords, `fit` tailored/found, `sq`, `dir`, `seed`, `snow`;
 - `genesis-attire.js`: `weather {w,g,t,frost}` shears pieces about the anchor and defaults `snow`, set by `GenOld.windAt`), lit from the left in three flat bands, cached to offscreen canvases; `sheet(ctx, w, h, piece)` review sheet; worn by the dressed east-goers from `dress` on
-- `genesis-figures.js`: `drawGod` (crowns: bars/rings/orbit/clock/petals/spikes), `drawWarlock` (returns the cast point: staff gem, Aelius's hands, Cadmus's lead palm; a style's `shape` picks its silhouette from `GenFig.WARLOCK_LOOKS`), `drawTroop`, `drawMortal` + shared `fillPoly shadedPoly quad withTilt`;
+- `genesis-figures.js`: `drawGod` (crowns: bars/rings/orbit/clock/petals/spikes), `drawWarlock` (returns the cast point: staff gem, Aelius's hands, Cadmus's lead palm; a style's `shape` picks its silhouette from `GenFig.WARLOCK_LOOKS`);
+- `genesis-figures.js`: `drawTroop`, `drawMortal` + shared `fillPoly shadedPoly quad withTilt`;
+- `genesis-figures.js`: `drawWarlock` option `md` `{S cast vx vy gone turn}` drives Mordrial's cloak and hood; `wind` 0..1 stands in for `S` when it is left out;
+- `genesis-figures.js`: `drawWarlock` returns `ae` (Aelius's open-hands amount, 0 to 1, that grows the ritual streams) and `px, py` (near palm); option `wu` (world u: his speed comes from it, so a camera pan never leans his body; a move over 1.5 h in one frame is a cut that resets his memories)
+- `genesis-figures.js`: Aelius's cloak and hood (`folds.hood`, `AEL_HOOD`) carry no cloth state: `cloakWave(look.folds, o)` draws them from the clock and options `lag(dt)` (his offset `dt` s ago, in h) and `lagEnd`
 - `genesis-figures.js`: `drawGod` dispatches to `GenFig.GOD_PAINT[o.kind]` when set (genesis-gods.js), the robed figure is the fallback
+- `genesis-figures.js`: in `drawWarlock` a look's `hover` = the float's height, `trail` = the hem's lag behind it, both scaled by `o.float` (default 1, 0 = off)
+- `genesis-figures.js`: Mordrial's cloak state is `GenFig.wkMem.md` (for `cshot.py --dump`): `x y bxr fxr wxf`, `fy` the float's offset, `tl` the hem's lift
 - `genesis-obrok.js`: `drawCentihorse` (the centipede horse from flee through fall, flying: the 18 legs row through the air like oars (extended on the backward power stroke, folded on the recovery, wave head to tail), stand/run/lunge,
 - `genesis-obrok.js`: `o.air` spreads the stroke wide) and `drawWorm` (the floating worm at the end of fall and in eternity, `o.speed`); `obrokEye(kind, x, y, h, o)` = where each form's eye is, which every beam aims at
 - `genesis-gods.js`: `almur` (cobra on a throne), `maelu` (crane with huge white wings), `ulden` (empty dark hood, owl eyes, beard on a thread), `orochronus` (Serus, a black serpent dragon);
@@ -507,10 +517,14 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 - `genesis-rex.js`: `chaseAt chaseFightAt ringFightAt`, the ending `escapeAt escapeDrift escapeCam escapeCamLead` (the worm gets away west, Almur follows alone), `drawRexLand` (hot rock cooling to slate, fissures), `drawRexHole`, `drawRexGrip`, `drawBuried` (the eye in the ground),
 - `genesis-rex.js`: `drawGodsBirth` (five gods walk west inside the land to the deck, each with a chip of Rex)
 - `genesis-saga-state.js`: every saga quantity for the frame (feet via `GenMain.surfYAt`, the warlock births `cMortal teach pact aelChild bless vTaint vHelp vForge`, the Hound's ritual `ritual drain hBorn`, Mordrial's fall/dark, Obrokxus's lash and sinking,
-- `genesis-saga-state.js`: his forms `oFrom oForm oMorph` (blob → centihorse in flee, centihorse → worm late in fall), `oHide` (buried on the mainland) and `oAir`, Eldrin, facing and walk flags, `fallBeat/etBeat`, `modern` (the city's rise to towers over return + early eternity))
-- `genesis-ritual.js`: `target(S)`, `drawUnder` (Cadmus's pact rift with Almur's gold seal, Aelius as a child in Maelu's light, Velindra tainted, then the drain: Obrokxus's brood (abominations, `BROOD`), souls, corrupted magic and spire shards pulled into the Hound),
-- `genesis-ritual.js`: `drawOver` (teaching/pact/blessing/help beams, Velindra's blades, the four ritual beams, latched flashes)
+- `genesis-saga-state.js`: the Hound's walk home `hGo`, `hGone`; its wait, crouch and take-off `hWait hCrouch hTrav hLopeX`,
+- `genesis-saga-state.js`: his forms `oFrom oForm oMorph` (blob → centihorse in flee, centihorse → worm late in fall), `oHide` (buried on the mainland) and `oAir`, Eldrin, facing and walk flags, `hGU/hGY`, `fallBeat/etBeat`, `modern` (the city's rise to towers over return + early eternity))
+- `genesis-saga-state.js`: `ouPin`, where Obrokxus is pinned x-wise while the Hound bites him (his `ou` at fall 0.30); the attack is staged in `genesis-saga.js`.
+- `genesis-saga-state.js`: Aelius's `aelReady` (landed and settled in `fifth`, may cast), `aelU` (own even-speed path, not `walkK`/`home`), `aelHeal aelCure`;
+- `genesis-ritual.js`: `target(S)`, `drawUnder` (Cadmus's pact rift with Almur's gold seal, Velindra tainted, then the drain: Obrokxus's brood (abominations, `BROOD`), souls, corrupted magic and spire shards pulled into the Hound),
+- `genesis-ritual.js`: `drawOver` (teaching/pact/blessing/help beams, Velindra's blades, three ritual beams plus Aelius's heal streams scaled by `ae`, the healed child, latched flashes)
 - `genesis-saga.js`: `drawSaga` (ground/city/nest via GenMain, armies via GenArmies, `GenRitual.drawUnder`/`drawOver`, the cast as figures, Obrokxus's two-form cross-fade clipped to the ground while `oHide`, beams from hands/gems, Mordrial's death, clashes), `drawLiveWorld`;
+- `genesis-saga.js`: `drawSaga` casts Aelius on `S.aelReady`, passes `wu: S.aelU`, and heals the struck one in `fall`;
 - `genesis-saga.js`: `O_SCALE` sizes Obrokxus's forms 1 / ½ / ¼ (`hOf`), each drawn on the same body centre
 - `genesis-giants.js`: `loom(ctx,W,H,ts)` is the killer giant C, back at secs("break") 3.85 to 5.85 s; `drawD(ctx,x,footY,scale)` is the fourth giant D, the survivor titan's (rings) body, a cached sprite D_W x D_H = 900 x 1000 design units, called from GenRockTitans (`bigD`).
 - `genesis-rocktitans.js`: `bigD(ctx)` draws giant D in the giants' layer; `SURVIVOR` (not exported) is the titan index that becomes D; D rises from behind the bridge as the Hollow breaks away (`HOLLOW_BREAK`, ring pieces first) and sinks back behind it; no small leftover copy.
@@ -597,7 +611,8 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/gframes.py` | Tiles genesis beat frames for review into `snapshots/frames/<run>/<beat>.png`; imports `tools/snap.py` |
 | `tools/gwebm.py` | Records a real-time webm of genesis beats: `py -3 tools/gwebm.py <out_dir> <first_beat> [<last_beat>] [--size 1280x720]`; writes `<out_dir>/genesis-<first>[-<last>].webm` (opens with the loading gate), exits 1 on a console error |
 | `tools/voidsheet.py` | Void forms sketch sheet: `<out_dir> [--webm]` writes `voidforms.png` (womb vs void forms, a 16:9 mock, the chaos change row), `voidposes.png` (void Rex, 19 poses), `rex-change.png`, `obrok-void-x8.png`; `--webm` records `obrok-change.webm` and `rex-change.webm` |
-| `tools/cshot.py` | One cutscene round capture by arguments: frame sheet, closeup, data dump and webm into `snapshots/cshot/<scene>/r<round>/`; `--fig <name>` draws one warlock alone (poses, `--pair`, `--thin 4`, no cutscene); imports `tools/snap.py` |
+| `tools/cshot.py` | Cutscene round capture into `snapshots/cshot/<scene>/r<round>/` (sheet, closeup, data, webm); `--fig <name>` one warlock (`--pair`, `--thin 4`, `--anim body`); `--rebox`, `--sheet <name> --row` pair sheets; `--follow`/`--pair-clip` crop on Velindra; imports `tools/snap.py` |
+| `tools/pairvid.py` | Before/after clip from two `cshot.py` rounds' `frames/`: same crop (`--box --scale`, `--auto <data.json,..>`, `--follow w,h,s` with it: a close crop on his head), labelled strip, `--frames a,b;c,d`; writes webm or mp4 and `_mid.png` |
 | `tools/rexsheet.py` | Rex pose sheet: `<run> [--mix a,b] [--venom N] [--cool N]` draws every pose of `genesis-duo.js` to `snapshots/rexsheet/<run>/poses.png` and prints limb bone-length ratios to `stand` plus `MAX LENGTH DEVIATION` |
 | `tools/banner-lab.html` | Banner lab page (`py -3 serve.py`, `/tools/banner-lab.html`): loads `js/site/shapes.js`, `js/site/banner.js` and `banner-lab.js`; dark tool page; `?sheet=N&seed=S[&set=k:v,..]` renders only the sheet onto `#cv` |
 | `tools/banner-lab.js` | `window.BannerLab`: a control and lock per `Banner.schema` key, seed, Plate/Tab presets, sheet of seeded variants, PNG export at 2x/4x, state in URL hash |
@@ -775,7 +790,7 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 - Shared workflow (synced with the owner's other projects): synced paths and hashes in `.claude/workflow.lock`; the shared rules are `.claude/rules/workflow.md`; `session-start.py` `workflow_sync_lines` prints `WORKFLOW SYNC:` on drift;
 - Shared workflow (synced with the owner's other projects): the project's half (never synced) is `.claude/project/`: `modes/<mode>.md` (printed after the shared mode file), `playbook.md`, `implementer.md`, `reviewer.md`,
 - `.claude/project/cutscene.md`: rules for a cutscene round (scene ledger, rough pass first, pictures in the real scene, `tools/cshot.py`, landing per approved beat); project-only. `sub-chat.md`, `verify.md` and `coordinator.md` point to it.
-- Cutscene ledgers: `.claude/cutscene/<scene>.md` (`rex.md`, `valkhar.md`).
+- Cutscene ledgers: `.claude/cutscene/<scene>.md` (`rex.md`, `valkhar.md`). `cutscene/cloak-wave-howto.md`: how to draw a waving warlock cloak (from Cadmus).
 - `.claude/rules/game-pages.md`: shared game-page rules (generator, components, tokens, red, diagrams, stage toys); `.claude/rules/game-pages/<slug>.md` (four: sector-zero, voidscape, conclusus, heavylight): each page's figures, red details, kept-off copy, stage, owner quotes
 - `.claude/project/cadmus-method.md`: how Cadmus was drawn (style points, method, what the owner rejected), for the Mordrial and Velindra chats; project-only
 - `.claude/project/gp-spec.md`: the spec template the game-page chats copy (worktree line, Read first, fixed Acceptance, fault checklist); project-only

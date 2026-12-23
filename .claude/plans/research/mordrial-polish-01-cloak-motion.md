@@ -1,0 +1,67 @@
+# Mordrial polish 01: how his cloak should move
+
+Honest scope note. The web has little written down on how Hyper Light Drifter, Journey, Sky, Gris, Ori, Blasphemous or Dead Cells move cloth. I searched for each and found no developer source for the cloth itself, except Journey in one line. So the Numbers below are partly sourced (marked S) and partly my own rules of thumb to tune by eye (marked J, for judgement). I could not open the two closeup PNGs (the file guard blocks images). I worked from the ledger text: one hanging piece, straight sides, two crisp corners, front corner lowest, leaning back by B = 0.35 + 0.65 wind.
+
+## Sources (link, what we take)
+
+- [Follow through and overlapping action, Wikipedia](https://en.wikipedia.org/wiki/Follow_through_and_overlapping_action): the loose part keeps going after the body stops (a "moving hold"); looser, softer parts lag more. We take the vocabulary and the moving hold.
+- [Toon Boom, follow-through lesson](https://learn.toonboom.com/modules/animation-principles/topic/follow-through-principle): feet stop first, then the cape runs on to its limit and stops. We take the order: body, then shoulder, then hem.
+- [Animation Mentor blog](https://www.animationmentor.com/?p=4645): weight sets the lag: heavier trails farther, lighter stops quicker; finish the body first, because drag needs a force to act on. We take: animate the body, then derive the cloak from it, never the reverse.
+- [Fiveable, overlap study guide](https://library.fiveable.me/2d-animation/unit-7/creating-natural-movement-follow/study-guide/5R2G5jvORYbtEA1l): light, flexible cloth shows more follow-through; ease slows toward the end. We take: ease the settle.
+- [Rebusfarm, follow-through](https://rebusfarm.net/blog/follow-through-and-overlapping-action-the-animation-principle-that-prevents-stiff-motion): in hand-drawn 2D, overlap is made by offsetting each part's start frame. We take: a per-section delay is the whole trick.
+- [Corrupted Castle devlog, cloaks and capes](https://trweening.itch.io/corrupted-castle/devlog/971940/devlog-2-cloaks-and-capes): lists the four routes (engine sim, exported sim, sim plus follow rig, ribbon chain); the author rejected real sim because it looked too smooth against stepped animation. We take: the cloak must share the figure's motion language, and a short chain of about 10 joints per ribbon was enough in 3D, so a handful is plenty for us.
+- [Spine physics constraints](https://esotericsoftware.com/spine-physics-constraints): the same knobs we need: inertia (how much body motion is passed on), strength (pull back to rest), damping (kills big swings more than small), mass, constant wind, mix (blend on or off by state). Forces run at a fixed step (usually 30 to 60 per second); low rates look jumpy and unstable. We take the knob set and the fixed step.
+- [Puddle Knights capes, Game Developer](https://gamedeveloper.com/programming/how-we-animated-snake-like-capes-in-puddle-knights): cape as a curve, mesh deformed on the CPU each frame, work shared between vertices that share a position. We take: a few control points, not per-vertex cloth.
+- [CGW on Journey](https://www.cgw.com/Publications/CGW/2012/Volume-35-Issue-4-June-July-2012/Mysterious-Journey.aspx): the team did not bake the cloth in Maya; it reacts live when the wind rises. We take: wind is an input, not a clip.
+- [Flag flutter, arXiv 2602.06237](https://arxiv.org/html/2602.06237v1): flutter frequency rises about in line with wind speed over length (f about St times U over L, St roughly 0.1 to 1 and near constant for one shape). We take: faster flight gives a faster, smaller wobble; a longer cloak gives a slower one.
+- [Gris, Destructoid](https://www.destructoid.com/gris-beauty-isnt-just-skin-deep/) and [MCV](https://www.mcvuk.com/development/50-shades-of-gris-how-nomada-studio-created-a-game-that-evolves-visually-not-only-mechanically): the dress changes shape by state (block, lift, caught by wind) and is hand-drawn. We take: states are shapes, not just wobble.
+- Not found: any written breakdown for Hyper Light Drifter, Sky, Hollow Knight (cape), Ori, Blasphemous, Dead Cells. Treat them as things to watch on video, not as sources.
+
+## Directions (genuinely different)
+
+1. **Hinged slab (one spring).** Precedent: Spine-style single physics bone. The whole cloak is one quad hinged at the shoulders. One damped spring gives a lean angle from body acceleration plus wind. The hem corners shift sideways by the lean times length; the sides stay straight, the corners stay crisp, and the polygon keeps its shape. On him: a heavy cloth that swings back and returns, like a pendulum. Cheapest, safest, but alone it reads stiff (the "plank" the owner already rejected) unless the hem edge also gets a little life.
+2. **Short chain of panels (2 to 3 hinged sections).** Precedent: Corrupted Castle's ribbon joints, Spine bone chains. Shoulder, mid and hem points each follow the one above with more lag. The sides become a gentle polyline (a soft bend, never a ripple), the two bottom corners stay hard. On him: the shoulder leads, the hem trails and catches up; in a turn the hem swings through after the body. This is where the "looks good" comes from. Best fit for flat polygons.
+3. **Held pose cycle (hand-keyed, 3 to 5 poses).** Precedent: Corrupted Castle's stepped cloaks, hand-drawn Gris and Hollow Knight style. A few authored hem shapes (lean 0, lean 1, a kick, a settle), each held a few ticks. On him: reads as drawn and deliberate, same as the stepped look of the flat shapes. Zero physics, perfectly predictable, but needs a pose set per situation and blends badly with speed changes.
+4. **Hem wave with fold notches (travelling sine).** Precedent: the flag and scarf look in Journey and Sky. A wave runs from shoulder to hem along the front edge, and two or three flat notch shapes show folds. On him: the most alive, but the one that most risks the flag or jelly read. Use only as a small add-on to 2, only in the hem third, only in strong wind.
+
+My pick, for the plan to test: 2 as the base, a touch of 4 only at the hem in flight and a gust, and 3's idea (authored shapes per state) for fall, lying and casting.
+
+## Numbers (S = sourced, J = my starting values, tune by eye)
+
+- Lag order (S, principle): body stops, then shoulder, then mid, then hem, each later than the one above. J: lag from shoulder to hem 0.10 to 0.25 s in idle, 0.06 to 0.15 s in fast flight (high wind keeps the cloth taut, so it follows tighter). Two sections give lags near 0.08 and 0.18 s.
+- Idle period (J): one slow lean cycle of 3 to 5 s; do not loop a single sine. Sum two incommensurate periods (for example 3.1 s and 4.7 s plus a small 1.3 s term at one fifth the weight) so it never visibly repeats.
+- Gusts and lulls (J): breeze base about 0.35 of full; a gust lifts to 0.6 to 0.8 over about 0.6 to 1.0 s (fast rise) and falls back over 2 to 3 s (slow fall). Gap between gusts 4 to 9 s, irregular. Fast rise and slow settle is the shape that reads as wind.
+- Amplitude against size (J): the hem should travel 8 to 15 percent of the cloak length at idle, 20 to 30 percent in a gust or fast flight. At small on-screen size, anything under about 2 px hem travel disappears, so scale up the angle rather than add more wiggle. Keep the shoulder end almost still.
+- Damping (S for the idea, J for numbers): aim at damping ratio about 0.25 to 0.4: two or three visible swings then still. Under 0.15 is jelly; over 0.7 is stiff and dead. Spine's damping that hits big velocities harder suits us: it calms big swings without killing small ones.
+- Heavy against light cloth (S, principle): the larger the mass or the lower the stiffness, the larger and slower the lag. His cloak is a heavy, dark mantle: use slow, large, few swings, not fast flutter. Light flutter belongs to a scarf.
+- Speed scaling (S for the form, J for the numbers): the lean angle grows with flight speed but saturates (about 60 to 75 degrees from vertical, never flat, so it keeps its hanging read); flutter frequency rises about in line with speed while its amplitude falls (stiff taut cloth). A stable rule: lean = max_lean times (1 minus e to the power of minus speed over v0); flutter hertz = 1.5 + 4 times speed fraction.
+- Time step (S): fixed physics step of 30 to 60 Hz; render at the display rate and interpolate between the last two states. At 165 Hz this gives smooth motion at the cost of one or two spring updates per displayed frame at most. Variable steps make a spring blow up on a frame drop; clamp dt.
+- Cost (J): 3 to 6 points, a few multiplies each, plus one polygon of under 12 vertices: negligible against the scene's fills. The CPU risk is not the physics but redrawing: do not add per-frame gradients, shadows or extra canvases for the cloak; keep flat fills and reuse one path.
+- Wind state blending (S, Spine mix; J numbers): never switch wind 0 to 1 in one frame. Blend the wind value with a smoothed ramp (0.3 to 0.5 s) so the cloak transitions between the idle, flight and cast states.
+
+## Per situation
+
+- **Idle hover.** Wind about 0.35 with the two-sine drift; chain lags 0.1 to 0.25 s. A slow lean away from his facing, a tiny return, a rare gust. He also bobs: the bob, not the wind, should drive a small vertical follow (hem lags the bob by 0.15 s and moves about 1 px opposite, which sells the weight).
+- **Drift and turn.** Drift: the lean grows with acceleration, not speed, then eases off. Turn: the shoulder mirrors with the body, the hem lags and swings through the vertical about 0.15 to 0.3 s later, with one overshoot and a settle (two or three diminishing swings). Never flip the whole cloak instantly: the hem passing through the centre is the beat that shows weight. Keep the lit and shade split on flat planes (left light, hard edge) so the swing shows as a change of the shade shape, not a gradient.
+- **Fast flight.** Lean saturates, hem lag falls, flutter is quick and small at the hem only. Wind equals the existing mdFl value. Both corners stay sharp; the front one stays lowest. Add a slight stretch of the angle, not of the figure (the owner forbids squashing the drawn figure; the cloak polygon's own lean is fine, but keep its length constant so it only rotates and bends, never grows).
+- **Fall.** Wind goes to 0 on the drop, and the cloak should do the opposite of flight: air resistance pushes it up and over his body for the first 0.3 to 0.5 s (hem lifts above the fall direction), then it hangs and settles. Authored shapes (direction 3) suit the fixed crumple timeline: impact 7.31, buckle 7.48, topple 7.87, settle 8.08. At the impact the hem keeps going for 0.1 to 0.2 s (follow-through), then rests.
+- **Lying down.** Gravity pulls the cloak flat onto the ground, so wind should be near 0 and the cloak lies as a shape, with at most a slow breathing lift of 1 px at the hem on a 4 to 6 s period (or nothing). A moving hold: a final slow settle of about 0.4 s after he stops, then still. Keep it drawn the same size (r53 rule).
+- **Casting.** Two circles above the shoulders are the show; the cloak supports. Raise wind to 0.5 to 0.7 as a slow swell (0.5 s up) while the circles open, with the hem lifting slightly and the cloak fanning a little wider at the bottom (corners out by 5 to 8 percent, not a stretch of the figure), then settle over about 1 s. A slow outward swell reads as power; fast flapping reads as panic.
+
+## Pitfalls (what reads wrong and why)
+
+- **Jelly or rubber.** Cause: moving the side edges in a sine, or damping too low. Sides must stay straight lines between the shoulder and the corner; let only the hem corners and a single soft bend move.
+- **Flag.** Cause: a sine along the hem with equal amplitude, always on, in one direction. Real cloth hangs and only flutters in the wind: keep a larger amplitude only at the hem, vary it in time, and rest it at calm.
+- **Plank (already rejected).** Cause: rigid rotation with no lag. Fix: two sections at least, with a lag.
+- **Looping tell.** Cause: one sine, or a short clip repeated. Fix: incommensurate periods and random-timed gusts.
+- **Corners lose crispness.** Cause: smoothing the hem polyline (curves, rounded joins, stroked lines). Keep the two corners as explicit vertices, drawn with fill only, no stroke.
+- **Cloak drives the body.** Cause: secondary motion fed back to the shoulders. Keep the cloak a pure follower of the figure (Animation Mentor's order).
+- **Detail that vanishes.** At small size, fold notches under about 2 px blink as noise. Few big motions beat many small ones, and a change in shade shape reads better than outline wiggle.
+- **Phase locking with the bob.** If the cloak period equals the bob period it looks like one rigid motion; keep them unrelated.
+- **Hard switches.** A wind jump from flight to fall or cast pops the hem. Blend over 0.3 to 0.5 s except at a deliberate impact.
+- **Frame-rate dependence.** A spring with a variable dt behaves differently at 60 and 165 Hz; use the fixed step with interpolation, and test at both.
+- **Overreach.** The ledger says improve the animation of what is there: do not change the cloak's silhouette rules (one piece, straight sides, two crisp corners, front lowest).
+
+## What I could not settle
+
+Numbers in J need a look pass in the scene (ROUGH first, per cutscene rules). Next research if wanted: watch Hollow Knight, Hyper Light Drifter and Sky cape footage frame by frame and count hem lag and period per situation, which no written source gave.

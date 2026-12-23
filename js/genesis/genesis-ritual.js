@@ -5,6 +5,8 @@
 (function () {
   const G = window.Gen;
   const { clamp, mix, smooth, mulberry } = Util;
+  /* the child's lit / shade, ashen grey-brown to gold as aelCure goes 0..1 (5 steps) */
+  const CH_LIT = ["#7a6e60", "#92805a", "#ae9254", "#c4a14e", "#d8b04a"], CH_SH = ["#4a4238", "#5c4a30", "#70562c", "#7e5c28", "#8a6424"];
 
   /* ---- where the ritual's target sits: the nest pit, rising to the
      Hound's chest once it is born ---- */
@@ -145,9 +147,6 @@
     if (S.cMortal > 0.01) {
       F.drawMortal(ctx, G.sx(S.cU), S.cY, 0.10 * G.H, { a: S.cMortal, face: S.cFace, walk: 0 });
     }
-    if (S.aelChild > 0.01) {
-      F.drawMortal(ctx, G.sx(S.aelU), S.aelY, 0.06 * G.H, { a: S.aelChild, face: S.aelFace, walk: 0 });
-    }
     if (S.vTaint > 0.01) {
       const flick = 0.75 + 0.25 * Math.sin(G.t * 23) * Math.sin(G.t * 7.3);
       const vx = G.sx(S.vU);
@@ -245,9 +244,19 @@
   let pactLatch = false, aelLatch = false, velLatch = false, houndLatch = false;
 
   function drawOver(ctx, S, gems) {
+    /* ---- the hurt child, in front of Aelius on his palm side (0.085 H clears his swaying cloak by over 0.01 W), drawn after him in the mortals' gold; hurt: kneeling and dim until his fire stands it up bright ---- */
+    if (S.aelChild > 0.01) {
+      const cx = G.sx(S.aelU) + S.aelFace * 0.085 * G.H;
+      /* kneels, then stands in overlapping phases over the cure span (aelL 0.62-0.70): head lifts, hand pushes on the knee, body rises, settles, far arm swings; once the settle is done (su 1) kneel is 0 and the standing code draws him */
+      const su = clamp((S.aelL - 0.62) / 0.08, 0, 1);
+      const rise = smooth(clamp((su - 0.20) / 0.65, 0, 1));
+      window.GenFig.drawMortal(ctx, cx, S.aelY, 0.09 * G.H, { a: S.aelChild * (0.75 + 0.25 * S.aelCure), face: S.aelFace, walk: 0, kneel: su >= 1 ? 0 : Math.max(1 - rise, 0.001), bow: 1 - smooth(clamp(su / 0.35, 0, 1)), push: 1 - smooth(clamp((su - 0.55) / 0.15, 0, 1)), dip: 0.02 * Math.sin(Math.PI * clamp((su - 0.85) / 0.15, 0, 1)), armSwing: 0.6 * Math.sin(Math.PI * clamp((su - 0.20) / 0.70, 0, 1)), breath: 0.03 * Math.sin(G.t * 2.0944) * (1 - clamp(su / 0.15, 0, 1)), lit: CH_LIT[Math.round(clamp(S.aelCure, 0, 1) * 4)], shade: CH_SH[Math.round(clamp(S.aelCure, 0, 1) * 4)] });
+      GenFlight.healWrap(ctx, cx, S.aelY, 0.09 * G.H, S.aelHeal * 0.6 * smooth(clamp((S.aelAmt - 0.05) / 0.6, 0, 1)), G.t, smooth(clamp((S.aelChild - 0.01) / 0.25, 0, 1)), 1); // starts only as Aelius fades in, fades out with the child; uneven points under the flames
+    }
     /* ---- teach: Meridian burns knowledge into Cadmus ---- */
     if (S.teach > 0.01 && S.mdAmt > 0.1) {
-      GenVoid.drawTintBeam(ctx, gems.mdG.gx, gems.mdG.gy, G.sx(S.cU), S.cY - 0.06 * G.H, "200,32,40", S.teach * S.mdAmt * 0.8);
+      /* his seal beams are drawn under his figure in the saga (no seals drawn, no cast: from the gem as before) */
+      if (!gems.mdG.seals) GenVoid.drawTintBeam(ctx, gems.mdG.gx, gems.mdG.gy, G.sx(S.cU), S.cY - 0.06 * G.H, "200,32,40", S.teach * S.mdAmt * 0.8);
     }
 
     /* ---- pact tendrils: the rift reaches for Cadmus's chest ---- */
@@ -283,8 +292,8 @@
     /* ---- help: Cadmus's corrupting aid reaches Velindra ---- */
     if (S.vHelp > 0.01 && S.cAmt > 0.1) {
       const cx = G.sx(S.vU), cy = S.vY - 0.08 * G.H;
-      GenVoid.drawTintBeam(ctx, gems.cG.gx, gems.cG.gy, cx, cy, "170,60,40", S.vHelp * 0.85);
-      GenVoid.drawTintBeam(ctx, gems.cG.gx, gems.cG.gy, cx, cy, "140,70,210", S.vHelp * S.vAmt);
+      GenVoid.drawTintBeam(ctx, gems.cG.gx, gems.cG.gy, cx, cy, "170,60,40", S.vHelp * 0.85 * gems.cG.k * gems.cG.ahead(cx));
+      GenVoid.drawTintBeam(ctx, gems.cG.gx, gems.cG.gy, cx, cy, "140,70,210", S.vHelp * S.vAmt * gems.cG.k * gems.cG.ahead(cx));
     }
 
     /* ---- weapons: Velindra forges orbiting blades ---- */
@@ -317,18 +326,21 @@
       }
     }
 
-    /* ---- ritual: all four warlocks' gems feed the target ---- */
+    /* ---- ritual: three warlocks' gems and Aelius's open hands feed the target ---- */
     if (S.ritual > 0.01) {
       const T = target(S);
       const feeds = [
         [gems.mdG, S.mdAmt, "200,32,40"],
         [gems.cG, S.cAmt, "170,60,40"],
-        [gems.aelG, S.aelAmt, "250,215,120"],
         [gems.vG, S.vAmt, "140,70,210"],
       ];
+      /* Aelius feeds no beam: a heal stream from his palms into each other gem, whose beam then burns brighter */
+      const aelOn = S.aelAmt > 0.1 && gems.aelG.gx;
+      const fed = clamp((S.ritual - 0.1) / 0.1, 0, 1) * (gems.aelG && gems.aelG.ae || 0);
       for (let i = 0; i < feeds.length; i++) {
         const [gem, amt, rgb] = feeds[i];
-        if (amt > 0.1) GenVoid.drawTintBeam(ctx, gem.gx, gem.gy, T.x, T.y, rgb, S.ritual * amt * 0.9);
+        if (aelOn && amt > 0.1) GenFlight.healStream(ctx, gems.aelG.px || gems.aelG.gx, gems.aelG.px ? gems.aelG.py : gems.aelG.gy, gem.gx, gem.gy, fed, 0.07 * G.H * 1.6, G.t, S.ritual * fed * Math.min(S.aelAmt, amt));
+        if (amt > 0.1 && !(i === 0 && gem.seals)) GenVoid.drawTintBeam(ctx, gem.gx, gem.gy, T.x, T.y, rgb, S.ritual * amt * 0.9 * (gem.k === undefined ? 1 : gem.k * gem.ahead(T.x)) * (gem.open ?? 1) * (1 + 0.4 * fed * (aelOn ? 1 : 0))); /* vel-anim-7d: hers waits for her cast to open */
       }
       GenPaint.flatGlow(ctx, T.x, T.y, 0.05 * G.H * (0.6 + 0.4 * S.drain), "200,36,40", 0.5 * S.ritual);
     }

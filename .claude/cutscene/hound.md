@@ -1,12 +1,13 @@
 # Hound (the fifth Mainland warlock, the dog) ledger
 
 ## Whole scene
-Drawn by `F.drawHound` in `js/genesis/genesis-titans.js`, called once from
-`js/genesis/genesis-saga.js` (hH, hX, hYFoot). State in `genesis-saga-state.js`
-(hU, hY, hAmt, hFace, fallStrikes[4]). Below full strength he is painted
-as one layer. The old walk values (hGo, hGait, hTurn) were unread and went
-out in 51e0f37f; for the motion round they are in ab849d82 and
-`.claude/plans/research/hound-polish-04-gait.md`.
+Drawn by `F.drawHound` in `js/genesis/genesis-titans.js`, called from four
+places in `js/genesis/genesis-saga.js`: the fall (`hdPose`), the gallop home
+(`F.houndLope`), the birth, and standing (hH, hX, hYFoot). State in
+`genesis-saga-state.js`: hU, hY, hAmt, hFace, fallStrikes[4]; hGU, hGY (his
+ground spot before the ring blend), hGo and hGone (the way home), hWait, hCrouch,
+hTrav, hLopeX (the wait, crouch and take-off before it, also through
+`F.houndLope`), ouPin (where Obrokxus is pinned). Below full strength he is painted as one layer.
 
 ## Hound look [fifth] [fall] [return]
 Status: approved 2026-12-16 (r23, draft 34, as a still; it lands together with the other four warlocks; no motion until every warlock's first sketch has landed)
@@ -41,3 +42,17 @@ Keep (the pose only, as an idea: its drawing was rejected with r10): the r8 side
 - 2026-12-11, r1 (crouching hooded beast, blind-coordinate build): "THE NDOG SUCKS ups , try again idk, cant, you find anew mothod of doing what you doing"
 Keep (2026-12-16, r22): the mouth's length, front to cloth.
 Never: a tall gape (2026-12-16, r22); a mouth whose closed corner shows, or that sticks out far past the hood (2026-12-16, r21); red skin, eyes (2026-12-16, r19); a dog's face: a nose, a muzzle, a brow (2026-12-16, r20); white claws or teeth (2026-12-16); a front pose (2026-12-15: one side pose in every beat); arms or elbows poking through the cloak, a cloak with no opening (2026-12-15, every warlock); hard colours only (no gradients, no soft shading on cloth or fur); no glow halo on the eyes; no copying Mordrial's look; no drips or liquid shapes; no fur strokes or hair texture (fur reads as hard tufts on the outline); the feet and nails as drawn in r5 (rejected 2026-12-15).
+
+## Hound motion: flies at Obrokxus, bites him down, gnaws and pins him while the others shoot [fall] [return] [fifth]
+Status: approved 2026-12-23 (the rebuilt motion, f55f0445: the fight, the wait, the gallop home, the birth)
+Words:
+- 2026-12-17: "the dog you need to make him super viceral like we want him to fly agaisnt obrokxus bite him down and gnaw at him keeping him there while the other warlcoks shoot him"
+- 2026-12-18, to all warlock chats: "and you sending me stuff saying its done, but they dont even have motion? ur suposed to build everything into perfection and then show me the results"; and, said of Cadmus, relayed for every warlock's cloak: "the cloakks the cloading show contsaly vibe with the wind persya"
+- 2026-12-22, on the r25 clip (approved 12-18, now taken back): "the hound needs wya mroe work, is super static horintally and doens thave the lcoth aniamiton we gave to the retd a lot lot of work to be done"; second message the same day: "the dog besides the cloth stuff needs some body stuffk, soem actual aniamtions"
+- 2026-12-22, relayed by the coordinator, on finishing the Hound: "no, i meant they need to be finished worked,im not asking for animation"; "make them perfect and then i can test"; "specially the dog might take a week or 2 to get those fluid movement aniamtions"
+- 2026-12-23, relayed for every warlock: "make sure all warlocks have cloth movement like we are doign now but for the hoods as well" ("now" = Mordrial's hood ripples and folds, b5b115c0)
+- 2026-12-23, on f55f0445 (four before/after pairs and the try command), relayed by the coordinator: "Yes, it moves right"
+Keep (2026-12-23): the motion as built in f55f0445 in all three beats: the tugs and kill shake, the breathing wait, the crouch, spring and gallop home, the two-push birth out of the ground, the cloak, hood and tail movement.
+Keep: the r23 look (Hound look above), every part; the cloak greys lifted on main (r2, owner 12-17, per the code comment: so he reads on the dark ground).
+Never: everything under Hound look's Never, the front pose above all.
+Cloak method (every warlock, 2026-12-22): the owner on all five: "just make sure every single one of the 5 arlcoks is going on that direction  at leats"; "they need to be coded the same way, look the same style"; "i jsut dont want simulated"; then picked "Yes, use Cadmus's" (method shared, own shape kept). So: shade folds carry the wave, outline nearly still, never simulated.

@@ -9,9 +9,47 @@
   const { ORB_STYLE, sx } = G;
   const { pushTrail, drawTrail, drawRings, drawBeam, drawTintBeam, drawName } = GenVoid;
   const { sagaAt } = window.GenSaga;
+  const lagMemo = new Map();
+  let lagW, lagH;
 
   let lastT = 0, lastBeat = -1;
   let lashLatch = false, darkLatch = false;
+  let mdSealsPrev = null;
+  const cTurn = { f: 0, t: 0, at: -99 };   /* r14a: when Cadmus's facing last changed (G.t) */
+  let cLock = 0, cReach = 0;   /* Cadmus's facing while he casts in the fall: the sign toward Obrokxus's eye, held from cast onset until the arm is back inside */
+  /* Aelius's fire heals (ael-m3): who the last lunge struck (0 Mordrial, 1 Cadmus, 2 Aelius, 3 Velindra, 4 the Hound) and when,
+     the lash stream's start; the five figures' foot x, y and height, filled each frame */
+  let healWho = -1, healT0 = -9, lungeWas = -1, lashT0 = -9, lashHeal = false, fallWas = 0;
+  const HX = new Float64Array(5), HY = new Float64Array(5), HH = new Float64Array(5), RL = new Float64Array(5);
+  /* replaced heals still fading out: who, its own start, when it was replaced (k -1: free slot) */
+  const OUT = [{ k: -1, t0: 0, out: 0 }, { k: -1, t0: 0, out: 0 }, { k: -1, t0: 0, out: 0 }];
+  /* his held palm's offset from the gem (x along his facing), kept while the lash stream outlasts the cast */
+  let palmX = 0, palmY = 0, palmHas = false;
+  /* dump: summed drawn alpha of streams, wraps and glows, outgoing count, smallest outgoing fade, stream origin */
+  const HD = G.healDump = { sa: 0, wa: 0, ga: 0, n: 0, fo: 1, ox: 0, oy: 0 };
+  const outFade = (e) => 1 - clamp((G.t - e.out) / 0.25, 0, 1);
+
+  /* a heal stream, its drawn alpha counted */
+  function stream(ctx, ax, ay, bx, by, p, h, a) {
+    if (p >= 0.01 && a >= 0.02) HD.sa += clamp(a, 0, 1);
+    GenFlight.healStream(ctx, ax, ay, bx, by, p, h, G.t, a);
+  }
+
+  /* one heal on figure k at its own age q, every alpha times m: stream from (ax, ay), wrap, glow; air: how much the ring of fighters flies (0..1) */
+  function drawHeal(ctx, k, q, m, ax, ay, h, amt, air) {
+    const wx = HX[k], wy = HY[k], wh = HH[k];
+    stream(ctx, ax, ay, wx, wy - 0.5 * wh, clamp((q - 0.1) / 0.35, 0, 1), h, amt * (1 - clamp((q - 0.55) / 0.25, 0, 1)) * m);
+    if (q > 0.4 && q < 1.6) {
+      const w = clamp((q - 0.4) / 1.2, 0, 1);
+      if (w >= 0.02) HD.wa += Math.min(1, w * 3) * (1 - clamp((w - 0.6) / 0.4, 0, 1)) * m;
+      GenFlight.healWrap(ctx, wx, wy, wh, w, G.t, m, air);
+    }
+    if (q > 0.4) {
+      const g = Math.min(1, (q - 0.4) / 0.2) * (1 - clamp((q - 0.9) / 1.1, 0, 1)) * 0.9 * m;
+      HD.ga += g;
+      GenPaint.flatGlow(ctx, wx, wy - 0.5 * wh, 0.7 * wh, "255,200,90", g);
+    }
+  }
 
   /* where a god's beam leaves it: its hand, snout or jaws at full reach
      toward (tx, ty); each god's own geometry lives in genesis-gods.js */
@@ -24,6 +62,8 @@
   /* Obrokxus: each form is half the size of the one before it */
   const O_SCALE = { obrokxus: 1, centihorse: 0.5, worm: 0.25 };
   const hOf = (kind) => 0.26 * G.H * O_SCALE[kind];
+
+  let hdKept = { lay: "" };   /* the Hound's solved spots and cloak runs for one layout */
 
   function drawSaga(ctx) {
     const S = sagaAt();
@@ -100,17 +140,469 @@
         { x: cX, y: cYFoot, s: S.fallStrikes[1] },
         { x: aelX, y: aelYFoot, s: S.fallStrikes[2] },
         { x: vX, y: vYFoot, s: S.fallStrikes[3] },
-        { x: hX, y: hYFoot, s: S.fallStrikes[4] },
+        { x: hX, y: hYFoot, s: S.fallBeat && S.hAmt > 0.01 ? 0 : S.fallStrikes[4] },   /* he is on Obrokxus, so his beam is not the lunge target */
       ];
       let top = fallFigs[0];
       for (const f of fallFigs) if (f.s > top.s) top = f;
-      if (top.s > 0.3 || S.lashM > 0) {
+      if ((top.s > 0.3 || S.lashM > 0) && !(S.hAmt > 0.01 && S.fall >= 0.335 && S.fall < 0.88)) {   /* no lunge in the Hound's jaws: it snaps his neck 35 px in one frame */
         oPose = "lunge";
         oReach = S.lashM > 0 ? { x: mdX, y: mdYFoot } : { x: top.x, y: top.y };
-      }
+      } else if (S.hAmt > 0.01 && S.fall >= 0.335 && S.fall < 0.80) oPose = "flee";   /* held by the Hound: he struggles, legs running */
     }
+    /* heals: the struck one (not at the lash) is healed from the lunge's start; she reels 0.4 s, the wrap climbs, a glow lingers */
+    HX[0] = mdX; HY[0] = mdYFoot; HH[0] = hMd; HX[1] = cX; HY[1] = cYFoot; HH[1] = hC;
+    HX[2] = aelX; HY[2] = aelYFoot; HH[2] = hAel; HX[3] = vX; HY[3] = vYFoot; HH[3] = hV; HX[4] = hX; HY[4] = hYFoot; HH[4] = hH;
+    if (!S.fallBeat || S.fall < 0.1 || G.t < healT0 || S.fall < fallWas) {   /* none before the first lunge; a jump back drops the running ones */
+      healWho = lungeWas = -1;
+      for (const e of OUT) e.k = -1;
+    }
+    fallWas = S.fallBeat ? S.fall : 0;
+    let lungeNow = -1;
+    if (S.fallBeat && oPose === "lunge" && S.lashM <= 0 && S.fall < 0.72 && S.fall > 0.1) {
+      const kN = S.hAmt > 0.01 ? 4 : 5;   /* as fallFigs: the lunge never targets the Hound, so he is not the one healed */
+      for (let k = 0; k < kN; k++) if (S.fallStrikes[k] > 0.3 && (lungeNow < 0 || S.fallStrikes[k] > S.fallStrikes[lungeNow])) lungeNow = k;
+    }
+    if (lungeNow >= 0 && lungeNow !== lungeWas) {
+      if (healWho >= 0 && G.t - healT0 < 2.0) {
+        /* a free slot, else the longest replaced */
+        let e = OUT[0];
+        for (const o of OUT) if (e.k >= 0 && (o.k < 0 || o.out < e.out)) e = o;
+        e.k = healWho; e.t0 = healT0; e.out = G.t;
+      }
+      healWho = lungeNow; healT0 = G.t;
+    }
+    lungeWas = lungeNow;
+    const healQ = healWho >= 0 ? G.t - healT0 : 99;
+    const lashQ = lashHeal ? G.t - lashT0 : 99;
+    for (let k = 0; k < 5; k++) RL[k] = k === healWho && healQ < 0.4 ? Math.sin(Math.PI * healQ / 0.4) : 0;
+    HD.sa = HD.wa = HD.ga = HD.n = 0; HD.fo = 1;
+    for (const e of OUT) {
+      if (e.k < 0) continue;
+      if (!S.fallBeat || G.t < e.out || outFade(e) <= 0) { e.k = -1; continue; }
+      const q = G.t - e.t0;
+      if (q < 0.4) RL[e.k] = Math.max(RL[e.k], Math.sin(Math.PI * q / 0.4));
+      HD.n++; HD.fo = Math.min(HD.fo, outFade(e));
+    }
+    const healCast = S.fallBeat && ((healWho >= 0 && healQ > 0.05 && healQ < 0.9) || (lashQ > 0 && lashQ < 1.0));
     const oEye = oEyeAt(oKind === "centihorse" ? oPose : "stand");
-    const oEyeX = oEye.x, oEyeY = oEye.y;
+    let oEyeX = oEye.x, oEyeY = oEye.y;
+
+    /* The Hound's attack (owner 12-17/12-22), in fractions of S.fall (the beat is 8.6 s): floats to the launch spot 0-0.20, gathers, flies in west 0.285-0.335, ploughs him west and slams 0.335-0.385,
+       then hauls him east in tugs between shaking holds, kill shake 0.715, let go 0.80, one bound home side 0.812-0.868, landed and stood by 0.925 (Obrokxus 0.92).
+       Obrokxus is only moved, rotated round his body (drawO) and mirrored by his facing; the warlocks' beams follow his moved eye. */
+    const hdF = S.fallBeat && S.hAmt > 0.01 ? S.fall : -1;
+    let oMove = null, hdPose = null, drawChips = null, hdShake = 0;
+    window.GenSaga.houndDbg = null;
+    if (hdF >= 0) {
+      const ease = (v) => v * v * (3 - 2 * v), c01 = (v) => clamp(v, 0, 1);
+      const seg = (f, a, b) => c01((f - a) / (b - a));
+      const key = (f, ks) => {
+        let i = 1;
+        while (i < ks.length - 1 && f > ks[i][0]) i++;
+        return mix(ks[i - 1][1], ks[i][1], ease(seg(f, ks[i - 1][0], ks[i][0])));
+      };
+      const rad = Math.PI / 180;
+      /* from 0.20 he faces east, head-on to the Hound; his eye is re-read for that face */
+      if (hdF >= 0.20 && hdF < 0.92) {
+        S.oFace = 1;
+        const e0 = oEyeAt(oKind === "centihorse" ? oPose : "stand"); oEyeX = e0.x; oEyeY = e0.y;
+      }
+      const hf = -1;   /* the Hound's face */
+      /* his size and neck are those of the form he is caught in, on one fixed eye pose: a change of form, face or pose never moves what is already past */
+      const hP = hOf(S.oFrom), footP = oFootOf(hP);
+      const cx0 = oxS, cy0 = footP - 0.45 * hP, pinX = sx(S.ouPin);
+      const mouthOf = (pose, sh) => F.houndMouth(0, 0, hH, hf, pose, 0, sh);
+      const e1 = F.obrokEye(S.oFrom, oxS, footP, hP, { face: 1, pose: "stand", speed: oSpeed });
+      const nk0x = e1.x - cx0 - 0.15 * hP, nk0y = e1.y - cy0 + 0.04 * hP;
+      const nkLx = nk0x, nkLy = nk0y;
+      const GONE0 = 3.4;   /* the cloak's distance for the float to the launch spot, hH */
+
+      const HOLDS = [[0.385, 0.41, 5.5], [0.455, 0.49, 4.5], [0.52, 0.555, 6.5], [0.60, 0.64, 5], [0.675, 0.715, 6], [0.755, 0.80, 5]];
+      /* each later hold he yanks Obrokxus back (hH, + = hauled, screen +x) and is dragged forward again; PEAK: where in the hold */
+      const YANK = [0, 0.30, 0.26, 0.30, 0.26, 0.28], PEAK = [0.45, 0.45, 0.60, 0.45, 0.60, 0.40];
+      const yankK = (f) => {
+        const i = HOLDS.findIndex((h) => f >= h[0] && f < h[1]);
+        if (i < 0 || !YANK[i]) return 0;
+        const v = seg(f, HOLDS[i][0], HOLDS[i][1]), p = PEAK[i];
+        return v < p ? ease(v / p) : 1 - ease((v - p) / (1 - p));
+      };
+      const yankAt = (f) => { const i = HOLDS.findIndex((h) => f >= h[0] && f < h[1]); return i < 0 ? 0 : YANK[i] * yankK(f); };
+      /* the bite wave: in each hold BITES[i] bites, a slow wrench, a held beat, a quick snap back past rest */
+      const BITES = [1, 2, 2, 2, 2, 2];
+      const gnawAt = (f) => {
+        if (f >= 0.715 && f < 0.755) return 0;
+        const i = HOLDS.findIndex((h) => f >= h[0] && f < h[1]);
+        if (i < 0) return 0;
+        const u = (seg(f, HOLDS[i][0], HOLDS[i][1]) * BITES[i]) % 1;
+        if (u < 0.55) return ease(u / 0.55);
+        if (u < 0.65) return 1;
+        return u < 0.85 ? mix(1, -0.5, ease((u - 0.65) / 0.2)) : mix(-0.5, 0, ease((u - 0.85) / 0.15));
+      };
+      /* after he lets go: paws leave, forepaws touch, hind paws down, deepest, stood */
+      const T1 = 0.812, T2 = 0.868, T3 = 0.890, T4 = 0.896, T5 = 0.925;
+      const shakeAt = (f) => {
+        if (f >= T5) return 0.5 * Math.sin(Math.PI * seg(f, T5, 0.99)) ** 2 - 0.08 * brAt(f);   /* one look up */
+        if (f >= 0.715 && f < 0.755) return Math.sin(2 * Math.PI * seg(f, 0.715, 0.755));
+        return -0.55 * gnawAt(f);
+      };
+      /* his breath once he has landed */
+      const brAt = (f) => Math.sin(2 * Math.PI * (f - T5) * 8.6 / 0.85) * ease(seg(f, 0.915, 0.932)) * (1 - ease(seg(f, 0.975, 1)));
+      /* a haul: there fast, 12% past, settles */
+      const tug = (u) => u < 0.7 ? 1.12 * (1 - Math.pow(1 - u / 0.7, 3)) : 1.12 - 0.12 * ease((u - 0.7) / 0.3);
+      const hop = (u) => u < 0.65 ? Math.sin(u / 0.65 * Math.PI / 2) : 1 - Math.pow((u - 0.65) / 0.35, 2);
+      const jerk = (f, a, b) => key(seg(f, a, b), [[0, 30], [0.3, 14], [0.7, 36], [1, 30]]) - 30;
+      /* the flight: from the launch spot (rocked back) to the hit, a short run-up then one speed */
+      const lx = pinX + 0.39 * G.W, rockX = lx + 0.02 * G.W;
+      const hitM = mouthOf("bite", 0), hitX = pinX + nk0x - hitM.x, ACC = 0.3;
+      const flyP = (u) => (u < ACC ? u * u / (2 * ACC) : u - ACC / 2) / (1 - ACC / 2);
+      const ploughN = (rockX - hitX) / (1 - ACC / 2) / (0.070 * G.W);   /* starts at the flight's end speed */
+
+      /* Obrokxus: x in G.W from pinX, how far he is down (0 his hover, 1 the ground), lift in hO, rot, shake */
+      const pathAt = (f) => {
+        const u = seg(f, 0.335, 0.385), sh = shakeAt(f);
+        const x = -0.070 * (1 - Math.pow(1 - u, ploughN))
+          + 0.110 * tug(seg(f, 0.41, 0.455)) - 0.045 * tug(seg(f, 0.49, 0.52))
+          + 0.080 * tug(seg(f, 0.555, 0.60)) + 0.030 * tug(seg(f, 0.64, 0.675))
+          + yankAt(f) * hH / G.W;
+        const down = Math.pow(c01(u / 0.45), 2);
+        const lift = 0.08 * Math.sin(Math.PI * seg(u, 0.45, 0.8))
+          + 0.10 * hop(seg(f, 0.555, 0.60)) + 0.12 * hop(seg(f, 0.715, 0.755));
+        const kill = f >= 0.715 && f < 0.755;
+        const deg = key(u, [[0, 0], [0.45, 42], [1, 30]])
+          + jerk(f, 0.41, 0.455) + jerk(f, 0.555, 0.60) + jerk(f, 0.64, 0.675) + (kill ? 13 : 8) * sh;
+        return { x, down, lift, rot: deg * rad, shake: sh };
+      };
+      const oAt = (f, still) => {
+        if (f >= 0.80) {
+          const a = oAt(0.7999, still), r = ease(seg(f, 0.80, 0.92));
+          return { tx: mix(a.tx, cx0, r), ty: mix(a.ty, cy0, r), rr: mix(a.rr, 0, r) };
+        }
+        if (f < 0.335) return { tx: mix(cx0, pinX, ease(seg(f, 0.285, 0.335))), ty: cy0, rr: 0 };
+        const p = pathAt(f), tx = pinX + p.x * G.W;
+        const o = { tx, ty: mix(cy0, Math.max(cy0, GenMain.surfY(tx) - 0.30 * hP), p.down) - p.lift * hP, rr: p.rot };
+        /* his neck is never lower than the Hound's mouth can reach with its feet on the ground */
+        const nk = still ? movedBy(o, nk0x, nk0y) : movedBy(o, nkLx, nkLy);
+        o.ty -= Math.max(0, nk.y + 0.32 * hH - GenMain.surfY(nk.x));
+        return o;
+      };
+      const movedBy = (o, x, y) => ({ x: o.tx + x * Math.cos(o.rr) - y * Math.sin(o.rr), y: o.ty + x * Math.sin(o.rr) + y * Math.cos(o.rr) });
+      const nkAt = (f) => movedBy(oAt(f), nkLx, nkLy);
+
+      /* cloth: each tug is led by a 0.08 s gather */
+      const pre = 0.08 / 8.6;
+      const BEND = [[0, 0], [0.20, 0], [0.285, -1], [0.31, 1], [0.335, 1], [0.35, -0.6], [0.385, -0.3], [0.395, -0.5],
+        [0.41 - pre, -0.5], [0.41, -0.8], [0.437, 0.9], [0.455, -0.5], [0.49, -0.5], [0.505, 1], [0.52, -0.5],
+        [0.555 - pre, -0.5], [0.555, -0.8], [0.582, 0.9], [0.60, -0.5], [0.64 - pre, -0.5], [0.64, -0.8], [0.661, 0.7], [0.675, -0.5],
+        [0.715, -0.5], [0.725, 0.8], [0.745, -0.8], [0.755, -0.5], [0.80, -0.5], [0.812, -0.9], [0.826, 0.9], [0.846, -0.5], [0.868, 0.5], [0.898, -0.9], [0.925, 0.25], [0.95, 0], [1, 0]];
+
+      /* held: the hind soles are solved onto the ground, the mouth staying on the neck; his spine bends to reach them */
+      const BRACE = { body: -0.10, back: -0.05, loin: 0.20, fore: 0.30, foreD: [0.53, 0.02], foreFarD: [0.74, 0.07], hind: -0.35, hindD: [0, 0.04], tail: 0.5 };
+      /* hauling: down on his haunches, feet planted */
+      const SIT = { ...BRACE, back: 0.10, loin: 0.50, hindD: [0, 0.12], foreD: [0.58, 0.03], foreFarD: [0.79, 0.08], tail: 0.8 };
+      const braced = (q) => {
+        const cloak = Math.min(0.2, -0.7 * q.body);
+        return { ...q, hindFar: q.hind, hindFarD: q.hindD, cloak, cloakD: [0, 0.25 * cloak] };
+      };
+      /* each tug: crouch, spring back, haunches heaved up, landed squat, then the brace again early in the next hold */
+      const SQUAT = { body: 0.00, back: -0.20, loin: 0.30, fore: 0.15, foreD: [0.45, 0], foreFarD: [0.66, 0.05], hind: 0.15, hindD: [0, 0.12], tail: 0.7 };
+      const DRIVE = { body: -0.20, back: 0.15, loin: -0.35, fore: 0.35, foreD: [0.55, 0.03], foreFarD: [0.76, 0.08], hind: -0.6, hindD: [0, 0], tail: -0.7 };
+      const LAND = { ...SQUAT, body: 0, back: -0.15, loin: 0.45, tail: 0.6 };
+      const HEAVE = { ...F.houndMix(DRIVE, LAND, 0.5), body: -0.03, back: 0.05, loin: -0.50, hindD: [0, 0] };
+      const ACT = [[0, BRACE]];
+      for (const [a, b, d] of [[0.41, 0.455, 0.49], [0.555, 0.60, 0.64], [0.64, 0.675, 0.715]])
+        ACT.push([a - 2 * pre, BRACE], [a, SQUAT], [mix(a, b, 0.35), DRIVE], [mix(a, b, 0.55), a < 0.6 ? HEAVE : { ...HEAVE, body: -0.10 }], [mix(a, b, 0.8), LAND], [mix(b, d, 0.3), BRACE]);
+      ACT.push([0.715, BRACE], [0.735, DRIVE], [0.755, BRACE], [1, BRACE]);
+      const actAt = (f) => {
+        let i = 1;
+        while (i < ACT.length - 1 && f > ACT[i][0]) i++;
+        return F.houndMix(ACT[i - 1][1], ACT[i][1], ease(seg(f, ACT[i - 1][0], ACT[i][0])));
+      };
+      /* the move runs head to tail (back, loin, tail each later); he works at the bite in the shakes; one forepaw rakes in each hold, near then far */
+      const poseAt = (f) => {
+        const a = { ...actAt(f), back: actAt(f - 0.025 / 8.6).back, loin: actAt(f - 0.05 / 8.6).loin, tail: 0 };
+        const q = F.houndMix(a, SIT, yankK(f));
+        for (const [k, lag] of [["back", 0.025 / 8.6], ["loin", 0.05 / 8.6]]) q[k] = mix(a[k], SIT[k], yankK(f - lag));
+        /* the heavy tail follows over 0.35 s, never flips: its whole angle is averaged, with what the figure adds for the bend */
+        const bent = (g) => { const b = bendAt(g); return 0.35 * Math.max(0, -b) - 0.30 * Math.max(0, b); };
+        q.tail = -bent(f);
+        for (let i = 0; i < 8; i++) { const g = f - pre - i * 0.05 / 8.6; q.tail += (mix(actAt(g).tail, SIT.tail, yankK(g)) + bent(g)) / 8; }
+        if (f >= 0.715 && f < 0.755) {
+          q.loin += 0.10 * 1.5 * shakeAt(f - 0.04 / 8.6);
+          q.back -= 0.06 * 1.5 * shakeAt(f - 0.02 / 8.6);
+        } else {
+          q.back += 0.12 * gnawAt(f - 0.03 / 8.6);
+          q.loin += 0.18 * gnawAt(f - 0.06 / 8.6);
+          q.tail += 0.4 * gnawAt(f - 0.11 / 8.6);
+        }
+        const i = HOLDS.findIndex((h) => f >= h[0] && f < h[1]);
+        if (i >= 0) {
+          const k = i % 2 ? "foreFarD" : "foreD";
+          q[k] = [q[k][0] - 0.20 * Math.sin(Math.PI * seg(f, HOLDS[i][0], HOLDS[i][1])), q[k][1]];
+        }
+        return q;
+      };
+      /* the spine's cloth, a beat after the bite */
+      const bendAt = (f) => key(f, BEND) + 0.35 * gnawAt(f - 0.09 / 8.6) - 0.30 * brAt(f);
+      /* fixed: the spot each hind sole is pinned to; without it, the ground under where the sole falls */
+      let solves = 0;
+      const solve = (f, sh, fixed, q0) => {
+        solves++;
+        const nk = !fixed ? movedBy(oAt(f, true), nk0x, nk0y) : nkAt(f), bend = bendAt(f);
+        const m = mouthOf(q0, sh), p = { x: nk.x - m.x, y: nk.y - m.y };
+        const sole = (pose, limb) => F.houndSole(p.x, p.y, hH, hf, pose, 0, bend, limb);
+        const reach = (pose, limb) => F.houndReach(p.x, p.y, hH, hf, pose, 0, bend, limb, fixed[limb].x, fixed[limb].y);
+        /* more neck lowers his rear */
+        let lo = -0.5, hi = 0.5;
+        for (let i = 0; i < 16; i++) {
+          const neck = (lo + hi) / 2, pose = { ...q0, neck };
+          let more;
+          if (fixed) more = reach(pose, "hind").gap > 0;
+          else { const q = sole(pose, "hind"); more = q.y < GenMain.surfY(q.x); }
+          if (more) lo = neck; else hi = neck;
+        }
+        let pose = { ...q0, neck: (lo + hi) / 2 };
+        if (!fixed) {
+          const spot = {};
+          for (const limb of ["hind", "hindFar"]) { const x = sole(pose, limb).x; spot[limb] = { x, y: GenMain.surfY(x) }; }
+          return { pose, spot };
+        }
+        for (const limb of ["hind", "hindFar"]) pose = reach(pose, limb).pose;
+        const plant = (limb, max) => {
+          const r = F.houndPlant(p.x, p.y, hH, hf, pose, 0, bend, limb, fixed[limb].x, fixed[limb].y, max);
+          pose = r.pose;
+          return r.slip;
+        };
+        /* the near plant only takes up what the bisection left; the far leg may slide at its hip */
+        /* in the air the far leg out of reach just hangs from the hip: angle only, no slide */
+        const far = fixed.hindFar, air = far.y < GenMain.surfY(far.x) - 0.5;
+        const slip = plant("hind", 0.001), slipFar = air && reach(pose, "hindFar").gap > 0 ? 0 : plant("hindFar", 0.12);
+        return { pose, tx: fixed.hind.x, slip, slipFar };
+      };
+      /* the spots and the runs below are pure in the layout: solved once, kept until it changes */
+      const lay = [G.W, G.H, S.ouPin, pinX, GenMain.surfY(pinX)].join();
+      if (hdKept.lay !== lay) hdKept = { lay, spots: new Map(), runs: new Map() };
+      const { spots, runs } = hdKept;
+      /* in a hold and through the kill shake his feet stay where they stand at its end (read off the fixed eye pose, so the spot never moves with his eye) */
+      const spotAt = (f) => {
+        if (!spots.has(f)) spots.set(f, solve(f, 0, null, braced(BRACE)).spot);
+        return spots.get(f);
+      };
+      /* the soles as he hangs in the bite, where they leave from */
+      const biteFeet = () => {
+        const f = 0.3575, nk = nkAt(f), m = mouthOf("bite", shakeAt(f)), bend = bendAt(f);
+        const sole = (limb) => F.houndSole(nk.x - m.x, nk.y - m.y, hH, hf, "bite", 0, bend, limb);
+        return { hind: sole("hind"), hindFar: sole("hindFar") };
+      };
+      /* in a tug each sole leaves the ground and lands on the next hold's spot; in the wrench it slides there with him */
+      const feetAt = (f) => {
+        if (f >= 0.715 && f < 0.755) return spotAt(0.755);
+        const i = HOLDS.findLastIndex((h) => f >= h[0]);
+        const b = i < 0 ? 0.3575 : HOLDS[i][1];
+        if (i >= 0 && f < b) return spotAt(b);
+        const s0 = i < 0 ? biteFeet() : spotAt(b), s1 = spotAt(HOLDS[i + 1][1]), u = seg(f, b, HOLDS[i + 1][0]);
+        const to = (limb, land) => {
+          const p0 = s0[limb], p1 = s1[limb];
+          if (i === 1) { const x = mix(p0.x, p1.x, tug(u)); return { x, y: GenMain.surfY(x) }; }
+          const lift = Math.min(0.32, 0.16 * Math.hypot(p1.x - p0.x, p1.y - p0.y) / hH) * hH;
+          return arc(p0.x, p0.y, p1.x, p1.y, ease(seg(u, 0, land)), lift);
+        };
+        return { hind: to("hind", i < 0 ? 1 : 0.45), hindFar: to("hindFar", i < 0 ? 1 : 0.50) };
+      };
+      /* he first hangs in the bite, then eases into the brace as his feet come down */
+      const heldAt = (f) => {
+        if (f < 0.3575) return { pose: "bite", slip: 0, slipFar: 0 };
+        let q = braced(poseAt(f));
+        if (f < 0.385) q = F.houndMix("bite", q, ease(seg(f, 0.3575, 0.385)));
+        return solve(f, shakeAt(f), feetAt(f), q);
+      };
+
+      const arc = (x0, y0, x1, y1, p, lift) => ({ x: mix(x0, x1, p), y: mix(y0, y1, p) - lift * 4 * p * (1 - p) });
+      const aimOf = (fn, u) => {
+        const a = fn(c01(u - 0.01)), b = fn(c01(u + 0.01));
+        return clamp(Math.atan2(-(b.y - a.y), Math.abs(b.x - a.x) + 1e-6), -0.45, 0.45);
+      };
+      /* he hovers level with the hit before the flight */
+      const hitY = movedBy(oAt(0.335), nk0x, nk0y).y - hitM.y;
+      const y0 = Math.min(hitY - 0.35 * hH, GenMain.surfY(lx));
+      /* after he lets go: one bound from where he hung to his ground spot E, forepaws first at L; the far fore D is spelled out so houndMix never lerps it from zero */
+      const E = { x: sx(S.hGU), y: S.hGY }, L = { x: E.x - hf * 0.22 * hH, y: E.y };
+      const TUCK = { back: -0.25, loin: 0.45, fore: -0.10, foreD: [-0.10, 0.04], foreFarD: [-0.02, 0.02], hind: 0.35, hindD: [0.10, 0.02], tail: 0.6, cloak: -0.10, cloakD: [0, 0.06] };
+      const GATHER = { ...F.houndMix("coil", "coil", 0), body: 0.10, back: -0.18, loin: 0.30 };   /* the rear sinks, the tilt runs one way into the push */
+      const REACH = { back: 0.10, loin: -0.15, fore: 0.38, foreD: [0.10, 0], foreFarD: [0.10, 0], hind: 0.15, tail: -0.3, cloak: -0.10, cloakD: [0, 0.10], nape: 1 };
+      const HINDS = ["hind", "hindFar"], FORES = ["fore", "foreFar"];
+      const restSole = (limb) => F.houndSole(E.x, E.y, hH, hf, null, 0, 0, limb);
+      /* the pose with those soles on their spots */
+      const planted = (x, y, pose, aim, bend, limbs, spotOf) => {
+        for (const limb of limbs) {
+          const s = spotOf(limb);
+          if (limb.startsWith("hind")) pose = F.houndReach(x, y, hH, hf, pose, aim, bend, limb, s.x, s.y).pose;
+          pose = F.houndPlant(x, y, hH, hf, pose, aim, bend, limb, s.x, s.y, Infinity).pose;
+        }
+        return pose;
+      };
+      let q0 = null;   /* where he lets go */
+      const boundAt = (f) => {
+        q0 = q0 || houndAt(0.7999);
+        const bend = bendAt(f), kicked = (limb) => F.houndSole(q0.x, q0.y, hH, hf, q0.pose, q0.aim, bendAt(0.7999), limb);
+        if (f < T1) {
+          const pose = F.houndMix(q0.pose, GATHER, ease(seg(f, 0.80, T1)));
+          return { x: q0.x, y: q0.y, aim: q0.aim, pose: planted(q0.x, q0.y, pose, q0.aim, bend, HINDS, kicked) };
+        }
+        const lift = Math.min(0.6, 0.2 * Math.abs(L.x - q0.x) / hH) * hH;
+        const P = (v) => arc(q0.x, q0.y, L.x, L.y, v, lift);
+        if (f < T2) {
+          const a = seg(f, T1, T2), { x, y } = P(a), aim = aimOf(P, a) * ease(seg(a, 0, 0.2));
+          let pose = a < 0.22 ? F.houndMix(GATHER, "leap", ease(a / 0.22))
+            : a < 0.60 ? F.houndMix("leap", TUCK, ease(seg(a, 0.22, 0.60))) : F.houndMix(TUCK, REACH, ease(seg(a, 0.60, 1)));
+          const stay = 1 - ease(seg(a, 0, 0.12)), land = ease(seg(a, 0.7, 1));   /* the hind paws stay down as the body leaves: the kick */
+          if (stay > 0) pose = F.houndMix(pose, planted(x, y, pose, aim, bend, HINDS, kicked), stay);
+          if (land > 0) pose = F.houndMix(pose, planted(x, y, pose, aim, bend, FORES, restSole), land);
+          /* no hind paw goes under the ground as he kicks off */
+          for (const limb of HINDS) {
+            const s = F.houndSole(x, y, hH, hf, pose, aim, bend, limb), top = GenMain.surfY(s.x);
+            if (s.y > top) pose = F.houndPlant(x, y, hH, hf, pose, aim, bend, limb, s.x, top, Infinity).pose;
+          }
+          return { x, y, aim, pose };
+        }
+        const br = brAt(f);
+        const u = seg(f, 0.905, 0.99), tl = 0.3 * Math.sin(3 * Math.PI * u) * (1 - u) ** 2;
+        /* 1 deepest, a touch too tall, stood */
+        const c = f < T4 ? 1 - (1 - seg(f, T2, 0.882)) ** 2 : key(f, [[T4, 1], [0.912, -0.25], [T5, 0.10], [0.945, 0]]);
+        const ru = seg(f, 0.905, 0.955), rock = Math.sin(2 * Math.PI * ru) * (1 - ru) ** 2;
+        const x = E.x - hf * hH * (0.22 * (1 - tug(seg(f, T2, 0.905))) + 0.08 * rock), y = E.y + 0.12 * hH * c;
+        const aim = aimOf(P, 1) * (1 - ease(seg(f, 0.870, T4)));
+        let pose = F.houndMix(REACH, { neck: 0.2 * c, back: -0.10 * c - 0.05 * br, loin: 0.25 * c + 0.04 * br, tail: tl + 0.12 * brAt(f - 0.006) * (1 - ease(seg(f, 0.975, 1))) }, ease(seg(f, T2, T4)));
+        /* the cloak is still up when the body bottoms, down 0.25 s later */
+        pose.cloak = key(f, [[T2, -0.10], [0.89, -0.14], [0.915, 0.04], [0.94, 0]]);
+        pose.cloakD = [0, key(f, [[T2, 0.10], [0.89, 0.12], [0.915, -0.03], [0.94, 0]])];
+        pose.nape = key(f, [[T2, 1], [0.89, 1], [0.915, 0]]);
+        pose = planted(x, y, pose, aim, bend, FORES, restSole);
+        const down = ease(seg(f, T2, T3));
+        if (down > 0) pose = F.houndMix(pose, planted(x, y, pose, aim, bend, HINDS, restSole), down);
+        return { x, y, aim, pose };
+      };
+      const houndAt = (f) => {
+        let pose = "stand", aim = 0, px = hX, py = hYFoot, held = null;
+        if (f < 0.20) {
+          const r = ease(seg(f, 0, 0.20));
+          px = mix(hX, lx, r); py = mix(hYFoot, y0, r);
+        } else if (f < 0.285) {
+          pose = F.houndMix("stand", "coil", ease(seg(f, 0.20, 0.22)));
+          px = mix(lx, rockX, ease(seg(f, 0.20, 0.285))); py = y0;
+        } else if (f < 0.335) {
+          const u = seg(f, 0.285, 0.335);
+          const P = (v) => ({ x: mix(rockX, hitX, flyP(v)), y: mix(y0, hitY, v * v) });
+          const q = P(u);
+          px = q.x; py = q.y;
+          aim = aimOf(P, u) * (1 - Math.pow(u, 4));
+          pose = u < 0.15 ? F.houndMix("coil", "leap", ease(u / 0.15)) : u > 0.85 ? F.houndMix("leap", "bite", ease((u - 0.85) / 0.15)) : "leap";
+        } else if (f < 0.80) {
+          held = heldAt(f);
+          pose = held.pose;
+          const nk = nkAt(f), m = mouthOf(pose, shakeAt(f));
+          px = nk.x - m.x; py = nk.y - m.y;
+        } else return boundAt(f);
+        /* feet never under the ground; held, the solve places them */
+        return { x: px, y: held ? py : Math.min(py, GenMain.surfY(px)), pose, aim, tx: held && held.tx, slip: held && held.slip, slipFar: held && held.slipFar };
+      };
+
+      const o = oAt(hdF);
+      if (hdF >= 0.285 && hdF < 0.92) oMove = { tx: o.tx, ty: o.ty, rr: o.rr, cx0, cy0 };
+      if (oMove) { const e = movedBy(o, oEyeX - cx0, oEyeY - cy0); oEyeX = e.x; oEyeY = e.y; }
+
+      const h = houndAt(hdF), bend = bendAt(hdF), shake = shakeAt(hdF), shakeLag = shakeAt(hdF - 0.09 / 8.6), shakeLag2 = shakeAt(hdF - 0.18 / 8.6);
+      /* for the cloak: speed along his facing (hH/s) and distance flown (hH, counted at 3 hH/s at most), both off the path, never the camera */
+      const d = 1 / 240 / 8.6;
+      let vx = hf * (houndAt(hdF + d).x - houndAt(Math.max(0, hdF - d)).x) / ((hdF + d - Math.max(0, hdF - d)) * 8.6) / hH;
+      /* from the let-go on, his speed over the last 0.10 s: the cloak trails the landing */
+      if (hdF >= 0.80) vx = mix(vx, hf * (h.x - houndAt(hdF - 0.10 / 8.6).x) / 0.10 / hH, ease(seg(hdF, 0.80, T1)));
+      let gone = GONE0 * seg(hdF, 0, 0.20);
+      for (const [a, b] of [[0.20, 0.285], [0.285, 0.335], [0.335, 0.385], [0.41, 0.455], [0.49, 0.52], [0.555, 0.60], [0.64, 0.675]]) {
+        if (hdF <= a) break;
+        if (!runs.has(a)) runs.set(a, Math.min(Math.abs(houndAt(b - 1e-4).x - houndAt(a).x) / hH, 3 * (b - a) * 8.6));
+        gone += runs.get(a) * seg(hdF, a, b);
+      }
+      /* over the release it runs on to a whole number of cloak cycles (0.14 per hH), so nothing jumps when the path ends */
+      if (hdF > 0.80) gone = mix(gone, Math.ceil(0.14 * gone) / 0.14, ease(seg(hdF, 0.80, 0.94)));
+      /* the rear strip's tip is left where the body was 0.10 s ago: its tilt then less its tilt now */
+      const hl = houndAt(Math.max(0, hdF - 0.10 / 8.6));
+      const ang = q => { const o = F.houndMix(q.pose, q.pose, 0); return (o.body || 0) + (o.cloak || 0) + (q.aim || 0); }, whip = ang(hl) - ang(h);
+      hdPose = { x: h.x, y: h.y, face: hf, pose: h.pose, aim: h.aim, front: hdF >= 0.20, vx, gone, bend, shake, shakeLag, whip, shakeLag2, idle: ease(seg(hdF, 0.895, 0.935)) + 1 - ease(seg(hdF, 0, 0.03)) };
+      if (hdF < 0.20 && S.air > 0) {   /* afloat he gallops on the air */
+        const g = F.houndGait(h.x, h.y, hH, hf, 2.2 * G.t, S.air * (1 - ease(seg(hdF, 0.12, 0.20))));   /* still again before he turns to the attack */
+        Object.assign(hdPose, { y: g.y, pose: g.pose, bend: g.bend });
+      }
+      if (hdPose) { HX[4] = hdPose.x; HY[4] = hdPose.y; }
+      Object.assign(foes[6], { x: hdPose.x, y: hdPose.y });   /* looked at where he is drawn */
+      {
+        const nk = movedBy(o, nkLx, nkLy), m = F.houndMouth(h.x, h.y, hH, hf, h.pose, h.aim, shake);
+        const sole = F.houndSole(h.x, h.y, hH, hf, h.pose, h.aim, bend, "hind");
+        window.GenSaga.houndDbg = { gnd: GenMain.surfY(sole.x), tx: h.tx, slip: h.slip, slipFar: h.slipFar, neck: h.pose.neck || 0, solves, f: hdF, hx: h.x, hy: h.y, ox: o.tx, oy: o.ty, rr: o.rr, nkx: nk.x, nky: nk.y, mx: m.x, my: m.y, bend, shake, vx, gone, gnaw: gnawAt(hdF), fore: F.houndSole(h.x, h.y, hH, hf, h.pose, h.aim, bend, "fore"), foreFar: F.houndSole(h.x, h.y, hH, hf, h.pose, h.aim, bend, "foreFar"), whip, tilt: ang(h), br: brAt(hdF) };
+      }
+      /* while he is held the other four face wherever he is dragged; almost straight below, they keep the last side */
+      if (hdF >= 0.335 && hdF < 0.80) {
+        const side = (wx, own) => {
+          for (let f = hdF; f >= 0.2; f -= 1 / 480) {
+            const dx = oAt(f).tx - wx;
+            if (Math.abs(dx) >= 0.03 * G.W) return Math.sign(dx);
+          }
+          return own;
+        };
+        S.mdFace = side(mdX, S.mdFace); S.cFace = side(cX, S.cFace); S.aelFace = side(aelX, S.aelFace); S.vFace = side(vX, S.vFace);
+      }
+      /* screen kicks: (start, size), each gone in 0.03 */
+      for (const [t0, amp] of [[0.335, 0.8], [0.365, 1.0], [0.41, 0.5], [0.60, 0.7], [0.755, 0.8]])
+        if (hdF >= t0 && hdF < t0 + 0.03) hdShake = Math.max(hdShake, amp * (1 - seg(hdF, t0, t0 + 0.03)));
+
+      /* flat chips: a burst is (id, start fraction, origin, colours, count); every chip is a hash of the two indices */
+      const FLESH = ["#4a070b", "#6e0a10", "#2a0407", "#14080a"], DIRT = ["#1a222a", "#10161b", "#3a1a1e", "#24100f"];
+      const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+      const onGround = (x) => ({ x, y: GenMain.surfY(x) });
+      const rearAt = (f) => onGround(movedBy(oAt(f), -0.6 * hO, 0.45 * hO).x);   /* the ground under his dragged tail end */
+      const bursts = [];
+      let nBursts = 0;
+      const add = (t0, at, col, n) => {   /* the origin is solved only while the burst shows */
+        const id = ++nBursts, age = (hdF - t0) * 8.6;
+        if (age < 0 || age > 0.5) return;
+        const p = at();
+        bursts.push({ id, t0, x: p.x, y: p.y, col, n });
+      };
+      add(0.28, () => houndAt(0.28), DIRT, 8);
+      add(0.335, () => nkAt(0.335), FLESH, 8);
+      for (const t0 of [0.335, 0.35, 0.365]) add(t0, () => rearAt(t0), DIRT, 10);
+      for (const t0 of [0.41, 0.555, 0.64]) { add(t0, () => rearAt(t0), DIRT, 9); add(t0, () => houndAt(t0), DIRT, 7); }
+      add(0.49, () => houndAt(0.49), DIRT, 9);
+      for (const t0 of [0.60, 0.755]) add(t0, () => onGround(oAt(t0).tx), DIRT, 12);
+      for (const t0 of [0.39, 0.465, 0.53, 0.61, 0.68, 0.765]) add(t0, () => nkAt(t0), FLESH, 4);   /* a little in each hold */
+      window.GenSaga.houndDbg.solves = solves;   /* the bursts solve too */
+      drawChips = () => {
+        for (const b of bursts) {
+          const age = (hdF - b.t0) * 8.6;
+          const life = age / 0.5, al = S.hAmt * (life > 0.7 ? 1 - (life - 0.7) / 0.3 : 1);
+          for (let i = 0; i < b.n; i++) {
+            const r1 = hash(b.id, i), r2 = hash(b.id, i + 50), r3 = hash(b.id, i + 100), r4 = hash(b.id, i + 150);
+            const ang = -Math.PI / 2 + (r1 - 0.5) * 2.2, sp = (2 + 3 * r2) * hH;
+            const cxp = b.x + Math.cos(ang) * sp * age, cyp = Math.min(b.y + Math.sin(ang) * sp * age + 0.5 * 9 * hH * age * age, GenMain.surfY(b.x + Math.cos(ang) * sp * age));
+            const sz = (0.02 + 0.02 * r3) * hH, rot = r4 * 6.283 + age * (r1 - 0.5) * 10;
+            ctx.save();
+            ctx.globalAlpha = al;
+            ctx.translate(cxp, cyp); ctx.rotate(rot);
+            ctx.beginPath(); ctx.moveTo(sz, 0); ctx.lineTo(-0.6 * sz, 0.8 * sz); ctx.lineTo(-0.6 * sz, -0.8 * sz); ctx.closePath();
+            ctx.fillStyle = b.col[(i + b.id) % b.col.length]; ctx.fill();
+            ctx.restore();
+          }
+        }
+      };
+    }
+
+    /* his own aim, put into his unmoved frame: drawO moves him afterwards */
+    const unMove = (p) => {
+      if (!oMove) return p;
+      const c = Math.cos(oMove.rr), s = Math.sin(oMove.rr), dx = p.x - oMove.tx, dy = p.y - oMove.ty;
+      return { x: oMove.cx0 + dx * c + dy * s, y: oMove.cy0 - dx * s + dy * c };
+    };
+    const oLook = unMove(look);
+    if (oReach) oReach = unMove(oReach);
 
     /* ---- the cast, back to front: Eldrin, the Hound, the warlocks,
        Almur, Maelu, Obrokxus */
@@ -118,9 +610,83 @@
       F.drawMortal(ctx, sx(S.elU), S.elY, 0.09 * G.H, { a: S.elAmt, face: 1, walk: G.t * 7 });
     }
 
-    if (S.hAmt > 0.01) {
-      F.drawHound(ctx, hX, hYFoot, hH, { a: S.hAmt, face: S.hFace });
-    }
+    const drawHd = () => {
+      if (S.hAmt <= 0.01) return;
+      if (hdPose) F.drawHound(ctx, hdPose.x, hdPose.y, hH, { a: S.hAmt, face: hdPose.face, pose: hdPose.pose, aim: hdPose.aim, vx: hdPose.vx, gone: hdPose.gone, bend: hdPose.bend, shake: hdPose.shake, shakeLag: hdPose.shakeLag, whip: hdPose.whip, shakeLag2: hdPose.shakeLag2, idle: hdPose.idle });
+      else if (S.hGo > 0 || S.hWait) {   /* he lopes on the way home; before it he stands and crouches */
+        const g = F.houndLope(hX, hYFoot, hH, S.hFace, S.hLopeX, S.hGo, S.hTrav, S.hCrouch);
+        window.GenSaga.houndDbg = { lope: 1, p: g.p, go: S.hGo, x: hX, y: g.y, y0: hYFoot, h: hH, chk: g.chk };
+        F.drawHound(ctx, hX, g.y, hH, { a: S.hAmt, face: S.hFace, pose: g.pose, bend: g.bend, vx: g.vx, gone: S.hGone, vy: g.vy, whip: g.whip, shake: g.shake, shakeLag: g.shakeLag, shakeLag2: g.shakeLag2, idle: 1 - S.hGo, lope: S.hGo });
+      } else if (S.fifthL > 0 && S.fifthL < 1) {   /* born: a heap breaks the ground, head and shoulders rise, then the rump, a stretch, a shake, breathing */
+        const born = (a, b) => clamp((S.fifthL - a) / (b - a), 0, 1), soft = t => t * t * (3 - 2 * t), L = S.fifthL;
+        const a = Math.min(1, 8 * S.hAmt);   /* solid almost at once */
+        /* keys 0.25 s apart from 6.50 s, Catmull-Rom */
+        const u = clamp((L - 0.61905) / 0.0238095, 0, 11);
+        const at = k => {
+          const i = Math.floor(u), t = u - i;
+          const [a, b, c, d] = [-1, 0, 1, 2].map(n => k[clamp(i + n, 0, 11)]);
+          return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+        };
+        const sink = at([1.10, 0.74, 0.57, 0.47, 0.41, 0.20, 0.25, -0.01, 0.04, 0.21, 0, 0]);   /* h, + down; he heaves up in two pushes */
+        const tilt = at([0.30, 0.30, 0.30, 0.30, 0.32, 0.23, 0.26, 0.30, -0.03, -0.06, 0, 0]);   /* + drops the rear */
+        const X = at([0, 0, 0, 0, 0, 0.04, 0.06, -0.14, 0, 0.20, 0, 0]);   /* h, + back */
+        const K = at([-0.7, -0.7, -0.7, -0.7, -0.6, -0.3, 0.1, 0.25, 0, -0.35, 0, 0]);   /* head, shake units */
+        const G = at([-0.7, -0.7, -0.7, -0.7, -0.7, -0.6, -0.5, -0.1, 0.15, 0.5, 0, 0]);   /* bend */
+        /* 2.5 swings, dying away; each part takes it later, from head to tail */
+        const wave = late => { const u = born(0.857 + late, 0.9285 + late); return Math.min(1, u / 0.12) * Math.sqrt(1 - u) * Math.sin(5 * Math.PI * u); };
+        const u2 = born(0.945, 0.985);
+        const env = soft(born(0.9285, 0.945)) * (1 - soft(born(0.9905, 1)));
+        const br = env * Math.sin(2 * Math.PI * (L - 0.9905) / 0.0495), brT = env * Math.sin(2 * Math.PI * (L - 0.0076 - 0.9905) / 0.0495);   /* breath */
+        const counter = wave(0), ride = sink - 0.055 * counter;   /* in the shake the shoulders drop as the rump bucks; the tilt holds the rear */
+        const bx = hX - S.hFace * hH * X, y = hYFoot + hH * ride, bend = clamp(G + 0.25 * wave(0.0219) - 0.22 * br, -1, 1);
+        const shake = 0.8 * wave(0) + K - 0.07 * br, shakeLag = 0.8 * wave(0.0086) + K - 0.07 * br, shakeLag2 = 0.8 * wave(0.0172) + K - 0.07 * br;
+        const tail = 0.9 * wave(0.0219) + 0.3 * Math.sin(3 * Math.PI * u2) * (1 - u2) ** 2 + 0.12 * brT;
+        const pose0 = { body: tilt + 0.04 * counter, back: 0.15 * wave(0.0067) - 0.03 * br, loin: 0.6 * Math.max(0, -G) - 0.15 * wave(0.0133), fore: 2 * X, tail };
+        let pose = pose0;
+        const under = {};
+        for (const limb of ["fore", "foreFar", "hind", "hindFar"]) {
+          const spot = F.houndSole(hX, hYFoot, hH, S.hFace, null, 0, 0, limb);
+          const nat = F.houndSole(bx, y, hH, S.hFace, pose0, 0, bend, limb), ty = Math.max(spot.y, nat.y - 0.20 * hH);   /* a paw comes straight up under the ground at its spot */
+          under[limb] = ty - spot.y;
+          if (limb.startsWith("hind")) pose = F.houndReach(bx, y, hH, S.hFace, pose, 0, bend, limb, spot.x, ty).pose;
+          pose = F.houndPlant(bx, y, hH, S.hFace, pose, 0, bend, limb, spot.x, ty, Infinity).pose;   /* slid by what its length misses, as in the lope */
+        }
+        const cut = hH * (0.03 + 0.25 * soft(born(0.80, 0.83)));   /* debug only (birthDbg): the clip uses teeth and drop */
+        /* the ground he breaks: u in h along his facing from hX (nothing slides with him), depths in h below the foot line */
+        const teeth = [[-2.4, .03], [-1.30, .03], [-1.22, .08], [-0.96, .08], [-0.96, .04], [-0.70, .06], [-0.52, .06], [-0.44, .11], [-0.20, .11], [-0.20, .05], [0.05, .07],
+          [0.18, .03], [0.40, .03], [0.40, .09], [0.66, .09], [0.74, .04], [0.95, .07], [1.10, .07], [1.10, .03], [1.38, .06], [1.50, .03], [2.4, .03]];
+        const drop = u => { const e = 0.03 * clamp((-0.3 - u) / 1.2, 0, 1); return 0.25 * soft(born(0.80 + e, 0.83 + 0.85 * e)); };   /* behind the rump it opens later, root to tip */
+        const gx = u => hX + S.hFace * u * hH, gy = h => hYFoot - h * hH;
+        /* the crust heaved up in front of him, one broken slab run from front to rear: valley, peak, valley ... as [u, height], then its underside */
+        const crest = [[1.42, -.03], [1.27, .04], [1.23, .01], [1.09, .08], [1.03, .03], [0.80, .13], [0.75, .06], [0.47, .16], [0.41, .07], [0.27, .10], [0.22, .05], [-0.03, .12], [-0.08, .04], [-0.27, .07], [-0.31, .03], [-0.55, .08], [-0.59, .01], [-0.78, .03], [-0.95, -.03]];
+        const under0 = [[-0.80, -.05], [-0.46, -.10], [-0.24, -.08], [0.10, -.13], [0.36, -.09], [0.70, -.14], [0.98, -.08], [1.20, -.07]];
+        const gone = u => { const g = 0.798 + 0.0171 * clamp(Math.abs(u) / 1.42, 0, 1); return born(g, g + 0.0228); };   /* slab by slab, nearest him first */
+        const heave = (u, v) => {   /* up with the heap, highest under it, then down under the ground line */
+          const k = soft(born(0.628, 0.648)) * (1 - gone(u));
+          return mix(-0.05, v * (v > 0 && u > -0.4 && u < 0.95 ? 1 + 0.8 * (1 - soft(born(0.665, 0.70))) : 1), k);
+        };
+        const tip = (u, i) => u + Math.sign(u) * (i % 2 ? 0.09 : 0.02) * gone(u);   /* the peaks topple outward */
+        const lip = crest.map(([u, v]) => heave(u, v));
+        window.GenSaga.birthDbg = { L, a, sink: ride, tilt, X, K, G, br, shake, shakeLag, tail, under, cut, cutT: hH * (0.03 + drop(-1.5)), lip, lx0: gx(0.34) };
+        ctx.save(); ctx.beginPath(); ctx.moveTo(gx(-2.4), gy(1.7)); ctx.lineTo(gx(2.4), gy(1.7));
+        for (let i = teeth.length - 1; i >= 0; i--) { const [u, d] = teeth[i]; ctx.lineTo(gx(u), gy(-(d + drop(u)))); }
+        ctx.closePath(); ctx.clip();
+        F.drawHound(ctx, bx, y, hH, { a, face: S.hFace, pose, bend, shake, shakeLag, shakeLag2, idle: soft(born(0.905, 0.925)) });
+        ctx.restore();
+        const fill = (col, pts) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fill(); };
+        if (L > 0.628 && L < 0.85) {
+          fill("#1d1213", crest.map(([u, v], i) => [gx(tip(u, i)), gy(heave(u, v))]).concat(under0.map(([u, v]) => [gx(u), gy(heave(u, v))])));
+          for (let i = 0; i + 1 < crest.length - 1; i += 2) {   /* each slab's long face, lit from the left */
+            const [u0, v0] = crest[i], [u1, v1] = crest[i + 1], um = mix(u0, u1, 0.72);
+            fill("#2e1d22", [[gx(tip(u0, i)), gy(heave(u0, v0))], [gx(tip(u1, i + 1)), gy(heave(u1, v1))], [gx(mix(tip(u0, i), tip(u1, i + 1), 0.72)), gy(heave(um, v0 - 0.05))]]);
+          }
+        }
+      } else F.drawHound(ctx, hX, hYFoot, hH, { a: S.hAmt * (1 - 0.5 * RL[4]), face: S.hFace, idle: 1 });
+    };
+    /* while he flies at and pins Obrokxus he is drawn in front of him, right after Obrokxus below;
+       on the way home he stays in front until his train has cleared Aelius (2.2 h), so Aelius never jumps over him */
+    const hdFront = hdPose ? hdPose.front : aelX > hX && aelX - hX < 2.2 * hH;
+    if (!hdFront) drawHd();
 
     const mdStyle = { lit: "#a3101c", shade: "#5c0810", glow: "170,18,28", core: "#f2e6d8", claw: true, shape: "mordrial" };
     let mdPose = "stand";
@@ -133,54 +699,120 @@
       /* floats easily: off for good once his fall begins */
       const mdFl = S.mdFall > 0 || S.mdSlump > 0 ? 0 : S.air * clamp((0.78 - S.fall) / 0.02, 0, 1);
       const mdFy = mdYFoot + 0.03 * hMd * Math.sin(G.t * 2 * Math.PI / 3) * mdFl;
-      GenFlight.mordrialBack(ctx, { x: mdX, y: mdFy, h: hMd, f: S.mdFace, a: S.mdAmt, fl: mdFl, t: G.t, ground: GenMain.surfY(mdX) });
+      /* his seal beams go under his figure (his hood and cloak hide them where they cross him), from the seals as last drawn; the red is 3x so it reads as strong as the white */
+      const sp = mdSealsPrev;
+      if (sp) {
+        const bm = (tx, ty, k) => {
+          drawTintBeam(ctx, sp[0][0], sp[0][1], tx, ty, "236,226,212", k);
+          drawTintBeam(ctx, sp[1][0], sp[1][1], tx, ty, "200,32,40", k * 3);
+        };
+        if (S.teach > 0.01 && S.mdAmt > 0.1) bm(G.sx(S.cU), S.cY - 0.06 * G.H, S.teach * S.mdAmt * 0.4);
+        if (T && S.mdAmt > 0.1) bm(T.x, T.y, S.ritual * S.mdAmt * 0.45);
+        if (S.fall > 0.10 && S.fall < 0.86 && S.oAmt > 0.2 && S.mdAmt >= 0.15) bm(oEyeX, oEyeY, S.fallStrikes[0] * S.mdAmt * S.oAmt * 0.5);
+      }
       mdG = F.drawWarlock(ctx, mdX, mdFy, hMd, mdStyle, {
-        a: S.mdAmt, face: S.mdFace, pose: mdPose,
-        tilt: S.mdFall * (Math.PI / 2) * S.mdFace - 0.105 * mdFl, slump: S.mdSlump, key: "md", ph: 0, air: S.air,
+        a: S.mdAmt * (1 - 0.5 * RL[0]), face: S.mdFace, pose: mdPose,
+        tilt: S.mdFall * (Math.PI / 2) * S.mdFace - 0.105 * mdFl - 0.3 * RL[0] * S.mdFace, slump: S.mdSlump, float: 1 - clamp(Math.max(S.mdFall, S.mdSlump), 0, 1), key: "md", ph: 0, air: S.air, wind: mdFl, md: S.md,
         reach: T ? T : S.teach > 0.1 ? { x: cX, y: cYFoot - 0.06 * G.H } : undefined,
       });
+      mdSealsPrev = mdG.seals || null;
     };
     /* from his drop (the flight cut-off) to the end of the fall beat he is drawn in front of Cadmus */
     const mdFront = S.fallBeat && S.fall > 0.76;
     if (!mdFront) drawMd();
 
-    /* he casts from the staff's gem: no arm or staff move, only its flare (cCast) */
+    /* he casts with his arms out of the cloak's front slit (cCast); the bolt leaves the lead palm */
     let cPose = S.cWalk ? "walk" : "stand";
     const cCast = Math.max(S.fallStrikes[1], S.ritual, S.vHelp);
+    /* in the fall he faces what he strikes: turn only while the arm is inside the cloak (cast < 0.03), hold until it is back */
+    if (!S.fallBeat || cCast < 0.03) { if (cReach < 0.05) cLock = 0; } /* he flips only while the arm is in (reach < 0.05) */
+    else if (cLock === 0) {
+      /* the lock looks ahead: which side the eye will be on at this strike's peak (sin(p*22+1.9) = 1), with him then at his ring spot */
+      const pk = (Math.PI / 2 + 2 * Math.PI * Math.ceil((S.fall * 22 + 1.9 - Math.PI / 2) / (2 * Math.PI)) - 1.9) / 22;
+      const cXpk = mix(cX, sx(window.GenRex.ringFightAt(1, pk, S.ou, S.oy, 1).u), S.air);
+      cLock = oEyeX > cXpk ? 1 : -1;
+    }
+    const cFaceNow = cLock || S.cFace;
     let cG = { gx: 0, gy: 0 };
+    F.cadNum = null; /* filled by the draw, for a capture only */
     if (S.cAmt > 0.01) {
-      /* walks on air: stride bob on his drawn y, fire footprints left in the scene */
-      const cFl = S.air;
-      for (const p of S.cPrints) GenFlight.cadmusPrint(ctx, sx(p.u) + p.side * 0.06 * hC, p.y, hC, S.cAmt * cFl, p.age);
-      const cFy = cYFoot + 0.03 * hC * Math.abs(Math.cos(Math.PI * (S.fallT || 0) / 0.28)) * cFl;
+      /* r14h: he flies; his height is the hover lift (S.cMo.lift, a closed form of beat time); the figure draws no step bob or hem swing for him */
+      const cFl = S.air, mo = S.cMo;
+      const cFy = cYFoot - mo.lift * hC;
       if (cFl > 0.01) cPose = "walk";
+      /* turnT: seconds since his facing last changed, signed by the new facing */
+      if (G.t < cTurn.t || G.t - cTurn.t > 0.1) { cTurn.at = -99; cTurn.f = cFaceNow; }
+      else if (cTurn.f !== cFaceNow) { cTurn.at = G.t; cTurn.f = cFaceNow; }
+      cTurn.t = G.t;
+      const turnT = cTurn.at < -90 ? 99 * cFaceNow : (G.t - cTurn.at) * cFaceNow;
       cG = F.drawWarlock(ctx, cX, cFy, hC, ORB_STYLE.cadmus, {
-        a: S.cAmt, face: S.cFace, pose: cPose, key: "c", ph: 1.7, air: S.air, cast: cCast,
+        a: S.cAmt * (1 - 0.5 * RL[1]), face: cFaceNow, pose: cPose, key: "c", ph: 1.7, air: S.air, cast: cCast, tilt: -0.3 * RL[1] * cFaceNow,
+        lag: mo.lag, lagEnd: mo.lagEnd, turnT, cap: mo.cap,
       });
     }
+    /* his bolts fade in and out with the arm: none from a closed cloak */
+    cReach = cG.reach || 0;
+    /* soft gate: his beams fade out while the target is behind him (opposite his facing), so none crosses back through his body;
+       full from straight below his hand forward, zero once the target is 0.02 W behind */
+    cG.ahead = (tx) => { const t = clamp((cFaceNow * (tx - cG.gx) + 0.02 * G.W) / (0.02 * G.W), 0, 1); return t * t * (3 - 2 * t); };
+    { const k = clamp(((cG.reach || 0) - 0.35) / 0.45, 0, 1); cG.k = k * k * (3 - 2 * k); }
     if (mdFront) drawMd();
 
     let aelPose = "stand";
-    if (S.fallStrikes[2] > 0.05 || S.ritual > 0.1) aelPose = "cast";
+    if (healCast || S.aelHeal > 0.05 || (S.ritual > 0.1 && S.aelReady)) aelPose = "cast";
     else if (S.aelWalk) aelPose = "walk";
     let aelG = { gx: 0, gy: 0 };
     if (S.aelAmt > 0.01) {
-      GenFlight.aeliusBack(ctx, { x: aelX, y: aelYFoot, h: hAel, f: S.aelFace, a: S.aelAmt, fl: S.air, t: G.t });
       aelG = F.drawWarlock(ctx, aelX, aelYFoot, hAel, ORB_STYLE.aelius, {
-        a: S.aelAmt, face: S.aelFace, pose: aelPose, key: "ael", ph: 3.4, air: S.air,
+        a: S.aelAmt * (1 - 0.5 * RL[2]), face: S.aelFace, pose: aelPose, key: "ael", ph: 3.4, air: S.air, hit: RL[2], wu: S.aelU, lag: S.aMo.lag, lagEnd: S.aMo.lagEnd,
         reach: T || undefined,
       });
     }
+    /* stream origin: his palm; once the cast lets go, where the palm was held, so it does not jump to the gem */
+    if (!S.fallBeat) palmHas = false;
+    else if (aelG.px && aelG.fe === S.aelFace) { palmX = (aelG.px - aelG.gx) * S.aelFace; palmY = aelG.py - aelG.gy; palmHas = true; }
+    HD.ox = aelG.px || (palmHas ? aelG.gx + palmX * (aelG.fe === undefined ? S.aelFace : aelG.fe) : aelG.gx);
+    HD.oy = aelG.px ? aelG.py : (palmHas ? aelG.gy + palmY : aelG.gy);
 
     let vPose = "stand";
-    if (S.fallStrikes[3] > 0.05 || S.ritual > 0.1) vPose = "cast";
+    if (S.fallStrikes[3] > 0.05 || (S.ritual > 0.1 && !S.vArrive)) vPose = "cast";
     else if (S.vWalk) vPose = "walk";
     let vG = { gx: 0, gy: 0 };
     if (S.vAmt > 0.01) {
+      /* vel-anim-7e: after a seek (GenFig's own gap test) pass her x one 60 Hz step earlier on the same path, so her speed and the wind's direction start right */
+      const wv = F.wkMem && F.wkMem.v, vSeek = !wv || G.t - wv.t < 0 || G.t - wv.t > 0.1;
+      let vXPrev;
+      if (vSeek && G.local >= 1 / 60) {
+        const l0 = G.local; G.local = l0 - 1 / 60;
+        const P = sagaAt(true); G.local = l0;
+        if (P) vXPrev = sx(P.vU);
+      }
+      /* vel37: her cloak's clock counts the distance flown: the path back to the fifth beat's start, sampled from sagaAt, in h */
+      const i5 = G.BEATS.findIndex((b) => b.id === "fifth");
+      let vLag, vLagEnd;
+      const wob = GenVoid.yWob(0.2, 0.026) - G.H * 0.36;   /* the fall ring's centre rides this clock-driven wobble: kept out of the samples */
+      /* samples of her uncapped path, kept by beat time (they fall on one 1/30 s grid); dropped on a seek, a new run or a resize */
+      if (vSeek || lagW !== G.W || lagH !== G.H || lagMemo.size > 1000) { lagMemo.clear(); lagW = G.W; lagH = G.H; }
+      if (G.beat >= i5 && G.beat <= i5 + 2) {
+        const beat0 = G.beat, local0 = G.local, pxU = sx(1) - sx(0);
+        vLagEnd = G.BEATS.slice(i5, beat0).reduce((t, b) => t + b.dur, local0);
+        vLag = (d) => {
+          let tl = Math.max(0, vLagEnd - d), i = i5;
+          const key = Math.round(tl * 1e6);
+          let p = lagMemo.get(key);
+          if (!p) {
+            while (i < beat0 && tl >= G.BEATS[i].dur) tl -= G.BEATS[i++].dur;
+            G.beat = i; G.local = tl;
+            const P = sagaAt(true); G.beat = beat0; G.local = local0;
+            const R = P.vRing;   /* fall: the ground clamp is redone on rebuild, the wobble inside it */
+            lagMemo.set(key, p = R ? [P.vPath, P.vY - R.air * Math.min(R.y, R.top), R.air, R.y - R.k * wob, R.k, R.top] : [P.vPath, P.vY, 0, 0, 0, 0]);
+          }
+          return [(p[0] - S.vPath) * pxU / hV, (p[1] + p[2] * Math.min(p[3] + p[4] * wob, p[5]) - S.vY) / hV];
+        };
+      }
       vG = F.drawWarlock(ctx, vX, vYFoot, hV, ORB_STYLE.velindra, {
-        a: S.vAmt, face: S.vFace, pose: vPose, key: "v", ph: 5.1, air: S.air, tilt: 0.14 * S.air,
-        under: (map, h) => GenFlight.velindraJets(ctx, { map, h, a: S.vAmt, fl: S.air, t: G.t }),
-        reach: T || undefined,
+        a: S.vAmt * (1 - 0.5 * RL[3]), face: S.vFace, pose: vPose, key: "v", ph: 5.1, air: S.air, tilt: 0.14 * S.air + S.vHit - 0.3 * RL[3] * S.vFace, hitT: S.vHitT,
+        reach: T || undefined, xPrev: vXPrev, camX: G.cam * G.W, lag: vLag, lagEnd: vLagEnd,
       });
     }
 
@@ -223,10 +855,15 @@
         : kind === "centihorse" ? (oPose === "flee" ? "run" : oPose) : oPose;
       const drawO = (kind, a) => {
         if (a < 0.01) return;
+        if (oMove) {
+          ctx.save();
+          ctx.translate(oMove.tx, oMove.ty); ctx.rotate(oMove.rr); ctx.translate(-oMove.cx0, -oMove.cy0);
+        }
         F.drawTitan(ctx, oxS, oFootOf(hOf(kind)), hOf(kind), kind, {
-          a, face: S.oFace, pose: poseOf(kind), reach: oReach || look, look,
+          a, face: S.oFace, pose: poseOf(kind), reach: oReach || oLook, look: oLook,
           air: S.oAir, speed: oSpeed,
         });
+        if (oMove) ctx.restore();
       };
       const clip = S.oHide > 0.01;
       if (clip) {
@@ -243,6 +880,8 @@
       drawO(S.oForm, S.oAmt * S.oMorph);
       if (clip) ctx.restore();
     }
+    if (hdFront) drawHd();
+    if (drawChips) drawChips();
 
     /* ---- beams, from hands and staff-gems, not centres --------- */
     if (S.fightW > 0.05 && S.oAmt > 0.05) {
@@ -271,15 +910,15 @@
       /* her beam leaves her face, so none while his eye is behind her (it would come out of the back of her hood) */
       const vFront = clamp((oEyeX - vG.gx) * S.vFace / (0.15 * hV), 0, 1);
       const five = [
-        { gx: mdG.gx, gy: mdG.gy, bx: mdX, by: mdYFoot, amt: S.mdAmt, rgb: "200,32,40", strike: S.fallStrikes[0] },
-        { gx: cG.gx, gy: cG.gy, bx: cX, by: cYFoot, amt: S.cAmt, rgb: "170,60,40", strike: S.fallStrikes[1] },
-        { gx: aelG.gx, gy: aelG.gy, bx: aelX, by: aelYFoot, amt: S.aelAmt, rgb: "250,215,120", strike: S.fallStrikes[2] },
-        { gx: vG.gx, gy: vG.gy, bx: vX, by: vYFoot, amt: S.vAmt, rgb: "140,70,210", strike: S.fallStrikes[3] * vFront },
+        { gx: mdG.gx, gy: mdG.gy, bx: mdX, by: mdYFoot, amt: S.mdAmt, rgb: "200,32,40", strike: S.fallStrikes[0], seals: mdG.seals },
+        { gx: cG.gx, gy: cG.gy, bx: cX, by: cYFoot, amt: S.cAmt, rgb: "170,60,40", strike: S.fallStrikes[1] * cG.k * cG.ahead(oEyeX) },
+        { gx: vG.gx, gy: vG.gy, bx: vX, by: vYFoot, amt: S.vAmt, rgb: "140,70,210", strike: S.fallStrikes[3] * vFront * (vG.open ?? 1) },
         { gx: hX, gy: hYFoot, bx: hX, by: hYFoot, amt: S.hAmt, rgb: "220,30,36", strike: S.fallStrikes[4] },
       ];
       for (const f of five) {
         if (f.amt < 0.15) continue;
-        drawTintBeam(ctx, f.gx, f.gy, oEyeX, oEyeY, f.rgb, f.strike * f.amt * S.oAmt);
+        if (hdF >= 0 && f.bx === hX && f.by === hYFoot) continue;   /* the Hound's own beam is off all through his attack: he does not stand at that spot */
+        if (!f.seals) drawTintBeam(ctx, f.gx, f.gy, oEyeX, oEyeY, f.rgb, f.strike * f.amt * S.oAmt);
         if (G.clashCool <= 0 && Math.hypot(f.bx - oEyeX, f.by - oEyeY) < 44) {
           G.flash = Math.max(G.flash, 0.4);
           G.shake = Math.max(G.shake, 0.6);
@@ -287,6 +926,17 @@
           G.clashCool = 0.16;
           G.rings.push({ x: (f.bx + oEyeX) * 0.5, y: (f.by + oEyeY) * 0.5, r: 10, a: 1 });
         }
+      }
+    }
+
+    /* Aelius's heals: stream from his palms, the wrap climbing the struck one, a glow that lingers; the lash stream arrives as Mordrial falls and fades out */
+    if (S.fallBeat && S.aelAmt > 0.15 && aelG.gx) {
+      for (const e of OUT) if (e.k >= 0 && G.t - e.t0 < 2.0) drawHeal(ctx, e.k, G.t - e.t0, outFade(e), HD.ox, HD.oy, hAel * 1.6, S.aelAmt, S.air);
+      if (healWho >= 0 && healQ < 2.0) drawHeal(ctx, healWho, healQ, 1, HD.ox, HD.oy, hAel * 1.6, S.aelAmt, S.air);
+      if (S.lashM > 0 && !lashHeal) { lashHeal = true; lashT0 = G.t; }
+      if (lashHeal && lashQ < 1.7) {
+        const lx = mdX, ly = mdYFoot - 0.6 * hMd * (1 - 0.8 * S.mdFall);
+        stream(ctx, HD.ox, HD.oy, lx, ly, clamp(lashQ / 0.9, 0, 1), hAel * 1.6, S.aelAmt * (1 - clamp((lashQ - 0.9) / 0.8, 0, 1)));
       }
     }
 
@@ -312,8 +962,10 @@
     /* Obrokxus's lash: a dark bolt from his eye to Mordrial's chest,
        right before he sinks back into the ground */
     if (S.fall < 0.5) { lashLatch = false; darkLatch = false; }
+    if (S.fall < 0.74) lashHeal = false; /* the lash starts at fall 0.74: a scrub back before it heals Mordrial again */
+    if (S.fall < 0.1) for (const e of OUT) e.k = -1; /* back before the first lunge */
     if (S.lashM > 0) {
-      const mdChestX = mdX, mdChestY = mdYFoot - 0.6 * hMd;
+      const mdChestX = mdX, mdChestY = mdYFoot - (0.6 + 0.1745) * hMd - ((GenFig.wkMem && GenFig.wkMem.md && GenFig.wkMem.md.fy) || 0);
       ctx.save();
       ctx.globalCompositeOperation = "source-over";
       ctx.lineCap = "round";
@@ -359,6 +1011,7 @@
     if (S.ritual > 0.1) G.shake = Math.max(G.shake, 0.22 * S.ritual + 0.25 * S.drain * S.ritual);
     if (S.fallBeat) G.shake = Math.max(G.shake, 0.20 + S.fall * 0.22);
     if (S.etBeat) G.shake = Math.max(G.shake, 0.20 + S.etLin * 0.22);
+    if (hdShake > 0) G.shake = Math.max(G.shake, hdShake);
     if (S.dieM > 0.05 && S.dieM < 0.7) G.shake = Math.max(G.shake, 0.55);
 
     const nameUp = S.et > 0 ? 0 : 1;
@@ -367,8 +1020,10 @@
     drawName(ctx, cX, cYFoot + 12, Math.max(S.cAmt, S.cMortal || 0) * nameUp, "CADMUS", 0);
     drawName(ctx, aelX, aelYFoot + 12, Math.max(S.aelAmt, S.aelChild || 0) * nameUp, "AELIUS", 0);
     drawName(ctx, vX, vYFoot + 12, Math.max(S.vAmt, S.vTaint || 0) * nameUp, "VELINDRA", 0);
-    drawName(ctx, hX, hYFoot + 12, S.hAmt * nameUp, "THE HOUND", 0);
-    drawName(ctx, oxS, mix(oyFootO, oGround, S.oHide) + 12, S.oAmt, "OBROKXUS", 0);
+    const oLx = oMove ? oMove.tx : oxS, oLy = (oMove ? Math.min(oMove.ty + 0.45 * hO, GenMain.surfY(oMove.tx)) : mix(oyFootO, oGround, S.oHide)) + 12;
+    const hLx = hdPose ? hdPose.x : hX, hLy = (hdPose ? hdPose.y : hYFoot) + 12;
+    drawName(ctx, hLx, hLy, S.hAmt * nameUp, "THE HOUND", 0);
+    drawName(ctx, oLx, oLy + (S.hAmt > 0.01 && Math.abs(oLx - hLx) < 0.12 * G.H && Math.abs(oLy - hLy) < 17 ? 15 : 0), S.oAmt, "OBROKXUS", 0);   /* under the Hound's label when they share a spot */
     drawName(ctx, mX, mYFoot + 12, S.mAmt, "ALMUR", 0);
     drawName(ctx, aX, aYFoot + 12, S.aAmt, "MAELU", 0);
 
