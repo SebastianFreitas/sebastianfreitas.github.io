@@ -177,45 +177,54 @@
     const x = wx(RED_STAR.x, 0.24) + r * RED_STAR.side;
     if (!onScreen(x, r * 6)) return;
     const y = H * RED_STAR.oy;
-    const p = 1 + Math.sin(t * 0.8) * 0.08;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 5 * p);
-    g.addColorStop(0, "rgba(255,110,90,0.55)");
-    g.addColorStop(0.12, "rgba(255,70,60,0.3)");
-    g.addColorStop(0.45, "rgba(190,30,50,0.07)");
-    g.addColorStop(1, "rgba(190,30,50,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r * 5 * p, y - r * 5 * p, r * 10 * p, r * 10 * p);
+    // Manuscript star: held steps only, the flame tongues swap between two curls
+    const curl = !Util.reduced() && Math.floor(t / 0.9) % 2 ? -1 : 1;
+    const poly = (col, pts) => {
+      ctx.fillStyle = col; ctx.beginPath();
+      pts.forEach(([ang, d], i) => ctx[i ? "lineTo" : "moveTo"](x + Math.cos(ang) * d * r, y + Math.sin(ang) * d * r));
+      ctx.closePath(); ctx.fill();
+    };
+    setA(1);
 
-    // Flat 4-point star
-    ctx.fillStyle = "#ff6a5a"; setA(0.55);
-    ctx.beginPath();
-    for (let k = 0; k < 4; k++) {
-      const ang = k * 1.5708;
-      const outR = (k % 2 === 0) ? r * 1.7 * p : r * 2.6 * p;
-      const ox = x + Math.cos(ang) * outR, oy = y + Math.sin(ang) * outR;
-      if (k === 0) ctx.moveTo(ox, oy); else ctx.lineTo(ox, oy);
-      const inAng = ang + 0.7854;
-      ctx.lineTo(x + Math.cos(inAng) * r * 0.32, y + Math.sin(inAng) * r * 0.32);
+    // S-curved tongues between the rays
+    ctx.fillStyle = "#c8414a";
+    for (let k = 0; k < 8; k++) {
+      const ang = k * 0.7854 + 0.3927, c = Math.cos(ang), s = Math.sin(ang);
+      const side = [[], []];
+      for (let i = 0; i <= 12; i++) {
+        const m = i / 12;
+        const d = (0.55 + 0.97 * m) * r;
+        const lat = curl * r * 0.17 * Math.sin(m * 6.283) * (0.4 + 0.6 * m);
+        const hw = r * 0.16 * (1 - m);
+        side.forEach((pts, j) => {
+          const l = lat + (j ? -hw : hw);
+          pts.push([x + c * d - s * l, y + s * d + c * l]);
+        });
+      }
+      ctx.beginPath();
+      side[0].concat(side[1].reverse()).forEach(([px, py], i) => ctx[i ? "lineTo" : "moveTo"](px, py));
+      ctx.closePath(); ctx.fill();
     }
-    ctx.closePath(); ctx.fill();
 
-    // Smaller star, rotated 45deg
-    ctx.fillStyle = "#ff8a74"; setA(0.4);
-    ctx.beginPath();
-    for (let k = 0; k < 4; k++) {
-      const ang = k * 1.5708 + 0.7854;
-      const ox = x + Math.cos(ang) * r * 1.0 * p, oy = y + Math.sin(ang) * r * 1.0 * p;
-      if (k === 0) ctx.moveTo(ox, oy); else ctx.lineTo(ox, oy);
-      const inAng = ang + 0.7854;
-      ctx.lineTo(x + Math.cos(inAng) * r * 0.22, y + Math.sin(inAng) * r * 0.22);
+    // Eight faceted rays, each split down its axis; the half turned to the left is lit
+    for (let k = 0; k < 8; k++) {
+      const ang = k * 0.7854;
+      const len = k === 2 ? 3.4 : k % 2 ? 1.4 : 2.4;
+      const w = k % 2 ? 0.3 : 0.36;
+      for (const sd of [-1, 1]) {
+        const n = ang + sd * 1.5708;
+        const lit = -Math.cos(n) - 0.35 * Math.sin(n) > 0;
+        poly(lit ? "#ff6a5a" : "#a82c38", [[0, 0], [n, w], [ang, len]]);
+      }
     }
-    ctx.closePath(); ctx.fill();
 
-    setA(1); ctx.fillStyle = "#ff5a48";
+    // Centre: dark disc, red disc, pale lozenge heart
+    ctx.fillStyle = "#4a1220";
+    ctx.beginPath(); ctx.arc(x, y, r * 0.7, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#ff6a5a";
     ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, 6.283); ctx.fill();
-    ctx.fillStyle = "rgba(255,226,214,0.95)";
-    ctx.beginPath(); ctx.arc(x, y, r * 0.28, 0, 6.283); ctx.fill();
-    setA(1); ctx.lineWidth = 1;
+    poly("#ffd9c8", Array.from({ length: 8 }, (_, k) => [k * 0.7854 - 1.5708, k % 2 ? 0.11 : k % 4 ? 0.26 : 0.38]));
+    ctx.lineWidth = 1;
   }
 
   P.drawWatcher = drawWatcher;
