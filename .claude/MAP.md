@@ -331,7 +331,8 @@ by the game's weight at the camera. Nothing here reads `Bridge`.
 | `void.js` | `drawVoid` (parked homepage bridge: base fill + blobs from an offscreen cache; bullets below), `drawChaos`, `drawTendrils`, `drawPresences`, `drawFragments` (`FRAGMENTS`), `drawFuture` |
 | `watcher.js` | `WATCHER_SHARDS`/`WATCHER_CRACKS`, `drawWatcher` (calls `P.drawVortex`, `P.serusPhase`/`P.drawSerus`), `RED_STAR`, `drawRedStar` |
 | `serus.js` | `serusPhase`, `drawSerus` (the alien coiled in the Watcher) |
-| `nephilim.js` | `NEPHILIM` anchor, `nephRng`, `NEPH_*`, `nephWalk`, `nephRibbon`, `flatVolume`, `drawNephilim` |
+| `nephilim.js` | `NEPHILIM` anchor, `nephRng`, `NEPH_*` (palette, worlds, bodies, spans), `buildWorld` (`NephLife` hook), `drawVine`, `buildSpan`, `drawNephilim` |
+| `nephilim-life.js` | `window.NephLife`: the life painted on the eight worlds, `ocean` to `garden` (`over` for what stands off the rim) |
 | `admin-tear.js` | `ADMIN_TEAR`, `TEAR_JAG`, `TEAR_MOTES`/`SPECKS`/`STITCH`, `tearLine`/`tearHalf`/`tearPath`, `drawAdminTear` (a cut in reality: warped lattice sheared into the wound, lit lip, void with specks, infall motes, gold sutures at the tips) |
 | `vikings.js` | `VIKINGS`, `VIKING_STARS`/`LINES`/`MAG`, `drawVikings` |
 | `rex.js` | `fillRidge` wrapper, `drawRex`, `drawHell`, `rexInterior`, `drawRexPlaces` (reads `window.RexArt`) |
