@@ -73,6 +73,7 @@
     if (B.frozen || B.thrustId != null || B.vel !== 0) return false;
     if (window.Genesis && Genesis.active) return false;
     if (B.scan || !B.marksSettled()) return false;
+    if (window.Anomalies && Anomalies.busy) return false;
     if (!B.ship) return true;
     return Voidship.settled(B.ship);
   }
@@ -102,6 +103,7 @@
     if (B.ship && B.ship.alpha < 1) B.ship.alpha = approach(B.ship.alpha, 1, 2.4, dt);
 
     step(dt);
+    if (window.Anomalies) Anomalies.step(dt);
 
     // render behind the gate while assets warm up
     B.chaosNow  = approach(B.chaosNow,  World.chaosAt(B.camX), 1.4, dt);
@@ -118,6 +120,7 @@
       chaos: B.chaosNow, future: B.futureNow,
       mode: "void", dt, viewUnits: viewUnitsNow(),
     });
+    if (window.Anomalies) Anomalies.under(ctx);
     // a claim holds travel still while the level lands — but beacon
     // fade-in must keep using real time. With dt=0 here, the first
     // entry claim left every mark at vis=0 for the whole ceremony,
@@ -125,11 +128,12 @@
     try {
       B.drawMarks(raw);
       if (B.ship) {
-        Voidship.draw(B.ship, ctx, { W: B.W, H: B.H, t: B.t, camX: B.camX, viewUnits: viewUnitsNow() });
+        Voidship.draw(B.ship, ctx, { W: B.W, H: B.H, t: B.t, camX: B.camX, viewUnits: viewUnitsNow(), warp: window.Anomalies ? Anomalies.hull() : null });
       }
     } catch (err) {
       if (!render._warned) { render._warned = 1; console.warn("beacon layer:", err); }
     }
+    if (window.Anomalies) Anomalies.over(ctx);
 
     if (B.bridgeReady) B.drawInstruments(dt);
   }

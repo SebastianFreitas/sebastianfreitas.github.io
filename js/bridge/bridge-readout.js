@@ -305,6 +305,7 @@
       };
       Instruments.draw(dt, r);
       if (B.fitHud && !B.phone) { B.fitHud(); HudC25.draw({ env: B.env, st, r, dt }); }
+      if (window.Anomalies) Anomalies.hud();
     }
   }
   B.drawInstruments = drawInstruments;

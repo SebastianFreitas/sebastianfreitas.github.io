@@ -671,7 +671,15 @@ window.Voidship = (function () {
     }
 
     if (window.VoidshipArt) VoidshipArt.drawFumes(ctx, ship.fumes, { W: env.W, H: env.H, camX: env.camX, pxPerUnit, t });
-    if (window.VoidshipArt && ship.flameA > 0) VoidshipArt.drawFlame(ctx, ship, { L, dpr: env.dpr || window.devicePixelRatio || 1, t });
+    if (window.VoidshipArt && ship.flameA > 0) {
+      const k = env.warp;   // the hull's stretch: the flame stretches with it, about the ship's centre, to stay on the stern
+      if (k) {
+        ctx.save();
+        ctx.translate(p.x, p.y); ctx.rotate(ship.pitch); ctx.scale(k.x, k.y); ctx.rotate(-ship.pitch); ctx.translate(-p.x, -p.y);
+      }
+      VoidshipArt.drawFlame(ctx, ship, { L, dpr: env.dpr || window.devicePixelRatio || 1, t });
+      if (k) ctx.restore();
+    }
     if (window.VoidshipArt && VoidshipArt.drawTether) VoidshipArt.drawTether(ctx, ship, { W: env.W, camX: env.camX, viewUnits: env.viewUnits || 2100, holdD0: BASE.holdD0, holdD1: BASE.holdD1, aimDead: BASE.aimDead });
     if (window.VoidshipArt && VoidshipArt.drawWake) VoidshipArt.drawWake(ctx, ship, { W: env.W, H: env.H, t, trailLife: BASE.trailLife, rs: L / 200 });
 
@@ -680,6 +688,7 @@ window.Voidship = (function () {
     const sh = Util.reduced() ? 0 : ship.strain;
     ctx.translate(p.x + sh * 1.1 * Math.sin(t * 73.0), p.y + bobY + sh * 0.8 * Math.sin(t * 59.0));
     ctx.rotate(ship.pitch);
+    if (env.warp) ctx.scale(env.warp.x, env.warp.y);
     const d = Math.abs(ship.face);                        // 1 side-on … 0 front-on
     const sign = ship.face !== 0 ? (ship.face > 0 ? 1 : -1) : (ship.yaw <= Math.PI / 2 ? 1 : -1);
     if (window.VoidshipArt) {

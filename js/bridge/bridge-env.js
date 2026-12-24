@@ -120,6 +120,7 @@
       }
       sigOut.length = sigN; for (let i = 0; i < sigN; i++) sigOut[i] = sigP[i];
       e.sig = sigOut;
+      if (window.Anomalies) Anomalies.bend(tg, sigOut);
       const pick = dom || best;
       e.site = pick ? pick.id : "";
       e.siteName = pick ? pick.name : "";

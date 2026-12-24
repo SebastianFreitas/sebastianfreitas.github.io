@@ -6,6 +6,9 @@
 - A cutscene round (`js/genesis/`): `.claude/project/cutscene.md` first.
   It shoots with `py -3 tools/cshot.py`, in the real scene, and a new
   beat starts with a rough pass of stills before any motion build.
+- Void anomalies (`js/anomalies/`): `py -3 tools/anomshot.py <run> <ids|all>`
+  shoots each as a still (and `anom-sheet.png`); `--webm` adds an 8 s flying clip,
+  `--seeds 1,2,3,4,5` gives one sheet of seeded hits per id from a single load.
 - Test only the flows you touched: `py -3 tools/nav-flows.test.py <flow>`
   (`--list` names them). Run the full suite only before a commit that
   touches navigation, the gate or storage.

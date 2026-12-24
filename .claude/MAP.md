@@ -39,6 +39,7 @@ Owner's words → code names. Add a line when the owner uses a word the code doe
 - the case pages, a page's toy: standalone pages `projects/<key>.html`; toy js/pages/<page>.js registers on js/pages/play.js
 - the cutscene, the Genesis: js/genesis/ (BEATS in genesis-state.js, overlay css in css/bridge.css)
 - the span, the live span: js/genesis/genesis-void.js (monumental span, far realms)
+- anomalies, rare events in the void: js/anomalies/
 - the sea, the river (the banded strip at the genesis frame bottom): js/genesis/genesis-elements.js (seaK, drawSea; drawn every frame from genesis.js)
 - the ceiling mass (drifting clouds along the top, grow with the sea): js/genesis/genesis-ceiling.js (GenCeiling.draw: every cloud drawn in code since 2026-10-28, no sprites; drift + wobble)
 - genesis-ceiling.js arrival follows GenElem.seaLevel, the floor's own water level; the air rolls out to the floor's line at rest via GenElem.seaLineRest; objects sit in it as pieces
@@ -118,6 +119,7 @@ shares `Gen`:
 | `xp-games.js` | G.Round tile strip (`.xg-plain` = no Steam page): prev/next scroll the snap row one tile and wrap; a 4.5 s auto-step, paused off screen, hidden tab, hover/focus/touch, reduced motion | `window.XpGames {sync}` |
 | `shapes.js` | Seeded raster wear masks (`--wear`) on `[data-wear]` boxes; clips the Work rows and Experience plate with glass-break edges | `window.Shapes {rng, apply, wear, edgeProfile, wearPresets, wearKinds}` |
 | `art/wear/` | The tab hover paper mask: `tab-tl.png` (184x140, top-left corner) and `tab-br.png` (160x140, bottom-right), used by `.topbar nav a::before` in `css/style.css` (18px / 16px corners, solid middle strip) | none |
+| `art/anom/` | The void anomalies' erosion patterns, 256 px tileable PNGs: static blocks smoke bent sink slow rain bolt motes bugs copy leaks glass farblast chain swell; made by `tools/anompat.py`, read by `anom-foot.js` | none |
 | `redlines.js` | Seeded red line pieces on plates (Work rows, cards, notes, 404, case bodies): one `svg.redlines` per `[data-redlines]` plate, edge read from its `::before` clip-path, lazy and size-debounced redraw | `RedLines.draw(el, opts)` |
 | `work-preview.js` | `window.WorkPreview`: hover or focus on a Work row marks it (`.is-peek`), plays its `video.obj-clip` only after a real pointer move (or focus), pauses out of view, hidden or after two loops with no move (`.obj-go` is always shown); see bullet below | none |
 | `lazy-video.js` | Swaps in `media/**/sd/` encodes on slow connections | none |
@@ -224,6 +226,31 @@ does not — it is pure data, no dependency on `B`.
 - `bridge-sites.js`: `SITES` (void setting, 18 entries, order matters — later entries override earlier ones) and `GD_SITES` (one per game, `r` 33000 so neighbours meet halfway, `tags` rotating and an `osc` list per game),
 - `bridge-sites.js`: each `{id, name, gate, x, r \| ramp, f:{fields}, tag, osc?, tags?}`; `lines(S, h)` returns one readout zone per site (same shape as `bridge-voice.js` `ZONES`)
 - `bridge-voice.js`: `zoneAt` returns the dominant site (`env.w >= 0.5`) before the x-range checks; extra optics/coherent lines in the void, watcher, root and unnamed zones
+
+### js/anomalies
+
+Void anomalies: rare visual glitches while the ship flies the void. Load order
+is the table order, after `bridge-loop.js`. Shoot them with `tools/anomshot.py`.
+
+| File | Purpose | Publishes |
+|---|---|---|
+| `anomalies.js` | Registry, lifecycle, scheduler, bend, hud layer, debug `?anom=` `&anomt=`; reads `window.Bridge` lazily | `window.Anomalies {reg defs step under over hud hull bend force report busy}` |
+| `anom-kit.js` | Drawing helpers shared by the effects, and the per-effect self test | `Anomalies.kit`, `Anomalies.selfTest` |
+| `anom-forms.js` | The form family: one long or uneven soft field (veil, edge, ribbon, patch, scatter) | `Anomalies.kit.forms {NAMES plan}` |
+| `anom-foot.js` | Footprint mask from a rolled form and a random piece of an `art/anom/` pattern, in nested growth stages | `Anomalies.kit.foot {KEYS warm make at when log}` |
+| `anom-warp.js` | Warp family (class `warp`), effects register with `Anomalies.reg` | |
+| `anom-blocks.js` | Blocks family (class `shift`) | |
+| `anom-static.js` | Static family (class `noise`) | |
+| `anom-smoke.js` | Smoke family (class `smoke`) | |
+| `anom-weather.js` | Weather family (class `storm`) | |
+| `anom-motes.js` | Motes family (class `dust`) | |
+| `anom-bugs.js` | Bugs family (class `swarm`) | |
+| `anom-blast.js` | Blast family (class `blast`) | |
+| `anom-hull.js` | Hull family (class `strain`) | |
+| `anom-time.js` | Time family (class `stall`) | |
+| `anom-copy.js` | Copy family (class `double`) | |
+| `anom-leaks.js` | Leaks family (class `leak`) | |
+| `anom-glass.js` | Glass family (class `ghost`), desktop only | |
 
 ### js/depths
 
@@ -609,9 +636,11 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/merge-cachebust.py` | Git merge driver for `*.html`: merges with every `?v=` number treated as equal, then writes the highest back, so bumps never conflict; installed by `try.py` |
 | `tools/pagecheck.py` | Lighthouse stand-in: `py -3 tools/pagecheck.py <page> [--phone] [--reduced-motion]` prints bytes by type, LCP/CLS/long tasks, sideways scroll, hidden, clipped, bare text, tilted `::before`; exit 1 on scroll/hidden/clipped/bare |
 | `tools/hudshot.py` | Bridge HUD shots into `snapshots/<run>/`, prints `HudC25.report()`: `--c25` (no-op), `--size WxH`, `--at <mark>`, `--x`, `--site`, `--claimed`, `--read`, `--burn`, `--wait <s>`, `--hurt [parts]`, `--sev`, `--touch` (phone check); exits 1 on a console error |
+| `tools/anomshot.py` | Void anomaly shots into `snapshots/<run>/`: `<ids|all>`, `--size`, `--t`, `--phone`, `--webm`, `--seeds`; exits 1 on a console error or, with `--seeds`, footprints too alike |
 | `tools/hudrec.py` | HUD colour census: `py -3 tools/hudrec.py . <run> <hudshot args> [--pair <before run>]`; counts wing draw ops off the HUD palette per shot (`<shot>-census.txt`, JSON beside the PNG), `--pair` stacks before above after |
 | `tools/gframes.py` | Tiles genesis beat frames for review into `snapshots/frames/<run>/<beat>.png`; imports `tools/snap.py` |
 | `tools/gwebm.py` | Records a real-time webm of genesis beats: `py -3 tools/gwebm.py <out_dir> <first_beat> [<last_beat>] [--size 1280x720]`; writes `<out_dir>/genesis-<first>[-<last>].webm` (opens with the loading gate), exits 1 on a console error |
+| `tools/anompat.py` | Makes the anomalies' erosion patterns `art/anom/*.png` (fixed seeds; `--sheet <path>` for review), exits 1 when a pattern's numbers fail |
 | `tools/voidsheet.py` | Void forms sketch sheet: `<out_dir> [--webm]` writes `voidforms.png` (womb vs void forms, a 16:9 mock, the chaos change row), `voidposes.png` (void Rex, 19 poses), `rex-change.png`, `obrok-void-x8.png`; `--webm` records `obrok-change.webm` and `rex-change.webm` |
 | `tools/cshot.py` | Cutscene round capture into `snapshots/cshot/<scene>/r<round>/` (sheet, closeup, data, webm); `--fig <name>` one warlock (`--pair`, `--thin 4`, `--anim body`); `--rebox`, `--sheet <name> --row` pair sheets; `--follow`/`--pair-clip` crop on Velindra; imports `tools/snap.py` |
 | `tools/pairvid.py` | Before/after clip from two `cshot.py` rounds' `frames/`: same crop (`--box --scale`, `--auto <data.json,..>`, `--follow w,h,s` with it: a close crop on his head), labelled strip, `--frames a,b;c,d`; writes webm or mp4 and `_mid.png` |
@@ -703,7 +732,10 @@ world/world → world/* → ship/voidship-art → ship/voidship-prow →
 ship/voidship → lib/pacer → bridge/marks → bridge/bridge-sites →
 bridge/bridge-log → bridge/bridge-voice → bridge/{bridge, bridge-notes,
 bridge-input, bridge-motifs, bridge-marks, bridge-poi, bridge-panel, bridge-depths,
-bridge-env, bridge-readout, bridge-loop} → genesis/* → site/lazy-video →
+bridge-env, bridge-readout, bridge-loop} → anomalies/{anomalies, anom-kit,
+anom-forms, anom-foot, anom-warp, anom-blocks, anom-static, anom-smoke, anom-weather, anom-motes, anom-bugs,
+anom-blast, anom-hull, anom-time, anom-copy, anom-leaks, anom-glass} →
+genesis/* → site/lazy-video →
 site/embed → shared/heavylight-sprites → site/shapes → site/barwear → site/redlines →
 site/intro`.
 
