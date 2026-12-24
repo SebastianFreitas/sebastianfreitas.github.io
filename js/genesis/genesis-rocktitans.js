@@ -191,16 +191,17 @@ window.GenRockTitans = (function () {
 
   const mixv = (a, b, t) => a + (b - a) * t;
 
-  // the standing sway: the east stone (blocks) and the flesh (rings) shift their weight in slow held steps while they stand; the tower (0) is a rock and stays still, the star (3) only turns (drawStar).
+  // the standing sway: the east stone (blocks) and the flesh (rings) shift their weight slowly and continuously, to the end of matter and easing to rest across their entry glide; the tower (0) is a rock and stays still, the star (3) only turns (drawStar).
   // one rigid rotation + shift of the whole body about a pivot, never a reshape; [period s, phase, lean rad, drift H, bob H, grounded]
   const SWAY = [null, [4.4, 0.3, 0.05, 0.012, 0.014, false], [3.6, 1.7, 0.06, 0.01, 0, true], null];
-  const SWAY_END = 4.55 + G.TITAN_HOLD - 3.45;   // matter time at which the sway has eased out
-  function swayApply(ctx, i, t, tm) {
+  function swayApply(ctx, i, t, tm, tt, dx) {   // tt: trade clock, dx: the entry glide's offset
     const w = SWAY[i];
     if (!w || G.reduced) return false;
-    const bt = Math.max(0, tm - OFF[i] - 1.6), env = Math.min(1, bt / 0.6) * Math.max(0, Math.min(1, (SWAY_END - tm) / 0.8));
-    const q = Math.floor(tm / 0.25) * 0.25, ph = (q / w[0] + w[1]) * 2 * Math.PI, s = Math.sin(ph) * env;
-    const bb = bodyBox(t), px = bb.x, py = w[5] ? FOOT * G.H : bb.y;
+    const f = Math.max(0, Math.min(1, (tt - ENTRY[i][0]) / ENTRY[i][1])), e = f * f * (3 - 2 * f);
+    const bt = Math.max(0, tm - OFF[i] - 1.6), env = Math.min(1, bt / 0.6) * (1 - e);
+    if (env === 0) return false;
+    const ph = (tm / w[0] + w[1]) * 2 * Math.PI, s = Math.sin(ph) * env;
+    const bb = bodyBox(t), px = bb.x + dx, py = w[5] ? FOOT * G.H : bb.y;
     ctx.save();
     ctx.translate(px + w[3] * G.H * s, py - w[4] * G.H * Math.cos(ph * 0.5) * env);
     ctx.rotate(w[2] * s);
@@ -542,6 +543,18 @@ window.GenRockTitans = (function () {
   const PATCH = [[-0.34, -0.09, 0, 0.82, 0.24], [-0.22, -0.34, 0, 0.84, 0.23], [-0.19, -0.05, 0.04, 0.76, 0.13], [0.12, -0.24, 0.14, 0.96, 0.22],
     [0.01, -0.44, 0.30, 0.93, 0.19], [-0.07, -0.13, 0.36, 0.90, 0.20], [0.45, -0.06, 0.54, 1, 0.23], [0.21, -0.03, 0.46, 0.94, 0.13],
     [0.31, -0.28, 0.64, 1, 0.22], [0.55, -0.02, 0.74, 1, 0.14]];
+  // how liquid the mound still is (1..0) at a point in PATCH's frame: each island stills it from a little ahead of its stone, and none is left at stone 1
+  function wetAt(dx, dy) {
+    const T = GenTitanFight.T, sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const st2 = Math.max(0, Math.min(1, (G.secs("trade") - T.stone[0] + 0.12) / (T.stone[1] - T.stone[0])));
+    let still = 0;
+    for (const p of PATCH) {
+      if (st2 <= p[2]) continue;
+      const u = Math.max(0, Math.min(1, (st2 - p[2]) / (p[3] - p[2]))), r = 1.25 * p[4] * (0.4 * Math.min(1, 7 * u) + 0.6 * u * u);
+      still = Math.max(still, (1 - sm((Math.hypot(dx - p[0], dy - p[1]) - r) / 0.10)) * Math.min(1, (st2 - p[2]) / 0.10));
+    }
+    return (1 - still) * (1 - sm((LASH.ff.stone - 0.75) / 0.25));
+  }
   // one path of all the islands grown to st, each an uneven 9-cornered shape, shrunk by inset (ctx units); every corner sets off and arrives at its own time
   function patches(g, hx, H, st, inset) {
     g.beginPath();
@@ -613,7 +626,11 @@ window.GenRockTitans = (function () {
           else {
             const jolt = i === 0 ? ff.jolt : -1, body = jolt >= 0 ? struckTower(c, jolt) : c, paint = () => { ctx.drawImage(body, lp[0] + dx, lp[1]); if (jolt >= 0) fallingBlocks(ctx, c, jolt, [lp[0] + dx, lp[1]]); };
             if (frozen && i !== 2) GenTitanFight.breakAway(ctx, tt, BURST, GenTitanFight.HOLD, tx(t) + dx, G.H, paint);
-            else { if (frozen) { ctx.save(); GenTitanFight.thin(ctx, tt, G.H); } paint(); if (frozen) ctx.restore(); }
+            else {
+              if (frozen) { ctx.save(); GenTitanFight.thin(ctx, tt, G.H); }
+              const sw = !frozen && swayApply(ctx, i, t, tm, tc, dx);
+              paint(); if (sw) ctx.restore(); if (frozen) ctx.restore();
+            }
           }
           if (hurtable && !slimeLash.on && tt < BURST) GenTitanFight.drawChips(ctx, tt, NAMES[i], tx(t) + dx, FOOT * G.H, G.H, bodyT(i, tm, k), G.sx(0));
         }
@@ -621,7 +638,7 @@ window.GenRockTitans = (function () {
         return;
       }
       if (k === 5 || !rp) {
-        const sw = k === 5 && tt < 0 && swayApply(ctx, i, t, tm), u = (tb + 5.5 - 14.5) / 0.9;   // the Slime leans away from the breaking star: T 14.5 to 15.4
+        const sw = k === 5 && tt < 0 && swayApply(ctx, i, t, tm, tt, 0), u =(tb + 5.5 - 14.5) / 0.9;   // the Slime leans away from the breaking star: T 14.5 to 15.4
         const ln = i === 2 && !G.reduced && u > 0 && u < 1;
         if (ln) {   // a shear about the foot line, its top 10 px (at 1080) to the left at the middle
           const sh = 10 / 1080 * G.H * Math.pow(Math.sin(Math.PI * u), 2) / bodyBox(t).h;
@@ -675,6 +692,7 @@ window.GenRockTitans = (function () {
       const g = lashC.getContext("2d");
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lashC.width, lashC.height); g.setTransform(ctx.getTransform());
       LASH_O.x = slimeLash.x; LASH_O.footY = FOOT * G.H; LASH_O.H = G.H; LASH_O.t = slimeLash.t - Math.max(0, tt - GenTitanFight.T.lash[0]); LASH_O.lash = slimeLash.ff.lash; LASH_O.hx = late.on ? late.x : G.sx(0); LASH_O.hollowH = 0.4 * G.H;
+      LASH_O.wet = Math.max(0, tt - (GenTitanFight.T.lash[0] + 1.8)); LASH_O.wetAt = wetAt;   // seconds since the crash landed (lash 0.6)
       if (hollowInLash) {   // the Hollow first, then the Slime on its own layer (its bites and lid cut only its own paint), over him
         if (G.reduced) drawHollow(g, late, late.ff.lash);
         else GenTitanFight.breakAway(g, tt, BURST, HOLLOW_BREAK, late.x, G.H, () => drawHollow(g, late, late.ff.lash), HOLLOW_RINGS);   // the same break as outside the lash layer, so no frame swaps the whole body

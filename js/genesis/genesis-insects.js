@@ -322,7 +322,8 @@ window.GenInsects = (function () {
         }
       }
     } else if (k === 4) {
-      th = it.dir + it.off; const ev = (t / it.Tr + it.ph2) % 1, env = ev < 0.05 ? Math.sin(ev / 0.05 * Math.PI) : 0;
+      th = it.dir + it.off; let ev = (t / it.Tr + it.ph2) % 1; if (ev < 0) ev += 1;
+      const env = ev < 0.05 ? Math.sin(ev / 0.05 * Math.PI) : 0;
       p = 0.3 + 0.025 * env * Math.sin(t * 70);
     } else if (k === 5) {
       d = 0.5 * v * t; const rt = 0.22 + 0.2 * it.hz; o.mv.u = ((it.ph2 + t * rt) % 1 + 1) % 1; p = (it.ph + 0.3 * t) % 1;
@@ -347,6 +348,7 @@ window.GenInsects = (function () {
       d = X; lat = Y; th = it.dir + Math.PI + Math.PI * aq + (n % 2 ? Math.PI : 0);
       p = (it.ph + 0.15 * (n + aq)) % 1;
     }
+    if (p < 0) p += 1;   // t < 0 only (the swarm is out during break): keep the phase in 0..1
     const q = wp(d, lat); o.x = q.x; o.y = q.y; o.th = th; o.p = p; return o;
   }
 

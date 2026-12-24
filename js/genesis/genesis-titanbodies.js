@@ -275,13 +275,13 @@
     // the sketch's pixel literals as fractions of its H (1009)
     function sm(v) { v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); }
     const SKH = 1009, SAG = 14 / SKH, SPREAD = 10 / SKH, GRAV = 1500 / SKH, FALL_END = 216 / SKH;
-    // the lash's own 0..1: gather and heal 0-0.25, the front heaves up 0.25-0.45, the crest crashes over the Hollow 0.45-0.60 (spray at the hit), the base drains across and the mass settles over him to 1 (the covering mound, two surface ripples still by 0.92)
+    // the lash's own 0..1: gather and heal 0-0.25, the front heaves up 0.25-0.45, the crest crashes over the Hollow 0.45-0.60 (spray at the hit), the base drains across and the mass settles over him to 1 (the covering mound, two surface ripples still by 0.92; with `wet` the surface stays liquid until stone)
     const SW0 = 0.5, SW1 = 0.6;
     slimeCover = function (ls) { return sm((ls - SW0) / (SW1 - SW0)); };
 
     function lerpPts(a, b, w) { return a.map(function (p, i) { return [p[0] + (b[i][0] - p[0]) * w, p[1] + (b[i][1] - p[1]) * w]; }); }
     // the outline (27 points, after the body's own transform, thousandths of H, y up) at lash ls; R is the rest outline, C the Hollow's x, hd his height
-    function slimeShape(ls, R, C, hd) {
+    function slimeShape(ls, R, C, hd, wet, wetAt) {
       const cl = function (v) { return Math.max(0, Math.min(1, v)); };
       const GA = R.map(function (p) { return [(p[0] - 20) * 0.94 + 20, p[1] > 5 ? p[1] * 1.05 : p[1]]; });
       // the crest: the front column rooted at the foot, curling over to the left (the lip, points 6-9) with its underside hollow; the back stays low
@@ -313,10 +313,26 @@
         return [pt[0] + (CS[i][0] - pt[0]) * w, pt[1] + (CS[i][1] - pt[1]) * wy];
       });
       p = lerpPts(p, MN, sm((ls - 0.6) / 0.2));
-      const u = cl((ls - 0.6) / 0.32);
-      if (u > 0 && u < 1) {
-        const amp = 14 * (1 - u) * Math.min(1, u * 6);
-        for (let i = 8; i < 18; i++) p[i][1] += amp * Math.sin(Math.PI * 4 * u - p[i][0] / 70);
+      if (wet === undefined) {
+        const u = cl((ls - 0.6) / 0.32);
+        if (u > 0 && u < 1) {
+          const amp = 14 * (1 - u) * Math.min(1, u * 6);
+          for (let i = 8; i < 18; i++) p[i][1] += amp * Math.sin(Math.PI * 4 * u - p[i][0] / 70);
+        }
+      } else if (wet > 0) {
+        // liquid until stone: the ripple fades slowly, a swell rolls on and two runs slide down the flanks; wetAt (Hollow's frame, H, y down) stills it
+        const u = wet / 0.96;
+        for (let i = 3; i < 18; i++) {
+          const x = p[i][0], y = p[i][1], W = wetAt((x - C) / 1000, -y / 1000);
+          let ox = 0, oy = 0;
+          if (i >= 8) oy += 14 * Math.min(1, 6 * u) * Math.exp(-wet / 0.7) * Math.sin(4 * Math.PI * u - x / 70);
+          if (i <= 16) oy += 6 * sm(wet / 0.6) * Math.sin(2 * Math.PI * wet / 1.6 + x / 140) * cl(y / 200);
+          if (i <= 8 || (i >= 12 && i <= 16)) {
+            const right = i >= 12, v = cl(right ? (wet - 0.5) / 1.6 : (wet - 0.1) / 1.1), yc = (H1 + 30) * (1 - v);
+            ox = (right ? 14 : -11) * sm(v / 0.2) * (1 - sm((v - 0.8) / 0.2)) * Math.exp(-Math.pow((y - yc) / 110, 2));
+          }
+          p[i] = [x + ox * W, y + oy * W];
+        }
       }
       return p;
     }
@@ -411,7 +427,7 @@
       const R = HEAP.map(Tf), hl = 1 - sm(ls / 0.25), lf = (1 - sm((ls - 0.55) / 0.35)) * (1 - sm((ls - 0.25) / 0.15));
       let BL = null, DISP = null;
       if (ls > 0) {
-        BL = slimeShape(ls, R, LD, o.hollowH === undefined ? 900 : o.hollowH / s);
+        BL = slimeShape(ls, R, LD, o.hollowH === undefined ? 900 : o.hollowH / s, o.wet, o.wetAt);
         DISP = BL.map(function (b, i) { return [b[0] - R[i][0], b[1] - R[i][1]]; });
       }
       const T = function (p) {
@@ -772,7 +788,7 @@
 
   function draw(name, ctx, o) {
     const fn = bodies[name]; if (!fn) return;
-    fn(ctx, { x: o.x, footY: o.footY, H: o.H, t: o.t || 0, pal: o.pal || PAL, arms: o.arms || 0, hurt: o.hurt || 0, pain: o.pain || 0, sad: o.sad || 0, anger: o.anger || 0, lash: o.lash || 0, drop: o.drop || 0, armL: o.armL || 0, armR: o.armR || 0, dent: o.dent || 0, part: o.part, arrive: o.arrive, hx: o.hx, hollowH: o.hollowH, angular: o.angular, spin: o.spin, crack: o.crack, piece: o.piece });
+    fn(ctx, { x: o.x, footY: o.footY, H: o.H, t: o.t || 0, pal: o.pal || PAL, arms: o.arms || 0, hurt: o.hurt || 0, pain: o.pain || 0, sad: o.sad || 0, anger: o.anger || 0, lash: o.lash || 0, drop: o.drop || 0, armL: o.armL || 0, armR: o.armR || 0, dent: o.dent || 0, part: o.part, arrive: o.arrive, hx: o.hx, hollowH: o.hollowH, angular: o.angular, spin: o.spin, crack: o.crack, piece: o.piece, wet: o.wet, wetAt: o.wetAt });
   }
 
   // where the Slime's body point o.probe = [x, y, 0, 0] (thousandths of H) lands after its motion: the answer is written into o.probe[2], o.probe[3]

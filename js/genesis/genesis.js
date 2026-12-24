@@ -904,6 +904,7 @@ window.Genesis = (function () {
         GenMatter.drawRocks(ctx, tb);   // in front of the clots, under the bridge
       }
       GenVoid.drawSpan(ctx, uDrawn);
+      GenMatter.drawSwarmBreak(ctx);   // the insects, over the bridge as in matter
     }
     if (tb >= 0.5 && tb < 1.6) {
       /* the bang: a cold navy full-frame wash, full at onset (tb 0.5), one smooth fall to nothing by tb 1.1 */
@@ -922,6 +923,7 @@ window.Genesis = (function () {
       GenElem.drawClots(ctx, tb);   // the clots thrown from the hole, under the bridge
       GenMatter.drawRocks(ctx, tb);   // the rocks in front of them, still under the bridge
       GenVoid.drawSpan(ctx, uDrawn);   // the bridge stays through the wash: drawn again over it
+      GenMatter.drawSwarmBreak(ctx);   // the insects, thrown out by the blast, over the bridge
     }
 
     ctx.restore();

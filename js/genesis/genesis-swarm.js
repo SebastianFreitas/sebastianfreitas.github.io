@@ -1,8 +1,10 @@
 /* Genesis swarm: the places and paths of the approved round 8 insect sketch (air, bridge, water) laid on the cutscene's frame, plus the crowd's life:
-   hatch from the hatch rocks, travel to the place, live there as sketched, leave by eased motion. Seeded only, pure in (t, o, Gen).
+   come out of one point (or hatch from the spots), travel to the place, live there as sketched, leave by eased motion. Seeded only, pure in (t, o, Gen).
    window.GenSwarm:
-     draw(ctx, t, o)   t = real seconds since the matter beat began; o.spots = [{x, y, t0}] hatch rocks in ctx px (t0 = real second the rock can first
-                       hatch); o.leaveAt = real second the leaving starts (Infinity while unknown). Frame W, H and deck come from window.Gen.
+     draw(ctx, t, o)   t = real seconds since the matter beat began (negative during break); o.spots = [{x, y, t0}] in ctx px, they shape the paths
+                       and, without o.from, are where the insects hatch (t0 = real second the spot can first hatch); o.from = {x, y, t0} optional: all
+                       are thrown out of that point from second t0; o.leaveAt = real second the leaving starts (Infinity while unknown). Frame W, H
+                       and deck come from window.Gen.
    The sketch's 900x450 panel is a true-size crop of the 2000x1009 frame: panel deck y 376 sits on Gen.DECK * Gen.H, everything scales by k = H / 1009,
    and the panel is centred on the mean x of the spots (the crop's real left edge was never recorded), so it slides with the camera. Travelling paths
    are built over a box far outside the frame, so every wrap happens out of sight. Paths are built once per (W, H, rock layout) and cached. */
@@ -219,7 +221,9 @@ window.GenSwarm = (function () {
       for (let i = ord.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
       ord.forEach((oi, rank) => { LEAVE[oi] = rank / (ord.length - 1) * 2.1; });
     });
-    OBJ.forEach((w, i) => { const q = GI.rng(48611 + i * 977); w.bs = q(); w.bd = q() * 1.8; w.bm = 3.2 + q() * 1; });
+    OBJ.forEach((w, i) => { const q = GI.rng(48611 + i * 977); w.bs = q(); w.bd = q() * 1.8; w.bm = 3.2 + q() * 1;
+      // the throw out of o.from: a start offset (fractions of H) and the sideways arc's peak; drawn last so every number above keeps its value
+      const or = 0.02 * Math.sqrt(q()), oa = q() * TAU; w.ox = or * Math.cos(oa); w.oy = or * Math.sin(oa); w.arc = (q() * 2 - 1) * 0.06; });
   }
 
   // pose in panel units at time t (the sketch's InsPath.place); shards come back in panel units too
@@ -251,15 +255,24 @@ window.GenSwarm = (function () {
     let mx = 0; for (let i = 0; i < n; i++) mx += spots[i].x; mx /= n;
     rel.length = n; for (let i = 0; i < n; i++) rel[i] = [Math.round(PW / 2 + (spots[i].x - mx) / k), Math.round(DECK + (spots[i].y - dY) / k)];
     build(W, H, k, dY, rel, mx + G.cam * W);   // mx at camera 0: the span is fixed in world terms
-    const fcx = mx, fcy = dY + (225 - DECK) * k;
+    const fcx = mx, fcy = dY + (225 - DECK) * k, from = o.from;
     for (let i = 0; i < OBJ.length; i++) {
-      const w = OBJ[i], sp = spots[Math.floor(w.bs * n)], th = sp.t0 + w.bd, u = t - th;
+      const w = OBJ[i], sp = spots[Math.floor(w.bs * n)];
+      const th = from ? from.t0 + 0.7 * Math.pow(w.bd / 1.8, 1.5) : sp.t0 + w.bd, u = t - th;
       if (u < 0) continue;
       let lv = 0, ldl = LEAVE[i];
       if (isFinite(leaveAt)) { lv = (t - leaveAt - ldl) / 0.7; if (lv >= 1) continue; }
-      const e = ec(u / w.bm), sc = ec(u / 0.3), pose = place(w, t);
+      const sc = ec(u / 0.3), pose = place(w, t);
       const pxx = mx + (pose.x - PW / 2) * k, pyy = dY + (pose.y - DECK) * k;
-      let X = sp.x + (pxx - sp.x) * e, Y = sp.y + (pyy - sp.y) * e;
+      let X = pxx, Y = pyy;
+      if (from) {
+        const m = u / (1.9 + (w.bm - 3.2) * 1.2);   // 1.9 to 3.1 s out
+        if (m < 1) {   // thrown fast, long settle: it ends at rest on its place
+          const e = 1 - Math.pow(1 - m, 4), x0 = from.x + w.ox * H, y0 = from.y + w.oy * H, dx = pxx - x0, dy = pyy - y0;
+          const b = w.arc * H * Math.sin(Math.PI * e) / Math.max(Math.hypot(dx, dy), 0.15 * H);
+          X = x0 + dx * e - dy * b; Y = y0 + dy * e + dx * b;
+        }
+      } else { const e = ec(u / w.bm); X = sp.x + (pxx - sp.x) * e; Y = sp.y + (pyy - sp.y) * e; }
       if (lv > 0) {
         const t0 = leaveAt + ldl, b = place(w, t0), bx = mx + (b.x - PW / 2) * k, by = dY + (b.y - DECK) * k, c = lv * lv * lv;
         if (w.z === 0) { let dx = bx - fcx, dy = by - fcy; const l = Math.hypot(dx, dy) || 1; X += dx / l * (W + H) * c; Y += dy / l * (W + H) * c; }

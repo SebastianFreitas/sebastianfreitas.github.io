@@ -1,5 +1,5 @@
 /* genesis-matter.js — the second wave: flesh, stone and both at once,
-   floating, falling and breaking; the swarm (GenSwarm) hatches from its rocks,
+   floating, falling and breaking; the swarm (GenSwarm) is thrown out of the blast,
    under weather that obeys nothing. Pure functions of time. */
 (function () {
   const G = window.Gen;
@@ -83,7 +83,7 @@
     { mat: "meld", n: 9, lo: 0.6, st: [1.35, 0.7], R: 0.070, fx: 0.20, fy: -0.02, ang: 0.6, dl: 0.04, dur: 2.6, spin: 0.6, r0: -0.7, seed: 4441, cut: 2 },
     { mat: "stone", n: 6, lo: 0.7, st: [1, 1], R: 0.045, fx: 0.60, fy: -0.06, ang: -0.3, dl: 0.12, dur: 1.6, spin: -2.2, r0: 1.3, seed: 4447, cut: 3 },
   ];
-  const HATCH_FX = [-0.20, -0.04, 0.10, 0.27];   // where the insects hatch, frozen at the rocks' old resting spots
+  const HATCH_FX = [-0.20, -0.04, 0.10, 0.27];   // the spots that shape the insects' paths, frozen at the rocks' old resting places
   ROCKS.forEach(function (k) {
     // a rough outline, then every edge split twice and each new point pushed off the line, so no long straight edge is left
     const base = [];
@@ -452,7 +452,7 @@
     ctx.globalAlpha = 1;
     ctx.lineWidth = 1;
     GenElem.layerEnd(outer, ctx, GenElem.dimK());
-    drawSwarm(outer, s);
+    if (G.beat >= G.idxOf("matter")) drawSwarm(outer, s);   // before matter, genesis.js has drawn it (drawSwarmBreak)
     outer.globalAlpha = 1;
   }
 
@@ -460,14 +460,14 @@
   function drawSwarm(outer, s) {
     if (!window.GenSwarm) return;   // after the shadow layer, which would turn them near-black
     const real = (v) => (v < 8.8 ? (v - 0.8) / 3.2 : v - 6.3);   // this clock back to real seconds since the matter beat began
-    const spots = [];
-    for (let i = 0; i < ROCKS.length; i++) {
-      let b0 = Infinity;
-      for (let c = i; c < CHUNKS_N; c += ROCKS.length) b0 = Math.min(b0, CHUNKS[c].birth + 0.8);
-      spots.push({ x: G.sx(0) + HATCH_FX[i] * G.H, y: MASS.yf * G.H + ROCKS[i].fy * G.H, t0: real(b0) });
-    }
-    GenSwarm.draw(outer, real(s), { spots: spots, leaveAt: Infinity });
+    const spots = ROCKS.map((k, i) => ({ x: G.sx(0) + HATCH_FX[i] * G.H, y: MASS.yf * G.H + k.fy * G.H }));
+    // all thrown out of the blast's centre at the blast, on the matter clock
+    const from = { x: G.sx(0), y: 0.46 * G.H, t0: G.BEAT_START[G.idxOf("break")] + BLAST_TB - G.BEAT_START[G.idxOf("matter")] };
+    GenSwarm.draw(outer, real(s), { spots: spots, from: from, leaveAt: Infinity });
   }
 
-  window.GenMatter = { draw, drawRocks, drawRockAt, rockPose, ROCKS, chunkAt, MASS, massScale };
+  // during break, from the blast on: the same swarm on the same clock, drawn by genesis.js over the bridge
+  function drawSwarmBreak(ctx) { drawSwarm(ctx, G.secs("matter") * 3.2 + 0.8); }
+
+  window.GenMatter = { draw, drawSwarmBreak, drawRocks, drawRockAt, rockPose, ROCKS, chunkAt, MASS, massScale };
 })();
