@@ -320,18 +320,18 @@ a:hover { color: var(--type-red-text); text-decoration-thickness: 2px; }
 }
 /* the paper hover is shared: the top bar tabs and the links in the Experience shape's footer text (every rule below that lists both) */
 .topbar nav a,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert), .glimpse-card .glimpse-btn {
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert), .glimpse-card .glimpse-btn {
   position: relative; isolation: isolate;
   text-decoration: none;
   transition: color 0.12s ease-out, transform 0.12s ease-out;
   --tilt: -2.2deg;
 }
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert) { display: inline-block; padding: 2px 8px; color: var(--type-cream); }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert) { display: inline-block; padding: 2px 8px; color: var(--type-cream); }
 .topbar nav a:nth-child(even),
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):nth-of-type(even), .glimpse-card .glimpse-btn:nth-child(even) { --tilt: 1.7deg; }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):nth-of-type(even), .glimpse-card .glimpse-btn:nth-child(even) { --tilt: 1.7deg; }
 /* the strip is erased at the corners with the name plate's masks, sized for a tab */
 .topbar nav a::before,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert)::before, .glimpse-card .glimpse-btn::before {
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert)::before, .glimpse-card .glimpse-btn::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: none;
   -webkit-mask-image: var(--wear, none); mask-image: var(--wear, none); -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
@@ -339,7 +339,7 @@ a:hover { color: var(--type-red-text); text-decoration-thickness: 2px; }
   transition: background-color 0.12s ease-out;
 }
 .topbar nav a:nth-child(even)::before,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):nth-of-type(even)::before, .glimpse-card .glimpse-btn:nth-child(even)::before {
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):nth-of-type(even)::before, .glimpse-card .glimpse-btn:nth-child(even)::before {
   clip-path: var(--shape, polygon(0 8px, 5px 0, 55% 0, 58% 2px, 61% 0, calc(100% - 7px) 0, calc(100% - 2px) 2px, 100% 8px, calc(100% - 4px) 46%, 100% 64%, calc(100% - 2px) 82%, calc(100% - 8px) 100%, 40% 100%, 37% calc(100% - 2px), 33% 100%, 22% calc(100% - 1px), 18% 100%, 6px 100%, 0 calc(100% - 7px), 2px 66%, 0 42%, 3px 22%));
 }
 /* each top bar tab has its own torn outline and tilt (the same four polygons as NAV_CLIP in js/site/banner.js, so the fallback matches the final shape) */
@@ -358,31 +358,31 @@ a:hover { color: var(--type-red-text); text-decoration-thickness: 2px; }
   mask: url("../art/wear/tab-tl.png") left top / var(--ml) var(--mh) no-repeat, url("../art/wear/tab-br.png") right bottom / var(--mr) var(--mh) no-repeat, linear-gradient(#000, #000) left calc(var(--ml) - 1px) top 0 / calc(100% - var(--ml) - var(--mr) + 2px) 100% no-repeat;
 }
 /* a few px of invisible hit area so the tilted box never drops the pointer at its edge (the active tab's ::after is the sliver) */
-.topbar nav a:not(.active)::after, :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert)::after, .glimpse-card .glimpse-btn::after { content: ""; position: absolute; inset: -4px; z-index: -2; }
+.topbar nav a:not(.active)::after, :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert)::after, .glimpse-card .glimpse-btn::after { content: ""; position: absolute; inset: -4px; z-index: -2; }
 .topbar nav a:not(.active):last-child::after { right: 0; }
 .topbar nav a:focus-visible,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):focus-visible, .glimpse-card .glimpse-btn:focus-visible { color: #f6f0da; opacity: 1; }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):focus-visible, .glimpse-card .glimpse-btn:focus-visible { color: #f6f0da; opacity: 1; }
 .topbar nav a:focus-visible::before,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):focus-visible::before, .glimpse-card .glimpse-btn:focus-visible::before { background: var(--type-red); }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):focus-visible::before, .glimpse-card .glimpse-btn:focus-visible::before { background: var(--type-red); }
 /* the white paper strip is a pointer hover only (a touch tap would leave it stuck); red strip while pressed */
 @media (hover: hover) {
   .topbar nav a:hover,
-  :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):hover, .glimpse-card .glimpse-btn:hover { color: #1a1714; opacity: 1; }
+  :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):hover, .glimpse-card .glimpse-btn:hover { color: #1a1714; opacity: 1; }
   .topbar nav a:hover::before,
-  :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):hover::before, .glimpse-card .glimpse-btn:hover::before { background: #f1ecd8; }
+  :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):hover::before, .glimpse-card .glimpse-btn:hover::before { background: #f1ecd8; }
   .topbar nav a:not(.active):hover, .topbar nav a:not(.active):active,
-  :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):hover, .glimpse-card .glimpse-btn:hover, :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):active, .glimpse-card .glimpse-btn:active { transform: rotate(var(--tilt)); }
+  :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):hover, .glimpse-card .glimpse-btn:hover, :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):active, .glimpse-card .glimpse-btn:active { transform: rotate(var(--tilt)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .topbar nav a:not(.active):hover, .topbar nav a:not(.active):active, .topbar nav a.active:hover,
-  :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):hover, .glimpse-card .glimpse-btn:hover, :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):active, .glimpse-card .glimpse-btn:active { transform: none; }
+  :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):hover, .glimpse-card .glimpse-btn:hover, :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):active, .glimpse-card .glimpse-btn:active { transform: none; }
 }
 .topbar nav a:active,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):active, .glimpse-card .glimpse-btn:active { color: #f6f0da; }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):active, .glimpse-card .glimpse-btn:active { color: #f6f0da; }
 .topbar nav a:active::before,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):active::before, .glimpse-card .glimpse-btn:active::before { background: var(--type-red); }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):active::before, .glimpse-card .glimpse-btn:active::before { background: var(--type-red); }
 .topbar nav a:focus-visible,
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert):focus-visible, .glimpse-card .glimpse-btn:focus-visible { outline: 1px solid #e4ddc6; outline-offset: -1px; }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert):focus-visible, .glimpse-card .glimpse-btn:focus-visible { outline: 1px solid #e4ddc6; outline-offset: -1px; }
 .topbar nav a[aria-current], .topbar nav a.is-current, .topbar nav a.active { color: #1a1714; transform: rotate(-3deg); -webkit-text-stroke: 0.2px currentColor; }
 .topbar nav a[aria-current]::before, .topbar nav a.is-current::before, .topbar nav a.active::before {
   background: #f1ecd8;
@@ -1131,7 +1131,7 @@ footer.xp-foot::before { content: none; }
 .xp-shape .xp-tilt { flex: 0 1 clamp(22rem, 33vw, 36rem); min-width: min(22rem, 100%); max-width: 100%; text-align: left; }
 footer.xp-foot { padding: 0; text-align: left; }
 /* the hover padding is pulled back out with a matching negative margin, so the text of every line starts at the column edge; links and dates never split */
-:is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert) { margin: 0 -8px; white-space: nowrap; }
+:is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert) { margin: 0 -8px; white-space: nowrap; }
 footer.xp-foot p:not(.rights):nth-of-type(2) { white-space: nowrap; }
 .xp-shape .xp-when { white-space: nowrap; }
 .xp-foot .foot-text { max-width: none; width: auto; }
@@ -1284,8 +1284,9 @@ footer.xp-foot .foot-text p.rights { padding-top: 1.6rem; border-top: 1px solid 
   .xp-shape .xp > li:nth-child(1)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; left: calc(var(--xp-W, 1660px) * 0.2); top: calc(var(--xp-W, 1660px) * 0.077); width: calc(var(--xp-W, 1660px) * 0.22); aspect-ratio: 1; background: url("../media/experience/ground-brand.webp") center / cover; filter: saturate(0.4) brightness(0.55); opacity: 0.5;
     -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent); mask-image: radial-gradient(closest-side, #000 35%, transparent); }
   /* DF Block's logo (dfblock.pt), the same dimmed, desaturated treatment, under its text; no mask, so every letter is whole */
-  .xp-shape .xp > li:nth-child(2)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; left: calc(var(--xp-W, 1660px) * 0.4158); top: calc(var(--xp-W, 1660px) * 0.195); width: calc(var(--xp-W, 1660px) * 0.17); aspect-ratio: 640 / 187; background: url("../media/experience/dfblock-brand.webp") center / contain no-repeat; filter: grayscale(1) brightness(0.55); opacity: 0.5;
+  .xp-shape .xp > li:nth-child(2)::after { content: ""; position: absolute; z-index: -1; pointer-events: none; left: calc(var(--xp-W, 1660px) * 0.4158); top: calc(var(--xp-W, 1660px) * 0.31); width: calc(var(--xp-W, 1660px) * 0.17); aspect-ratio: 640 / 187; background: url("../media/experience/dfblock-brand.webp") center / contain no-repeat; filter: grayscale(1) brightness(0.55); opacity: 0.5;
     -webkit-mask-image: none; mask-image: none; }
+  .xp-shape .xp li:nth-child(2) .xp-note { max-width: 34ch; }   /* ends before the photo's bright sky */
   .xp-shape .xp li:nth-child(2) .xp-what, .xp-shape .xp li:nth-child(2) .xp-note { text-shadow: 0 0 0.5rem rgba(0, 0, 0, 0.95), 0 0 1.2rem rgba(0, 0, 0, 0.8); }   /* DF text over the photo: a tight dark halo, not a darker photo */
   .xp-shape .xp li:is(:hover, :focus-within) .xp-what .xp-t { text-shadow: none; }
 }
@@ -1364,7 +1365,7 @@ footer.xp-foot .foot-text p.rights { padding-top: 1.6rem; border-top: 1px solid 
 /* touch screens: every link gets a tap box of at least 44 x 44 around its centre, the visible box unmoved (a centred ::after; the selected tab, whose ::after is the red sliver, grows by a transparent border cancelled by a negative margin) */
 @media (pointer: coarse) {
   .topbar nav a:not(.active)::after, .topbar nav a:not(.active):last-child::after,
-  :is(.experience, footer.xp-foot) :is(.foot-text a, .xp-cert)::after, footer.xp-foot .foot-text a.mail::after,
+  :is(.experience, .about, footer.xp-foot) :is(.foot-text a, .xp-cert)::after, footer.xp-foot .foot-text a.mail::after,
   .back::after, .case-nav a::after, .topbar > .wordmark::after {
     content: ""; position: absolute; inset: auto; left: 50%; top: 50%; right: auto; bottom: auto; z-index: -2;
     width: max(calc(100% + 8px), 44px); height: max(calc(100% + 8px), 44px); transform: translate(-50%, -50%);
@@ -1380,3 +1381,30 @@ footer.xp-foot .foot-text p.rights { padding-top: 1.6rem; border-top: 1px solid 
     .topbar > nav { padding-left: 4px; margin-left: calc(-1 * var(--gutter) - 4px); }   /* the nav clips its tabs' boxes: 4 px of room so the first tab's box is not cut at its left edge */
   }
 }
+
+/* ---------------- About: the short facts block between the bridge and the Games rows (index.html #about) ----------------
+   Outside .stage, so from 1200px it takes the stage's box itself, as the footer does. Its ground is the bridge's bottom edge colour, which is also
+   the top of js/site/creep.js's gradient at #work, so bridge, About and Games run on without a seam. */
+.about { background: #0f1217; }
+.about-in { display: grid; gap: 2rem; padding: 3rem var(--gutter) 0.5rem; }
+.about h2 { margin: 0; font: 500 0.75rem/1 var(--type-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--type-quiet); }
+.about p { margin: 0.8rem 0 0; max-width: 58ch; font: 400 var(--fs-body)/var(--lh-body) var(--type-read); color: var(--ink-body); }
+.about p.about-role { margin: 0.9rem 0 1.1rem; max-width: none; font: 700 2rem/1 var(--type-head); letter-spacing: 0.02em; text-transform: uppercase; color: var(--type-cream); text-wrap: balance; }
+.about p.about-links { display: flex; flex-flow: row wrap; align-items: center; gap: 0.6rem 1.6rem; margin: 1.5rem 0 0; padding: 0; max-width: none; font: 600 1.15rem/1.5 var(--type-head); letter-spacing: 0.1em; text-transform: uppercase; }
+.about .sep { flex: none; width: 1px; height: 1.1rem; background: rgb(228 221 198 / 0.25); }
+.about-facts { display: grid; align-content: start; gap: 0.9rem; margin: 0; }
+.about-facts dt { font: 500 0.75rem/1.6 var(--type-mono); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--type-quiet); }
+.about-facts dd { margin: 0; font: 400 var(--fs-body)/1.45 var(--type-read); color: var(--type-cream); }
+@media (min-width: 700px) { .about-facts > div { display: grid; grid-template-columns: 8rem 1fr; gap: 1rem; align-items: baseline; } }
+@media (min-width: 1200px) {
+  .about-in { zoom: var(--stage-s, 1); box-sizing: border-box; width: 1600px; margin-inline: auto; grid-template-columns: 1fr 1fr; gap: 6rem; padding: 4.5rem 9rem 1.5rem 164px; }
+  .about p.about-role { font-size: 2.75rem; }
+  .about-facts { padding-top: 1.65rem; }
+}
+@media (max-width: 519px) { .about .sep { display: none; } }   /* the links wrap here: no divider left hanging at a line start */
+html.genesis-on .about { background: none; }   /* the cutscene plays over the page: nothing of this block's ground may show */
+/* the certificate and whose name it carries, on one line */
+.xp-shape .xp-certline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.4rem; margin: 16px 0 0; }
+.experience .xp-shape .xp-certline .xp-cert { margin-top: 0; }
+.xp-issued { font: 400 0.9375rem/1.45 var(--type-read); color: #8f8878; }
+@media (min-width: 1200px) { .xp-shape .xp li:nth-child(1) .xp-note { max-width: 35ch; } }   /* the text ends before the dimmed G.ROUND logo */

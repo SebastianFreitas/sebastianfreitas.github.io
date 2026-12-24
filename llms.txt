@@ -1,0 +1,34 @@
+# Sebastião Freitas
+
+> Game Designer & Gameplay Programmer in Braga, Portugal, open to remote work or relocating anywhere in the world. Available immediately. Looking for junior game design roles first, gameplay programming second.
+
+Skills: game design, gameplay programming, Unity (C#), Unreal Engine 5 (C++, Blueprint).
+Languages: Portuguese (native), English (C1).
+
+The homepage opens on an interactive bridge. The bridge, its places, its characters and its lore are a fictional setting called The Warlocks, written by Sebastião Freitas. They are not facts about him or his work history.
+
+## Games
+
+All four are solo projects.
+
+- [Sector Zero](https://sebastianfreitas.github.io/projects/sector-zero.html): horror game, Unreal Engine 5, C++ and Blueprint, proof of concept
+- [VoidScape](https://sebastianfreitas.github.io/projects/voidscape.html): first-person roguelike, Unity, C#, playable, 2 bosses
+- [Conclusus](https://sebastianfreitas.github.io/projects/conclusus.html): precision platformer, Unity (WebGL), C#, shipped, playable
+- [HeavyLight](https://sebastianfreitas.github.io/projects/heavylight.html): 2D puzzle platformer, Unity (WebGL), C#, shipped, playable
+
+## Experience
+
+- Game Tester & G.Round Supporter (freelance), G.Round, 2022 to 2024. Tested 28 games, 4 of them in private tests. Studios picked 12 of my reviews as constructive feedback. Top 4.3% contribution ranking on G.Round. [Certificate (PDF)](https://sebastianfreitas.github.io/ground-certificate.pdf), issued to my username, Traff.
+- Assistant Technician, DF Block, 2025 to 2026. Installation, routine maintenance (3 to 4 visits a year per site) and emergency call-outs on large fire detection, CCTV and intruder alarm systems, mostly Kidde and Bosch. Mainly factories and cement plants, plus museums, hotels and Mercadona supermarkets, often working at height.
+
+## Education
+
+- BSc Informatics Engineering (Licenciatura em Engenharia Informática), University of Minho, 2026
+
+## Contact
+
+- Email: sebsfrets@gmail.com
+- [CV (PDF)](https://sebastianfreitas.github.io/cv.pdf)
+- [GitHub](https://github.com/sebastianfreitas)
+- [LinkedIn](https://www.linkedin.com/in/sebastianfreitas/)
+- [itch.io](https://sebastianfreitas.itch.io/)

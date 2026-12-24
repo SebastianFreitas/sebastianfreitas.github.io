@@ -5,18 +5,43 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#040405">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sebastião Freitas — Games, Systems, Worlds</title>
-<meta name="description" content="I make worlds and the systems that make them fun. Gameplay and systems programmer — Unity, Unreal, C#, C++.">
+<title>Sebastião Freitas | Game Designer &amp; Gameplay Programmer</title>
+<meta name="description" content="Game designer and gameplay programmer in Braga, Portugal. I make my own games in Unity (C#) and Unreal Engine 5 (C++). Looking for junior game design roles.">
 <link rel="canonical" href="https://sebastianfreitas.github.io/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Sebastião Freitas — Games, Systems, Worlds">
-<meta property="og:description" content="I make worlds and the systems that make them fun. Gameplay and systems programmer — Unity, Unreal, C#, C++.">
+<meta property="og:title" content="Sebastião Freitas | Game Designer &amp; Gameplay Programmer">
+<meta property="og:description" content="Game designer and gameplay programmer in Braga, Portugal. I make my own games in Unity (C#) and Unreal Engine 5 (C++). Looking for junior game design roles.">
 <meta property="og:url" content="https://sebastianfreitas.github.io/">
 <meta property="og:image" content="https://sebastianfreitas.github.io/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The portfolio's Games rows: Sector Zero, VoidScape and the top of Conclusus, under the site's top bar.">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Sebastião Freitas",
+  "url": "https://sebastianfreitas.github.io/",
+  "email": "mailto:sebsfrets@gmail.com",
+  "jobTitle": "Game Designer & Gameplay Programmer",
+  "description": "Game designer and gameplay programmer in Braga, Portugal, open to remote work or relocating anywhere in the world. Available immediately. Looking for junior game design roles first, gameplay programming second.",
+  "address": { "@type": "PostalAddress", "addressLocality": "Braga", "addressCountry": "PT" },
+  "seeks": { "@type": "Demand", "name": "Junior game design roles first, gameplay programming second" },
+  "knowsAbout": ["Game design", "Gameplay programming", "Unity", "Unreal Engine 5", "C#", "C++", "Blueprint"],
+  "knowsLanguage": ["pt", "en"],
+  "alumniOf": { "@type": "CollegeOrUniversity", "name": "University of Minho" },
+  "hasCredential": [
+    { "@type": "EducationalOccupationalCredential", "credentialCategory": "degree", "name": "BSc Informatics Engineering (Licenciatura em Engenharia Informática), University of Minho, 2026" },
+    { "@type": "EducationalOccupationalCredential", "credentialCategory": "certificate", "name": "Certificate of G.Round Supporters, issued to the username Traff", "url": "https://sebastianfreitas.github.io/ground-certificate.pdf" }
+  ],
+  "sameAs": [
+    "https://github.com/sebastianfreitas",
+    "https://www.linkedin.com/in/sebastianfreitas/",
+    "https://sebastianfreitas.itch.io/"
+  ]
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230d1114'/><text x='32' y='42' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='30' fill='%23f5d06b'>SF</text></svg>">
 <style>
 /* first frame: the gate's own black under everything (until the gate is gone), and size-matched stand-ins for the web faces so a late swap barely moves anything */
@@ -31,13 +56,13 @@ html:not(.gate-done):not(.gate-skip) { background: #040405; }
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="gfonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="css/style.css?v=471">
-<link rel="stylesheet" href="css/gate.css?v=471">
-<link rel="stylesheet" href="css/beacon.css?v=471">
-<link rel="stylesheet" href="css/bridge.css?v=471">
-<script src="js/lib/util.js?v=471"></script>
-<script src="js/site/xp.js?v=471"></script>
-<script src="js/site/entry.js?v=471"></script>
+<link rel="stylesheet" href="css/style.css?v=472">
+<link rel="stylesheet" href="css/gate.css?v=472">
+<link rel="stylesheet" href="css/beacon.css?v=472">
+<link rel="stylesheet" href="css/bridge.css?v=472">
+<script src="js/lib/util.js?v=472"></script>
+<script src="js/site/xp.js?v=472"></script>
+<script src="js/site/entry.js?v=472"></script>
 <script>
 /* the gate was passed in this tab: skip it before first paint (css/gate.css, js/site/intro.js) */
 try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement.classList.add("gate-skip"); } catch (e) {}
@@ -65,7 +90,7 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
     var l = document.getElementById("gfonts");
     if (!l || !l.sheet) return false;
     try {
-      return document.fonts.check('700 40px "Barlow Condensed"', "SEBASTIÃO FREITAS") && document.fonts.check('500 11px "IBM Plex Mono"', "GAMEPLAY & SYSTEMS PROGRAMMER") &&
+      return document.fonts.check('700 40px "Barlow Condensed"', "SEBASTIÃO FREITAS") && document.fonts.check('500 11px "IBM Plex Mono"', "GAME DESIGNER & GAMEPLAY PROGRAMMER") &&
         document.fonts.check('400 18px "Source Sans 3"', "Worlds, and the systems that make them fun.");
     } catch (e) { return false; }
   }
@@ -74,7 +99,7 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
   function faces() {
     Promise.all([
       document.fonts.load('700 40px "Barlow Condensed"', "SEBASTIÃO FREITAS"),
-      document.fonts.load('500 11px "IBM Plex Mono"', "GAMEPLAY & SYSTEMS PROGRAMMER"),
+      document.fonts.load('500 11px "IBM Plex Mono"', "GAME DESIGNER & GAMEPLAY PROGRAMMER"),
       document.fonts.load('400 18px "Source Sans 3"', "Worlds, and the systems that make them fun.")
     ]).then(function () { if (ready()) show(); }, show);
   }
@@ -152,7 +177,7 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
 <!-- ================= GATE: choose a path ================= -->
 <div class="site-gate" id="site-gate">
   <div class="gate-stage">
-    <p class="gate-role"><i aria-hidden="true"></i>Gameplay &amp; Systems Programmer</p>
+    <p class="gate-role"><i aria-hidden="true"></i>Game Designer &amp; Gameplay Programmer</p>
     <p class="gate-eyebrow">Sebastião Freitas</p>
     <p class="gate-title">Worlds, and the systems that make them fun.</p>
     <span class="gate-cue" aria-hidden="true"><svg viewBox="0 0 27 27"><rect x="0.5" y="0.5" width="26" height="26" pathLength="100"/></svg></span>
@@ -170,8 +195,8 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
      and it tells you what it is.
 ========================================================== -->
 <main>
-<section class="bridge-hero" id="bridge-hero">
-  <h1 class="sr-only">Sebastião Freitas — games, systems and worlds</h1>
+<h1 class="sr-only">Sebastião Freitas, Game Designer &amp; Gameplay Programmer</h1>
+<section class="bridge-hero" id="bridge-hero" aria-label="Fictional setting: The Warlocks">
   <canvas id="bridge-canvas" role="img" aria-label="Interactive: travel the bridge between Rex and the Mainland"></canvas>
   <canvas id="bhud" aria-hidden="true"></canvas>
 
@@ -305,6 +330,26 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
 
 <div id="bridge-cursor"></div>
 
+<!-- ================= ABOUT ================= -->
+<section id="about" class="about" aria-labelledby="about-h">
+  <div class="about-in">
+    <div class="about-main">
+      <h2 id="about-h">About me</h2>
+      <p class="about-role">Game Designer &amp; Gameplay Programmer</p>
+      <p>I'm Sebastião Freitas. I come from software, and I design games starting from the math, then tune them until they feel right to play.</p>
+      <p>So far I've designed and programmed four games on my own. I also write the stories and worlds behind my projects, and I like D&amp;D.</p>
+      <p class="foot-text about-links"><a data-banner="tab" data-banner-on="before" data-banner-seed="1868880334" href="cv.pdf">CV (PDF)</a><i class="sep" aria-hidden="true"></i><a data-banner="tab" data-banner-on="before" data-banner-seed="1835325096" href="https://github.com/sebastianfreitas">GitHub</a><i class="sep" aria-hidden="true"></i><a data-banner="tab" data-banner-on="before" data-banner-seed="1885657953" href="https://www.linkedin.com/in/sebastianfreitas/">LinkedIn</a><i class="sep" aria-hidden="true"></i><a data-banner="tab" data-banner-on="before" data-banner-seed="2624755996" href="https://sebastianfreitas.itch.io/">itch.io</a></p>
+    </div>
+    <dl class="about-facts">
+      <div><dt>Looking for</dt><dd>Junior game design roles first, gameplay programming second</dd></div>
+      <div><dt>Available</dt><dd>Immediately</dd></div>
+      <div><dt>Location</dt><dd>Braga, Portugal. Open to remote work or relocating anywhere in the world</dd></div>
+      <div><dt>Skills</dt><dd>Game design, gameplay programming, Unity (C#), Unreal Engine 5 (C++, Blueprint)</dd></div>
+      <div><dt>Languages</dt><dd>Portuguese (native), English (C1)</dd></div>
+    </dl>
+  </div>
+</section>
+
 <!-- ================= WORK =================
      Structure borrowed from Sector Zero's hover-inspect:
      every project is an object with an ID and readable properties.
@@ -433,9 +478,9 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
     <li data-wear="item" data-seed="31">
       <span class="xp-when">2022 — 2024</span>
       <div class="xp-what"><h3><a class="xp-link" href="https://gameround.co/" target="_blank" rel="noopener"><span class="xp-t" data-banner="tab" data-banner-on="before" data-wear="paper" data-title="5" data-seed="34">G.Round</span><span class="go" aria-hidden="true"></span></a></h3></div>
-      <span class="xp-role">QA &amp; Systems Analyst (freelance)</span>
-      <span class="xp-note">Top 4.3% globally. 28&nbsp;pre-release titles, 12&nbsp;reports picked up and implemented by studios.</span>
-      <a class="xp-cert" data-banner-seed="2742199329" data-banner="tab" data-banner-on="before" href="ground-certificate.pdf">Certificate (PDF)</a>
+      <span class="xp-role">Game Tester &amp; G.Round Supporter (freelance)</span>
+      <span class="xp-note">Tested 28&nbsp;games, 4&nbsp;of them in private tests. Studios picked 12&nbsp;of my reviews as constructive feedback. Top&nbsp;4.3% contribution ranking on G.Round.</span>
+      <p class="xp-certline"><a class="xp-cert" data-banner-seed="2742199329" data-banner="tab" data-banner-on="before" href="ground-certificate.pdf">Certificate (PDF)</a><span class="xp-issued">Issued to my username, Traff</span></p>
       <div class="xp-games" role="group" aria-label="Games tested at G.ROUND; each links to its Steam page">
         <button type="button" class="xg-btn xg-prev" aria-label="Previous game"><span class="xg-ico" aria-hidden="true"></span></button>
         <ul class="xg-row">
@@ -473,8 +518,8 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
       <a class="xp-pic" href="https://dfblock.pt/" target="_blank" rel="noopener" tabindex="-1"><img src="media/experience/dfblock-3.webp" alt="Two dome CCTV cameras on a building corner" title="Photo: KRoock74, CC BY-SA 3.0, via Wikimedia Commons" decoding="async" class="on"><img data-src="media/experience/dfblock-1.webp" alt="Technician working on an alarm panel" title="Photo: YellowstoneNPS, public domain, via Wikimedia Commons" decoding="async"><img data-src="media/experience/dfblock-4.webp" alt="Aerial work platform at a library building" title="Photo: Dwight Burdette, CC BY 3.0, via Wikimedia Commons" decoding="async"><img data-src="media/experience/dfblock-5.webp" alt="CCTV control room monitor wall" title="Photo: Mark Yeomans, CC BY-SA 4.0, via Wikimedia Commons" decoding="async"></a>
       <span class="xp-when">2025 — 2026</span>
       <div class="xp-what"><h3><a class="xp-link" href="https://dfblock.pt/" target="_blank" rel="noopener"><span class="xp-t" data-banner="tab" data-banner-on="before" data-wear="paper" data-title="6" data-seed="35">DF Block</span><span class="go" aria-hidden="true"></span></a></h3></div>
-      <span class="xp-role">Security Systems Technician</span>
-      <span class="xp-note">100+&nbsp;interlocking hardware nodes deployed across retail sites; on-call fault diagnosis.</span>
+      <span class="xp-role">Assistant Technician</span>
+      <span class="xp-note">Installation, routine maintenance (3 to 4 visits a year per site) and emergency call-outs on large fire detection, CCTV and intruder alarm systems, mostly Kidde and Bosch. Mainly factories and cement plants, plus museums, hotels and Mercadona supermarkets, often working at height.</span>
     </li>
   </ul>
   </div>
@@ -486,7 +531,7 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
   <div class="foot-text">
   <p class="foot-id"><span class="nm">Sebastião Freitas</span><a class="mail" href="mailto:sebsfrets@gmail.com">sebsfrets@gmail.com</a></p>
   <p class="foot-links"><a data-banner-seed="1835325096" data-banner="tab" data-banner-on="before" href="https://github.com/sebastianfreitas">GitHub</a><i class="sep" aria-hidden="true"></i><a data-banner-seed="1885657953" data-banner="tab" data-banner-on="before" href="https://www.linkedin.com/in/sebastianfreitas/">LinkedIn</a><i class="sep" aria-hidden="true"></i><a data-banner-seed="1868880334" data-banner="tab" data-banner-on="before" href="cv.pdf">CV (PDF)</a></p>
-  <p class="foot-edu">BSc Computer Engineering · University&nbsp;of&nbsp;Minho · 2026</p>
+  <p class="foot-edu">BSc Informatics Engineering (Licenciatura em Engenharia Informática) · University&nbsp;of&nbsp;Minho · 2026</p>
   <p class="rights">The Warlocks © 2017–2026 Sebastião Freitas. All rights reserved.<br>
      Original setting, lore, characters, and written material by Sebastião Freitas.<br>
      Pictures: <a href="https://commons.wikimedia.org/wiki/File:Dan_Brown,_Electronics_Technician,_works_on_an_alarm_panel_(51186221188).jpg" target="_blank" rel="noopener">YellowstoneNPS, public domain</a> · <a href="https://commons.wikimedia.org/wiki/File:Burglar_Alarm_Installation_Training.jpg" target="_blank" rel="noopener">Baba ferdi2, CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Dome_CCTV_cameras.JPG" target="_blank" rel="noopener">KRoock74, CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Aerial_work_platform_at_Shapiro_Science_Library,_919_South_University_Street,_Ann_Arbor,_Michigan_-_panoramio.jpg" target="_blank" rel="noopener">Dwight Burdette, CC BY 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:CCTV_control_room_monitor_wall.jpg" target="_blank" rel="noopener">Mark Yeomans, CC BY-SA 4.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Insides_of_a_SMS_Senator_II_Control_Panel.jpg" target="_blank" rel="noopener">Ps14159, CC BY-SA 4.0</a><br>
@@ -494,134 +539,134 @@ try { if (Util.read(sessionStorage, Util.KEYS.ENTERED)) document.documentElement
   </div>
 </footer>
 
-<script src="js/site/surge.js?v=471"></script>
-<script src="js/bridge/lamp.js?v=471"></script>
-<script src="js/depths/depths.js?v=471"></script>
-<script src="js/depths/lore.js?v=471"></script>
-<script src="js/hud/instruments.js?v=471"></script>
-<script src="js/hud/hud-models.js?v=471"></script>
-<script src="js/hud/tiles-sys.js?v=471"></script>
-<script src="js/hud/hud-c25.js?v=471"></script>
-<script src="js/lib/paint.js?v=471"></script>
-<script src="js/world/art/rex-kit.js?v=471"></script>
-<script src="js/world/art/firstlight.js?v=471"></script>
-<script src="js/world/art/crimson.js?v=471"></script>
-<script src="js/world/art/bonespire.js?v=471"></script>
-<script src="js/world/art/titans.js?v=471"></script>
-<script src="js/world/art/valkhar.js?v=471"></script>
-<script src="js/world/art/law.js?v=471"></script>
-<script src="js/world/art/land-kit.js?v=471"></script>
-<script src="js/world/art/shattered.js?v=471"></script>
-<script src="js/world/art/libertech.js?v=471"></script>
-<script src="js/world/art/dawn.js?v=471"></script>
-<script src="js/world/art/accord.js?v=471"></script>
-<script src="js/world/art/gore.js?v=471"></script>
-<script src="js/world/world.js?v=471"></script>
-<script src="js/world/vortex.js?v=471"></script>
-<script src="js/world/void.js?v=471"></script>
-<script src="js/world/watcher.js?v=471"></script>
-<script src="js/world/serus.js?v=471"></script>
-<script src="js/world/nephilim-life.js?v=471"></script>
-<script src="js/world/nephilim.js?v=471"></script>
-<script src="js/world/admin-tear.js?v=471"></script>
-<script src="js/world/vikings.js?v=471"></script>
-<script src="js/world/rex.js?v=471"></script>
-<script src="js/world/city.js?v=471"></script>
-<script src="js/ship/voidship-art.js?v=471"></script>
-<script src="js/ship/voidship-prow.js?v=471"></script>
-<script src="js/ship/voidship-hull.js?v=471"></script>
-<script src="js/ship/voidship-turnframes.js?v=471"></script>
-<script src="js/ship/voidship.js?v=471"></script>
-<script src="js/lib/pacer.js?v=471"></script>
-<script src="js/bridge/marks.js?v=471"></script>
-<script src="js/bridge/bridge-sites.js?v=471"></script>
-<script src="js/bridge/bridge-log.js?v=471"></script>
-<script src="js/bridge/bridge-voice.js?v=471"></script>
-<script src="js/bridge/bridge.js?v=471"></script>
-<script src="js/bridge/bridge-notes.js?v=471"></script>
-<script src="js/bridge/bridge-input.js?v=471"></script>
-<script src="js/bridge/bridge-motifs.js?v=471"></script>
-<script src="js/bridge/bridge-marks.js?v=471"></script>
-<script src="js/bridge/bridge-poi.js?v=471"></script>
-<script src="js/bridge/bridge-panel.js?v=471"></script>
-<script src="js/bridge/bridge-depths.js?v=471"></script>
-<script src="js/bridge/bridge-env.js?v=471"></script>
-<script src="js/bridge/bridge-readout.js?v=471"></script>
-<script src="js/bridge/bridge-loop.js?v=471"></script>
-<script src="js/genesis/genesis-titanfight.js?v=471"></script>
-<script src="js/genesis/genesis-state.js?v=471"></script>
-<script src="js/genesis/genesis-paint.js?v=471"></script>
-<script src="js/genesis/genesis-eldpal.js?v=471"></script>
-<script src="js/genesis/genesis-tier3.js?v=471"></script>
-<script src="js/genesis/genesis-giants.js?v=471"></script>
-<script src="js/genesis/genesis-void.js?v=471"></script>
-<script src="js/genesis/genesis-flesh.js?v=471"></script>
-<script src="js/genesis/genesis-rootwomb.js?v=471"></script>
-<script src="js/genesis/genesis-soup.js?v=471"></script>
-<script src="js/genesis/genesis-eye.js?v=471"></script>
-<script src="js/genesis/genesis-roles.js?v=471"></script>
-<script src="js/genesis/genesis-circle.js?v=471"></script>
-<script src="js/genesis/genesis-chains.js?v=471"></script>
-<script src="js/genesis/genesis-corrupt.js?v=471"></script>
-<script src="js/genesis/genesis-rootmass.js?v=471"></script>
-<script src="js/genesis/genesis-rootstory.js?v=471"></script>
-<script src="js/genesis/genesis-elements.js?v=471"></script>
-<script src="js/genesis/genesis-ceilkinds.js?v=471"></script>
-<script src="js/genesis/genesis-ceilkinds-plant.js?v=471"></script>
-<script src="js/genesis/genesis-ceilkinds-metal.js?v=471"></script>
-<script src="js/genesis/genesis-ceilkinds-cloud.js?v=471"></script>
-<script src="js/genesis/genesis-ceilkinds-odd.js?v=471"></script>
-<script src="js/genesis/genesis-ceilclouds.js?v=471"></script>
-<script src="js/genesis/genesis-ceilshapes.js?v=471"></script>
-<script src="js/genesis/genesis-ceilkinds2.js?v=471"></script>
-<script src="js/genesis/genesis-ceilkinds3.js?v=471"></script>
-<script src="js/genesis/genesis-ceilmembrane.js?v=471"></script>
-<script src="js/genesis/genesis-ceiling.js?v=471"></script>
-<script src="js/genesis/genesis-sky.js?v=471"></script>
-<script src="js/genesis/genesis-insects.js?v=471"></script>
-<script src="js/genesis/genesis-swarm.js?v=471"></script>
-<script src="js/genesis/genesis-matter.js?v=471"></script>
-<script src="js/genesis/genesis-oldones.js?v=471"></script>
-<script src="js/genesis/genesis-oldkin.js?v=471"></script>
-<script src="js/genesis/genesis-burst.js?v=471"></script>
-<script src="js/genesis/genesis-pale.js?v=471"></script>
-<script src="js/genesis/genesis-births.js?v=471"></script>
-<script src="js/genesis/genesis-titanbodies.js?v=471"></script>
-<script src="js/genesis/genesis-rocktitans.js?v=471"></script>
-<script src="js/genesis/genesis-attire.js?v=471"></script>
-<script src="js/genesis/genesis-figures.js?v=471"></script>
-<script src="js/genesis/genesis-flight.js?v=471"></script>
-<script src="js/genesis/genesis-titans.js?v=471"></script>
-<script src="js/genesis/genesis-duo.js?v=471"></script>
-<script src="js/genesis/genesis-voidforms.js?v=471"></script>
-<script src="js/genesis/genesis-rexout.js?v=471"></script>
-<script src="js/genesis/genesis-obrok.js?v=471"></script>
-<script src="js/genesis/genesis-gods.js?v=471"></script>
-<script src="js/genesis/genesis-hosts.js?v=471"></script>
-<script src="js/genesis/genesis-seraphin.js?v=471"></script>
-<script src="js/genesis/genesis-malgrur.js?v=471"></script>
-<script src="js/genesis/genesis-vorgath.js?v=471"></script>
-<script src="js/genesis/genesis-mainland.js?v=471"></script>
-<script src="js/genesis/genesis-armies.js?v=471"></script>
-<script src="js/genesis/genesis-orb.js?v=471"></script>
-<script src="js/genesis/genesis-rex.js?v=471"></script>
-<script src="js/genesis/genesis-depths.js?v=471"></script>
-<script src="js/genesis/genesis-valkhar.js?v=471"></script>
-<script src="js/genesis/genesis-saga-state.js?v=471"></script>
-<script src="js/genesis/genesis-ritual.js?v=471"></script>
-<script src="js/genesis/genesis-saga.js?v=471"></script>
-<script src="js/genesis/genesis.js?v=471"></script>
-<script src="js/site/lazy-video.js?v=471"></script>
-<script src="js/shared/heavylight-sprites.js?v=471"></script>
-<script src="js/site/stage.js?v=471"></script>
-<script src="js/site/creep.js?v=471"></script>
-<script src="js/site/work-preview.js?v=471"></script>
-<script src="js/site/banner.js?v=471"></script>
-<script src="js/site/shapes.js?v=471"></script>
-<script src="js/site/xp-games.js?v=471"></script>
-<script src="js/site/xp-pic.js?v=471"></script>
-<script src="js/site/barwear.js?v=471"></script>
-<script src="js/site/redlines.js?v=471"></script>
-<script src="js/site/intro.js?v=471"></script>
+<script src="js/site/surge.js?v=472"></script>
+<script src="js/bridge/lamp.js?v=472"></script>
+<script src="js/depths/depths.js?v=472"></script>
+<script src="js/depths/lore.js?v=472"></script>
+<script src="js/hud/instruments.js?v=472"></script>
+<script src="js/hud/hud-models.js?v=472"></script>
+<script src="js/hud/tiles-sys.js?v=472"></script>
+<script src="js/hud/hud-c25.js?v=472"></script>
+<script src="js/lib/paint.js?v=472"></script>
+<script src="js/world/art/rex-kit.js?v=472"></script>
+<script src="js/world/art/firstlight.js?v=472"></script>
+<script src="js/world/art/crimson.js?v=472"></script>
+<script src="js/world/art/bonespire.js?v=472"></script>
+<script src="js/world/art/titans.js?v=472"></script>
+<script src="js/world/art/valkhar.js?v=472"></script>
+<script src="js/world/art/law.js?v=472"></script>
+<script src="js/world/art/land-kit.js?v=472"></script>
+<script src="js/world/art/shattered.js?v=472"></script>
+<script src="js/world/art/libertech.js?v=472"></script>
+<script src="js/world/art/dawn.js?v=472"></script>
+<script src="js/world/art/accord.js?v=472"></script>
+<script src="js/world/art/gore.js?v=472"></script>
+<script src="js/world/world.js?v=472"></script>
+<script src="js/world/vortex.js?v=472"></script>
+<script src="js/world/void.js?v=472"></script>
+<script src="js/world/watcher.js?v=472"></script>
+<script src="js/world/serus.js?v=472"></script>
+<script src="js/world/nephilim-life.js?v=472"></script>
+<script src="js/world/nephilim.js?v=472"></script>
+<script src="js/world/admin-tear.js?v=472"></script>
+<script src="js/world/vikings.js?v=472"></script>
+<script src="js/world/rex.js?v=472"></script>
+<script src="js/world/city.js?v=472"></script>
+<script src="js/ship/voidship-art.js?v=472"></script>
+<script src="js/ship/voidship-prow.js?v=472"></script>
+<script src="js/ship/voidship-hull.js?v=472"></script>
+<script src="js/ship/voidship-turnframes.js?v=472"></script>
+<script src="js/ship/voidship.js?v=472"></script>
+<script src="js/lib/pacer.js?v=472"></script>
+<script src="js/bridge/marks.js?v=472"></script>
+<script src="js/bridge/bridge-sites.js?v=472"></script>
+<script src="js/bridge/bridge-log.js?v=472"></script>
+<script src="js/bridge/bridge-voice.js?v=472"></script>
+<script src="js/bridge/bridge.js?v=472"></script>
+<script src="js/bridge/bridge-notes.js?v=472"></script>
+<script src="js/bridge/bridge-input.js?v=472"></script>
+<script src="js/bridge/bridge-motifs.js?v=472"></script>
+<script src="js/bridge/bridge-marks.js?v=472"></script>
+<script src="js/bridge/bridge-poi.js?v=472"></script>
+<script src="js/bridge/bridge-panel.js?v=472"></script>
+<script src="js/bridge/bridge-depths.js?v=472"></script>
+<script src="js/bridge/bridge-env.js?v=472"></script>
+<script src="js/bridge/bridge-readout.js?v=472"></script>
+<script src="js/bridge/bridge-loop.js?v=472"></script>
+<script src="js/genesis/genesis-titanfight.js?v=472"></script>
+<script src="js/genesis/genesis-state.js?v=472"></script>
+<script src="js/genesis/genesis-paint.js?v=472"></script>
+<script src="js/genesis/genesis-eldpal.js?v=472"></script>
+<script src="js/genesis/genesis-tier3.js?v=472"></script>
+<script src="js/genesis/genesis-giants.js?v=472"></script>
+<script src="js/genesis/genesis-void.js?v=472"></script>
+<script src="js/genesis/genesis-flesh.js?v=472"></script>
+<script src="js/genesis/genesis-rootwomb.js?v=472"></script>
+<script src="js/genesis/genesis-soup.js?v=472"></script>
+<script src="js/genesis/genesis-eye.js?v=472"></script>
+<script src="js/genesis/genesis-roles.js?v=472"></script>
+<script src="js/genesis/genesis-circle.js?v=472"></script>
+<script src="js/genesis/genesis-chains.js?v=472"></script>
+<script src="js/genesis/genesis-corrupt.js?v=472"></script>
+<script src="js/genesis/genesis-rootmass.js?v=472"></script>
+<script src="js/genesis/genesis-rootstory.js?v=472"></script>
+<script src="js/genesis/genesis-elements.js?v=472"></script>
+<script src="js/genesis/genesis-ceilkinds.js?v=472"></script>
+<script src="js/genesis/genesis-ceilkinds-plant.js?v=472"></script>
+<script src="js/genesis/genesis-ceilkinds-metal.js?v=472"></script>
+<script src="js/genesis/genesis-ceilkinds-cloud.js?v=472"></script>
+<script src="js/genesis/genesis-ceilkinds-odd.js?v=472"></script>
+<script src="js/genesis/genesis-ceilclouds.js?v=472"></script>
+<script src="js/genesis/genesis-ceilshapes.js?v=472"></script>
+<script src="js/genesis/genesis-ceilkinds2.js?v=472"></script>
+<script src="js/genesis/genesis-ceilkinds3.js?v=472"></script>
+<script src="js/genesis/genesis-ceilmembrane.js?v=472"></script>
+<script src="js/genesis/genesis-ceiling.js?v=472"></script>
+<script src="js/genesis/genesis-sky.js?v=472"></script>
+<script src="js/genesis/genesis-insects.js?v=472"></script>
+<script src="js/genesis/genesis-swarm.js?v=472"></script>
+<script src="js/genesis/genesis-matter.js?v=472"></script>
+<script src="js/genesis/genesis-oldones.js?v=472"></script>
+<script src="js/genesis/genesis-oldkin.js?v=472"></script>
+<script src="js/genesis/genesis-burst.js?v=472"></script>
+<script src="js/genesis/genesis-pale.js?v=472"></script>
+<script src="js/genesis/genesis-births.js?v=472"></script>
+<script src="js/genesis/genesis-titanbodies.js?v=472"></script>
+<script src="js/genesis/genesis-rocktitans.js?v=472"></script>
+<script src="js/genesis/genesis-attire.js?v=472"></script>
+<script src="js/genesis/genesis-figures.js?v=472"></script>
+<script src="js/genesis/genesis-flight.js?v=472"></script>
+<script src="js/genesis/genesis-titans.js?v=472"></script>
+<script src="js/genesis/genesis-duo.js?v=472"></script>
+<script src="js/genesis/genesis-voidforms.js?v=472"></script>
+<script src="js/genesis/genesis-rexout.js?v=472"></script>
+<script src="js/genesis/genesis-obrok.js?v=472"></script>
+<script src="js/genesis/genesis-gods.js?v=472"></script>
+<script src="js/genesis/genesis-hosts.js?v=472"></script>
+<script src="js/genesis/genesis-seraphin.js?v=472"></script>
+<script src="js/genesis/genesis-malgrur.js?v=472"></script>
+<script src="js/genesis/genesis-vorgath.js?v=472"></script>
+<script src="js/genesis/genesis-mainland.js?v=472"></script>
+<script src="js/genesis/genesis-armies.js?v=472"></script>
+<script src="js/genesis/genesis-orb.js?v=472"></script>
+<script src="js/genesis/genesis-rex.js?v=472"></script>
+<script src="js/genesis/genesis-depths.js?v=472"></script>
+<script src="js/genesis/genesis-valkhar.js?v=472"></script>
+<script src="js/genesis/genesis-saga-state.js?v=472"></script>
+<script src="js/genesis/genesis-ritual.js?v=472"></script>
+<script src="js/genesis/genesis-saga.js?v=472"></script>
+<script src="js/genesis/genesis.js?v=472"></script>
+<script src="js/site/lazy-video.js?v=472"></script>
+<script src="js/shared/heavylight-sprites.js?v=472"></script>
+<script src="js/site/stage.js?v=472"></script>
+<script src="js/site/creep.js?v=472"></script>
+<script src="js/site/work-preview.js?v=472"></script>
+<script src="js/site/banner.js?v=472"></script>
+<script src="js/site/shapes.js?v=472"></script>
+<script src="js/site/xp-games.js?v=472"></script>
+<script src="js/site/xp-pic.js?v=472"></script>
+<script src="js/site/barwear.js?v=472"></script>
+<script src="js/site/redlines.js?v=472"></script>
+<script src="js/site/intro.js?v=472"></script>
 </body>
 </html>
