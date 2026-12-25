@@ -44,11 +44,13 @@ window.Forge = (function () {
   let flash = { add: null, remove: null, destroy: null };
   let armUntil = 0;
   let gone = 0;
-  let timesUsed = 1;
+  let adds = gun.mods.length, removes = 0;
 
   function gunChanged() { document.dispatchEvent(new CustomEvent("forge:gun")); }
 
-  const cost = () => (gun.level - 9) * (gun.mods.length + 1) * timesUsed;
+  // the game's hub bench: level x (mods + 1) x (uses this visit + 2), adds and removes counted apart
+  const price = used => (gun.level - 9) * (gun.mods.length + 1) * (used + 2);
+  const addCost = () => price(adds), removeCost = () => price(removes);
 
   function benchOk(key) { flash[key] = { kind: "ok", text: null, until: t + FLASH }; }
   function benchErr(key, text) { flash[key] = { kind: "err", text, until: t + FLASH }; }
@@ -59,7 +61,7 @@ window.Forge = (function () {
     const m = rollMod(gun, 10);
     if (!m) { benchErr("add", "FULL CAPACITY"); return; }
     gun.mods.push(m);
-    timesUsed++;
+    adds++;
     benchOk("add");
     gunChanged();
   }
@@ -67,7 +69,7 @@ window.Forge = (function () {
     if (gone > 0) return;
     if (gun.mods.length === 0) { benchErr("remove", "NO MODIFIERS"); return; }
     gun.mods.splice(rint(0, gun.mods.length), 1);
-    timesUsed++;
+    removes++;
     benchOk("remove");
     gunChanged();
   }
@@ -88,7 +90,6 @@ window.Forge = (function () {
     const level = gun.level;
     gun = makeGun(name, gun.mods.length, 10);
     gun.level = level;
-    timesUsed++;
     gunChanged();
     return true;
   }
@@ -154,7 +155,7 @@ window.Forge = (function () {
       if (k === 2 && armUntil > t) { lf = C.yellow; li = C.yellowInk; ltext = "ARE YOU SURE?"; }
       tile(g, bx, y, 130, 24, lf, li, ltext, "left");
       if (k < 2) {
-        const costText = gone > 0 ? "-" : String(cost());
+        const costText = gone > 0 ? "-" : String(k === 0 ? addCost() : removeCost());
         tile(g, bx + 134, y, 56, 24, C.red, C.redInk, costText, "left");
       }
     }
@@ -197,7 +198,7 @@ window.Forge = (function () {
     for (const k of ["add", "remove", "destroy"]) if (flash[k] && flash[k].until <= t) flash[k] = null;
     if (gone > 0) {
       gone -= dt;
-      if (gone <= 0) { gone = 0; gun = randomGun(); timesUsed = 1; gunChanged(); }
+      if (gone <= 0) { gone = 0; gun = randomGun(); adds = gun.mods.length; removes = 0; gunChanged(); }
     }
   }
   function benchDraw(ctx, x, y) {

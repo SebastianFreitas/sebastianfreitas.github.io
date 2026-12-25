@@ -1,5 +1,5 @@
 /* conclusus.js — the Conclusus case page's toy: the game's shadow on the inline stage beside
-   "The shadow" (Play.stage). The man stands on a ledge of a three-tier field of ledges.
+   "One shadow, planted from the ground" (Play.stage). The man stands on a ledge of a three-tier field of ledges.
    Hover and a dim green copy of him shows on the nearest ledge; click and he teleports into
    it, as S does in the game (S places one green copy, S again teleports him into it). No
    levels, no deaths: just a little thing to play with. */
@@ -57,7 +57,7 @@
   function setup(v) {
     layout(v);
     const l = LEDGES[START];
-    man = { x: l.x + l.w / 2, y: l.y, face: 1 };
+    man = { x: l.x + l.w / 2, y: l.y, face: 1, ledge: START };
     ghost = null; ghostKey = ""; bursts = [];
     teleports = 0; draws = 0;
   }
@@ -92,7 +92,7 @@
     burst(man.x, man.y - 13);
     burst(s.x, s.y - 13);
     if (s.x !== man.x) man.face = s.x > man.x ? 1 : -1;
-    man.x = s.x; man.y = s.y;
+    man.x = s.x; man.y = s.y; man.ledge = s.ledge;
     ghost = null;                      // used up; the next hover on a new spot makes a new copy
     ghostKey = s.ledge + ":" + s.x;
     teleports++;
@@ -158,7 +158,8 @@
   }
 
   // test hook, every position in viewport CSS px: man and ghost = feet centre; a ledge = left, top line, width;
-  // targets = click points on each ledge's top-line centre (tl, tr = the top-left and top-right ledges)
+  // targets = click points on each ledge's top-line centre (tl, tr = the top-left and top-right ledges);
+  // next comes first because Play's Enter key presses the first point: tl until a teleport, then the ledge after the man's
   function report() {
     if (!V || !man) return null;
     const k = V.canvas.getBoundingClientRect().width / V.W;
@@ -169,7 +170,7 @@
       marker: !!marker(),
       teleports, bursts: bursts.length, draws,
       ledges: LEDGES.map(l => Object.assign(client(l.x, l.y), { w: l.w * S * k })).map(o => ({ x: o.x, y: o.y, w: o.w })),
-      targets: { tl: mid(LEDGES[TL]), tr: mid(LEDGES[TR]), ledges: LEDGES.map(mid) },
+      targets: { next: mid(LEDGES[teleports ? (man.ledge + 1) % LEDGES.length : TL]), tl: mid(LEDGES[TL]), tr: mid(LEDGES[TR]), ledges: LEDGES.map(mid) },
     };
   }
 

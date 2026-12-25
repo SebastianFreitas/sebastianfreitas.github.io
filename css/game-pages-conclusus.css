@@ -2,7 +2,7 @@
    Every rule sits nested in one block .page-game.page-case:not(.page-404) main.case { &[data-redlines="case-conclusus"] { ... } }, same specificity as the full selectors it replaces; the order within the sheet is the order it had in the shared sheet. Kept outside: none. */
 .page-game.page-case:not(.page-404) main.case {
   &[data-redlines="case-conclusus"] {
-    /* Conclusus FIG. 06: the level grid. A name column, then one cell per level (1 to 30) on every row; i.on = the mechanic is in that level, .cc-first = the level it first appears (red). */
+    /* Conclusus FIG. 05: the level grid. A name column, then one cell per level (1 to 30) on every row; i.on = the mechanic is in that level, .cc-first = the level it first appears (red). */
     .cc-tl {
       display: grid; grid-template-columns: 11rem 2rem repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)); gap: var(--gp-1) 2px; align-items: center; margin: 0; padding: 0; list-style: none;
     }
@@ -14,40 +14,35 @@
       display: block; height: 14px; box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.1);
     }
     .cc-tl i.on { background: rgba(228, 221, 198, 0.38); box-shadow: none; }
-    .cc-tl small { padding-right: 2px; text-align: right; font: 500 var(--gp-fs-2)/1 var(--type-mono); color: var(--gp-label); }
+    .cc-tl small { padding-right: 4px; text-align: right; font: 500 var(--gp-fs-2)/1 var(--type-mono); color: var(--gp-label); }
     .cc-tl i:nth-of-type(11), .cc-tl-axis span:nth-child(13) { grid-column-start: 14; }
     .cc-tl i:nth-of-type(21), .cc-tl-axis span:nth-child(23) { grid-column-start: 25; }
     .cc-tl-axis span {
-      align-self: stretch; padding-top: var(--gp-1); border-top: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); white-space: nowrap; overflow: visible;
+      align-self: stretch; margin-right: -2px; padding-top: var(--gp-1); border-top: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); white-space: nowrap; overflow: visible;
     }
-    .cc-tl-axis span:last-child { direction: rtl; }
-    .cc-tl i.cc-first { background: var(--type-red); }   /* FIG. 06: the first-appearance cells, one kind of red */
-    /* Conclusus FIG. 02: one jump drawn side-on (svg lines only), the four timings marked by numerals over the drawing (all red: the numerals are the figure's one category of red), then a key: numeral, mono label, grey line. */
+    .cc-tl-axis span:last-child { margin-right: 0; direction: rtl; }
+    .cc-tl i.cc-first { background: var(--type-red); }   /* FIG. 05: the first-appearance cells, one kind of red */
+    /* Conclusus FIG. 03: one jump drawn side-on (svg lines only), the four timings marked over the drawing by FIG. 01's squares (rule with FIG. 01), then a key: red numeral, mono label, grey line. Red = its numerals, the figure's one category of red. */
     .cc-jump { position: relative; }
     .cc-jump svg { display: block; width: 100%; height: auto; fill: none; stroke: var(--type-cream); stroke-width: 1.5; }
     .cc-jump .cc-jump-dim { stroke: var(--gp-hair); }
     .cc-jump .cc-jump-dash { stroke: var(--gp-hair); stroke-dasharray: 4 5; }
     .cc-jump .cc-jump-hot, .cc-jump .cc-jump-stop { stroke-width: 4; }
-    .cc-jump > i, .cc-jump-key > li::before {
-      font: 700 var(--gp-num)/1 var(--type-head); font-style: normal; color: var(--type-red);
-    }
-    .cc-jump > i { position: absolute; transform: translate(-50%, -50%); }
     .cc-jump > i:nth-of-type(1) { left: 34.4%; top: 66.7%; }
     .cc-jump > i:nth-of-type(2) { left: 54.2%; top: 12%; }
     .cc-jump > i:nth-of-type(3) { left: 77.3%; top: 57.3%; }
     .cc-jump > i:nth-of-type(4) { left: 88.8%; top: 52%; }
-    /* the two measuring lines' labels: coyote ends at its line's right tick, apex centred under its line */
+    /* the measuring lines' times, each centred on its own left value */
     .cc-jump-t { position: absolute; top: 92.5%; font: 500 var(--gp-fs-2)/1 var(--type-mono); color: var(--gp-body); white-space: nowrap; transform: translateX(-50%); }
     .cc-jump-t:nth-of-type(1) { left: 34.4%; }
-    .cc-jump-t:nth-of-type(2) { left: 45.8%; }
-    .cc-jump-t:nth-of-type(3) { left: 72.9%; }
+    .cc-jump-t:nth-of-type(2) { left: 72.9%; }
     .cc-jump-key { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gp-2) var(--gp-3); margin: var(--gp-3) 0 0; padding: var(--gp-2) 0 0; border-top: 1px solid var(--gp-hair); list-style: none; counter-reset: cc-jump; }
-    .cc-jump-key > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; counter-increment: cc-jump; }
-    .cc-jump-key > li::before { content: counter(cc-jump); grid-row: 1 / span 2; min-width: 1rem; font-size: var(--gp-num-sm); }
+    .cc-jump-key > li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-content: start; align-items: baseline; counter-increment: cc-jump; }
+    .cc-jump-key > li::before { content: counter(cc-jump); grid-row: 1 / span 2; }
     .cc-jump-key b { font: 500 var(--gp-fs-3)/1.2 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
     .cc-jump-key em { margin-top: 4px; font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
+    .cc-u { text-transform: none; }
     @media (width < 900px) {
-      .cc-jump > i { font-size: var(--gp-fs-5); }
       .cc-jump > i:nth-of-type(1) { top: 62%; }
       .cc-jump > i:nth-of-type(2) { top: 11%; }
       .cc-jump > i:nth-of-type(3) { top: 55%; }
@@ -55,23 +50,21 @@
       .cc-jump-key { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .cc-jump-t { font-size: var(--gp-fs-1); }
     }
-    @media (width < 600px) {   /* phones: the drawing is cropped to the jump and drawn 1.44 times the box wide (the box clips the empty ends), strokes thickened to stay visible; the two left measures would touch, so the key under it gives the three times */
-      .cc-jump { overflow: hidden; }
+    @media (width < 600px) {   /* phones: the drawing is cropped to the jump and drawn 1.44 times the box wide (the box clips the empty ends), strokes thickened to stay visible; the two left measures would touch, so the key under it gives the two times */
+      .cc-jump { overflow-x: clip; }   /* sides only: numeral 2 stands a little above the drawing */
       .cc-jump svg { width: 144%; max-width: none; margin-left: -32.25%; stroke-width: 3; }
       .cc-jump .cc-jump-hot, .cc-jump .cc-jump-stop { stroke-width: 7; }
-      .cc-jump > i { font-size: var(--gp-num-sm); }
-      .cc-jump > i:nth-of-type(1) { left: 17.3%; }
-      .cc-jump > i:nth-of-type(2) { left: 45.9%; }
-      .cc-jump > i:nth-of-type(3) { left: 79%; }
-      .cc-jump > i:nth-of-type(4) { left: 95.5%; }
+      .cc-jump > i:nth-of-type(1) { left: 17.3%; top: 59%; }
+      .cc-jump > i:nth-of-type(2) { left: 48%; top: 5%; }
+      .cc-jump > i:nth-of-type(3) { left: 79%; top: 50%; }
+      .cc-jump > i:nth-of-type(4) { left: 95.5%; top: 42%; }
       .cc-jump-t { display: none; }
       .cc-jump-key { grid-template-columns: minmax(0, 1fr); }
     }
-    /* Conclusus diagrams in VoidScape FIG. 01's look (owner 2026-12-01): each step's number is a red head numeral cut into the card's top line, and the first card, where you start, has a cream line. A lone card (FIG. 07's base) keeps the cream line, no number. */
+    /* Conclusus diagrams in VoidScape FIG. 02's look (owner 2026-12-01): each step's number is a red head numeral cut into the card's top line, and the first card, where you start, has a cream line. A lone card (FIG. 12's base) keeps the cream line, no number. */
     .gp-dia-flow > li { padding-top: calc(var(--gp-3) + 0.5rem); }
     .gp-dia-flow > li:first-child { border-color: var(--type-cream); }
     .gp-dia-flow > li:only-child::before { display: none; }
-    /* FIG. 07: one red mark, the arrow from the base into what it bought; fan line and stubs stay hairline (owner: fan in red was too much) */
     .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); }   /* the number sits over the text edge: cards pad --gp-2 in a five-step flow and at 900-1199 px */
     @media (width >= 900px) { @container (width < 1050px) {
       .gp-dia-flow > li::before { left: calc(var(--gp-2) - 4px); font-size: var(--gp-num-sm); }
@@ -82,24 +75,26 @@
       .gp-figure-body:has(.cc-tl) { padding: var(--gp-3) var(--gp-2); }
       .cc-tl { grid-template-columns: 7.5rem 1.25rem repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); }
       .cc-tl b { padding-right: 8px; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-1); }
-      .cc-tl-axis span:nth-child(7), .cc-tl-axis span:nth-child(17), .cc-tl-axis span:nth-child(27) { visibility: hidden; }
-      .cc-tl small { padding-right: 0; }
-      & div.gp-dia-body.cc-parts { --gp-dia-gap: var(--gp-3); }
+      .cc-tl-axis span:nth-child(7), .cc-tl-axis span:nth-child(17), .cc-tl-axis span:nth-child(27) { color: transparent; }
+      & div.gp-dia-body.cc-parts { --gp-dia-gap: var(--gp-3); --gp-dia-rail: 0px; padding-inline: var(--gp-2); }   /* no rails here: the empty side tracks go, the cards sit as far in as FIG. 05's grid */
     }
+    @media (width >= 900px) { @container (width < 1050px) {
+      .gp-figure-body:has(.cc-tl) { padding: var(--gp-2); }   /* FIG. 04's padding in this band */
+    } }
     @media (width < 600px) {   /* after the 900 block, which sets the same grid */
-      /* FIG. 06: one row per mechanic, name and first level on a line, the 30 cells full width under it */
+      /* FIG. 05: one row per mechanic, name and first level on a line, the 30 cells full width under it */
       .cc-tl { grid-template-columns: repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); gap: 4px 2px; }
       .cc-tl i { box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.18); }
-      .cc-tl i.on { box-shadow: none; }
       .cc-tl b { grid-column: 1 / 26; margin-top: var(--gp-2); padding-right: 0; font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-2); }
-      .cc-tl small { grid-column: 26 / -1; margin-top: var(--gp-2); }
+      .cc-tl small { grid-column: 26 / -1; margin-top: var(--gp-2); padding-right: 0; }
+      .cc-tl > li:first-child :is(b, small) { margin-top: 0; }   /* the plate's padding is the space above the first row */
       .cc-tl i { height: 18px; }
       .cc-tl i:nth-of-type(11), .cc-tl-axis span:nth-child(13) { grid-column-start: 12; }
       .cc-tl i:nth-of-type(21), .cc-tl-axis span:nth-child(23) { grid-column-start: 23; }
       .cc-tl-axis span:nth-child(1), .cc-tl-axis span:nth-child(2) { display: none; }
       .cc-tl-axis span:nth-child(12), .cc-tl-axis span:nth-child(22) { direction: rtl; }
     }
-    /* Conclusus FIG. 01: the five cards are parts of a level, not steps, so no arrows between them */
+    /* Conclusus FIG. 04: the five cards are parts of a level, not steps, so no arrows between them */
     .cc-parts .gp-dia-flow > li + li::after { display: none; }
     @media (width >= 900px) {
       & div.gp-dia-body.cc-parts { --gp-dia-gap: var(--gp-2); }   /* the div adds the type count that ties the sheet's five-step :has() gap; this sheet loads later, so it wins */
@@ -109,24 +104,226 @@
       > .gp-head { min-height: min(52vh, 520px); }
       .gp-art { width: 66%; }
     }
-    /* Conclusus FIG. 05: a hub row of two states, one lane each way, centre column wider for the two labels */
+    /* Opener: the lead's link looks like every other text link on the page (the shared sheet's `> p a` does not reach into the head) */
+    .gp-head .gp-lead a { color: var(--type-cream); font-weight: 400; text-decoration: underline 1px; text-underline-offset: 3px; }
+    /* Conclusus FIG. 09: a hub row of two states, one lane each way, centre column wider for the two labels */
     @media (width >= 1200px) {
       .cc-beat .gp-dia-row { grid-template-columns: minmax(0, 1fr) 18rem minmax(0, 1fr); }
     }
-    @container (width < 1050px) {   /* stacked: the two lanes are full-width rows (the arrow gutter kept, so down and up still read), each label on one line */
-      .cc-beat .gp-dia-pair { flex-direction: column; gap: var(--gp-2); }
-      .cc-beat .gp-dia-lane { flex: none; min-width: 0; }
-      .cc-beat .gp-dia-lbl { white-space: nowrap; }
+    @media (width >= 1200px) {
+      .gp-dia-body.cc-beat { padding: var(--gp-4); }
+      .cc-beat .gp-dia-top { margin-left: 44px; }   /* 8 px more than the sheet's, between the numerals and the Green box */
+      .cc-beat .gp-dia-lbl > em { color: var(--gp-body); }
+    }
+    @container (width < 1050px) {   /* stacked: one grid of two rows between the cards, a full-height line at each side; label 1 beside the left line, label 2 beside the right one */
+      .cc-beat .gp-dia-pair { display: grid; grid-template-columns: 26px 11px minmax(0, 1fr) 11px 26px; gap: 0 10px; }
+      .cc-beat .gp-dia-lane, .cc-beat .gp-dia-top { display: contents; }
+      .cc-beat .gp-dia-rt .gp-dia-n { grid-column: 1; grid-row: 1; }
+      .cc-beat .gp-dia-rt .gp-dia-ln { grid-column: 2; grid-row: 1 / span 2; }
+      .cc-beat .gp-dia-rt .gp-dia-lbl { grid-column: 3; grid-row: 1; }
+      .cc-beat .gp-dia-lt .gp-dia-n { grid-column: 5; grid-row: 2; text-align: left; }   /* each numeral hugs its own line */
+      .cc-beat .gp-dia-node > .gp-dia-ico { width: 2.5rem; height: 2.5rem; margin: 0; }   /* the under-900 size: at 900-1199 the full-size icon's margins spread the title from its line */
+      .cc-beat .gp-dia-lt .gp-dia-ln { grid-column: 4; grid-row: 1 / span 2; }
+      .cc-beat .gp-dia-lt .gp-dia-lbl { grid-column: 3; grid-row: 2; text-align: right; }
       .cc-beat .gp-dia-lbl > em { font-size: var(--gp-fs-2); color: var(--gp-body); }
     }
     @media (width < 600px) {
-      .cc-beat .gp-dia-pair { gap: var(--gp-2); }
-      .cc-beat .gp-dia-lane { grid-template-columns: 18px 11px minmax(0, 1fr); column-gap: 10px; }
-      .cc-beat .gp-dia-lbl { font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-1); white-space: nowrap; }
-      .cc-beat .gp-dia-lbl > em { font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-1); color: var(--gp-body); }
+      .cc-beat .gp-dia-pair { grid-template-columns: 18px 11px minmax(0, 1fr) 11px 18px; }
+      .cc-beat .gp-dia-lbl { font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-1); }
+      .cc-beat .gp-dia-lbl > em { letter-spacing: var(--gp-tr-1); text-wrap: balance; }
     }
-    /* FIG. 07: the stack rows' titles are card titles (the flow card's b) */
+    /* FIG. 12: one red mark, the arrow from the base into what it bought; fan line and stubs stay hairline (owner: fan in red was too much) */
+    @media (width >= 900px) {   /* the three cards share the column height, so the arrow meets the middle one and the fan line runs centre to centre of the outer two */
+      .gp-dia-stack.gp-dia-red > li { flex: 1 1 0; margin-block: 0; }
+      .gp-dia-stack.gp-dia-red::after { top: calc((100% - 2 * var(--gp-1)) / 6); bottom: calc((100% - 2 * var(--gp-1)) / 6 - 1px); }
+    }
+    /* FIG. 12: the stack rows' titles are card titles (the flow card's b) */
     .gp-dia-stack.gp-dia-red > li > span > b { display: block; font: 700 1.125rem/1 var(--type-head); letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
+    .gp-dia-stack.gp-dia-red > li > span > em { color: var(--gp-body); }
+    @media (width < 900px) {   /* stacked: the smaller icon takes the base card's icon column, so all four texts share a left edge */
+      .gp-dia-stack.gp-dia-red .gp-dia-ico { margin-inline: 0.25rem; }
+      .gp-dia-stack.gp-dia-red > li:last-child { margin-bottom: 0; }   /* the last card ends at the plate's padding, as the first starts */
+    }
+    > h2 { text-wrap: balance; }
+    > p, .gp-cap { text-wrap: pretty; }
+    .gp-lead, .gp-dia :is(.gp-dia-flow, .gp-dia-node, .gp-dia-stack) :is(b, span, em) { text-wrap: balance; }
+    /* the plain figures take the diagrams' top margin and caption */
+    .gp-figure { margin-top: var(--gp-4); }
+    .gp-figure .gp-cap { font-size: var(--gp-fs-3); color: var(--gp-body); }
+    > figure.gp-stage + .gp-dia { margin-top: var(--gp-5); }   /* the toy to FIG. 02 as far as FIG. 02 to its clip */
+    /* the level select on phones: the picture's empty sides are cropped so the numbers read */
+    @media (width < 600px) {
+      > img.clip.cc-select { aspect-ratio: 1.17; object-fit: cover; object-position: 32% 50%; }
+    }
+    /* Conclusus FIG. 01: the route. A frame of one level with the played route over it (svg in frame coordinates), three numerals and their key. A number on a scene or map is a cream digit on a red square (the picture's here, FIG. 03's over its drawing); on step cards and keys it is a plain red numeral. */
+    .gp-figure:has(.cc-route) .gp-cap { text-wrap: balance; }
+    .cc-route-body { padding: 0; }
+    .cc-route { position: relative; }
+    .cc-route img { display: block; width: 100%; height: auto; }
+    .cc-route svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--gp-lead); stroke-width: 2.5; }
+    .cc-route-out { opacity: .75; stroke-linejoin: round; stroke-linecap: round; }
+    .cc-route-back { stroke-dasharray: 9 8; }
+    .cc-route-head { fill: var(--gp-lead); stroke: none; }
+    .cc-route > i, .cc-jump > i {
+      display: flex; flex: none; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; background: var(--type-red); color: var(--gp-lead); font: 700 var(--gp-fs-6)/1 var(--type-head); font-style: normal;
+    }
+    .cc-route > i, .cc-jump > i { position: absolute; transform: translate(-50%, -50%); }
+    .cc-route > i:nth-of-type(1) { left: 23.85%; top: 56.36%; }
+    .cc-route > i:nth-of-type(2) { left: 96.92%; top: 47.73%; }
+    .cc-route > i:nth-of-type(3) { left: 29.49%; top: 25%; }
+    .cc-route-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gp-2); margin: 0; padding: var(--gp-2); border-top: 1px solid var(--gp-hair); list-style: none; counter-reset: cc-route; }
+    .cc-route-key > li { display: flex; gap: 10px; align-items: baseline; counter-increment: cc-route; }
+    .cc-route-key > li::before { content: counter(cc-route); }
+    .cc-jump-key > li::before, .cc-route-key > li::before { min-width: 1rem; font: 700 var(--gp-num-sm)/1 var(--type-head); color: var(--type-red); }   /* the keys' plain numeral */
+    .cc-route-key b { display: block; font: 700 1.125rem/1.75rem var(--type-head); letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); text-wrap: balance; }
+    .cc-route-key em { display: block; margin-top: 2px; font: 400 var(--gp-fs-4)/1.4 var(--type-read); font-style: normal; color: var(--gp-body); text-wrap: balance; }
+    @media (width < 900px) {
+      .cc-route-key { grid-template-columns: minmax(0, 1fr); }
+      .cc-route > i:nth-of-type(2) { left: 85.38%; top: 39.09%; }   /* left of the pin column: at its wide place the square reaches the picture's right edge */
+    }
+    @media (width < 600px) {   /* phones: the square is wide in frame units, so 1 and 3 step clear of the dashed line */
+      .cc-route > i, .cc-jump > i { font-size: var(--gp-fs-4); }
+      .cc-route > i:nth-of-type(1) { left: 22.31%; }
+      .cc-route > i:nth-of-type(3) { left: 27.18%; }
+    }
+    /* Conclusus FIG. 08: the way to the door. Left, levels 1 to 20: one key, the whole door. Right, levels 21 to 30: three pieces, the broken door. The pictures are cut-outs from the game's own frames; red = its numerals. */
+    .cc-door-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); min-height: 0; padding: var(--gp-4); }
+    .cc-door { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--gp-2); }
+    .cc-door + .cc-door { margin-left: var(--gp-4); padding-left: var(--gp-4); border-left: 1px solid var(--gp-hair); }
+    .cc-door > small { grid-column: 1 / -1; margin-bottom: var(--gp-2); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    .cc-door > ol { display: flex; align-items: center; gap: var(--gp-1); margin: 0; padding: 0; list-style: none; counter-reset: cc-door; }
+    .cc-door > ol > li { display: flex; flex: 1; align-items: center; gap: var(--gp-1); margin: 0; counter-increment: cc-door; }
+    .cc-door > ol > li::before { content: counter(cc-door); font: 700 var(--gp-num-sm)/1 var(--type-head); color: var(--type-red); }
+    .cc-door > ol > li::after { content: ""; flex: 1; min-width: var(--gp-1); height: 1px; background: var(--gp-hair); }
+    .cc-door img { display: block; flex: none; max-width: none; margin: 0; outline: 0; }
+    .cc-door > ol img { width: 44px; height: 44px; }
+    .cc-door > img { width: 104px; height: 130px; }
+    .cc-door > .go { margin: 0; top: 0; }
+    @media (width < 1200px) {   /* the three pieces need the wider column */
+      .cc-door-body { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+      .cc-door + .cc-door { margin-left: var(--gp-3); padding-left: var(--gp-3); }
+    }
+    @media (width < 900px) {   /* the two halves stack: the same path twice, door under door */
+      .cc-door-body { grid-template-columns: minmax(0, 1fr); row-gap: var(--gp-3); padding: var(--gp-4) var(--gp-2) var(--gp-3); }
+      .cc-door + .cc-door { margin-left: 0; padding-left: 0; border-left: 0; padding-top: var(--gp-3); border-top: 1px solid var(--gp-hair); }
+    }
+    @media (width < 600px) {   /* phones: three pieces, the arrow and the door fit one line */
+      .cc-door { column-gap: var(--gp-1); }
+      .cc-door > ol, .cc-door > ol > li { gap: 4px; }
+      /* below 382 px the sizes shrink with the screen (floors at 320: piece 28, door 62, numeral fs-4) */
+      .cc-door > ol > li::before { font-size: clamp(var(--gp-fs-4), var(--gp-fs-6) - (382px - 100vw) * 0.081, var(--gp-fs-6)); }
+      .cc-door > ol > li::after { min-width: clamp(0px, 100vw - 374px, var(--gp-1)); }
+      .cc-door > ol img { width: clamp(28px, 36px - (382px - 100vw) * 0.13, 36px); height: auto; aspect-ratio: 1; }
+      .cc-door > img { width: clamp(62px, 83px - (382px - 100vw) * 0.34, 83px); height: auto; aspect-ratio: 83 / 104; }
+    }
+    /* Conclusus FIG. 10: three meanings, each over a picture of the game's sprites (70x44, at 3x or 4x) with squares of its colours, then the full palette of eight under a hairline; red = the group numerals. The colours are sampled from the game's palette, Environment/paleteWebGame2.png, one class each. */
+    .cc-colour-body { min-height: 0; padding: var(--gp-4) var(--gp-2); }
+    .cc-colour-body > ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; counter-reset: cc-colour; }
+    .cc-colour-body > ol > li { display: flex; flex-direction: column; align-items: flex-start; margin: 0; padding: 0 var(--gp-2); counter-increment: cc-colour; }
+    .cc-colour-body > ol > li:first-child { padding-left: 0; }
+    .cc-colour-body > ol > li:last-child { padding-right: 0; }
+    .cc-colour-body > ol > li + li { border-left: 1px solid var(--gp-hair); }
+    .cc-colour-body img { display: block; width: 210px; max-width: none; height: 132px; margin: 0; outline: 0; image-rendering: pixelated; }
+    .cc-colour-body b { display: flex; align-items: baseline; gap: var(--gp-1); margin-top: var(--gp-2); font: 700 1.125rem/1.75rem var(--type-head); letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
+    .cc-colour-body b::before { content: counter(cc-colour); font: 700 var(--gp-num-sm)/1 var(--type-head); color: var(--type-red); }
+    .cc-colour-body em { display: block; margin-top: 2px; font: 400 var(--gp-fs-4)/1.4 var(--type-read); font-style: normal; color: var(--gp-body); text-wrap: balance; }
+    .cc-squares { display: flex; gap: var(--gp-1); margin-top: var(--gp-1); }
+    .cc-squares > i { width: 16px; height: 16px; }
+    .cc-pal { margin-top: var(--gp-4); padding-top: var(--gp-4); border-top: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    .cc-pal > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gp-2) var(--gp-1); max-width: none; margin: var(--gp-2) 0 0; padding: 0; list-style: none; }
+    .cc-pal > ul > li { max-width: none; margin: 0; padding: 0; font: inherit; white-space: nowrap; }
+    .cc-pal i { display: block; height: 48px; margin-bottom: var(--gp-1); box-shadow: inset 0 0 0 1px var(--gp-hair); }
+    .cc-colour-body .cc-silver { background: #d6f5e4; }
+    .cc-colour-body .cc-yellow { background: #f7ffc5; }
+    .cc-colour-body .cc-green { background: #b4c788; }
+    .cc-colour-body .cc-olive { background: #8a8969; }
+    .cc-colour-body .cc-brown { background: #8b6a44; }
+    .cc-colour-body .cc-taupe { background: #62554c; }
+    .cc-colour-body .cc-umber { background: #463c3c; }
+    .cc-colour-body .cc-plum { background: #312629; }
+    @media (width >= 900px) {
+      .cc-pal > ul { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    }
+    @media (width < 400px) {
+      .cc-pal > ul { letter-spacing: var(--gp-tr-1); }
+    }
+    @media (width >= 1200px) {
+      .cc-colour-body img { width: 280px; height: 176px; }
+    }
+    @media (width < 900px) {   /* stacked */
+      .cc-colour-body > ol { grid-template-columns: minmax(0, 1fr); }
+      .cc-colour-body > ol > li { padding: var(--gp-3) 0 0; }
+      .cc-colour-body > ol > li:first-child { padding-top: 0; }
+      .cc-colour-body > ol > li + li { margin-top: var(--gp-3); border-left: 0; border-top: 1px solid var(--gp-hair); }
+    }
+    @media (600px <= width < 900px) {   /* the text beside its picture */
+      .cc-colour-body > ol > li { display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; justify-items: start; column-gap: var(--gp-3); }
+      .cc-colour-body img { grid-column: 1; grid-row: 1 / -1; align-self: center; }
+      .cc-colour-body :is(b, em, .cc-squares) { grid-column: 2; }
+      .cc-colour-body b { grid-row: 2; margin-top: 0; }
+      .cc-colour-body em { grid-row: 3; }
+      .cc-colour-body .cc-squares { grid-row: 4; }
+    }
+    @media (width < 400px) {
+      /* the toy: the cover plate fits inside the short stage box, hovered too */
+      .gp-stage-cover .gp-cv-in, .gp-stage-cover:hover .gp-cv-in, .gp-stage-cover:focus-visible .gp-cv-in { gap: 0.6rem; padding: 0.9rem 1.25rem; }
+      .gp-cv-t { font-size: 1.5rem; white-space: nowrap; }
+      /* FIG. 04: "Silhouettes" stays one word */
+      .cc-parts .gp-dia-flow b { font-size: var(--gp-fs-6); }
+    }
+    /* Conclusus FIG. 07: the platform timers, the flow with a sprite picture for the pictogram (all three 47 px tall, one whole-number scale) */
+    .cc-timer { --cc-tm: 2; }
+    .cc-timer .cc-tm { display: block; flex: none; align-self: flex-start; width: auto; max-width: none; height: calc(47px * var(--cc-tm)); margin: var(--gp-3) 0 var(--gp-2); image-rendering: pixelated; }
+    @media (900px <= width < 1200px) {   /* the third card is wider: its 216 px picture does not fit a third */
+      div.gp-dia-body.cc-timer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); grid-auto-columns: auto; }
+    }
+    @media (width < 360px) {   /* picture 3 at 2x (216 px) is wider than its card */
+      .cc-timer { --cc-tm: 1; }
+    }
+    @media (width < 900px) {   /* one column: the picture above its title, no pictogram column */
+      .cc-timer .gp-dia-flow > li { grid-template-columns: minmax(0, 1fr); }
+      .cc-timer .gp-dia-flow > li > * { grid-column: 1; }
+      .cc-timer .cc-tm { justify-self: start; margin: 0; }
+    }
+    /* Conclusus FIG. 11: design changes as cards (first version, problem, change, result), FIG. 10's groups without pictures; red = the card numerals */
+    .cc-notes { min-height: 0; padding: var(--gp-4) var(--gp-2); }
+    .cc-notes > ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; margin: 0; padding: 0; list-style: none; counter-reset: cc-notes; }
+    .cc-notes > ol > li { max-width: none; margin: 0; padding: 0 var(--gp-2); counter-increment: cc-notes; }
+    .cc-notes > ol > li:first-child { padding-left: 0; }
+    .cc-notes > ol > li:last-child { padding-right: 0; }
+    .cc-notes > ol > li + li { border-left: 1px solid var(--gp-hair); }
+    .cc-notes b { display: flex; align-items: baseline; gap: var(--gp-1); font: 700 1.125rem/1.75rem var(--type-head); letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); text-wrap: balance; }
+    .cc-notes b::before { content: counter(cc-notes); font: 700 var(--gp-num-sm)/1 var(--type-head); color: var(--type-red); }
+    .cc-notes dl { margin: 0; }
+    .cc-notes dl > div { margin-top: var(--gp-2); }
+    .cc-notes dt { font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    .cc-notes dd { margin: var(--gp-1) 0 0; margin-inline: 0; font: 400 var(--gp-fs-4)/1.4 var(--type-read); color: var(--gp-body); text-wrap: pretty; }
+    @media (width < 900px) {   /* stacked */
+      .cc-notes > ol { grid-template-columns: minmax(0, 1fr); }
+      .cc-notes > ol > li { padding: var(--gp-3) 0 0; }
+      .cc-notes > ol > li:first-child { padding-top: 0; }
+      .cc-notes > ol > li + li { margin-top: var(--gp-3); border-left: 0; border-top: 1px solid var(--gp-hair); }
+    }
+    /* Conclusus FIG. 14: the shadow's code, one span a source line, numbered from line 31; red = the header square */
+    .cc-code { --cc-k: #6fa8dc; --cc-c: #c792c9; --cc-t: #5fc4ad; --cc-m: #e2d38f; --cc-n: #b5cea8; --cc-r: #7ea36c; min-height: 0; padding: var(--gp-3) var(--gp-4); }
+    .cc-code-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1); margin-bottom: var(--gp-3); padding-bottom: var(--gp-2); border-bottom: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1.5 var(--type-mono); letter-spacing: var(--gp-tr-2); color: var(--gp-body); }
+    .cc-code-head i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+    .cc-code-head span { margin-left: auto; text-transform: uppercase; color: var(--gp-label); }
+    .cc-code .cc-pre { font: 400 var(--gp-fs-3)/1.6 var(--type-mono); }   /* divs, never the pre or code tags: an add-on in the owner's browser swaps both for a plain "Code Block" box and loses the colours */
+    .cc-code .gp-lines { display: block; font: inherit; white-space: normal; color: var(--gp-lead); counter-reset: cc-line 30; }
+    .cc-code .gp-lines > span { display: block; position: relative; min-height: 1.6em; padding-left: 4ch; white-space: pre-wrap; overflow-wrap: anywhere; counter-increment: cc-line; }
+    .cc-code .gp-lines > span::before { content: counter(cc-line); position: absolute; left: 0; width: 2ch; text-align: right; color: var(--gp-label); -webkit-user-select: none; user-select: none; }
+    .cc-code .gp-lines i { font-style: normal; }
+    .cc-code .gp-lines i.k { color: var(--cc-k); }
+    .cc-code .gp-lines i.c { color: var(--cc-c); }
+    .cc-code .gp-lines i.t { color: var(--cc-t); }
+    .cc-code .gp-lines i.m { color: var(--cc-m); }
+    .cc-code .gp-lines i.n { color: var(--cc-n); }
+    .cc-code .gp-lines i.r { color: var(--cc-r); }
+    @media (width < 900px) {
+      .cc-code { padding: var(--gp-2); }
+      .cc-code .cc-pre { font-size: var(--gp-fs-1); }
+    }
 
   }
 }

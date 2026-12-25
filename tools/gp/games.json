@@ -12,9 +12,18 @@
    "page": {
     "description": "A first-person horror game in one room, where objects become text files you can rewrite. Solo proof of concept, Unreal 5.",
     "kind": "an Unreal 5 horror game",
-    "lead": "A first-person horror game set in a single room. A text file is the physics engine. You play\n       <span class=\"key\">Brian</span>, sent into a dead research site with no memory of arriving. The terminal, <span class=\"key\">RealityTXT</span>,\n       keeps a <span class=\"key\">record</span> of every object in the room, and whatever the record says, reality obeys.\n       Brian has a record too.",
+    "lead": "A horror game set in one room, where a <span class=\"key\">text file</span> is the physics engine. You play Brian,\n       sent into a dead research site with no memory of arriving. Whatever his record says, reality obeys.\n       Then come the choices.",
     "genre": "First-person horror",
+    "ld": {
+     "description": "A first-person horror game set in a single room, made solo in Unreal 5. Register an object and it becomes a text file; edit the file and the object changes. It is a proof of concept with no public build.",
+     "gamePlatform": "Windows",
+     "creativeWorkStatus": "Proof of concept, no public build"
+    },
     "meta": [
+     [
+      "Year",
+      "2025"
+     ],
      [
       "Build",
       "Not public yet"
@@ -58,11 +67,22 @@
    "language": "C#",
    "switchOrder": 1,
    "page": {
-    "description": "A first-person roguelike where you write your own difficulty and the game pays in proportion. Solo, Unity, Windows download.",
+    "description": "A first-person roguelike that gets harder when you win: risky missions pay better, and each special run opens a deeper one. Solo, Unity, Windows download.",
     "kind": "a Unity first-person roguelike",
-    "lead": "A first-person roguelike where the player writes their own difficulty and the game pays out in\n       proportion. <span class=\"key\">Boons</span> are lost on death or a new mission. The guns you built and the <span class=\"key\">skill tree</span>\n       stay.",
+    "lead": "A first-person roguelike that gets harder when you win. Take risky missions for better pay, then beat the special run to open a deeper one. <span class=\"key\">Boons</span>, the upgrades you find on a mission, are lost when you die or start another. Guns and the <span class=\"key\">skill tree</span> stay.",
     "genre": "First-person roguelike",
-    "meta": [],
+    "ld": {
+     "description": "A first-person roguelike made solo in Unity that gets harder when you win. Risky missions pay better, and beating the special run opens a deeper one. Boons are lost when you die or start another mission; guns and the skill tree stay.",
+     "gamePlatform": "Windows",
+     "creativeWorkStatus": "Playable, 2 bosses",
+     "sameAs": "https://sebastianfreitas.itch.io/voidscape-prototype"
+    },
+    "meta": [
+     [
+      "Time",
+      "3+ years"
+     ]
+    ],
     "art": "voidscape/enemy.webp",
     "artPos": "40% 45%",
     "role": "Solo",
@@ -112,13 +132,19 @@
    "status": "Shipped, playable",
    "engine": "Unity, WebGL",
    "language": "C#",
-   "switchOrder": 3,
+   "switchOrder": 2,
    "page": {
-    "description": "A precision platformer on the HeavyLight base: thirty levels, a shadow you teleport back to, pins and silhouettes. Solo, Unity, WebGL.",
+    "description": "A precision platformer on the HeavyLight base: thirty levels, pins, a shadow you teleport back to, and silhouettes. Solo, Unity, WebGL.",
     "kind": "a Unity precision platformer",
-    "lead": "A precision platformer on the <a href=\"heavylight.html\">HeavyLight</a> base. Thirty short levels, one hit kills, and four mechanics to combine: pins, a <span class=\"key\">shadow</span> you teleport back to, silhouettes and lit platforms.",
+    "lead": "A precision platformer on the <a href=\"heavylight.html\">HeavyLight</a> base. Thirty short levels, death in one hit, and <span class=\"key\">four mechanics</span> to combine: pins, a shadow you teleport back to, lit platforms and silhouettes.",
     "genre": "Precision platformer",
-    "meta": [],
+    "ld": {
+     "description": "A precision platformer in thirty short levels, made solo in Unity. One hit kills. Four mechanics to combine: pins, a shadow you plant and teleport back to, lit platforms and silhouettes.",
+     "gamePlatform": "Web browser",
+     "creativeWorkStatus": "Shipped, playable",
+     "sameAs": "https://sebastianfreitas.itch.io/conlusus"
+    },
+    "meta": [["Year", "2022"]],
     "art": "conclusus/conclususFrontPage.webp",
     "artPos": "70% 50%",
     "role": "Solo",
@@ -172,13 +198,19 @@
    "status": "Shipped, playable",
    "engine": "Unity, WebGL",
    "language": "C#",
-   "switchOrder": 2,
+   "switchOrder": 3,
    "page": {
     "description": "A 2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, you included. Solo, Unity, WebGL.",
     "kind": "a Unity puzzle platformer",
-    "lead": "A 2D puzzle platformer built on one rule: <span class=\"key\">light has weight</span>. Lamps push whatever stands in their beam, crates and you&nbsp;included.",
+    "lead": "A 2D puzzle platformer built on one rule: light has weight. <span class=\"key\">Lamps</span> push whatever stands in their beam, crates and you&nbsp;included.",
     "genre": "2D puzzle platformer",
-    "meta": [],
+    "ld": {
+     "description": "A 2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Twenty levels, made solo in Unity.",
+     "gamePlatform": "Web browser",
+     "creativeWorkStatus": "Shipped, playable",
+     "sameAs": "https://sebastianfreitas.itch.io/heavylight"
+    },
+    "meta": [["Year", "2022"]],
     "art": "heavylight/heavylightFrontPage.webp",
     "artPos": "50% 100%",
     "role": "Solo",

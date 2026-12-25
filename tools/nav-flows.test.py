@@ -1050,7 +1050,7 @@ CC_HEAD = "() => { const r = document.getElementById('cc-taught').getBoundingCli
 
 
 def flow_cc_read_xp(browser, base):
-    """Conclusus pays no XP (bridge-only): not on load, not at "What it taught me"."""
+    """Conclusus pays no XP (bridge-only): not on load, not at the "taught" heading near the end (`cc-taught`)."""
     for viewport, label in ((DESKTOP, "desktop"), (PHONE, "phone")):
         ctx, page = new_page(browser, viewport)
         goto_cc(page, base)

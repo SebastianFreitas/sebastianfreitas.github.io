@@ -17,10 +17,13 @@ ROOT = Path(__file__).resolve().parent.parent
 GP = ROOT / "tools" / "gp"
 OPEN, CLOSE = "<!-- gp:rows -->", "<!-- /gp:rows -->"
 VER = re.compile(r"([\w./-]+)\?v=(\d+)")
+FIG = re.compile(r"^([ \t]*)<!-- gp:fig ([\w-]+) -->", re.M)   # a body line replaced by tools/gp/fig/NAME.svg
+TAG = re.compile(r"<(?:pre|code)(?=[\s/>])")   # never on a game page: an add-on in the owner's browser swaps both
+STOP = re.compile(r'(<span class="key">(?:(?!</?span).)*)</span>([.,:;])(?![.\d])', re.S)   # a key word and the mark right after it: the mark is printed on the paper (never an ellipsis, .5 or :30)
 BOOT = "pages/game-page.js"
 # scripts every page loads, before and after its own
 PRE = ["lib/util.js", "site/xp.js", "site/surge.js"]
-POST = ["site/banner.js", "site/shapes.js", "site/barwear.js", "site/redlines.js", "site/back.js"]
+POST = ["site/banner.js", "site/torn.js", "site/shapes.js", "site/barwear.js", "site/redlines.js", "site/back.js"]
 
 
 def read(path):
@@ -46,6 +49,21 @@ def blind(text):
     return VER.sub(lambda m: m.group(1) + "?v=", text)
 
 
+def line_indents(body):
+    """--i, the leading spaces, on every code line span that has none."""
+    def line(m):
+        attrs, rest = m.group(2), m.group(3)
+        if "--i:" in attrs:
+            return m.group(0)
+        text = re.sub(r"<[^>]*>", "", rest)
+        i = "--i:%d" % (len(text) - len(text.lstrip(" ")))
+        attrs = attrs.replace('style="', 'style="%s;' % i) if 'style="' in attrs else attrs + ' style="%s"' % i
+        return m.group(1) + attrs + ">" + rest
+    return re.sub(r'<div class="gp-lines">.*?</div>',
+                  lambda b: re.sub(r'(?m)(^<span|(?<=<div class="gp-lines">)<span)\b([^>]*)>(.*?)(?=$|</div>)', line, b.group(0)),
+                  body, flags=re.S)
+
+
 def switcher(games, here):
     """nav.gp-switch: all four games in switchOrder, the current one a span."""
     out = ['<nav class="gp-switch" aria-label="Games">']
@@ -54,10 +72,8 @@ def switcher(games, here):
             out.append('  <span class="gp-sw-item gp-sw-here" aria-current="page"><span class="gp-sw-bn"><i>%s</i><b>%s</b></span></span>'
                        % (g["code"], g["title"]))
             continue
-        s = g["switch"]
-        out.append('  <a class="gp-sw-item" href="%s.html" aria-label="%s"><span class="gp-sw-bn" data-banner="tab" data-banner-on="before" '
-                   'data-banner-seed="%s" data-title="%s" data-banner-tilt="%s"><i>%s</i><b>%s</b></span><span class="go" aria-hidden="true"></span></a>'
-                   % (g["slug"], g["title"], s["seed"], s["dataTitle"], s["tilt"], g["code"], g["title"]))
+        out.append('  <a class="gp-sw-item" href="%s.html" aria-label="%s"><span class="gp-sw-bn torn"><i>%s</i><b>%s</b></span><span class="go" aria-hidden="true"></span></a>'
+                   % (g["slug"], g["title"], g["code"], g["title"]))
     out.append("</nav>")
     return "\n".join(out)
 
@@ -83,8 +99,8 @@ def endnav(games, g):
     nxt = games[(games.index(g) + 1) % len(games)]
     return "\n".join([
         '    <nav class="case-nav" aria-label="More work">',
-        '      <a class="gp-up" data-banner="tab" data-banner-on="before" data-wear="button" href="../#%s"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>' % g["slug"],
-        '      <a class="next gp-next" data-banner="tab" data-banner-on="before" data-wear="button" rel="next" href="%s.html"><small>Next game</small><b>%s</b><span class="go" aria-hidden="true"></span></a>' % (nxt["slug"], nxt["title"]),
+        '      <a class="gp-up" href="../#%s"><span class="go go-back" aria-hidden="true"></span><span class="torn">Back to Work</span></a>' % g["slug"],
+        '      <a class="next gp-next" rel="next" href="%s.html"><small>Next game</small><b class="torn">%s</b><span class="go" aria-hidden="true"></span></a>' % (nxt["slug"], nxt["title"]),
         '    </nav>'])
 
 
@@ -97,6 +113,21 @@ def social(g):
             '<meta property="og:image:height" content="630">\n'
             '<meta property="og:image:alt" content="%s">\n'
             '<meta name="twitter:card" content="summary_large_image">\n' % (g["slug"], g["title"] + ": the page's title over a frame from the game."))
+
+
+def jsonld(g):
+    """schema.org VideoGame for a game whose page has an "ld" entry: the shared
+    facts, then "ld" on top. Only facts a reader can see on the page belong here."""
+    p = g["page"]
+    if "ld" not in p:
+        return ""
+    site = "https://sebastianfreitas.github.io/"
+    data = {"@context": "https://schema.org", "@type": "VideoGame", "name": g["title"],
+            "url": site + "projects/%s.html" % g["slug"], "image": site + "media/" + p["art"], "genre": p["genre"],
+            "author": {"@type": "Person", "name": "Sebastião Freitas", "url": site}}
+    data.update(p["ld"])
+    text = json.dumps(data, ensure_ascii=False, indent=1).replace("</", "<\\/")
+    return '<script type="application/ld+json">\n%s\n</script>\n' % text
 
 
 def scripts(g):
@@ -112,13 +143,14 @@ def scripts(g):
 
 def page(games, g, tpl):
     p = g["page"]
-    body = read(GP / (g["slug"] + ".body.html"))
-    return fill(tpl, {
+    body = line_indents(read(GP / (g["slug"] + ".body.html")))
+    body = FIG.sub(lambda m: m.group(1) + read(GP / "fig" / (m.group(2) + ".svg")).rstrip("\n"), body)
+    return STOP.sub(r"\1\2</span>", fill(tpl, {
         "title": g["title"] + ", " + p["kind"], "slug": g["slug"], "description": p["description"],
         "css": "".join('<link rel="stylesheet" href="../css/%s?v=0">\n' % c for c in p["css"]),
-        "social": social(g), "opener": opener(g), "body": body, "endnav": endnav(games, g), "switch": switcher(games, g),
+        "social": social(g), "jsonld": jsonld(g), "opener": opener(g), "body": body, "endnav": endnav(games, g), "switch": switcher(games, g),
         "gap": "\n" if p["gap2"] else "", "scripts": scripts(g),
-    })
+    }))
 
 
 def row(g):
@@ -165,7 +197,12 @@ def build():
     out = {}
     for g in games:
         path = ROOT / "projects" / (g["slug"] + ".html")
+        body = GP / (g["slug"] + ".body.html")
         out[path] = keep_versions(page(games, g, tpl), read(path))
+        for name, text in ((body, read(body)), (path, out[path])):
+            tag = TAG.search(text)
+            if tag:
+                sys.exit("%s has a %s> tag: a browser add-on swaps it for a plain box; use a div" % (name.relative_to(ROOT).as_posix(), tag.group(0)))
     idx = ROOT / "index.html"
     out[idx] = rows(games, read(idx))
     return out

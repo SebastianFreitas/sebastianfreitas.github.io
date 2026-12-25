@@ -20,10 +20,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&family=Oranienbaum&family=Cormorant+SC:wght@500&family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Libre+Caslon+Condensed:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=474">
-<link rel="stylesheet" href="../css/beacon.css?v=474">
-<link rel="stylesheet" href="../css/game-pages.css?v=474">
-<link rel="stylesheet" href="../css/game-pages-heavylight.css?v=474">
+<link rel="stylesheet" href="../css/style.css?v=475">
+<link rel="stylesheet" href="../css/beacon.css?v=475">
+<link rel="stylesheet" href="../css/game-pages.css?v=475">
+<link rel="stylesheet" href="../css/game-pages-heavylight.css?v=475">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "VideoGame",
+ "name": "HeavyLight",
+ "url": "https://sebastianfreitas.github.io/projects/heavylight.html",
+ "image": "https://sebastianfreitas.github.io/media/heavylight/heavylightFrontPage.webp",
+ "genre": "2D puzzle platformer",
+ "author": {
+  "@type": "Person",
+  "name": "Sebastião Freitas",
+  "url": "https://sebastianfreitas.github.io/"
+ },
+ "description": "A 2D puzzle platformer built on one rule: light has weight. Lamps push whatever stands in their beam, crates and you included. Twenty levels, made solo in Unity.",
+ "gamePlatform": "Web browser",
+ "creativeWorkStatus": "Shipped, playable",
+ "sameAs": "https://sebastianfreitas.itch.io/heavylight"
+}
+</script>
 </head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
@@ -41,17 +60,18 @@
 
 <div class="folder-body">
 <main class="case" id="main" data-redlines="case-heavylight">
-  <a class="back" data-banner="tab" data-banner-on="before" data-wear="button" href="../#heavylight"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>
+  <a class="back" href="../#heavylight"><span class="go go-back" aria-hidden="true"></span><span class="torn">Back to Work</span></a>
   <header class="gp-head">
     <img class="gp-art" src="../media/heavylight/heavylightFrontPage.webp" alt="" fetchpriority="high" style="--gp-pos:50% 100%">
     <div class="gp-det"><i></i><span>OBJ_0004</span><s></s><span>Shipped, playable</span></div>
     <h1>HeavyLight</h1>
-    <p class="gp-lead">A 2D puzzle platformer built on one rule: <span class="key">light has weight</span>. Lamps push whatever stands in their beam, crates and you&nbsp;included.</p>
+    <p class="gp-lead">A 2D puzzle platformer built on one rule: light has weight. <span class="key">Lamps</span> push whatever stands in their beam, crates and you&nbsp;included.</p>
     <dl class="gp-meta">
       <div><dt>Genre</dt><dd>2D puzzle platformer</dd></div>
       <div><dt>Engine</dt><dd>Unity, WebGL</dd></div>
       <div><dt>Language</dt><dd>C#</dd></div>
       <div><dt>Role</dt><dd>Solo</dd></div>
+      <div><dt>Year</dt><dd>2022</dd></div>
     </dl>
   </header>
 
@@ -66,59 +86,228 @@
       <p class="caption">Playable here, or on itch.io.</p>
     </div>
 
-    <h2>The brief</h2>
-    <p><span class="key">HeavyLight</span> was a challenge I set myself: one mechanic, some physics, a lot of level design. Built in under four&nbsp;weeks.</p>
-    <p>Every level is one loop and one decision: where to step out.</p>
+    <h2>Every level is one&nbsp;decision</h2>
+    <p>HeavyLight was a challenge I set myself: <span class="key">one mechanic,</span> some physics, a lot of level design. Built in under four&nbsp;weeks.</p>
+    <p>Each level has one goal: reach the key. Once the lamps arrive, the decision is the same: where to <span class="key">step&nbsp;out.</span></p>
 
-    <h2>The rule</h2>
-    <p>A <span class="key">beam</span> is a physical force. Where it ends matters as much as where it starts.</p>
     <figure class="gp-figure">
-      <span class="sr-only">In a beam you are carried and cannot fight it; step out and you stop dead; a crate in a beam falls the way the beam points.</span>
+      <span class="sr-only">The rider jumps into a two-second beam, which pushes him across a row of spikes toward the key. If the light goes out while he is over the spikes the push stops dead and he falls onto them; if it holds, the beam lets him go on the far side, under the key.</span>
+      <div class="gp-figure-body hl-out">
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 0 212 150" aria-hidden="true" focusable="false">
+            <path d="M0 122H42V146H162V122H186V98H210V74"/>
+            <path d="M0 74H18V26H0M0 2H66V26H90V50H114V74H186V50H162V2H212"/>
+            <path d="M42 146L54 122L66 146L78 122L90 146L102 122L114 146L126 122L138 146L150 122L162 146"/>
+            <path class="hl-lamp-on" d="M42 81V111L29 103V89ZM32 102H37V119H41V122H28V119H32Z"/>
+            <path d="M170 20a4 4 0 1 0 8 0a4 4 0 1 0-8 0M174 24V36M174 31H178M174 35H178"/>
+            <path class="hl-ghost" d="M44 82H152M44 96H152M44 110H152"/>
+            <g transform="translate(102 92)"><rect class="hl-fill" x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+            <path class="hl-dim" d="M102 97V118M96 112L102 118L108 112"/>
+          </svg>
+          <b>Light out</b><span>The 2&nbsp;s run out over the spikes. The push stops dead, you fall, and the level&nbsp;restarts.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 0 212 150" aria-hidden="true" focusable="false">
+            <path d="M0 122H42V146H162V122H186V98H210V74"/>
+            <path d="M0 74H18V26H0M0 2H66V26H90V50H114V74H186V50H162V2H212"/>
+            <path d="M42 146L54 122L66 146L78 122L90 146L102 122L114 146L126 122L138 146L150 122L162 146"/>
+            <path class="hl-lamp-on" d="M42 81V111L29 103V89ZM32 102H37V119H41V122H28V119H32Z"/>
+            <path d="M170 20a4 4 0 1 0 8 0a4 4 0 1 0-8 0M174 24V36M174 31H178M174 35H178"/>
+            <path class="hl-dim" d="M44 82H152M44 96H152M44 110H152"/>
+            <g class="hl-ghost" transform="translate(90 92)"><rect x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+            <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(102 76)"/>
+            <g transform="translate(174 122)"><rect class="hl-fill" x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+          </svg>
+          <b>Light holds</b><span>The beam lets go on the far side, under the&nbsp;key.</span>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 01</b> The same beam drops you in two&nbsp;places.</figcaption>
+    </figure>
+
+    <figure class="gp-figure">
+      <span class="sr-only">One level from start to key. The rider starts beside five spikes with the key beyond them. He walks left to a lamp, presses E, and for five seconds its beam lifts him up a shaft. He steps out at the top, where three crates sit past a spike, drops through a gap, clear of the spike under it, and lands back over the start. He presses E at a second lamp and jumps into its beam, which pushes right for two seconds across the spikes; he steps out past the last one and climbs to the key.</span>
+      <div class="gp-figure-body hl-run">
+        <div class="hl-map">
+          <svg class="hl-svg" viewBox="2 2 360 312" aria-hidden="true" focusable="false">
+            <path class="hl-rock" fill-rule="evenodd" d="M-700 2H1064V338H-700ZM266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2ZM26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <path class="hl-light" d="M6 102H22V213H6ZM171 238H282V266H171Z"/>
+            <path class="hl-dim hl-crisp" d="M6 213V102M22 213V102M171 238H282M171 266H282"/>
+            <path class="hl-dim hl-crisp hl-mid" d="M14 213V102M171 252H282"/>
+            <path class="hl-wall" d="M266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2M26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <path d="M170 302L182 278L194 302L206 278L218 302L230 278L242 302L254 278L266 302L278 278L290 302"/>
+            <path class="hl-off" d="M146 134L158 110L170 134M98 206L110 182L122 206M278 110L290 86L302 110"/>
+            <path class="hl-off hl-crisp" d="M198 134V118H214V134M220 134V118H236V134M224 118V102H240V118"/>
+            <path class="hl-off" d="M198 118L214 134M214 118L198 134M220 118L236 134M236 118L220 134M224 102L240 118M240 102L224 118"/>
+            <path d="M298 182a4 4 0 1 0 8 0a4 4 0 1 0-8 0M302 186V198M302 193H306M302 197H306"/>
+            <path class="hl-lamp-on" d="M4 214H24L19 229H9ZM169 237V267L156 259V245ZM159 258H164V275H168V278H155V275H159Z"/>
+            <path class="hl-way hl-crisp" d="M124 266H62V242H38V221H30M14 96H110V170H158V221M286 264H302V242H326V218H350V194H314"/>
+            <path class="hl-way" d="M98 260L92 266L98 272M35 215L29 221L35 227M64 90L70 96L64 102M152 216L158 222L164 216M320 188L314 194L320 200"/>
+            <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(7.5 170) rotate(-90)"/>
+            <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(215 245.5)"/>
+            <g transform="translate(134 278)"><rect class="hl-fill" x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+          </svg>
+          <i class="gp-dia-n hl-s1" aria-hidden="true">1</i><i class="gp-dia-n hl-s2" aria-hidden="true">2</i><i class="gp-dia-n hl-s3" aria-hidden="true">3</i><i class="gp-dia-n hl-s4" aria-hidden="true">4</i><i class="gp-dia-n hl-s5" aria-hidden="true">5</i><i class="gp-dia-n hl-s6" aria-hidden="true">6</i>
+        </div>
+        <ol class="hl-stops">
+          <li><i class="gp-dia-n" aria-hidden="true">1</i><b>Start</b><span>Five spikes lie between you and the&nbsp;key.</span></li>
+          <li><i class="gp-dia-n" aria-hidden="true">2</i><b>First lamp</b><span>Press E. For 5&nbsp;s the beam lifts&nbsp;you.</span></li>
+          <li><i class="gp-dia-n" aria-hidden="true">3</i><b>Step out</b><span>Leave the beam at the top. Three crates sit past a&nbsp;spike.</span></li>
+          <li><i class="gp-dia-n" aria-hidden="true">4</i><b>The gap</b><span>Drop through it, clear of the spike, back over the&nbsp;start.</span></li>
+          <li><i class="gp-dia-n" aria-hidden="true">5</i><b>Second lamp</b><span>Press E and jump in. For 2&nbsp;s the beam pushes you right, over the&nbsp;spikes.</span></li>
+          <li><i class="gp-dia-n" aria-hidden="true">6</i><b>Key</b><span>Step out past the last spike and climb to the&nbsp;key.</span></li>
+        </ol>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 02</b> One level, start to&nbsp;finish.</figcaption>
+    </figure>
+
+    <h2>Level 4 was built from its last beam&nbsp;back</h2>
+    <p>That is the level above. It began as the <span class="key">second lamp's room,</span> and the rest was added in front of&nbsp;it.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">Four versions of level 4. First the last beam: one crate made way for five spikes, and the lamp stayed lit 5 seconds, then 2. Then a first lamp in front of it, pointing up, with the start further left. Then the start moved beside the spikes. Last, the upper room got three crates and two spikes.</span>
+      <div class="gp-figure-body hl-grew">
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="-22 -10 408 336" aria-hidden="true" focusable="false">
+            <path class="hl-rock" fill-rule="evenodd" d="M-700 2H1064V338H-700ZM266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2ZM26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <path class="hl-wall" d="M266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2M26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <g class="hl-old">
+              <path d="M298 182a4 4 0 1 0 8 0a4 4 0 1 0-8 0M302 186V198M302 193H306M302 197H306"/>
+              <path d="M98 206L110 182L122 206"/>
+            </g>
+            <path class="hl-light" d="M171 238H282V266H171Z"/>
+            <path class="hl-dim hl-crisp" d="M171 238H282M171 266H282"/>
+            <path class="hl-dim hl-crisp" d="M171 252H282"/>
+            <path d="M170 302L182 278L194 302L206 278L218 302L230 278L242 302L254 278L266 302L278 278L290 302"/>
+            <path class="hl-lamp-on" d="M169 237V267L156 259V245ZM159 258H164V275H168V278H155V275H159Z"/>
+            <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(215 245.5)"/>
+          </svg>
+          <i class="gp-dia-n" aria-hidden="true">1</i><b>The last beam</b><span>One crate made way for five spikes. The lamp stayed lit 5&nbsp;s, then&nbsp;2.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="-22 -10 408 336" aria-hidden="true" focusable="false">
+            <path class="hl-rock" fill-rule="evenodd" d="M-700 2H1064V338H-700ZM266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2ZM26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <path class="hl-wall" d="M266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2M26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <g class="hl-old">
+              <path d="M298 182a4 4 0 1 0 8 0a4 4 0 1 0-8 0M302 186V198M302 193H306M302 197H306"/>
+              <path class="hl-light" d="M171 238H282V266H171Z"/>
+              <path class="hl-dim hl-crisp" d="M171 238H282M171 266H282"/>
+              <path class="hl-dim hl-crisp" d="M171 252H282"/>
+              <path d="M170 302L182 278L194 302L206 278L218 302L230 278L242 302L254 278L266 302L278 278L290 302"/>
+              <path d="M98 206L110 182L122 206"/>
+              <path class="hl-lamp-on" d="M169 237V267L156 259V245ZM159 258H164V275H168V278H155V275H159Z"/>
+              <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(215 245.5)"/>
+            </g>
+            <path class="hl-light" d="M6 102H22V213H6Z"/>
+            <path class="hl-dim hl-crisp" d="M6 213V102M22 213V102"/>
+            <path class="hl-dim hl-crisp" d="M14 213V102"/>
+            <path class="hl-lamp-on" d="M4 214H24L19 229H9Z"/>
+            <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(7.5 170) rotate(-90)"/>
+            <g transform="translate(62 278)"><rect class="hl-fill" x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+          </svg>
+          <i class="gp-dia-n" aria-hidden="true">2</i><b>A first lamp</b><span>It goes in front, pointing up. You start further&nbsp;left.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="-22 -10 408 336" aria-hidden="true" focusable="false">
+            <path class="hl-rock" fill-rule="evenodd" d="M-700 2H1064V338H-700ZM266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2ZM26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <path class="hl-wall" d="M266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2M26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <g class="hl-old">
+              <path d="M298 182a4 4 0 1 0 8 0a4 4 0 1 0-8 0M302 186V198M302 193H306M302 197H306"/>
+              <path class="hl-light" d="M6 102H22V213H6Z"/>
+              <path class="hl-dim hl-crisp" d="M6 213V102M22 213V102"/>
+              <path class="hl-dim hl-crisp" d="M14 213V102"/>
+              <path class="hl-lamp-on" d="M4 214H24L19 229H9Z"/>
+              <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(7.5 170) rotate(-90)"/>
+              <path class="hl-light" d="M171 238H282V266H171Z"/>
+              <path class="hl-dim hl-crisp" d="M171 238H282M171 266H282"/>
+              <path class="hl-dim hl-crisp" d="M171 252H282"/>
+              <path d="M170 302L182 278L194 302L206 278L218 302L230 278L242 302L254 278L266 302L278 278L290 302"/>
+              <path d="M98 206L110 182L122 206"/>
+              <path class="hl-lamp-on" d="M169 237V267L156 259V245ZM159 258H164V275H168V278H155V275H159Z"/>
+              <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(215 245.5)"/>
+            </g>
+            <g class="hl-ghost" transform="translate(62 278)"><rect x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+            <g transform="translate(134 278)"><rect class="hl-fill" x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+          </svg>
+          <i class="gp-dia-n" aria-hidden="true">3</i><b>The start</b><span>It moves beside the&nbsp;spikes.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="-22 -10 408 336" aria-hidden="true" focusable="false">
+            <path class="hl-rock" fill-rule="evenodd" d="M-700 2H1064V338H-700ZM266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2ZM26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <path class="hl-wall" d="M266 2V14H314V38H338V110H362V134H314V110H242V134H122V158H194V182H218V206H242V230H314V206H290V158H338V182H362V230H338V254H314V278H290V302H170V278H50V254H26V230H2V86H26V62H122V86H170V38H194V14H218V2M26 206V134H50V110H98V206H122V182H146V230H122V254H74V230H50V206Z"/>
+            <g class="hl-old">
+              <path d="M298 182a4 4 0 1 0 8 0a4 4 0 1 0-8 0M302 186V198M302 193H306M302 197H306"/>
+              <path class="hl-light" d="M6 102H22V213H6Z"/>
+              <path class="hl-dim hl-crisp" d="M6 213V102M22 213V102"/>
+              <path class="hl-dim hl-crisp" d="M14 213V102"/>
+              <path class="hl-lamp-on" d="M4 214H24L19 229H9Z"/>
+              <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(7.5 170) rotate(-90)"/>
+              <path class="hl-light" d="M171 238H282V266H171Z"/>
+              <path class="hl-dim hl-crisp" d="M171 238H282M171 266H282"/>
+              <path class="hl-dim hl-crisp" d="M171 252H282"/>
+              <path d="M170 302L182 278L194 302L206 278L218 302L230 278L242 302L254 278L266 302L278 278L290 302"/>
+              <path d="M98 206L110 182L122 206"/>
+              <path class="hl-lamp-on" d="M169 237V267L156 259V245ZM159 258H164V275H168V278H155V275H159Z"/>
+              <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(215 245.5)"/>
+              <g transform="translate(134 278)"><rect class="hl-fill" x="-3" y="-21" width="6" height="6"/><path d="M0-15V-6M0-6L-3 0M0-6L3 0M-3-11H3"/></g>
+            </g>
+            <path class="hl-crisp" d="M198 134V118H214V134M220 134V118H236V134M224 118V102H240V118"/>
+            <path d="M198 118L214 134M214 118L198 134M220 118L236 134M236 118L220 134M224 102L240 118M240 102L224 118"/>
+            <path d="M146 134L158 110L170 134M278 110L290 86L302 110"/>
+          </svg>
+          <i class="gp-dia-n" aria-hidden="true">4</i><b>The upper room</b><span>Three crates and two spikes go&nbsp;in.</span>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 03</b> Four versions, drawn on today's map; the new part is&nbsp;bright.</figcaption>
+    </figure>
+
+    <h2>A beam moves whatever stands in&nbsp;it</h2>
+    <p>A <span class="key">beam</span> is a physical force. Where it ends matters as much as where it&nbsp;starts.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">A sideways beam carries you; in one that points up or down you can still steer. Step out and the push stops dead. A crate in a beam falls the way the beam points; if one is lost, R restarts the level.</span>
       <div class="gp-figure-body hl-beam">
         <div class="hl-panel">
           <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
             <path d="M6 50V98H156"/>
-            <rect x="10" y="72" width="12" height="24"/><path d="M22 76V92"/>
+            <path class="hl-lamp-on" d="M26 77V95L13 90V82ZM15 89H19V95H22V98H11V95H15Z"/>
             <path class="hl-dim" d="M28 78H152M28 86H152M28 94H152"/>
             <rect class="hl-fill" x="64" y="68" width="8" height="8"/><path d="M68 76V90M68 90L64 98M68 90L72 98M64 82H72"/>
             <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(80 79.5)"/>
           </svg>
-          <b>In the beam</b><span>The beam carries you. You can't fight it.</span>
+          <b>In the beam</b><span>Sideways, it carries you. Up or down, you can still&nbsp;steer.</span>
         </div>
         <div class="hl-panel">
           <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
             <path d="M6 50V98H156"/>
-            <rect x="10" y="72" width="12" height="24"/><path d="M22 76V92"/>
+            <path class="hl-lamp-on" d="M26 77V95L13 90V82ZM15 89H19V95H22V98H11V95H15Z"/>
             <path class="hl-dim" d="M28 78H80M28 86H80M28 94H80"/>
             <g class="hl-ghost"><rect x="44" y="68" width="8" height="8"/><path d="M48 76V90M48 90L44 98M48 90L52 98M44 82H52"/></g>
             <rect class="hl-fill" x="92" y="68" width="8" height="8"/><path d="M96 76V90M96 90L92 98M96 90L100 98M92 82H100"/>
             <path class="hl-dim" d="M88 86V94M84 88V94M80 90V94"/>
           </svg>
-          <b>Step out</b><span>Leave the beam and you stop dead.</span>
+          <b>Step out</b><span>Leave the beam and its push stops&nbsp;dead.</span>
         </div>
         <div class="hl-panel">
           <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
             <path d="M6 50V98H156"/>
-            <rect x="10" y="72" width="12" height="24"/><path d="M22 76V92"/>
+            <path class="hl-lamp-on" d="M26 77V95L13 90V82ZM15 89H19V95H22V98H11V95H15Z"/>
             <path class="hl-dim" d="M28 78H152M28 86H152M28 94H152"/>
             <rect class="hl-fill" x="70" y="76" width="22" height="22"/><path d="M70 76L92 98M92 76L70 98"/>
             <path class="hl-dim" d="M81 56V75M75 69L81 75L87 69M75 61H87"/>
             <polygon class="hl-arrow" points="0,4.55 12.3,4.55 12.3,0 22,6.5 12.3,13 12.3,8.45 0,8.45" transform="translate(100 79.5)"/>
           </svg>
-          <b>Crate</b><span>Gravity follows the beam.</span>
+          <b>Crate</b><span>Gravity follows the beam. Lost one? R&nbsp;restarts the&nbsp;level.</span>
         </div>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 01</b> Three things a beam does.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 04</b> Three things a beam does.</figcaption>
     </figure>
 
-    <h2>Lamps</h2>
-    <p>Lamps are fixed to the walls.</p>
+    <h2>The lamps never&nbsp;move</h2>
+    <p>What changes is <span class="key">when they&nbsp;shine.</span></p>
     <figure class="gp-figure">
-      <span class="sr-only">A switched lamp comes on when you press E, runs for 2 to 18 seconds, then clicks off. A blinking lamp switches itself on and off on a cycle.</span>
+      <span class="sr-only">A switched lamp comes on when you press E, runs for 2 to 18 seconds, then clicks off; pressing E again cuts it short. A blinking lamp switches itself on and off on a cycle.</span>
       <div class="gp-figure-body hl-lamps">
         <div class="hl-lamp">
           <svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 4h18l4 8H4zM36 22a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM36 26v4h4"/><path class="gp-dia-dim" d="M8 16L4 44M22 16l2 28"/><rect class="gp-dia-solid" x="34" y="28" width="4" height="4"/></svg>
-          <div class="hl-lamp-t"><b>Switched</b><span>Press E.</span></div>
+          <div class="hl-lamp-t"><b>Switched</b><span>Press E. Press again to cut&nbsp;it.</span></div>
           <div class="hl-bar hl-bar-sw">
             <i class="gp-dia-n hl-e" aria-hidden="true">E</i>
             <div class="hl-blocks"><i class="hl-on"></i><i class="hl-off"></i></div>
@@ -135,51 +324,216 @@
         </div>
         <p class="hl-time">time<span class="go go-here" aria-hidden="true"></span></p>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 02</b> Two kinds of lamp, two clocks.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 05</b> Two kinds of lamp, two&nbsp;clocks.</figcaption>
     </figure>
     <video class="clip gp-narrow" aria-label="Upward beams lift the player to the crate's ledge" data-wear="image" src="../media/heavylight/lamps.mp4" poster="../media/heavylight/lamps.jpg" width="960" height="720" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">Upward beams lift the player to the crate's ledge, then a sideways beam carries the crate across to the key.</p>
+    <p class="caption">Upward beams lift the player to the crate's ledge, then a sideways beam carries the crate across to the&nbsp;key.</p>
 
-    <h2>One new thing per level</h2>
-    <p>Twenty levels, each adding one thing: the first lamp, timers, crates, spikes, beams that push down. Nothing is introduced&nbsp;twice.</p>
+    <h2>Every idea arrives once, then gets&nbsp;combined</h2>
+    <p>Three levels teach jumping, crates and spikes with <span class="key">no light</span> at all. The fourth adds the&nbsp;lamp. I wanted some mechanics taught before it got more&nbsp;complicated.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">Twenty levels in play order, one row per idea. Crates and spikes are there from level 1. Level 4 adds the lamp on a switch, level 5 the blinking lamp and a beam that pushes left, level 6 a beam that pushes down, level 7 a diagonal beam, level 10 a lamp that is always on, and level 20 a red wisp. Every idea but the red wisp returns in later levels beside the others.</span>
+      <div class="gp-figure-body hl-adds">
+        <ol class="hl-tl" aria-hidden="true">
+          <li><b>Crate</b><small>1</small><i class="on hl-first"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></li>
+          <li><b>Spikes</b><small>1</small><i class="on hl-first"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></li>
+          <li><b>Switched lamp</b><small>4</small><i></i><i></i><i></i><i class="on hl-first"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></li>
+          <li><b>Blinking lamp</b><small>5</small><i></i><i></i><i></i><i></i><i class="on hl-first"></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></li>
+          <li><b>Beam pushing left</b><small>5</small><i></i><i></i><i></i><i></i><i class="on hl-first"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></li>
+          <li><b>Beam pushing down</b><small>6</small><i></i><i></i><i></i><i></i><i></i><i class="on hl-first"></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></li>
+          <li><b>Diagonal beam</b><small>7</small><i></i><i></i><i></i><i></i><i></i><i></i><i class="on hl-first"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></li>
+          <li><b>Always-on lamp</b><small>10</small><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on hl-first"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i></li>
+          <li><b>Red wisp</b><small>20</small><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on hl-first"></i></li>
+          <li class="hl-tl-axis"><span>Level</span><span></span><span>1</span><span></span><span></span><span></span><span>5</span><span></span><span></span><span></span><span></span><span>10</span><span></span><span></span><span></span><span></span><span>15</span><span></span><span></span><span></span><span></span><span>20</span></li>
+        </ol>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 06</b> Each row lights the levels its idea is in; the number and the red cell mark the&nbsp;first.</figcaption>
+    </figure>
 
-    <h2>The clues</h2>
-    <p>The story is optional. Touch a wisp and it bursts into a thought from the <span class="key">man in red</span>, an investigator on a case everyone called normal.</p>
+    <h2>Find every clue and three more levels&nbsp;open</h2>
+    <p>The story is optional. Touch a <span class="key">wisp</span> and it bursts into a clue: a thought from the <span class="key">man in red,</span> an investigator on a case everyone called&nbsp;normal.</p>
+    <p>The last level has no lamp and no spikes, and its red wisps speak in <span class="key">another&nbsp;voice.</span></p>
     <figure class="gp-dia hl-choice">
       <span class="sr-only">Find every clue in all twenty levels and three secret levels open. They end on one choice: leave, fight, or contract.</span>
       <div class="gp-dia-body">
         <ol class="gp-dia-flow">
-          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4C34 16 38 24 38 31a14 14 0 0 1-28 0C10 24 14 16 24 4z"/><path class="gp-dia-dim" d="M6 8l4 4M42 8l-4 4M5 22h5M38 22h5"/><rect class="gp-dia-solid" x="22" y="30" width="4" height="4"/></svg><b>Every clue</b><span>Find them all and three secret levels open.</span></li>
+          <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4C34 16 38 24 38 31a14 14 0 0 1-28 0C10 24 14 16 24 4z"/><path class="gp-dia-dim" d="M6 8l4 4M42 8l-4 4M5 22h5M38 22h5"/><rect class="gp-dia-solid" x="22" y="30" width="4" height="4"/></svg><b>Every clue</b><span>In all twenty levels. Three secret levels&nbsp;open.</span></li>
         </ol>
         <ul class="gp-dia-stack gp-dia-red">
-          <li class="hl-pick"><b>The ending</b><em>pick one</em></li>
+          <li class="hl-pick"><b>The choice</b><em>pick one</em></li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 44V4h20v40M4 44h24"/><path class="gp-dia-dim" d="M18 24h26M38 18l6 6-6 6"/></svg><b>Leave</b></li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 8l32 32M40 8L8 40M4 12l8-8M44 12l-8-8"/></svg><b>Fight</b></li>
           <li><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="4" width="32" height="40"/><path class="gp-dia-dim" d="M14 12h20M14 19h20M14 26h14"/><path d="M14 38c4-6 6-6 8 0s5-4 12-2"/></svg><b>Contract</b></li>
         </ul>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 03</b> Find every clue and the story ends on a choice.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 07</b> The three secret levels end on one&nbsp;choice.</figcaption>
     </figure>
     <img class="clip gp-narrow" data-wear="image" src="../media/heavylight/journal.webp" alt="The journal's level selector: twenty numbered level buttons in two rows, some with a full red frame, most with a half frame, two dark" width="941" height="704" loading="lazy">
-    <p class="caption">The journal's level selector, on&nbsp;ESC: a full red frame is every clue found, half is passed, plain is reached, dark is locked.</p>
+    <p class="caption">The journal's level selector, on&nbsp;ESC: a full red frame is every clue found, half is played, plain is open, dark is locked.</p>
+
+    <h2>What changed</h2>
+    <p>My friends played it, and a lot of levels changed because of the <span class="key">difficulty.</span> These four are changes to the game&nbsp;itself.</p>
+    <figure class="gp-figure">
+      <div class="gp-figure-body hl-notes">
+        <ol>
+          <li>
+            <b>The light left your hand</b>
+            <dl>
+              <div><dt>First version</dt><dd>A lantern you held out. You stood still to use&nbsp;it.</dd></div>
+              <div><dt>Change</dt><dd>Lamps in the room, switched with E. I was prototyping, trying many ways to do&nbsp;it.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>The beam picked you up</b>
+            <dl>
+              <div><dt>First version</dt><dd>Beams moved only&nbsp;crates.</dd></div>
+              <div><dt>Change</dt><dd>They push you too. It seemed like the natural way to do&nbsp;it.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>Lamps got a clock</b>
+            <dl>
+              <div><dt>First version</dt><dd>A lamp stayed lit until you switched it&nbsp;off.</dd></div>
+              <div><dt>Problem</dt><dd>Some puzzles needed automatic lamps, for specific&nbsp;timings.</dd></div>
+              <div><dt>Change</dt><dd>Some lamps switch themselves off, others&nbsp;blink.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>Back in the level sooner</b>
+            <dl>
+              <div><dt>First version</dt><dd>About 1.8&nbsp;s before you could move after a death. I wanted players who died too much to take a&nbsp;break.</dd></div>
+              <div><dt>Problem</dt><dd>It felt bad to wait,&nbsp;stuck.</dd></div>
+              <div><dt>Change</dt><dd>About 0.6&nbsp;s.</dd></div>
+            </dl>
+          </li>
+        </ol>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 08</b> Four changes, from an early version to the final&nbsp;build.</figcaption>
+    </figure>
 
     <h2>Built to be reused</h2>
-    <p>I wrote it as a base, not a one-off. <a href="conclusus.html">Conclusus</a> reused&nbsp;it.</p>
-    <p>Under it: Unity's 2D platformer template and my own controller.</p>
+    <p>I wrote it as a <span class="key">base,</span> not a one-off. <a href="conclusus.html">Conclusus</a> runs on its controller, level switching and resets. There I adapted the jump again, for pins and the double&nbsp;jump.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">Three parts of HeavyLight that Conclusus builds on: the controller that walks, jumps and falls, the level switching that loads the next level at the key, and the reset that puts everything back where it started.</span>
+      <div class="gp-figure-body hl-beam">
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
+            <path d="M6 98H156"/>
+            <rect class="hl-fill" x="36" y="68" width="8" height="8"/><path d="M40 76V90M40 90L36 98M40 90L44 98M36 82H44"/>
+            <path class="hl-dim hl-round" d="M52 76C62 44 98 44 112 92M105.3 87.6L112 92L115.2 84.7"/>
+          </svg>
+          <b>Controller</b><span>Walk, jump, fall.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
+            <path d="M14 54H66V98H14ZM94 54H146V98H94Z"/>
+            <circle class="hl-round" cx="38" cy="68" r="5"/><path d="M38 73V90M38 82H44M38 88H44"/>
+            <path d="M71 76H89M83 70L89 76L83 82"/>
+            <rect class="hl-fill" x="116" y="68" width="8" height="8"/><path d="M120 76V90M120 90L116 98M120 90L124 98M116 82H124"/>
+          </svg>
+          <b>Level switching</b><span>Reach the key, load the&nbsp;next.</span>
+        </div>
+        <div class="hl-panel">
+          <svg class="hl-svg" viewBox="0 40 160 70" aria-hidden="true" focusable="false">
+            <path class="hl-round" d="M56.5 78A24 24 0 1 0 63 56M71 55.3L63 56L63.7 48"/>
+            <rect class="hl-fill" x="71" y="64" width="18" height="18"/><path d="M71 64L89 82M89 64L71 82"/>
+          </svg>
+          <b>Resets</b><span>Everything back where it&nbsp;started.</span>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 09</b> What Conclusus takes from&nbsp;it.</figcaption>
+    </figure>
+    <p>Not all of it <span class="key">started with&nbsp;me.</span></p>
+    <figure class="gp-figure">
+      <span class="sr-only">Whose work is what: the event queue, the game loop and the controller I started from are in Unity's Platformer Microgame template; to the controller I added a late jump, an early press, smoothed walking, and beams that carry you while you steer; and the art, the beams, the lamps, the crates and the twenty levels are mine. What I tried: the first light was a lantern you held, and its script is still in the project, unused; six levels were built and then switched off, and they are still in the scene and never play. Where it is weak: the limits on how fast a beam moves you are worked out and never used, steering in a beam is added per frame, not per second, so it depends on the frame rate, and switching a lamp off by hand leaves its timer running, so you can hear a click later.</span>
+      <div class="gp-figure-body hl-notes hl-notes-3" aria-hidden="true">
+        <ol>
+          <li>
+            <b>Whose work is what</b>
+            <dl>
+              <div><dt>Unity</dt><dd>The event queue, the game loop and the controller I started from are in Unity's Platformer Microgame&nbsp;template.</dd></div>
+              <div><dt>Added to the controller</dt><dd>A late jump, an early press, smoothed walking, and beams that carry you while you&nbsp;steer.</dd></div>
+              <div><dt>Mine</dt><dd>The art, the beams, the lamps, the crates and the twenty&nbsp;levels.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>What I tried</b>
+            <dl>
+              <div><dt>The lantern</dt><dd>The first light was one you held. Its script is still in the project,&nbsp;unused.</dd></div>
+              <div><dt>Six levels</dt><dd>Built, then switched off. They are still in the scene and never&nbsp;play.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>Where it is weak</b>
+            <dl>
+              <div><dt>Speed limits</dt><dd>The limits on how fast a beam moves you are worked out and never&nbsp;used.</dd></div>
+              <div><dt>Steering</dt><dd>In a beam, steering is added per frame, not per second, so it depends on the frame&nbsp;rate.</dd></div>
+              <div><dt>Lamp timers</dt><dd>Switching a lamp off by hand leaves its timer running, so you can hear a click&nbsp;later.</dd></div>
+            </dl>
+          </li>
+        </ol>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 10</b> What I took, what I tried, and where the code is&nbsp;weak.</figcaption>
+    </figure>
 
-    <h2>What it taught me</h2>
-    <p>I left the camera to the engine's stock tools, and it fought me the whole way. Since then, anything that has to feel right I write myself.</p>
+    <h2>The beam only gives a&nbsp;direction</h2>
+    <p>One beam has to move two different things, you and a crate. It calls the <span class="key">same method</span> on both, and each decides what a push&nbsp;does.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">The beam's code and the crate's code. The beam passes its direction to whatever enters or leaves it; the crate adds a force that way and turns its own gravity to match.</span>
+      <div class="gp-figure-body hl-code">
+        <div class="hl-code-head"><i></i>LanternCollision.cs<span>Lines 10 to 26 of 36</span></div>
+        <div class="hl-pre"><div class="gp-lines"><span data-n="10" style="--i:4"><i class="hl-w">    <i class="k">private</i></i> <i class="k">void</i> <i class="m">OnTriggerExit2D</i>(<i class="t">Collider2D</i> collision)</span>
+<span data-n="11" style="--i:4"><i class="hl-w">    {</i></span>
+<span data-n="12" style="--i:8"><i class="hl-w">        <i class="k">var</i></i> interactable = collision.<wbr>gameObject.<wbr><i class="m">GetComponent</i>&lt;<i class="t">IPushable</i>&gt;();</span>
+<span data-n="13" style="--i:8"><i class="hl-w">        <i class="c">if</i></i> (interactable != <i class="k">null</i>)</span>
+<span data-n="14" style="--i:8"><i class="hl-w">        {</i></span>
+<span data-n="15" style="--i:12"><i class="hl-w">            interactable.</i><wbr><i class="m">Interact</i>(<wbr><i class="k">false</i>, dir, <i class="k">false</i>);</span>
+<span data-n="16" style="--i:8"><i class="hl-w">        }</i></span>
+<span data-n="17" style="--i:4"><i class="hl-w">    }</i></span>
+<span data-n="18" style="--i:0"></span>
+<span data-n="19" style="--i:4"><i class="hl-w">    <i class="k">private</i></i> <i class="k">void</i> <i class="m">OnTriggerEnter2D</i>(<i class="t">Collider2D</i> collision)</span>
+<span data-n="20" style="--i:4"><i class="hl-w">    {</i></span>
+<span data-n="21" style="--i:8"><i class="hl-w">        <i class="k">var</i></i> interactable = collision.<wbr>gameObject.<wbr><i class="m">GetComponent</i>&lt;<i class="t">IPushable</i>&gt;();</span>
+<span data-n="22" style="--i:8"><i class="hl-w">        <i class="c">if</i></i> (interactable != <i class="k">null</i>)</span>
+<span data-n="23" style="--i:8"><i class="hl-w">        {</i></span>
+<span data-n="24" style="--i:12"><i class="hl-w">            interactable.</i><wbr><i class="m">Interact</i>(<wbr><i class="k">true</i>, dir, <i class="k">true</i>);</span>
+<span data-n="25" style="--i:8"><i class="hl-w">        }</i></span>
+<span data-n="26" style="--i:4"><i class="hl-w">    }</i></span>
+<span class="hl-cut" style="--i:0">Lines 27 to 36 cut: OnTriggerStay2D repeats the call while you stay in the&nbsp;beam.</span></div></div>
+        <div class="hl-code-head"><i></i>MovingBox.cs<span>Lines 22 to 45 of 74</span></div>
+        <div class="hl-pre"><div class="gp-lines"><span data-n="22" style="--i:4"><i class="hl-w">    <i class="k">public</i></i> <i class="k">void</i> <i class="m">Interact</i>(<i class="k">bool</i> abnormal, <i class="t">Vector2</i> dir, <i class="k">bool</i> started)</span>
+<span data-n="23" style="--i:4"><i class="hl-w">    {</i></span>
+<span data-n="24" style="--i:0"></span>
+<span data-n="25" style="--i:0"></span>
+<span data-n="26" style="--i:8"><i class="hl-w">        <i class="c">if</i></i> (!abnormal) dir = <i class="k">new</i> <i class="t">Vector3</i>(<i class="n">0</i>, -<i class="n">1</i>);</span>
+<span data-n="27" style="--i:8"><i class="hl-w">        body.</i><i class="m">AddForce</i>(dir * <i class="n">50f</i>);</span>
+<span data-n="28" style="--i:8"><i class="hl-w">        gravityDirection</i> = dir;</span>
+<span class="hl-cut" style="--i:0">Lines 29 to 35 cut: blank lines and code switched&nbsp;off.</span>
+<span data-n="36" style="--i:4"><i class="hl-w">    }</i></span>
+<span data-n="37" style="--i:0"></span>
+<span data-n="38" style="--i:0"></span>
+<span data-n="39" style="--i:0"></span>
+<span data-n="40" style="--i:4"><i class="hl-w">    <i class="k">private</i></i> <i class="k">void</i> <i class="m">FixedUpdate</i>()</span>
+<span data-n="41" style="--i:4"><i class="hl-w">    {</i></span>
+<span data-n="42" style="--i:8">        <i class="r">// Optionally, you could normalize the gravity direction to make sure it always has length 1</i></span>
+<span data-n="43" style="--i:8"><i class="hl-w">        body.</i><i class="m">AddForce</i>(gravityDirection * (gravityStrength + gravityScaleModifier )* gravityScale, (<i class="t">ForceMode2D</i>)<i class="t">ForceMode</i>.<wbr>Acceleration);</span>
+<span data-n="44" style="--i:0"></span>
+<span data-n="45" style="--i:4">    }</span></div></div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 11</b> As in the game, with the cuts marked. Weak spots: a 3D force mode is cast into the 2D physics, and the crate gets both a push and a new&nbsp;gravity.</figcaption>
+    </figure>
+    <p>For a crate, <span class="key">gravity</span> itself turns to follow the beam. When it leaves, gravity points down&nbsp;again.</p>
 
     <nav class="case-nav" aria-label="More work">
-      <a class="gp-up" data-banner="tab" data-banner-on="before" data-wear="button" href="../#heavylight"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>
-      <a class="next gp-next" data-banner="tab" data-banner-on="before" data-wear="button" rel="next" href="sector-zero.html"><small>Next game</small><b>Sector Zero</b><span class="go" aria-hidden="true"></span></a>
+      <a class="gp-up" href="../#heavylight"><span class="go go-back" aria-hidden="true"></span><span class="torn">Back to Work</span></a>
+      <a class="next gp-next" rel="next" href="sector-zero.html"><small>Next game</small><b class="torn">Sector Zero</b><span class="go" aria-hidden="true"></span></a>
     </nav>
 </main>
 <nav class="gp-switch" aria-label="Games">
-  <a class="gp-sw-item" href="sector-zero.html" aria-label="Sector Zero"><span class="gp-sw-bn" data-banner="tab" data-banner-on="before" data-banner-seed="sw-sz" data-title="1" data-banner-tilt="-3"><i>SZ</i><b>Sector Zero</b></span><span class="go" aria-hidden="true"></span></a>
-  <a class="gp-sw-item" href="voidscape.html" aria-label="VoidScape"><span class="gp-sw-bn" data-banner="tab" data-banner-on="before" data-banner-seed="sw-vs" data-title="3" data-banner-tilt="2"><i>VS</i><b>VoidScape</b></span><span class="go" aria-hidden="true"></span></a>
+  <a class="gp-sw-item" href="sector-zero.html" aria-label="Sector Zero"><span class="gp-sw-bn torn"><i>SZ</i><b>Sector Zero</b></span><span class="go" aria-hidden="true"></span></a>
+  <a class="gp-sw-item" href="voidscape.html" aria-label="VoidScape"><span class="gp-sw-bn torn"><i>VS</i><b>VoidScape</b></span><span class="go" aria-hidden="true"></span></a>
+  <a class="gp-sw-item" href="conclusus.html" aria-label="Conclusus"><span class="gp-sw-bn torn"><i>CN</i><b>Conclusus</b></span><span class="go" aria-hidden="true"></span></a>
   <span class="gp-sw-item gp-sw-here" aria-current="page"><span class="gp-sw-bn"><i>HL</i><b>HeavyLight</b></span></span>
-  <a class="gp-sw-item" href="conclusus.html" aria-label="Conclusus"><span class="gp-sw-bn" data-banner="tab" data-banner-on="before" data-banner-seed="sw-cn" data-title="6" data-banner-tilt="1"><i>CN</i><b>Conclusus</b></span><span class="go" aria-hidden="true"></span></a>
 </nav>
 </div>
 
@@ -194,15 +548,16 @@
 </footer>
 
 
-<script defer src="../js/lib/util.js?v=474"></script>
-<script defer src="../js/site/xp.js?v=474"></script>
-<script defer src="../js/site/surge.js?v=474"></script>
-<script defer src="../js/site/embed.js?v=474"></script>
-<script defer src="../js/site/lazy-video.js?v=474"></script>
-<script defer src="../js/site/banner.js?v=474"></script>
-<script defer src="../js/site/shapes.js?v=474"></script>
-<script defer src="../js/site/barwear.js?v=474"></script>
-<script defer src="../js/site/redlines.js?v=474"></script>
-<script defer src="../js/site/back.js?v=474"></script>
+<script defer src="../js/lib/util.js?v=475"></script>
+<script defer src="../js/site/xp.js?v=475"></script>
+<script defer src="../js/site/surge.js?v=475"></script>
+<script defer src="../js/site/embed.js?v=475"></script>
+<script defer src="../js/site/lazy-video.js?v=475"></script>
+<script defer src="../js/site/banner.js?v=475"></script>
+<script defer src="../js/site/torn.js?v=475"></script>
+<script defer src="../js/site/shapes.js?v=475"></script>
+<script defer src="../js/site/barwear.js?v=475"></script>
+<script defer src="../js/site/redlines.js?v=475"></script>
+<script defer src="../js/site/back.js?v=475"></script>
 </body>
 </html>

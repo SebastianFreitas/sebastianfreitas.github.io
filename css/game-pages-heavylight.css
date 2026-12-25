@@ -1,9 +1,10 @@
-/* game pages: rules only the HeavyLight page needs (opener art, FIG. 01-03, the itch.io button), linked after css/game-pages.css by that page only.
-   Every rule sits nested in one block .page-game.page-case:not(.page-404) main.case { &[data-redlines="case-heavylight"] { ... } }, same specificity as the full selectors it replaces; the order within the sheet is the order it had in the shared sheet. Kept outside (full selectors, not under the prefix): the phone switcher rules at the end. */
+/* game pages: rules only the HeavyLight page needs (opener art, FIG. 01-11, the itch.io button), linked after css/game-pages.css by that page only.
+   Every rule sits nested in one block .page-game.page-case:not(.page-404) main.case { &[data-redlines="case-heavylight"] { ... } }, same specificity as the full selectors it replaces; the order within the sheet is the order it had in the shared sheet. */
 .page-game.page-case:not(.page-404) main.case {
   &[data-redlines="case-heavylight"] {
     --hl-card: 15rem;   /* the width of the lamp text column and of the itch.io button */
-    > h2 { margin-top: calc(var(--gp-5) + var(--gp-2)); }   /* thin text-only sections: 80 px between sections, not 112 */
+    .gp-figure { margin-top: var(--gp-4); }   /* 40 px from a section's text to the figure under it */
+    .gp-figure .gp-cap { font-size: var(--gp-fs-3); color: var(--gp-body); }
     /* HeavyLight: from 900 px up the title screen is drawn at its own pixel size, anchored right and top, so the lit lamp and crate sit in the opaque half; a third mask layer hides everything left of the picture's own left edge */
     @media (width >= 900px) {
       .gp-art {
@@ -20,8 +21,8 @@
         .gp-art { --gp-edge: linear-gradient(270deg, #000 362px, transparent 404px); }
       }
     }
-    /* HeavyLight FIG. 01: three side views of the beam rule; stacked under 900 px */
-    .hl-beam { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: end; min-height: 0; }
+    /* HeavyLight FIG. 04: three side views of the beam rule; stacked under 900 px */
+    .hl-beam { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: start; min-height: 0; }   /* start: a panel with a second text line keeps its drawing level with the others */
     .hl-panel { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
     .hl-svg {
       display: block; width: 100%; max-width: 20rem; height: auto; margin-bottom: var(--gp-2); overflow: visible;
@@ -29,14 +30,16 @@
     }
     .hl-svg .hl-dim { stroke: var(--gp-label); }
     .hl-svg .hl-fill { fill: var(--gp-plate); }
-    .hl-panel b::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; background: var(--type-red); vertical-align: 2px; }   /* FIG. 01 red: one kind, a square before each panel title, outside the pictogram */
+    .hl-panel b::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; background: var(--type-red); vertical-align: 0; }   /* FIG. 01, 04 and 09 red: one kind, a square before each panel title, outside the pictogram */
     .hl-svg .hl-arrow { fill: var(--type-cream); stroke: none; }
+    .hl-svg .hl-lamp-on { fill: var(--type-cream); stroke: none; shape-rendering: geometricPrecision; }   /* every lamp in FIG. 01-04: solid, FIG. 05's flared head, so it stands out from the walls (owner, 2026-12-23: "i dont even see the lamps on the image", then "same lamp" for 01 and 04) */
+    .hl-svg .hl-round { shape-rendering: geometricPrecision; }   /* FIG. 09: curves drawn smooth */
     .hl-svg .hl-ghost { stroke: var(--gp-label); stroke-dasharray: 3 3; }
-    .hl-panel b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
-    .hl-panel span { font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
+    .hl-panel b, .hl-stops b { font: 500 var(--gp-fs-2)/1.5 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--type-cream); }
+    .hl-panel span, .hl-stops span { font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); margin-top: var(--gp-1); }
     @media (width < 900px) {
       .hl-beam { gap: var(--gp-3); }
-      .hl-panel { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); column-gap: var(--gp-2); align-content: center; align-items: end; }
+      .hl-panel { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); column-gap: var(--gp-3); align-content: center; align-items: end; }
       .hl-panel .hl-svg { grid-row: 1 / span 2; margin-bottom: 0; }
       .hl-panel b { align-self: end; }
       .hl-panel span { align-self: start; }
@@ -49,12 +52,78 @@
     @media (width >= 900px) {
       .hl-beam { grid-template-columns: repeat(3, 1fr); }
     }
-    /* a heading after a text paragraph starts closer than after a figure, clip or embed (which keep the shared 7rem) */
-    > p:not(.caption) + h2 { margin-top: var(--gp-5); }
-
-    /* HeavyLight FIG. 01 numerals; FIG. 02: a two-row time chart of the two lamp kinds; FIG. 03: the shared base-and-stack (Conclusus FIG. 07's arrow) with a header over the stack, so the options read as one pick, not a sequence */
+    /* HeavyLight FIG. 01: one room, two outcomes; picture above text at every width, two columns from 600 px */
+    .hl-out { display: grid; grid-template-columns: 1fr; gap: var(--gp-4); align-items: start; min-height: 0; }
+    .hl-out .hl-panel { display: flex; align-items: stretch; }   /* the under-900 row layout's end would push the capped drawing to the right edge */
+    .hl-out .hl-svg { max-width: 25rem; margin-bottom: var(--gp-2); }
+    .hl-out .hl-panel b { align-self: flex-start; }   /* the under-900 row layout's end would right-align the title */
+    @media (width < 900px) {
+      .hl-out { gap: var(--gp-3); }
+    }
+    @media (width >= 600px) {
+      .hl-out { grid-template-columns: repeat(2, 1fr); }
+    }
+    /* HeavyLight FIG. 02: one level to scale with numbered stops. The level is 15 by 13 cells of 24 units; --c is one cell in whole even px, so every wall and square lands on whole pixels, --w the wall line. The map is the top of the plate, its rock running out to the frame on three sides (one cell of it under the level), so nothing boxes the level in and 2, 3 and 5 stand outside it; the list has the plate below (owner, 2026-12-23: "it looks way 2 cramped") */
+    .hl-run {
+      --q: min(30px, round(down, 0.92 * var(--c), 2px)); --w: clamp(2px, round(0.0625 * var(--c), 1px), 3px);
+      --c: min(56px, round(down, (100cqw - 2px) / 17.3, 2px));
+      min-height: 0; padding: 0; overflow: hidden;
+    }
+    .hl-map { position: relative; width: calc(15 * var(--c)); height: calc(14 * var(--c)); margin-left: round(down, (100cqw - 2px - 15 * var(--c)) / 2, 1px); --hl-n: var(--gp-fs-6); }
+    .hl-map .hl-svg { max-width: none; height: calc(13 * var(--c)); margin-bottom: 0; overflow: visible; shape-rendering: geometricPrecision; stroke-width: max(1.5px, var(--w) - 1px); }
+    :is(.hl-map, .hl-grew) .hl-svg * { vector-effect: non-scaling-stroke; }
+    .hl-map .hl-off { stroke: var(--gp-label); }   /* beside the route: the two single spikes and the crates */
+    :is(.hl-map, .hl-grew) .hl-wall { stroke: var(--gp-label); stroke-width: max(1px, var(--w) - 1px);   /* the whole cave edge, quieter than the route; none along the top border, where the cave runs out of the picture (owner's pick from the final review, 2026-12-24) */ stroke-linecap: butt; shape-rendering: crispEdges; }
+    :is(.hl-map, .hl-grew) .hl-crisp { shape-rendering: crispEdges; }
+    .hl-map .hl-way { stroke: var(--type-cream); stroke-width: var(--w); stroke-linecap: butt; }
+    :is(.hl-map, .hl-grew) .hl-dim { stroke-width: max(1px, var(--w) - 1px); stroke-linecap: butt; }
+    :is(.hl-map, .hl-grew) .hl-light { fill: var(--type-cream); fill-opacity: .16; stroke: none; }   /* a beam: the three lines of FIG. 01 and 04 over a tint */
+    :is(.hl-map, .hl-grew) .hl-rock { fill: var(--gp-label); fill-opacity: .14; stroke: none; }   /* rock is tinted, open space is the plate, so a numeral on rock never reads as standing in a room */
+    .hl-map .gp-dia-n { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; background: var(--type-red); color: var(--type-cream); }   /* a cream digit on a red square, as Sector Zero's numerals */
+    .hl-map .gp-dia-n { position: absolute; left: round((var(--x) - 2) * var(--c) / 24, 1px); top: round((var(--y) - 2) * var(--c) / 24, 1px); width: var(--q); margin: calc(var(--q) / -2) 0 0 calc(var(--q) / -2); font-size: var(--hl-n); }   /* --x and --y are the square's centre in the drawing's units, always in rock */
+    .hl-map .hl-s1 { --x: 98; --y: 234; }
+    .hl-map .hl-s2 { --x: -13; --y: 220; }
+    .hl-map .hl-s3 { --x: 74; --y: 44; }
+    .hl-map .hl-s4 { --x: 74; --y: 158; }
+    .hl-map .hl-s5 { --x: 152; --y: 300; }
+    .hl-map .hl-s6 { --x: 270; --y: 190; }
+    @media (width < 600px) {   /* a cell is 20 px at 390 and 16 at 320 */
+      .hl-map { --hl-n: clamp(var(--gp-fs-2), 3.85vw, var(--gp-fs-4)); }
+      .hl-map .hl-mid { display: none; }   /* the beam's middle line crowds its arrow at this size */
+    }
+    .hl-stops { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gp-3); list-style: none; margin: 0; padding: var(--gp-3); max-width: none; }
+    .hl-stops li { display: grid; grid-template-columns: calc(1.5 * var(--gp-fs-6)) minmax(0, 1fr); column-gap: var(--gp-2); align-content: start; margin: 0; padding: 0; max-width: none; }
+    .hl-stops li > .gp-dia-n { grid-column: 1; grid-row: 1 / span 2; font-size: 1.5rem; line-height: calc(1.5 * var(--gp-fs-6)); }   /* plain red numerals, as FIG. 03's */
+    .hl-stops b { line-height: calc(1.5 * var(--gp-fs-6)); }   /* the numeral's line height, so the title sits level with the digit */
+    .hl-stops span { margin-top: 5px; text-wrap: balance; }
+    @media (width >= 600px) {
+      .hl-stops { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: var(--gp-4); padding: var(--gp-4); }
+    }
+    @media (width >= 900px) {
+      .hl-stops { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; grid-auto-flow: row; }
+    }
+    /* HeavyLight FIG. 03: FIG. 02's map small, four times; the piece new in a panel is cream, what was there is .hl-old grey; red = the plain step numerals */
+    .hl-grew { --w: 2px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gp-4); align-items: start; min-height: 0; }
+    .hl-grew .hl-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--gp-1); align-content: start; align-items: center; }
+    .hl-grew .hl-panel .hl-svg { grid-column: 1 / -1; grid-row: auto; max-width: none; width: 100%; margin-bottom: var(--gp-2); overflow: hidden; shape-rendering: geometricPrecision; }
+    .hl-grew .hl-panel .gp-dia-n { font-size: 1.5rem; }
+    .hl-grew .hl-panel b { align-self: center; }
+    .hl-grew .hl-panel b::before { display: none; }
+    .hl-grew .hl-panel span { grid-column: 1 / -1; }
+    .hl-grew .hl-dim { stroke: var(--type-cream); }
+    .hl-grew .hl-old { stroke: var(--gp-label); }
+    .hl-grew .hl-old .hl-dim { stroke: var(--gp-label); }
+    .hl-grew .hl-old .hl-light { fill: var(--gp-label); }
+    .hl-grew .hl-old :is(.hl-arrow, .hl-lamp-on) { fill: var(--gp-label); }
+    @media (width >= 600px) {
+      .hl-grew { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (width >= 1200px) {
+      .hl-grew { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gp-3); }
+    }
+    /* HeavyLight FIG. 02 numerals; FIG. 05: a two-row time chart of the two lamp kinds; FIG. 07: the shared base-and-stack (Conclusus FIG. 12's arrow) with a header over the stack, so the options read as one pick, not a sequence */
     .gp-dia-n { font: 700 2.25rem/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-red); pointer-events: none; }
-    /* FIG. 02: <figure class="gp-figure"><div class="gp-figure-body hl-lamps"> two div.hl-lamp (svg.gp-dia-ico, div.hl-lamp-t > b + span, div.hl-bar > div.hl-blocks of i.hl-on / i.hl-off + div.hl-labels of span), then p.hl-time */
+    /* FIG. 05: <figure class="gp-figure"><div class="gp-figure-body hl-lamps"> two div.hl-lamp (svg.gp-dia-ico, div.hl-lamp-t > b + span, div.hl-bar > div.hl-blocks of i.hl-on / i.hl-off + div.hl-labels of span), then p.hl-time */
     .hl-lamps { display: grid; gap: var(--gp-4); }
     .hl-lamp { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.875rem var(--gp-2); align-items: center; }
     .hl-lamp .gp-dia-ico { margin: 0; grid-row: 1; }   /* the shared phone rule spans it over three rows, which stretches the text row */
@@ -77,11 +146,50 @@
       .hl-bar { grid-column: auto; }
       .hl-time { margin: calc(-1 * var(--gp-3)) 0 0; }
     }
-    /* FIG. 03: figure.gp-dia.hl-choice: base card left, header + three option cards right; the red arrow runs from the base card's edge to the hairline fan line, stubs from the line to each card */
+    /* FIG. 06: the level grid (Conclusus FIG. 05 with twenty levels). A name column, then one cell per level (1 to 20) on every row; i.on = the idea is in that level, .hl-first = the level it first appears (red). */
+    .hl-tl {
+      display: grid; grid-template-columns: 11rem 2rem repeat(10, minmax(0, 1fr)) 4px repeat(10, minmax(0, 1fr)); gap: var(--gp-1) 2px; align-items: center; margin: 0; padding: 0; list-style: none;
+    }
+    .hl-tl > li { display: contents; }
+    .hl-tl b {
+      padding-right: var(--gp-2); font: 500 var(--gp-fs-2)/1.35 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-lead);
+    }
+    .hl-tl i {
+      display: block; height: 14px; box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.1);
+    }
+    .hl-tl i.on { background: rgba(228, 221, 198, 0.38); box-shadow: none; }
+    .hl-tl small { padding-right: var(--gp-1); text-align: right; font: 500 var(--gp-fs-2)/1 var(--type-mono); color: var(--gp-label); }
+    .hl-tl i:nth-of-type(11), .hl-tl-axis span:nth-child(13) { grid-column-start: 14; }
+    .hl-tl-axis span {
+      align-self: stretch; padding-top: var(--gp-1); border-top: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); white-space: nowrap; overflow: visible;
+    }
+    .hl-tl-axis span:last-child { direction: rtl; }
+    .hl-tl i.hl-first { background: var(--type-red); }   /* FIG. 06: the first-appearance cells, one kind of red */
+    @media (width < 900px) {
+      .gp-figure-body.hl-adds { padding: var(--gp-3) var(--gp-2); }
+      .hl-tl { grid-template-columns: 9.25rem 1.75rem repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); }   /* 9.25rem holds "Beam pushing down" on one line */
+      .hl-tl b { padding-right: 8px; font-size: var(--gp-fs-1); letter-spacing: var(--gp-tr-1); }
+      .hl-tl small { padding-right: 6px; }
+    }
+    @media (width < 600px) {   /* after the 900 block, which sets the same grid */
+      /* FIG. 06: one row per idea, name and first level on a line, the 20 cells full width under it */
+      .hl-tl { grid-template-columns: repeat(10, minmax(0, 1fr)) 2px repeat(10, minmax(0, 1fr)); gap: 4px 2px; }
+      .hl-tl i { box-shadow: inset 0 0 0 1px rgba(228, 221, 198, 0.18); }
+      .hl-tl b { grid-column: 1 / 16; margin-top: var(--gp-2); padding-right: 0; font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-2); }
+      .hl-tl small { grid-column: 16 / -1; margin-top: var(--gp-2); padding-right: 0; }
+      .hl-tl i { height: 18px; }
+      .hl-tl i:nth-of-type(11), .hl-tl-axis span:nth-child(13) { grid-column-start: 12; }
+      .hl-tl-axis span:nth-child(2) { display: none; }
+      .hl-tl-axis span:nth-child(1) { order: 1; grid-column: 1 / -1; padding-top: 0; border-top: 0; }   /* the axis title, on its own line under the numbers (the rows are display: contents, so order puts it last in the grid) */
+      .hl-tl-axis span:nth-child(12), .hl-tl-axis span:nth-child(17), .hl-tl-axis span:nth-child(22) { direction: rtl; }
+    }
+    /* FIG. 07: figure.gp-dia.hl-choice: base card left, header + three option cards right; the red arrow runs from the base card's edge to the hairline fan line, stubs from the line to each card */
     .gp-dia.hl-choice {
       .gp-dia-flow > li::before { display: none; }
       .gp-dia-flow > li { border-color: var(--type-cream); justify-content: center; }
       .gp-dia-flow > li > .gp-dia-ico { margin-top: 0; }   /* the shared 24px top margin made the card top-heavy */
+      .gp-dia-stack { gap: var(--gp-2); }
+      .gp-dia-stack > li { margin: 0; }   /* the page's li margin would push the stack past the last card */
       .gp-dia-stack > li:not(.hl-pick) { justify-content: center; min-height: 3.5rem; box-sizing: border-box; }
       .gp-dia-stack > li:not(.hl-pick) > b { font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
       .gp-dia-stack > li.hl-pick { display: block; padding: 0; border: 0; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body); }
@@ -101,6 +209,56 @@
         .gp-dia-stack::before { top: calc(-1 * var(--gp-dia-gap)); }
         .gp-dia-stack > li.hl-pick { padding: var(--gp-1) 0 var(--gp-1); text-align: center; }
       }
+    }
+    /* HeavyLight FIG. 08: four changes as cards (Conclusus FIG. 11's look), 2 x 2 from 900 px; red = the card numerals */
+    .hl-notes { min-height: 0; padding: var(--gp-4) var(--gp-2); }
+    .hl-notes > ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; margin: 0; padding: 0; list-style: none; counter-reset: hl-notes; }
+    .hl-notes > ol > li { max-width: none; margin: 0; padding: 0 var(--gp-2) var(--gp-3); counter-increment: hl-notes; }
+    .hl-notes > ol > li:nth-child(even) { border-left: 1px solid var(--gp-hair); }
+    .hl-notes > ol > li:nth-child(n+3) { padding-top: var(--gp-3); padding-bottom: 0; border-top: 1px solid var(--gp-hair); }
+    .hl-notes b { display: flex; align-items: baseline; gap: var(--gp-1); font: 700 1.125rem/1.75rem var(--type-head); letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); text-wrap: balance; }
+    .hl-notes b::before { content: counter(hl-notes); font: 700 var(--gp-num-sm)/1 var(--type-head); color: var(--type-red); }
+    .hl-notes dl { margin: 0; }
+    .hl-notes dl > div { margin-top: var(--gp-2); }
+    .hl-notes dt { font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    .hl-notes dd { margin: var(--gp-1) 0 0; margin-inline: 0; font: 400 var(--gp-fs-4)/1.4 var(--type-read); color: var(--gp-body); text-wrap: pretty; }
+    @media (width < 900px) {   /* stacked */
+      .hl-notes > ol { grid-template-columns: minmax(0, 1fr); }
+      .hl-notes > ol > li { padding: 0; }
+      .hl-notes > ol > li:nth-child(even) { border-left: 0; }
+      .hl-notes > ol > li:nth-child(n+2) { margin-top: var(--gp-3); padding-top: var(--gp-3); border-top: 1px solid var(--gp-hair); }
+    }
+    @media (width >= 900px) {   /* HeavyLight FIG. 10: the same cards, three in a row */
+      .hl-notes-3 > ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hl-notes.hl-notes-3 > ol > li { padding: 0 var(--gp-2); border-top: 0; }
+      .hl-notes.hl-notes-3 > ol > li + li { border-left: 1px solid var(--gp-hair); }
+    }
+    /* the clue lead holds two key words (wisp, man in red): their paper is taller than a line, so this measure keeps them from landing over each other */
+    > h2 + p:has(.key ~ .key) { max-width: 38rem; }
+    @media (width < 700px) { > h2 + p:has(.key ~ .key) { max-width: 24rem; } }
+    /* HeavyLight FIG. 11: the beam's and the crate's code, one span a source line numbered by data-n; red = the header square */
+    .hl-code { --hl-k: #6fa8dc; --hl-c: #c792c9; --hl-t: #5fc4ad; --hl-m: #e2d38f; --hl-n: #b5cea8; --hl-r: #7ea36c; min-height: 0; padding: var(--gp-3) var(--gp-4); }
+    .hl-code-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1); margin-bottom: var(--gp-3); padding-bottom: var(--gp-2); border-bottom: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1.5 var(--type-mono); letter-spacing: var(--gp-tr-2); color: var(--gp-body); }
+    .hl-code-head i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+    .hl-code-head span { margin-left: auto; text-transform: uppercase; color: var(--gp-label); }
+    /* divs, never the pre or code tags: an add-on in the owner's browser swaps both for a plain "Code Block" box and loses the colours */
+    .hl-code .hl-pre { max-width: none; margin: 0; font: 400 var(--gp-fs-3)/1.6 var(--type-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .hl-code .gp-lines { display: block; font: inherit; white-space: normal; color: var(--gp-lead); }
+    .hl-code .gp-lines > span { display: block; position: relative; min-height: 1.6em; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .hl-code .gp-lines > span[data-n]::before { content: attr(data-n); position: absolute; left: 0; text-indent: 0; width: 2ch; text-align: right; color: var(--gp-label); -webkit-user-select: none; user-select: none; }
+    .hl-code .gp-lines i.hl-w { white-space: pre; }   /* the indent and first word, so a long line never wraps to an empty numbered row */
+    .hl-code .gp-lines > span.hl-cut { padding-block: var(--gp-1); color: var(--gp-label); }
+    .hl-code .hl-pre + .hl-code-head { margin-top: var(--gp-4); }
+    .hl-code .gp-lines i { font-style: normal; }
+    .hl-code .gp-lines i.k { color: var(--hl-k); }
+    .hl-code .gp-lines i.c { color: var(--hl-c); }
+    .hl-code .gp-lines i.t { color: var(--hl-t); }
+    .hl-code .gp-lines i.m { color: var(--hl-m); }
+    .hl-code .gp-lines i.n { color: var(--hl-n); }
+    .hl-code .gp-lines i.r { color: var(--hl-r); }
+    @media (width < 900px) {
+      .hl-code { padding: var(--gp-2); }
+      .hl-code .hl-pre { font-size: var(--gp-fs-1); }
     }
   }
 }

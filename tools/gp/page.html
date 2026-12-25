@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="../css/beacon.css?v=0">
 {{css}}<link rel="stylesheet" href="../css/game-pages.css?v=0">
 <link rel="stylesheet" href="../css/game-pages-{{slug}}.css?v=0">
-</head>
+{{jsonld}}</head>
 <body class="page-game page-case">
 <a class="skip" href="#main">Skip to content</a>
 
@@ -36,7 +36,7 @@
 
 <div class="folder-body">
 <main class="case" id="main" data-redlines="case-{{slug}}">
-  <a class="back" data-banner="tab" data-banner-on="before" data-wear="button" href="../#{{slug}}"><span class="go go-back" aria-hidden="true"></span>Back to Work</a>
+  <a class="back" href="../#{{slug}}"><span class="go go-back" aria-hidden="true"></span><span class="torn">Back to Work</span></a>
 {{opener}}
 {{body}}{{endnav}}
 </main>

@@ -1,5 +1,5 @@
 /* voidscape-console.js — the VoidScape mission console as a stage toy ("vs-console", Play.stage) in
-   "The board". The old Forge.map console, restored: three monitors ("MAIN OBJECTIVE SEARCHER"),
+   "You buy your own risk". The old Forge.map console, restored: three monitors ("MAIN OBJECTIVE SEARCHER"),
    SEARCH rolls three missions (searching, then found, repeatable), EMPOWER adds a modifier to the
    picked path up to the cap, a click on a found monitor picks it. Mission and modifier rolls are
    copied from the game's tables. Nothing animates at idle; frames only while SEARCHING or a button flash. */

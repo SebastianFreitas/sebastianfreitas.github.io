@@ -114,6 +114,7 @@ shares `Gen`:
 | `stage.js` | Work + Experience scale: sets `--stage-s` = min(window / 1600, 1.2) on `<html>` from 1200px up (css `.stage` zooms by it, laid out 1600px wide), 1 below; rects read under it are screen px, divide by `Stage.s()` | `window.Stage {s}` |
 | `creep.js` | Homepage page-darkness gradient from the bridge's bottom colour down to the boxes' black (never darker), still; `?bg=1` shows an owner tuning panel, localStorage `bgTune2` | `window.Creep {place}` |
 | `banner.js` | Seeded cream text banner: plate = main's `.xp-name` recipe, tab = nav tab; `apply` masks `[data-banner]` labels (bullet below) | `window.Banner {schema, params, ready, draw, dataURL, apply}` |
+| `torn.js` | Game pages only: 24 hand-made torn paper shapes (the owner's, never redrawn), dealt in page order; `apply` masks `main.case .key` (red, always) and `.torn` link words (cream, hover/focus) (bullet below) | `window.Torn {shapes, mask, deal, apply, ready}` |
 | `barwear.js` | Top bar, 1200 px+ fine pointer: 3-4 small glass breaks cut into the plate's wave (CSS var `--bar-cut`) in the empty stretches beside the rank slot, plus a catch-light svg `.bar-lit`; redraws on resize. Also the wordmark growth (bullet below) | `window.BarWear {apply, info}` |
 | `xp-pic.js` | DF Block photos: cross-fades the four `.xp-pic` imgs (`.on`, css opacity 1.2 s) every 6 s, camera first; one setTimeout chain, paused off screen / tab hidden / reduced motion; loads only the next (`data-src`); phone keeps the camera | none |
 | `xp-games.js` | G.Round tile strip (`.xg-plain` = no Steam page): prev/next scroll the snap row one tile and wrap; a 4.5 s auto-step, paused off screen, hidden tab, hover/focus/touch, reduced motion | `window.XpGames {sync}` |
@@ -127,6 +128,7 @@ shares `Gen`:
 - `banner.js` plate: tab PNGs as 37x28/32x28 end caps + `.xp-name` clip-path, no `Shapes.wear`
 - `banner.js` tab: art/wear tab PNGs + nav polygon (`NAV_CLIP` per top-bar tab)
 - `banner.js` titles: `TITLE_CLIP` per title (1-4 the Games titles, 5-7 the Experience titles on `.xp-t`), picked by `data-title="n"`, 1-based, wraps; new titles add `data-banner="tab" data-title`
+- `torn.js`: `window.Torn {shapes, mask, deal, apply, ready}`; 24 hand-made torn paper shapes, dealt in page order: red behind `main.case .key` (always), cream behind `.torn` link words (hover/focus); `mask` calms deep ends; sets `--torn`, `--torn-tilt`; CSS at the end of `css/game-pages.css`
 - `banner.js` apply: `Banner.apply(root)` paints `--banner: url(png)` (alpha mask, no text) on `[data-banner="plate|tab"]`, opt. `data-banner-on="before"` and `data-banner-seed`; ResizeObserver repaint; self-boots.
 - `shapes.js` row-glass: preset for the Work rows (desktop), glass breaks on their top edges (`LAYOUTS`) plus a catch-light (`wkEdgeLight`); `wearPlate`/`quad` clip the rows and the Experience plate.
 - `shapes.js` slices: text on top; at 1200 px and up `xpShape` sets the Experience box and `colsFor()` lays its two columns (G.ROUND left with the `.xp-games` tile-strip box, DF Block right)
@@ -587,7 +589,7 @@ only ever read `V` from `Play` and never reach into the bridge.
 - `play.js`: a stage toy may set `spec.tick` to 2^31-1 for no at-rest paints (Conclusus); a pointer event paints one frame unless the handler returned `false`
 - `conclusus.js`: 7-8 ledges on three tiers (`cc_plat_*`, 256x144 grid); hover = a dim green copy (`cc_greenA`) on the nearest ledge; click = the man teleports into it, green bursts at both ends, no cooldown; cream marker on the top-left ledge until the first teleport
 - `conclusus.js`: spec `tick` 2^31-1, so no at-rest paints (frames only while a burst lives or on a pointer event); the status slot stays empty
-- `conclusus.js`: `report()` = man, ghost, marker, teleports, bursts, draws, ledges, `targets {tl, tr, ledges}`, all viewport px; toyshot beats idle, hover, tp, after
+- `conclusus.js`: `report()` = man, ghost, marker, teleports, bursts, draws, ledges, `targets {next, tl, tr, ledges}` (`next` first: the ledge Enter teleports to, the one after the man's), all viewport px; toyshot beats idle, hover, tp, after
 - `voidscape-bench.js`: `report()` gives gun (with base), parts (null), marker and `targets {add, remove, scrap, basic, shotgun, machinegun, sniper}`; the cream marker sits on ADD NEW MODIFIER until the gun first changes
 - `voidscape-mapgen.js`: two panels, PLAN left (top-down `ForgeMissions.genPlan`, the RoomGenerator port, no bars) and a wider VIEW right (the same plan leaning back, lifted by z, boss red on top); a press builds a new level, both views revealed together in at most 1.2 s
 - `voidscape-mapgen.js`: VIEW lays each cell out on the game's tiles at the game's scale (k = 1/24): open rooms, 2-wide corridors, 12-step stair flights, raised rooms with entry steps, real-height walls on closed edges, a faint floor shadow; the key starts with start
@@ -659,9 +661,11 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/ffshot.py` | Shots in the installed Firefox (Selenium, headless): `--path`, `--size WxH`, `--scroll SEL`, `--hover SEL`, `--wait ms`, `--out png`; `--games` shoots each Work row at rest and hovered, plus 390x844; exit 1 on errors |
 | `tools/workcut.py` | Games rows cut check in the installed Firefox: every Work row's slab inside its clipping box and the window, text inside the slab, detail line hidden at rest/shown on hover, level, unmoved, no side scroll; exit 1 on a fail |
 | `tools/gpbuild.py` | Game page generator: `py -3 tools/gpbuild.py` writes `projects/<slug>.html` and the `index.html` Work rows between `<!-- gp:rows -->` markers from `tools/gp/`; `--check` exits 1 naming differing files; `?v=` kept |
-| `tools/gp/games.json` | The four games' data (shared fields, `page`, `card`, `switch`), ring order SZ VS CN HL, `switchOrder` SZ VS HL CN; read by `tools/gpbuild.py` |
-| `tools/gp/page.html` | Game page template (head with `{{social}}` og/twitter block, top bar, `main`, `a.back`, `{{opener}}` (`header.gp-head`), `{{body}}`, `{{endnav}}` (`nav.case-nav`), switcher, footer, scripts); filled by `tools/gpbuild.py` |
+| `tools/gp/games.json` | The four games' data (shared fields, `page`, `card`, `switch`), ring order and `switchOrder` SZ VS CN HL; read by `tools/gpbuild.py` |
+| `tools/gp/page.html` | Game page template (head with `{{social}}` og/twitter block and `{{jsonld}}` from the page's `ld` entry, top bar, `main`, `a.back`, `{{opener}}` (`header.gp-head`), `{{body}}`, `{{endnav}}` (`nav.case-nav`), switcher, footer, scripts); filled by `tools/gpbuild.py` |
 | `tools/gp/<slug>.body.html` | Per-game page body between the opener and the end nav (both built from `games.json`) (four files: sector-zero, voidscape, conclusus, heavylight); edit these, not `projects/` |
+| `tools/gp/vsfig.py` | VoidScape drawings FIG. 01, 03 and 06 to 09 and the loop thumbs: draws the SVGs (the bridge ones from `tools/gp/data/bridge-*.json`) into `tools/gp/fig/` and prints the word positions; run `tools/gpbuild.py` after |
+| `tools/gp/vsplan.py` | Captures one short level from the map toy's generator (served with an export added) into `tools/gp/data/vs-plan.json`, which `vsfig.py` draws as `vs-run-thumb.svg`; run `vsfig.py` after |
 | `tools/board.py` | Coordinator board: `record(event)` (called by board-hook), `--peek`, `--as`, `--all`, `selftest`, `pace` (reminder line only, no cap); each coordinator sees only rows it `add`ed (`owner` = its branch via `me()`) plus no-owner rows |
 | `tools/usage-log.py` | Usage meter: `--week N --fable N` appends one line to `~/.claude/usage-readings.tsv` (spend, calls, over-150k spend since the last line); `--show [n]` prints recent lines with points per $100 |
 | `tools/scrollperf.py` | Scroll-jank measure (finds the toy canvas `figure.gp-stage canvas`) |
@@ -679,12 +683,16 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `css/art/dirt-a.webp`: the gate is a dim scrim over the bridge with the name, the line and one centred cream hairline bar (`css/gate.css`); no dirt, no redlines.
 - `css/game-pages.css`: ends with a "per page" part for rules only one page needs, keyed `main.case[data-redlines="case-<page>"]` (HeavyLight's opener); `.clip.gp-narrow` caps 4:3 or taller media at 50rem. Game pages carry no `<style>` block
 - `css/game-pages.css`: `gp-dia` = gameplay-loop diagram (figure.gp-dia > .gp-dia-body > .gp-dia-rail + ol.gp-dia-flow > li); steps numbered by counter `gp-dia`; rails placed by gp-dia-from-N / gp-dia-to-N; stacks under 900 px
-- `css/game-pages.css`: `gp-dia-hub` = hub figure on VoidScape FIG. 01 and Conclusus FIG. 05 (hub centre, a run each side, hairline lanes; `gp-dia-pair`, `-lane`, `-node`, `-start`); stacks below 1200 px. Old nested-rail classes (tall, mid, inner, fwd, one, dash, two, via, red) are gone.
-- `css/game-pages.css`: gp-dia is on VoidScape (FIG. 01 to 04) and Sector Zero (FIG. 01 loop + FIG. 02); HeavyLight has one (FIG. 03, on the shared `gp-dia-flow` + `gp-dia-stack`); Conclusus has five (FIG. 01, 03, 04, 05, 07).
-- `css/game-pages.css`: `ul.gp-dia-stack > li` = outcome cards a step branches into (Sector Zero FIG. 01, Edit); ::before arrow, ::after fan line, li::before stubs
-- `css/game-pages.css`: `nav.gp-switch` = fixed right-edge switcher listing the 3 other games as damaged cream banners (generator mask, per-entry data-banner-seed/data-title/data-banner-tilt; cream arrow, red on hover), outside main (after `</main>`), on the 4 game pages
-- `css/game-pages.css`: `figure.gp-stage` = the inline toy stage `Play.stage` fills (label row with its `.gp-stage-status` slot, `.gp-stage-box` sizes the canvas, caption); shown at 390. `projects/conclusus.html` uses it in "The shadow"
+- `css/game-pages.css`: `gp-dia-hub` = hub figure on VoidScape FIG. 02 and Conclusus FIG. 09 (hub centre, a run each side, hairline lanes; `gp-dia-pair`, `-lane`, `-node`, `-start`); stacks below 1200 px. Old nested-rail classes (tall, mid, inner, fwd, one, dash, two, via, red) are gone.
+- `css/game-pages.css`: gp-dia is on VoidScape (FIG. 01 to 10) and Sector Zero (FIG. 03, the loop and its stack); HeavyLight has one (FIG. 07, on the shared `gp-dia-flow` + `gp-dia-stack`); Conclusus has six (FIG. 02, 04, 06, 07, 09, 12).
+- `css/game-pages.css`: `ul.gp-dia-stack > li` = outcome cards a step branches into (Sector Zero FIG. 03, Edit); ::before arrow, ::after fan line, li::before stubs
+- `css/game-pages.css`: `nav.gp-switch` = fixed right-edge switcher listing the 3 other games as torn cream paper on hover (`.gp-sw-bn.torn`, shapes from `js/site/torn.js`; cream arrow outside the paper, red on hover), outside main (after `</main>`), on the 4 game pages
+- `css/game-pages.css`: `figure.gp-stage` = the inline toy stage `Play.stage` fills (label row with its `.gp-stage-status` slot, `.gp-stage-box` sizes the canvas, caption); shown at 390. `projects/conclusus.html` uses it in "One shadow, planted from the ground"
 - `projects/heavylight.html`: uses `media/heavylight/lamps.jpg`
+- `projects/conclusus.html`: uses `media/conclusus/route.webp` (FIG. 01's level frame, 780x440; the route is an svg over it, `cc-route` in `css/game-pages-conclusus.css`)
+- `projects/conclusus.html`: FIG. 07 (the platform timers, `cc-timer`) uses three composites of the game's sprites: `media/conclusus/timer-1.webp`, `timer-2.webp`, `timer-3.webp` (recipe in `.claude/rules/game-pages/conclusus.md`)
+- `projects/conclusus.html`: FIG. 08 (the way to the door, `cc-door`) uses six cut-outs from the game's clip frames: `media/conclusus/door.webp`, `door-broken.webp`, `key.webp`, `piece-1.webp`, `piece-2.webp`, `piece-3.webp` (source boxes in `.claude/rules/game-pages/conclusus.md`)
+- `projects/conclusus.html`: FIG. 10 (what the colours mean, `cc-colour`) uses three composites of the game's sprites: `media/conclusus/colour-goal.webp`, `colour-safe.webp`, `colour-kills.webp` (recipe in `.claude/rules/game-pages/conclusus.md`)
 - `css/bridge.css`: the notes' reading-window override block (bezel, `.nhead`, HUD palette) sits under the `---- reading window` comment.
 - `tools/workcut.py`: sizes are `WxH`, `@z` opens at zoom, `~z` zooms while open.
 - `tools/board.py`: default print = ACT lines, rows in a `KEEP` state and rows changed since that area's last print (`meta.shown`), the rest one "not shown:" line; `--all` and a window's first print (`meta.win`, bumped by `record`) are the full board
@@ -772,7 +780,7 @@ multiply at draw time. `Util.clamp` has no default bounds: always pass
 `0, 1`. Scripts carry `?v=N` cache-busters; bump them with
 `py -3 tools/bump.py`.
 
-Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer if pages/play], site/lazy-video, pages/play`, the page's toy files, then `site/banner, site/shapes, site/barwear, site/redlines, site/back`; grep `<script` for exact order.
+Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer if pages/play], site/lazy-video, pages/play`, the page's toy files, then `site/banner, site/torn, site/shapes, site/barwear, site/redlines, site/back`; grep `<script` for exact order.
 
 - Game page toy files, voidscape: `forge/{forge-guns, forge-missions, forge}` then `pages/{voidscape-bench, voidscape-mapgen}`.
 - Game page extras: Conclusus adds `site/embed`, then `bridge/lamp` before its toy; HeavyLight adds `site/embed` only (no toy, and no `pages/play`).
@@ -827,6 +835,7 @@ Game pages (`projects/*.html`) load: `lib/util, site/xp, site/surge, [lib/pacer 
 - Cutscene ledgers: `.claude/cutscene/<scene>.md` (`rex.md`, `valkhar.md`). `cutscene/cloak-wave-howto.md`: how to draw a waving warlock cloak (from Cadmus).
 - `.claude/rules/game-pages.md`: shared game-page rules (generator, components, tokens, red, diagrams, stage toys); `.claude/rules/game-pages/<slug>.md` (four: sector-zero, voidscape, conclusus, heavylight): each page's figures, red details, kept-off copy, stage, owner quotes
 - `.claude/project/cadmus-method.md`: how Cadmus was drawn (style points, method, what the owner rejected), for the Mordrial and Velindra chats; project-only
+- `.claude/project/game-page-guide.md`: guide lines from Sector Zero for the VoidScape, HeavyLight and Conclusus pages (order, words, figures, how to work through a page); project-only
 - `.claude/project/gp-spec.md`: the spec template the game-page chats copy (worktree line, Read first, fixed Acceptance, fault checklist); project-only
 - `.claude/project/verify.md`: the portfolio's Verify steps (sketch round, flows, snap.py landing capture, toyshot, workcut, ffshot); project-only, never in workflow.lock. `CLAUDE.md` Verify points to it.
   `coordinator.md` (the coordinator window's procedure; it keeps no state, the board does), `sub-chat.md` (rules for a chat the coordinator started; its first line goes to the board),

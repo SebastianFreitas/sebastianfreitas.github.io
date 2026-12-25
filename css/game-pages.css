@@ -132,8 +132,14 @@
   .embed-stop:hover, .embed-stop:focus-visible { color: var(--type-tag-ink); background: var(--type-tag-bg); filter: none; }
   /* play row: <div class="gp-get"><a class="gp-btn">…</a><p class="caption">…</p></div>, after the embed (HeavyLight) or alone (a download-only game) */
   .gp-get { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1) var(--gp-3); margin-block: var(--gp-2) var(--gp-4); }
-  .gp-get .caption { margin: 0; padding: 0; }
-  @media (width < 900px) { .gp-get .caption { font-size: 0.75rem; } }   /* 12 px is the floor on phones */
+  .gp-get .caption { margin: 0; padding: 0; font-size: 0.75rem; }   /* 12 px at every width */
+  /* code figures: a wrapped line hangs 2ch right of its own indent, --i (written by gpbuild.py); --gp-code-x is where each page's gutter ends. [data-redlines] and [style] outrank the page sheets. The lines sit in div.gp-lines: a browser add-on swaps the pre and code tags, so neither is used */
+  .hl-code, .cc-code { --gp-code-x: 4ch; }
+  .vs-code { --gp-code-x: 1ch; }
+  &[data-redlines] :is(.hl-code, .vs-code, .cc-code) .gp-lines > span[style] {
+    padding-left: calc(var(--gp-code-x) + (var(--i, 0) + 2) * 1ch); text-indent: calc((var(--i, 0) + 2) * -1ch);
+    &::before { text-indent: 0; }
+  }
   .gp-btn { display: flex; align-items: center; justify-content: center; width: 15rem; max-width: 100%; height: 3rem; box-sizing: border-box; background: var(--gp-plate); border: 1px solid var(--gp-hair); font-family: var(--type-head); font-weight: 600; font-size: 1rem; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; color: var(--type-cream); }
   .gp-btn:hover, .gp-btn:focus-visible { background: var(--type-tag-bg); color: var(--type-tag-ink); }
 
@@ -157,14 +163,15 @@
     font-family: var(--type-head); font-weight: 700; font-size: 2.5rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: var(--type-cream);
   }
   .gp-next:hover b, .gp-next:focus-visible b { color: inherit; }   /* cream on the cream hover paper made it vanish */
-  /* the hover paper covers only the words "Back to Work" and the next game's title: the red arrow and the "Next game" label stay off it on the dark (--gp-pad: the link's side padding, --gp-pm: paper margin round the words) */
-  > .case-nav a { --gp-pad: 0.9rem; --gp-pm: 0.7rem; }
-  @media (width < 600px) { > .case-nav a { --gp-pad: 0px; } }
-  > .case-nav .go { margin-left: 1.4rem; }
-  > .case-nav .go.go-back { margin-left: 0; margin-right: 1.4rem; }
-  > .case-nav .gp-up::before { left: calc(var(--gp-pad) + 22px + 1.4rem - var(--gp-pm)); right: calc(var(--gp-pad) - var(--gp-pm)); }
+  /* the hover paper (.torn, end of this sheet) covers only the words: the red arrow and the "Next game" label stay off it on the dark, the arrow a clear 0.6rem from the paper */
+  .back::before, > .case-nav a::before { content: none; }
+  .back .torn, .gp-up .torn { --torn-x: 1.05rem; --torn-y: 0.5rem; }
+  .gp-next .torn { --torn-x: 1.4rem; --torn-y: 0.35rem; }
+  @media (width < 600px) { .gp-next .torn { --torn-x: 1rem; } }   /* the title sits on the 20 px text column: the paper stays on the screen */
+  .back .go, > .case-nav .go.go-back { margin-left: 0; margin-right: 1.65rem; }
+  @media (hover: none) { .back .go { margin-right: 10px; } }   /* touch: no paper, so the old spacing */
+  > .case-nav .gp-next .go { margin-left: 2rem; top: -0.5rem; }   /* level with the middle of the title */
   > .case-nav .gp-next small { margin-bottom: calc(var(--gp-1) + 0.5rem); }   /* a 0.5rem dark gap between the label and the paper (owner 2026-12-10: the label touched the banner) */
-  > .case-nav .gp-next::before { top: calc(var(--gp-fs-2) + var(--gp-1) + 0.5rem); left: calc(var(--gp-pad) - var(--gp-pm)); right: calc(var(--gp-pad) + 22px + 1.4rem - var(--gp-pm)); }
 
   /* ---- slots (markup in the comments; none used yet) ---- */
   /* <figure class="gp-figure"><div class="gp-figure-body">…</div><figcaption class="gp-cap"><b>FIG. 01</b> Caption</figcaption></figure> */
@@ -202,7 +209,7 @@
     border: 1px solid var(--gp-hair); counter-increment: gp-dia;
   }
   .gp-dia-flow > li::before { content: counter(gp-dia, decimal-leading-zero); font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); color: var(--gp-label); }
-  .gp-dia-flow:where(.gp-dia-num) > li::before { content: counter(gp-dia); position: absolute; left: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 700 var(--gp-num)/1 var(--type-head); letter-spacing: 0; color: var(--type-red); pointer-events: none; }   /* each step's number is a red head numeral cut into its card's top line, like VoidScape FIG. 01's Hub */
+  .gp-dia-flow:where(.gp-dia-num) > li::before { content: counter(gp-dia); position: absolute; left: calc(var(--gp-3) - 4px); top: -0.5px; padding: 0 4px; background: var(--gp-plate); transform: translateY(-50%); font: 700 var(--gp-num)/1 var(--type-head); letter-spacing: 0; color: var(--type-red); pointer-events: none; }   /* each step's number is a red head numeral cut into its card's top line, like VoidScape FIG. 02's Hub */
   .gp-dia-flow > li + li::after, .gp-dia-rail::after {   /* the site's .go arrow, one definition, turned by transforms; origin 0 0 + a translate keeps it on whole pixels so left/top place the box it covers on screen */
     content: ""; position: absolute; width: 22px; height: 13px; background: var(--type-cream); transform-origin: 0 0;
     clip-path: polygon(0 35%, 56% 35%, 56% 0, 100% 50%, 56% 100%, 56% 65%, 0 65%);
@@ -261,7 +268,7 @@
     .gp-dia-body { --gp-dia-gap: 2.5rem; --gp-dia-port: 1.5rem; padding: var(--gp-3); }
     .gp-dia-flow > li { padding: var(--gp-2); }
   } }
-  @media (width >= 900px) {   /* five or more steps (Conclusus FIG. 01): the tighter gap and card padding at every width, so a one-word title fits its card */
+  @media (width >= 900px) {   /* five or more steps (Conclusus FIG. 04): the tighter gap and card padding at every width, so a one-word title fits its card */
     .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) { --gp-dia-gap: 2.5rem; }
     .gp-dia-body:has(> .gp-dia-flow > li:nth-child(5)) .gp-dia-flow > li { padding: var(--gp-2); }
   }
@@ -294,7 +301,7 @@
     .gp-dia-rail.gp-dia-under::after { right: auto; left: 0; top: -7px; border: 0; transform: translateX(22px) scaleX(-1); }
   }
 
-  /* hub and spokes (VoidScape FIG. 01): figure.gp-dia > div.gp-dia-body.gp-dia-hub > div.gp-dia-row (node, pair, node, pair, node).
+  /* hub and spokes (VoidScape FIG. 02): figure.gp-dia > div.gp-dia-body.gp-dia-hub > div.gp-dia-row (node, pair, node, pair, node).
      A node is a box (pictogram, b, span); gp-dia-start (the Hub) has the full cream border. A pair (gp-dia-pair-l / -r) is two div.gp-dia-lane, each a connector: div.gp-dia-top (i.gp-dia-n step number in the left gutter, div.gp-dia-lbl label block: b + em, or b em b em as a two-column grid with gp-dia-grid) and i.gp-dia-ln, a 1px line the full width of the gap ending in an arrowhead on the destination box (gp-dia-lt head on the left, gp-dia-rt head on the right).
      Phones: boxes stack; each lane is a vertical line (head up for lt, down for rt) between the number gutter and the label. */
   .gp-dia-body.gp-dia-hub { display: block; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
@@ -394,35 +401,28 @@ body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, 
 @media (width >= 1200px) {   /* the same 2.5rem a side as the column, so the name sits on its left edge */
   .page-game footer.xp-foot { padding-inline: 2.5rem; }
 }
+/* Sector Zero's phone column is 24 px (its own sheet); the footer sits outside main, so it cannot inherit and follows here */
+@media (width < 600px) { .page-game:has(main[data-redlines="case-sector-zero"]) footer.xp-foot { padding-inline: 1.5rem; } }
 
 /* ---- switcher (round 5: lists all four; the current game is .gp-sw-here, a span, brighter text with a cream rule, no arrow; the others rest grey, text level, and turn with their plate on hover) ----
    nav.gp-switch is fixed at the right edge and lists all four games ----
-   Sits after </main> (toys read main.children), so it is not under G; tokens come from .page-game. Each entry is a cream torn banner (.gp-sw-bn, shown only on hover or focus; at rest just cream text, painted by js/site/banner.js on its ::before)
+   Sits after </main> (toys read main.children), so it is not under G; tokens come from .page-game. Each entry is a cream torn banner (.gp-sw-bn, shown only on hover or focus; at rest just cream text, painted by js/site/torn.js on its ::before)
    with ink text, tilted a little; the .go arrow sits outside it, cream at rest and red on hover or focus. Under 1500 px the banner is a small chip with the two-letter code; hover or focus shows the title. */
 .page-game .gp-switch {
   position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 2;
   display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
 }
-.page-game .gp-switch .gp-sw-item { --k: 1; display: flex; align-items: center; text-decoration: none; white-space: nowrap; }
+.page-game .gp-switch .gp-sw-item { display: flex; align-items: center; text-decoration: none; white-space: nowrap; }
 .page-game .gp-switch .gp-sw-item:nth-child(2) { margin-right: 0.4rem; }
 .page-game .gp-switch .gp-sw-item:nth-child(3) { margin-right: 0.15rem; }
 .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn i { display: block; }
 .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn b { display: none; }
 @media (width >= 1500px) { .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn i { display: none; } .page-game .gp-switch .gp-sw-here:hover .gp-sw-bn b { display: block; } }
-/* the tilt is baked into each banner's mask (data-banner-tilt); only the text is turned by the same angle */
-.page-game .gp-switch [data-banner-seed="sw-sz"] { --tilt: -3deg; }
-.page-game .gp-switch [data-banner-seed="sw-vs"] { --tilt: 2deg; }
-.page-game .gp-switch [data-banner-seed="sw-hl"] { --tilt: -1.5deg; }
-.page-game .gp-switch [data-banner-seed="sw-cn"] { --tilt: 1deg; }
 .page-game .gp-switch .gp-sw-bn {
   position: relative; isolation: isolate; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 2.25rem; min-width: 2.75rem; padding: 0 0.7rem;
   color: var(--type-cream);
 }
-.page-game .gp-switch .gp-sw-bn i, .page-game .gp-switch .gp-sw-bn b { transform: none; }
-.page-game .gp-switch .gp-sw-item:hover .gp-sw-bn i, .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn b, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn i, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn b { transform: rotate(calc(var(--tilt) * var(--k))); }
-.page-game .gp-switch .gp-sw-bn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--type-tag-bg); opacity: 0; }
 .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn { color: var(--gp-ink-deep); }
-.page-game .gp-switch .gp-sw-item:hover .gp-sw-bn::before, .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn::before { opacity: 1; }
 .page-game .gp-switch .gp-sw-bn i { font: 500 var(--gp-fs-2)/1 var(--type-mono); font-style: normal; letter-spacing: var(--gp-tr-2); }
 .page-game .gp-switch .gp-sw-bn b { display: none; font-family: var(--type-head); font-weight: 700; font-size: 1rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; }
 .page-game .gp-switch .gp-sw-item .go { display: none; margin: 0 0.6rem 0 0.5rem; background: var(--type-cream); }
@@ -433,7 +433,6 @@ body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, 
 .page-game .gp-switch .gp-sw-item:focus-visible { outline: none; }
 .page-game .gp-switch .gp-sw-item:focus-visible .gp-sw-bn { outline: 1px solid var(--type-cream); outline-offset: 2px; }
 @media (width < 600px) {
-  .page-game .gp-switch .gp-sw-item { --k: 0.5; }
   .page-game .gp-switch .gp-sw-bn { min-width: 2.25rem; padding: 0 0.5rem; }
 }
 @media (width >= 1500px) {
@@ -444,7 +443,6 @@ body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, 
 }
 @media (hover: hover) {
   .page-game .gp-switch .gp-sw-bn { transition: transform 0.15s ease, color 0.15s ease; }
-  .page-game .gp-switch .gp-sw-bn::before { transition: opacity 0.15s ease; }
   .page-game .gp-switch .gp-sw-item .go { transition: background-color 0.15s ease, transform 0.2s ease; }
   .page-game .gp-switch .gp-sw-item:hover .gp-sw-bn { transform: translateX(-3px); }
 }
@@ -483,6 +481,42 @@ body.page-game.page-case { background: linear-gradient(0deg, var(--gp-plate) 0, 
 @media (width < 1200px) and (pointer: coarse) {
   .page-game .gp-switch .gp-sw-bn { height: 44px; min-width: 44px; }
   .page-game .gp-switch .gp-sw-here .gp-sw-bn::after { bottom: 0.8rem; }
+}
+
+/* ---- torn paper behind a link's words (js/site/torn.js: shape in --torn, turn in --torn-tilt) ----
+   Shown on a pointer hover or keyboard focus, red while pressed, as the top bar's tabs. The words turn with it; the arrow stays outside.
+   --torn-x, --torn-y: paper beside and above the words. Without the script it is a plain cream strip. */
+.page-game .torn { position: relative; display: inline-block; isolation: isolate; }
+.page-game .gp-switch .torn { display: flex; --torn-x: 3px; --torn-y: 0px; }
+.page-game .torn::before {
+  content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--torn-y)) calc(-1 * var(--torn-x));
+  background: #f1ecd8; opacity: 0;
+  -webkit-mask: var(--torn, none) center / 100% 100% no-repeat; mask: var(--torn, none) center / 100% 100% no-repeat;
+}
+@media (hover: hover) {
+  .page-game a:hover > .torn { rotate: var(--torn-tilt, 0deg); color: #1a1714; }
+  .page-game a:hover > .torn::before { opacity: 1; }
+}
+.page-game a:focus-visible > .torn { rotate: var(--torn-tilt, 0deg); color: #1a1714; }
+.page-game a:focus-visible > .torn::before { opacity: 1; }
+.page-game a:active > .torn { color: #f6f0da; }
+.page-game a:active > .torn::before { background: var(--type-red); opacity: 1; }
+@media (width < 1200px) { .page-game .gp-switch a > .torn { rotate: none; } .page-game .gp-switch a > .torn::before { opacity: 0; } }   /* the chip row has no paper */
+
+/* key words in the text: the same shapes in red, always shown. The word stays level so the line reads straight; only the paper is turned.
+   The paper carries the top bar's pressed tab (owner 2026-12-24: "it sjus tpure red" at 22 px): 31 px tall at 17 and 20 px text (--torn-y; "a bit smaller" than 34, owner the same day; 36 px would touch
+   the lines above and below on 28 px lines), 0.66em of paper beside the word, turned by the shape's own tilt (torn.js paint() caps it on long words). The margins are --torn-x less 0.14em and plus 0.04em.
+   The side margins keep the neighbours off the paper; one word group never breaks over two lines.
+   gpbuild.py prints a . , : or ; that follows a key inside its span, so the mark sits on the paper (owner 2026-12-24); the sources keep it outside. */
+.page-game.page-case:not(.page-404) main.case .key {
+  position: relative; display: inline-block; isolation: isolate; margin-inline: 0.52em 0.7em; line-height: 1; white-space: nowrap;
+  color: #f1ecd8; text-decoration: none; --torn-x: 0.66em; --torn-y: calc(0.96875rem - 0.5em);
+}
+.page-game.page-case:not(.page-404) main.case .caption .key { --torn-y: calc(0.71875rem - 0.5em); }   /* 23 px on a caption's 21 px lines: the body text's 31 px would cover the lines above and below */
+.page-game.page-case:not(.page-404) main.case .key::before {
+  content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--torn-y) + 0.05em) calc(-1 * var(--torn-x)) calc(-1 * var(--torn-y) - 0.05em);
+  background: var(--type-red); rotate: var(--torn-tilt, 0deg);
+  -webkit-mask: var(--torn, none) center / 100% 100% no-repeat; mask: var(--torn, none) center / 100% 100% no-repeat;
 }
 
 /* last in the sheet so no later transition outranks it */

@@ -2,10 +2,15 @@
    Every rule sits nested in one block .page-game.page-case:not(.page-404) main.case { &[data-redlines="case-voidscape"] { ... } }, same specificity as the full selectors it replaces; the order within the sheet is the order it had in the shared sheet. Kept outside: none. */
 .page-game.page-case:not(.page-404) main.case {
   &[data-redlines="case-voidscape"] {
-    /* VoidScape per page: FIG. 01 lane fixes, FIG. 02 board, FIG. 03 damage bar, FIG. 04 boon offer */
+    /* VoidScape per page: FIG. 02 lane fixes, FIG. 05 damage bar, FIG. 04 boon offer */
     .gp-dia-hub .gp-dia-pair-r .gp-dia-lbl > b { letter-spacing: var(--gp-tr-3); }
     .gp-dia-hub .gp-dia-lbl > em { font-size: var(--gp-fs-2); }
+    > h2, > p { text-wrap: pretty; }   /* no heading, lead or paragraph ends on one stranded word */
+    :is(.gp-cap, p.caption, .gp-det span, .gp-meta dd, .gp-cv-t, .gp-dia-node > span, .gp-dia-lbl > em, .vs-hit-words > span, .vs-box > span, .vs-tag, .vs-jp-key span) { text-wrap: balance; }
+    .gp-figure { margin-top: var(--gp-4); }   /* 40 px from a section's text to the figure under it, like .gp-dia */
+    .gp-figure .gp-cap { font-size: var(--gp-fs-3); color: var(--gp-body); }   /* and the diagram caption's size and colour */
     @media (width < 420px) { [data-toy="vs-map"] .gp-stage-box { aspect-ratio: 16 / 10; } }   /* 350 x 219 at 390: the key strip is two rows of 44; the head stays one line (status slot below) */
+    .gp-cv-s:empty { display: none; }   /* no subline: the empty span would still take the flex gap */
     [data-toy="vs-console"] .gp-stage-box { width: 100%; }   /* the script sets the box height; without a width the 16:9 ratio would size the width from it and the two would chase each other */
     [data-toy="vs-console"] .gp-stage-status { min-width: 10ch; }   /* SEARCHING and READY take one slot */
     [data-toy="vs-map"] .gp-stage-status { min-width: 10ch; }   /* GENERATING and READY take one slot, so the head is one line in both states (246 + 16 + 72 = 334 of 350 at 390) */
@@ -17,120 +22,288 @@
       .gp-dia-hub .gp-dia-pair:has(> .gp-dia-lane:nth-child(2)) .gp-dia-ln { grid-row: 1 / 3; }
       .gp-dia-hub .gp-dia-pair > .gp-dia-lane:nth-child(2) .gp-dia-top > .gp-dia-n, .gp-dia-hub .gp-dia-pair > .gp-dia-lane:nth-child(2) .gp-dia-lbl { grid-row: 2; }
       .gp-dia-hub .gp-dia-pair > .gp-dia-lane:nth-child(2) .gp-dia-ln { grid-column: 3; }
-      .gp-dia-hub .gp-dia-node.gp-dia-start { margin-top: 24px; }   /* the Hub's 0 (28 px tall, 6 px above the box) gets its own band under lane 2's label, not on its 2 */
+      .gp-dia-body.gp-dia-hub:has(> .gp-dia-row > .gp-dia-start > .gp-dia-n) { padding-top: var(--gp-3); }
+      .gp-dia-hub .gp-dia-node > .gp-dia-n { top: var(--gp-2); bottom: auto; }   /* the Hub's 0 sits in its box's empty top left corner, off the 1 and 2 above it */
+      .gp-dia-hub .gp-dia-lbl:not(.gp-dia-grid) > em { margin-top: 8px; line-height: 1.4; }
+      .gp-dia-hub .gp-dia-node { display: flex; }
+      .gp-dia-hub .gp-dia-node > .vs-bg { max-width: 300px; }
     }
-    /* FIG. 02, the board: figure.gp-dia > div.gp-dia-body.vs-board > div.vs-mons (three div.vs-mon: div.vs-screen = i.vs-n count (red on all three: the figure's one category of red) cut into the top line, b.vs-head, ul.vs-mods, div.vs-pays = span.vs-pl + three div.vs-row of span, i.vs-m.vs-fNN meter, b value) + div.vs-arrow (span label, i line). Under 1000px the monitors stack, the arrow stays under them. */
-    .vs-board { display: block; position: relative; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
-    .vs-mons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gp-3); align-items: stretch; }
-    .vs-mon { display: flex; flex-direction: column; min-width: 0; }
-    .vs-screen { position: relative; order: -1; flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; padding: 0 var(--gp-2) var(--gp-2); border: 1px solid var(--gp-hair); }
-    .vs-screen > * { grid-column: 1 / -1; }
-    .vs-n { grid-column: 1; align-self: start; margin: calc(-0.5em - 0.5px) 0 0 -4px; padding: 0 2px 0 4px; background: var(--gp-plate); font: 700 var(--gp-num)/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--type-cream); }
-    .vs-n { color: var(--type-red); }
-    .vs-head { grid-column: 2; align-self: start; justify-self: start; margin-top: calc(-0.5em - 0.5px); padding: 0 var(--gp-1) 0 4px; background: var(--gp-plate); font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
-    .vs-mods { margin: var(--gp-2) 0 20px; padding: 0; list-style: none; }
-    .vs-mods li { font: 400 var(--gp-fs-3)/1.5 var(--type-mono); letter-spacing: 0; color: var(--gp-body); white-space: nowrap; }
-    .vs-pays { align-self: end; padding-top: 12px; border-top: 1px solid var(--gp-hair); }
-    .vs-pl { display: block; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
-    .vs-row { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr) 2.75rem; column-gap: 10px; align-items: center; margin-top: 12px; }
-    .vs-row > span { font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-body); white-space: nowrap; }
-    .vs-row > b { font: 500 var(--gp-fs-3)/1 var(--type-mono); text-align: right; color: var(--type-cream); }
-    .vs-m { position: relative; display: block; height: 3px; background: var(--gp-hair); }
-    .vs-m::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; background: var(--type-cream); }
-    .vs-f15::after { width: 15%; }
-    .vs-f35::after { width: 35%; }
-    .vs-f39::after { width: 39%; }
-    .vs-f40::after { width: 40%; }
-    .vs-f50::after { width: 50%; }
-    .vs-f51::after { width: 51%; }
-    .vs-f65::after { width: 65%; }
-    .vs-f70::after { width: 70%; }
-    .vs-arrow { display: flex; flex-direction: column; gap: 12px; margin-top: var(--gp-3); }
-    .vs-arrow > span { font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
-    .vs-arrow > i { position: relative; display: block; height: 1px; background: var(--type-cream); }
-    .vs-arrow > i::after { content: ""; position: absolute; right: 0; top: -5px; width: 0; height: 0; border: 0 solid transparent; border-width: 5px 0 6px 10px; border-left-color: var(--type-cream); }
-    @container (width < 1050px) {
-      .vs-mods li { white-space: normal; }
-      .vs-board { padding-inline: var(--gp-2); }
-      .vs-mons { gap: var(--gp-2); }
+    @container (width < 330px) {   /* 320 phones: the two-column lane words keep clear of the plate's edge */
+      .gp-dia-hub .gp-dia-lbl.gp-dia-grid { column-gap: 8px; }
+      .gp-dia-hub .gp-dia-lbl.gp-dia-grid > em { letter-spacing: var(--gp-tr-1); }
+    }
+    /* FIG. 02 nodes: thumbnail (tools/gp/fig/vs-*-thumb.svg), name, one line, and on the special run the depth ladder (div.vs-depth: em label + i bar, bars 8 : 10 : 12) */
+    .gp-dia-hub .gp-dia-node > b { margin-top: var(--gp-2); }
+    .vs-depth { align-self: stretch; display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--gp-1); margin-top: var(--gp-2); }
+    .vs-depth em { font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); white-space: nowrap; }
+    .vs-depth i { box-sizing: border-box; height: 8px; width: calc(100% * 8 / 12); background: var(--type-cream); }
+    .vs-depth i:nth-of-type(2) { width: calc(100% * 10 / 12); background: none; border: 1px solid var(--type-cream); }
+    .vs-depth i:nth-of-type(3) { width: 100%; background: none; border: 1px dashed var(--type-cream); }
+    /* FIG. 02 wide: 10.5rem lanes, numeral over stacked words over the arrow; both pairs split the same height in two, so lanes 1 and 3 share one arrow height, 2 and 4 the other */
+    @container (width >= 1050px) {
+      .gp-dia-hub .gp-dia-row { grid-template-columns: minmax(0, 1fr) 10.5rem minmax(0, 1fr) 10.5rem minmax(0, 1fr); }
+      .gp-dia-hub .gp-dia-node > .vs-bg { width: calc(100% + 2 * var(--gp-2) - 8px); margin: calc(4px - var(--gp-2)) calc(4px - var(--gp-2)) 0; }   /* the picture runs to 4 px inside the box */
+      .gp-dia-hub .gp-dia-node > .gp-dia-n { left: 50%; translate: -50% 0; }
+      .gp-dia-hub .gp-dia-pair { display: grid; grid-template-rows: 1fr 1fr; justify-content: stretch; gap: var(--gp-2); padding-bottom: var(--gp-4); }
+      .gp-dia-hub .gp-dia-lane { justify-content: flex-end; gap: var(--gp-1); }
+      .gp-dia-hub .gp-dia-top { margin-left: 0; text-align: center; }
+      .gp-dia-hub .gp-dia-top > .gp-dia-n { position: static; display: block; width: auto; margin: 0 0 10px; text-align: center; transform: none; }
+      .gp-dia-hub .gp-dia-lbl { text-align: center; white-space: normal; }
+      .gp-dia-hub .gp-dia-lbl > em { line-height: 1.4; margin-top: 6px; }
+      .gp-dia-hub .gp-dia-lbl.gp-dia-grid { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+      .gp-dia-hub .gp-dia-lbl.gp-dia-grid > em { margin-top: 6px; }
+      .gp-dia-hub .gp-dia-lbl.gp-dia-grid > em + b { margin-top: var(--gp-1); }
+    }
+    /* FIG. 05, how a hit is built: figure.gp-dia > div.gp-dia-body.vs-hit > div.vs-hit-row (svg.vs-hit-art, div.vs-hit-words, div.vs-hit-bars): .vs-hit-one (red square label, the +N row, the 48px bar), .vs-hit-mod (its own +N row, the gun and boons multiplied to 39, 97, 49, 19, the gun and boons brackets), .vs-hit-again (the cream .go on the gun/boon gap) and two .vs-hit-shot (the modded bar repeated thin, and a numeral). One scale: every part is units of 204 across the bar column (.vs-hit-w*, less the 3px gap); --vs-hit-gut right of it holds the numeral. Under a 900px container the bars drop below the drawing and words. */
+    .vs-hit { --vs-hit-gut: 64px; display: block; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
+    .vs-hit-row { display: grid; grid-template-columns: 120px 200px minmax(0, 1fr); column-gap: var(--gp-3); align-items: center; }
+    .vs-hit-art { grid-area: 1 / 1; width: 100%; height: auto; }
+    .vs-hit-art, .vs-art { overflow: visible; fill: none; stroke: var(--type-cream); stroke-width: 1.5; }   /* the one hairline hand: FIG. 05's and FIG. 04's drawings */
+    .vs-hit-art *, .vs-art * { vector-effect: non-scaling-stroke; }
+    .vs-hit-art .vs-hit-over { fill: var(--gp-plate); }
+    .vs-hit-art .vs-hit-md, .vs-art .fl { fill: var(--type-cream); stroke: none; }
+    .vs-art .da { stroke-dasharray: 3 3; }
+    .vs-hit-words { grid-area: 1 / 2; }
+    .vs-hit-words > b { display: block; text-wrap: balance; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
+    .vs-hit-words > span { display: block; text-wrap: balance; margin-top: var(--gp-1); font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
+    .vs-hit-lbl { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); color: var(--type-cream); }
+    .vs-hit-lbl > i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+    .vs-hit-bars { grid-area: 1 / 3; position: relative; min-width: 0; padding-right: var(--vs-hit-gut); }
+    .vs-hit-plus, .vs-hit-bar, .vs-hit-thin, .vs-hit-brs { display: flex; }
+    .vs-hit-w10, .vs-hit-w19, .vs-hit-w20, .vs-hit-w25, .vs-hit-w39, .vs-hit-w49, .vs-hit-w50, .vs-hit-w97, .vs-hit-w165 { flex: none; box-sizing: border-box; }
+    .vs-hit-w10 { width: calc((100% - 3px) * 10 / 204); }
+    .vs-hit-w19 { width: calc((100% - 3px) * 19 / 204); }
+    .vs-hit-w20 { width: calc((100% - 3px) * 20 / 204); }
+    .vs-hit-w25 { width: calc((100% - 3px) * 25 / 204); }
+    .vs-hit-w39 { width: calc((100% - 3px) * 39 / 204); }
+    .vs-hit-w49 { width: calc((100% - 3px) * 49 / 204); }
+    .vs-hit-w50 { width: calc((100% - 3px) * 50 / 204); }
+    .vs-hit-w97 { width: calc((100% - 3px) * 97 / 204); }
+    .vs-hit-w165 { width: calc((100% - 3px) * 165 / 204); }
+    .vs-hit-one > .vs-hit-art, .vs-hit-one > .vs-hit-words { align-self: end; }   /* rows 1 and 2: drawing and words sit level with their 48px bar */
+    .vs-hit-mod > .vs-hit-art, .vs-hit-mod > .vs-hit-words { align-self: start; margin-top: calc(var(--gp-fs-2) * 1.4 + 6px); }   /* below the +19 row */
+    .vs-hit-one > .vs-hit-words, .vs-hit-mod > .vs-hit-words { display: flex; flex-direction: column; justify-content: center; min-height: 48px; }
+    .vs-hit-mod { margin-top: var(--gp-2); }
+    .vs-hit-plus > b { display: flex; justify-content: center; white-space: nowrap; font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: 0; color: var(--type-cream); }
+    .vs-hit-plus > b:first-child { margin-left: calc((100% - 3px) * 20 / 204 + 3px); }
+    .vs-hit-mod .vs-hit-plus > b:first-child { margin-left: calc((100% - 3px) * 39 / 204 + 3px); }
+    .vs-hit-plus { margin-bottom: 6px; }
+    .vs-hit-bar { height: 48px; }
+    .vs-hit-thin { height: 9px; }
+    .vs-hit-thin + .vs-hit-thin { margin-top: 3px; }
+    .vs-hit-gun { background: var(--type-cream); }
+    .vs-hit-bar > .vs-hit-gun { display: flex; align-items: center; justify-content: center; white-space: nowrap; font: 700 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-1); color: var(--gp-ink-deep); }
+    .vs-hit-boon { border: 1px solid var(--type-cream); }
+    .vs-hit-gun + .vs-hit-boon { margin-left: 3px; }
+    .vs-hit-boon + .vs-hit-boon { border-left: 0; }
+    .vs-hit-brs > p { position: relative; max-width: none; margin: 12px 0 0; padding-top: 14px; text-align: center; text-wrap: balance; font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); color: var(--gp-label); }
+    .vs-hit-brs > p::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px; border: 1px solid var(--gp-hair); border-top: 0; }
+    .vs-hit-brs b { display: block; font-weight: 700; color: var(--type-cream); }
+    .vs-hit-brs > .vs-hit-brb { margin-left: 3px; }
+    .vs-hit-again { margin: var(--gp-3) 0; }
+    .vs-hit-again > .vs-hit-bars { display: flex; align-items: center; min-height: 24px; }
+    .vs-hit-again .go { flex: none; top: 0; margin: 0 0 0 calc((100% - 3px) * 39 / 204 + 1.5px - 11px); background: var(--type-cream); transform: rotate(90deg); }
+    .vs-hit-again span { margin-left: 8px; text-wrap: balance; font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); color: var(--type-cream); }
+    .vs-hit-shot { padding: var(--gp-3) 0; }
+    .vs-hit-shot + .vs-hit-shot { border-top: 1px solid var(--gp-hair); }
+    .vs-hit-shot:last-child { padding-bottom: 0; }
+    .vs-hit-n { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font: 700 2rem/1 var(--type-head); color: var(--type-cream); }
+    @container (width < 900px) {
+      .vs-hit { --vs-hit-gut: 48px; padding: var(--gp-3) var(--gp-2); }
+      .vs-hit-row { grid-template-columns: 120px minmax(0, 1fr); column-gap: var(--gp-2); }
+      .vs-hit-bars { grid-area: 2 / 1 / 3 / -1; margin-top: var(--gp-2); }
+      .vs-hit-again > .vs-hit-bars { grid-area: 1 / 1 / 2 / -1; margin-top: 0; }
+      .vs-hit-one > .vs-hit-art, .vs-hit-one > .vs-hit-words, .vs-hit-mod > .vs-hit-art, .vs-hit-mod > .vs-hit-words { align-self: center; margin-top: 0; }
+    }
+    @container (width < 520px) {   /* the last label is wider than its segment: it runs right into the free room, clear of its neighbour */
+      .vs-hit-plus > b:last-child { justify-content: flex-start; padding-left: 4px; }
+      .vs-hit-brs > p { letter-spacing: var(--gp-tr-1); }
+    }
+    @container (width < 340px) {   /* 320 phones: the words keep their room beside the drawing */
+      .vs-hit { padding-inline: 12px; }
+      .vs-hit-row { grid-template-columns: 96px minmax(0, 1fr); }
+      .vs-hit-plus > b:last-child { padding-left: 9px; }
+    }
+    /* FIG. 01, the god run: svg.vs-gr from tools/gp/vsfig.py (ak what the game asks, dm your damage, gp the hatched gap, square drops), words in percent of the viewBox, ONE RUN in the flow under the plot. Red: the crossing square. */
+    .vs-gr path.ak { stroke: var(--gp-body); stroke-width: 1.5; }
+    .vs-gr path.dm { stroke: var(--type-cream); stroke-width: 2.5; }
+    .vs-gr path.gp { stroke: var(--gp-hair); }
+    .vs-gr rect { fill: var(--type-cream); }
+    .vs-gr rect.rd { fill: var(--type-red); }
+    .vs-gr-dmg { translate: -100% -50%; }
+    .vs-gr-ask { translate: -50% 0; }
+    .vs-gr-none { translate: -50% -50%; padding: 6px 8px; background: var(--gp-plate); }
+    .vs-gr-god { translate: -50% -100%; }
+    .vs-bg-pw .vs-gr-dmg { left: 63.6%; top: 19.5%; }
+    .vs-bg-pw .vs-gr-ask { left: 83%; top: 53.8%; }
+    .vs-bg-pw .vs-gr-none { left: 83.2%; top: 26.9%; }
+    .vs-bg-pw .vs-gr-god { left: 37.3%; top: 49.4%; }
+    .vs-bg-pt .vs-gr-dmg { left: 61.1%; top: 22.9%; }
+    .vs-bg-pt .vs-gr-ask { left: 79.8%; top: 59.3%; }
+    .vs-bg-pt .vs-gr-none { left: 84%; top: 30.2%; padding: 6px 4px; }
+    .vs-bg-pt .vs-gr-god { left: 30.1%; top: 53.8%; }
+    .vs-bg-l.vs-gr-run { position: static; display: block; text-align: left; }
+    .vs-bg-pw .vs-gr-run { padding-left: 3.8%; }
+    .vs-bg-pt .vs-gr-run { padding-left: 3.4%; }
+    /* FIG. 06, what a gun can roll: svg.vs-tr from tools/gp/vsfig.py (tl open tier, td tiers between, lk locked box, gn gun), words in percent of the viewBox, a foot row on the same left percents. Red: the square before NEW SAVE. */
+    .vs-trf .vs-tr-title { margin: 0 0 var(--gp-2); max-width: none; text-align: left; text-wrap: balance; font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-2); color: var(--type-cream); }
+    .vs-trf .vs-bg-plot { container-type: inline-size; }
+    .vs-tr .tl { fill: var(--type-cream); }
+    .vs-tr .td { fill: #57513f; }
+    .vs-tr .lk { fill: none; stroke: var(--gp-body); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+    .vs-bg path.gn { fill: var(--gp-plate); stroke: var(--type-cream); }
+    .vs-trf .vs-tr-num { font: 700 min(2.25rem, calc((8.46cqw - 8px) / 1.9))/1 var(--type-head); letter-spacing: 0; translate: -50% calc(-100% - 9px); }
+    .vs-bg-pt .vs-tr-num { font-size: min(1.25rem, calc((14.86cqw - 8px) / 1.9)); }
+    .vs-bg-pw .vs-tr-n1 { left: 12.5%; top: 71.1%; }
+    .vs-bg-pw .vs-tr-n2 { left: 56.6%; top: 36.7%; }
+    .vs-bg-pw .vs-tr-n3 { left: 87.5%; top: 15.2%; }
+    .vs-bg-pw .vs-tr-lk { translate: -50% calc(-50% - 20px); }
+    .vs-bg-pw .vs-tr-lk1 { left: 12.5%; top: 43.2%; }
+    .vs-bg-pw .vs-tr-lk2 { left: 56.6%; top: 26%; }
+    .vs-bg-pw .vs-tr-tier { left: 38.5%; top: 50.5%; text-align: right; translate: calc(-100% - 6px) calc(-100% + .7em); }
+    .vs-bg-pt .vs-tr-n1 { left: 9.7%; top: 74%; }
+    .vs-bg-pt .vs-tr-n2 { left: 57.1%; top: 39%; }
+    .vs-bg-pt .vs-tr-n3 { left: 90.3%; top: 17.3%; }
+    .vs-bg-pt .vs-tr-lk1 { left: 17.1%; top: 20.7%; translate: 8px -50%; }
+    .vs-bg-pt .vs-tr-tier { left: 33.4%; top: 44.8%; translate: -50% calc(-100% - 4px); }
+    .vs-tr-foot { position: relative; height: 2.1rem; margin-top: var(--gp-1); }
+    .vs-bg-pt .vs-tr-foot { height: 5.25rem; }
+    .vs-bg-pt .vs-tr-tier, .vs-bg-pt .vs-tr-foot > span { letter-spacing: var(--gp-tr-1); }
+    .vs-tr-foot > span { top: 0; translate: -50% 0; }
+    .vs-tr-foot em { display: inline-flex; align-items: center; gap: 8px; font-style: normal; vertical-align: top; }
+    .vs-tr-foot em > i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+    .vs-bg-pt .vs-tr-foot em { gap: 4px; }
+    .vs-bg-pw .vs-tr-g1 { left: 12.5%; }
+    .vs-bg-pw .vs-tr-g2 { left: 56.6%; }
+    .vs-bg-pw .vs-tr-g3 { left: 87.5%; }
+    .vs-bg-pw .vs-tr-a { left: 34.6%; }
+    .vs-bg-pt .vs-tr-g1 { left: 9.7%; }
+    .vs-bg-pt .vs-tr-g2 { left: 57.1%; }
+    .vs-bg-pt .vs-tr-g3 { left: 90.3%; }
+    .vs-bg-pt .vs-tr-a { left: 33.4%; color: var(--gp-body); }
+    /* FIG. 08, the bench: figure.gp-dia > div.gp-dia-body.vs-bgf.vs-bnf > three div.vs-bn-part (p.vs-bn-say, div.vs-bn-plot: two svg.vs-bn from tools/gp/vsfig.py, one shown, and words in percent of the viewBox, wide values unless the container is under 900px; nt nut, sk and sf skull, md mod square). Red: the square before ENEMY. */
+    .vs-bgf.vs-bnf, .gp-dia-body.vs-map-fig { gap: 0; padding-inline: 0; }
+    .vs-bn-part { min-width: 0; padding-block: var(--gp-3) var(--gp-2); }
+    .vs-bnf .vs-bn-say, .vs-map-fig .vs-map-say, .vs-play .vs-map-say, .vs-jp .vs-map-say { max-width: none; margin: 0 0 var(--gp-2); padding-inline: var(--gp-2); text-align: center; text-wrap: balance; font: 500 var(--gp-fs-5)/1.4 var(--type-read); color: var(--gp-lead); }
+    .vs-bn-plot { position: relative; }
+    .vs-bg path.nt { fill: var(--type-cream); fill-rule: evenodd; stroke: none; }
+    .vs-bg path.sk { fill: var(--gp-plate); stroke: var(--type-cream); }
+    .vs-bg path.sf { fill: var(--type-cream); stroke: none; }
+    .vs-bg rect.md { fill: var(--type-cream); }
+    .vs-bnf .vs-bn-t { display: none; }
+    .vs-bnf .vs-bn-n { translate: -50% 0; font: 700 1.5rem/1 var(--type-head); letter-spacing: 0; margin-top: 2px; }
+    .vs-bnf .vs-bn-k { display: flex; align-items: center; gap: 8px; translate: -50% 0; }
+    .vs-bn-k > i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+    .vs-bnf .vs-bn-gun { left: 4.4%; top: 19.3%; }
+    .vs-bn-p1 .vs-bn-e1 { left: 18.6%; }
+    .vs-bn-p1 .vs-bn-e2 { left: 43.8%; }
+    .vs-bn-p1 .vs-bn-e3 { left: 76.6%; }
+    .vs-bn-p1 .vs-bn-n { top: 76.3%; }
+    .vs-bn-p1 .vs-bn-k { top: 88.9%; }
+    .vs-bn-p2 .vs-bn-n { top: 76.3%; }
+    .vs-bn-c1 { left: 6.2%; }
+    .vs-bn-c2 { left: 14.4%; }
+    .vs-bn-c3 { left: 26.2%; }
+    .vs-bn-c4 { left: 41.9%; }
+    .vs-bn-c5 { left: 61.2%; }
+    .vs-bn-c6 { left: 84.4%; }
+    .vs-bn-d { left: 50%; top: 76.3%; }
+    .vs-bnf .vs-bn-m { left: 50%; top: 95.7%; translate: -50% 0; white-space: nowrap; color: var(--gp-lead); }
+    @container (width >= 900px) {
+      .vs-bgf.vs-bnf { display: grid; grid-template-columns: minmax(0, 290fr) minmax(0, 480fr) minmax(0, 270fr); grid-template-rows: auto auto; }
+      .vs-bn-part, .vs-map-part { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+      .vs-bn-p2, .vs-bn-p3, .vs-map-part + .vs-map-part { box-shadow: -1px 0 0 var(--gp-hair); }
     }
     @container (width < 900px) {
-      .vs-board { padding: var(--gp-3); }
-      .vs-mons { grid-template-columns: minmax(0, 1fr); gap: var(--gp-2); }
-      .vs-mods li { white-space: normal; }
-      .vs-n { font-size: var(--gp-num-sm); }
+      .vs-bn-p2, .vs-bn-p3, .vs-map-part + .vs-map-part { box-shadow: 0 -1px 0 var(--gp-hair); }
+      .vs-bnf .vs-bn-say { padding-inline: 12px; }
+      .vs-bn-plot { max-width: 420px; margin-inline: auto; }
+      .vs-bnf .vs-bn-w { display: none; }
+      .vs-bnf .vs-bn-t { display: block; }
+      .vs-bnf .vs-bn-n { font-size: 1.25rem; }
+      .vs-bnf .vs-bn-k { gap: 4px; }
+      .vs-bnf .vs-bn-gun { left: 3.7%; top: 17.7%; letter-spacing: var(--gp-tr-1); }
+      .vs-bn-p1 .vs-bn-e1 { left: 14.9%; }
+      .vs-bn-p1 .vs-bn-e2 { left: 40%; }
+      .vs-bn-p1 .vs-bn-e3 { left: 78%; }
+      .vs-bn-p1 .vs-bn-n { top: 70%; }
+      .vs-bn-p1 .vs-bn-k { top: 88.5%; }
+      .vs-bn-p2 .vs-bn-n { top: 76.1%; }
+      .vs-bn-c1 { left: 5.7%; }
+      .vs-bn-c2 { left: 13.4%; }
+      .vs-bn-c3 { left: 25.1%; }
+      .vs-bn-c4 { left: 40.9%; }
+      .vs-bn-c5 { left: 60.6%; }
+      .vs-bn-c6 { left: 84.3%; }
+      .vs-bn-d { top: 79.7%; }
+      .vs-bnf .vs-bn-m { top: 98%; letter-spacing: var(--gp-tr-1); }
+      .vs-bn-p2 { padding-bottom: var(--gp-3); }
     }
-    /* FIG. 03, the damage bar: figure.gp-dia > div.gp-dia-body.vs-dmg, eight grid items: div.vs-hg and div.vs-hb (head b + span), div.vs-cap (the item level label), i.vs-tick (3px, red: the figure's one red, where reading starts), div.vs-barg (b.vs-seg BASE, ITS MODS), div.vs-barb (b.vs-blk x4, the last .vs-blk-open, then a cream i.go), p.vs-brg and p.vs-brb (the brackets). From 900px two columns, gun 45% / boons 55%, the tick on the column line; the label sits on its own row above the bar (beside the GUN head it never fits, even at 1920). Under 900px the gun part and the boon part stack, the tick on the bar's right end. */
-    .vs-dmg { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); column-gap: var(--gp-4); align-items: start; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
-    .vs-hg > b, .vs-hb > b { display: block; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
-    .vs-hg > span, .vs-hb > span { display: block; margin-top: var(--gp-1); font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
-    .vs-cap { justify-self: end; margin-top: var(--gp-2); padding-right: 14px; text-align: right; }
-    .vs-cap > b { display: block; font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
-    .vs-cap > em { display: block; margin-top: 6px; font: 400 var(--gp-fs-2)/1.3 var(--type-mono); font-style: normal; letter-spacing: var(--gp-tr-1); color: var(--gp-label); }
-    .vs-cap > em + em { margin-top: 2px; }
-    .vs-tick { align-self: stretch; width: 3px; margin-bottom: -10px; background: var(--type-red); }
-    .vs-barg, .vs-barb { box-sizing: border-box; display: flex; height: 56px; margin-top: 20px; }
-    .vs-barg { gap: 4px; }
-    .vs-barb { gap: 6px; }
-    .vs-seg, .vs-blk { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; white-space: nowrap; }
-    .vs-seg { border: 1px solid var(--type-cream); color: var(--type-cream); }
-    .vs-seg-base { flex: 1 1 0; }
-    .vs-seg-mods { flex: 2 1 0; }
-    .vs-blk { flex: 1 1 0; gap: 0.6em; border: 1px solid var(--gp-hair); color: var(--gp-body); }
-    .vs-blk-open { border-style: dashed; border-right: 0; -webkit-mask-image: linear-gradient(90deg, #000 10%, transparent); mask-image: linear-gradient(90deg, #000 10%, transparent); }
-    .vs-barb > .go { flex: none; align-self: center; margin: 0 0 0 4px; top: 0; background: var(--type-cream); }
-    .vs-brg, .vs-brb { position: relative; margin: 12px 0 0; padding-top: 14px; text-align: center; font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); color: var(--gp-label); }
-    .vs-brg::before, .vs-brb::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 7px; border: 1px solid var(--gp-hair); border-top: 0; }
-    .vs-brb { margin-right: 32px; }
-    .vs-brb > span { display: block; text-wrap: balance; }
-    @media (width >= 900px) {
-      .vs-hg { grid-area: 1 / 1; padding-right: var(--gp-2); }
-      .vs-hb { grid-area: 1 / 2; padding-left: var(--gp-2); }
-      .vs-cap { grid-area: 2 / 1; }
-      .vs-tick { grid-area: 2 / 2 / 4 / 3; justify-self: start; margin-left: -36px; }
-      .vs-barg { grid-area: 3 / 1; }
-      .vs-barb { grid-area: 2 / 2 / 4 / 3; align-self: end; }
-      .vs-brg { grid-area: 4 / 1; }
-      .vs-brb { grid-area: 4 / 2; }
+    /* FIG. 09, the map's three rules: figure.gp-dia > div.gp-dia-body.vs-map-fig > three div.vs-map-part (p.vs-map-say, div.vs-map-plot: one svg.vs-map-svg from tools/gp/vsfig.py and words in percent of the viewBox); dl lit doorway. Red: the square before START. */
+    .gp-dia-body.vs-map-fig { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: var(--gp-3); }
+    .vs-map-part { min-width: 0; padding: 0 var(--gp-2); }
+    .vs-map-plot { position: relative; }
+    .vs-map-fig .vs-map-say { padding-inline: 0; font-weight: 400; }
+    .vs-map-svg path.dl { fill: var(--type-cream); fill-opacity: .45; stroke: var(--type-cream); stroke-width: 2.5; }
+    .vs-map-start { display: flex; align-items: center; gap: 6px; left: 4.1%; top: 85.8%; translate: 0 5px; }
+    .vs-map-start > i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+    .vs-map-boss { left: 89.7%; top: 19.2%; translate: -50% calc(-100% - 5px); }
+    @container (width < 900px) {
+      .gp-dia-body.vs-map-fig { grid-auto-flow: row; grid-template-columns: minmax(0, 30rem); justify-content: center; padding: var(--gp-2); }
+      .vs-map-part { padding: var(--gp-3) 0; }
+      .vs-map-part:first-child { padding-top: 0; }
+      .vs-map-part:last-child { padding-bottom: 0; }
     }
-    @media (width < 900px) {
-      .vs-dmg { grid-template-columns: minmax(0, 1fr); padding: var(--gp-3) var(--gp-2); }
-      .vs-hg { grid-area: 1 / 1; }
-      .vs-cap { grid-area: 2 / 1; }
-      .vs-tick { grid-area: 2 / 1 / 4 / 2; justify-self: end; margin-right: -7px; }
-      .vs-barg { grid-area: 3 / 1; }
-      .vs-brg { grid-area: 4 / 1; }
-      .vs-hb { grid-area: 5 / 1; margin-top: var(--gp-4); }
-      .vs-barb { grid-area: 6 / 1; }
-      .vs-brb { grid-area: 7 / 1; }
-    }
-    @media (width < 600px) {
-      .vs-blk > span { display: none; }
-    }
-    /* FIG. 04, the offer card: figure.gp-dia > div.gp-dia-body.vs-offer > div.vs-card (i.vs-cl label led by a red 9px square, the figure's one red; two b trade lines, span) + three div.vs-opt, each div.vs-lane (aria-hidden: div.vs-lbl b + em, div.vs-run = i.vs-ln hairline + a cream i.go) and div.vs-box (b, span, em.vs-tag; .vs-box-new is dashed). From 1200px three columns: the card fills the three rows (so every lane leaves its right edge), the lane column, the outcome column (vs-opt is display: contents). Under 1200px the card is on top and a hairline trunk runs down its left, each opt a grid: trunk/stub column and the label row over its box. */
+    /* FIG. 04, the offer card: figure.gp-dia > div.gp-dia-body.vs-offer > div.vs-card (i.vs-cl label led by a red 9px square, the figure's one red; two b trade lines) + three div.vs-opt, each div.vs-lane (aria-hidden: div.vs-lbl b + em, div.vs-run = i.vs-ln hairline + a cream i.go) and div.vs-box (svg.vs-art.vs-box-art, b, span on the first, em.vs-tag; .vs-box-new is dashed) + div.vs-play, the band under them (i.vs-cl label without the square, three div.vs-map-part: p.vs-map-say over one svg.vs-art of 240 x 120, floor at 104; three columns from a 900px container, stacked under it; under 600px each box drawing sits beside its title only). From 1200px three columns: the card fills the three rows (so every lane leaves its right edge), the lane column, the outcome column (vs-opt is display: contents). Under 1200px the card is on top and a hairline trunk runs down its left, each opt a grid: trunk/stub column and the label row over its box. */
     .vs-offer { display: block; padding: var(--gp-3) var(--gp-2); }
     .vs-card { display: flex; flex-direction: column; align-items: flex-start; padding: var(--gp-3) var(--gp-2); border: 1px solid var(--type-cream); }
     .vs-cl { display: block; margin-bottom: var(--gp-2); font: 500 var(--gp-fs-2)/1 var(--type-mono); font-style: normal; letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
     .vs-card > b { display: block; font-family: var(--type-head); font-weight: 700; font-size: 2rem; line-height: 1.05; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--gp-body); }
     .vs-card > b.vs-gain { color: var(--type-cream); }
-    .vs-card > span { margin-top: var(--gp-2); font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
     .vs-opt { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); margin-left: var(--gp-3); }
     .vs-opt::before { content: ""; grid-area: 1 / 1; border-left: 1px solid var(--type-cream); }
     .vs-lane { display: contents; }
-    .vs-lbl { grid-area: 1 / 2; padding: var(--gp-3) 0 var(--gp-1); font: 500 var(--gp-fs-3)/1 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body); }
+    .vs-lbl { grid-area: 1 / 2; padding: var(--gp-3) 0 var(--gp-1); font: 500 var(--gp-fs-3)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-body); }
     .vs-lbl > b { font-weight: inherit; color: var(--type-cream); }
     .vs-lbl > em { margin-left: 12px; font-style: normal; font-size: var(--gp-fs-2); letter-spacing: var(--gp-tr-2); color: var(--gp-label); }
     .vs-run { position: relative; grid-area: 2 / 1; display: flex; align-items: center; }
     .vs-run::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--type-cream); }
-    .vs-opt:last-child .vs-run::before { bottom: 50%; }
+    .vs-opt:has(+ .vs-play) .vs-run::before { bottom: 50%; }
     .vs-ln { flex: 1 1 0; display: block; height: 1px; background: var(--type-cream); }
     .vs-run > .go { flex: none; margin: 0; top: 0; background: var(--type-cream); }
     .vs-cl::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; background: var(--type-red); }
-    .vs-box { grid-area: 2 / 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--gp-2); padding: var(--gp-2); border: 1px solid var(--gp-hair); }
+    .vs-box { grid-area: 2 / 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: var(--gp-2); padding: var(--gp-2); border: 1px solid var(--gp-hair); }
+    .vs-box-art { grid-column: 1; grid-row: 1 / span 3; width: 96px; height: 56px; }
     .vs-box-new { border-style: dashed; border-color: var(--type-cream); }
-    .vs-box > b { grid-column: 1; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
-    .vs-box > span { grid-column: 1; margin-top: var(--gp-1); font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
-    .vs-tag { grid-column: 1; margin-top: var(--gp-1); font: 500 var(--gp-fs-2)/1 var(--type-mono); font-style: normal; letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    .vs-box > b { grid-column: 2; font-family: var(--type-head); font-weight: 700; font-size: 1.5rem; line-height: 1; letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); }
+    .vs-box > span { grid-column: 2; margin-top: var(--gp-1); font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
+    .vs-tag { grid-column: 2; margin-top: var(--gp-1); font: 500 var(--gp-fs-2)/1 var(--type-mono); font-style: normal; letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    @container (width >= 600px) {   /* a box with no line under its title: title and tag centre as one group against the drawing */
+      .vs-box:not(:has(> span)) { grid-template-rows: 1fr auto auto 1fr; }
+      .vs-box:not(:has(> span)) > .vs-box-art { grid-row: 1 / -1; }
+      .vs-box:not(:has(> span)) > b { grid-row: 2; }
+      .vs-box:not(:has(> span)) > .vs-tag { grid-row: 3; }
+    }
+    .vs-play { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--gp-4); padding-top: var(--gp-3); border-top: 1px solid var(--gp-hair); }
+    .vs-play > .vs-cl { grid-column: 1 / -1; margin-bottom: var(--gp-3); text-align: center; }
+    .vs-play > .vs-cl::before { display: none; }
+    .vs-play .vs-map-say, .vs-jp .vs-map-say { padding-inline: 0; font-weight: 400; }
+    .vs-play .vs-art { display: block; width: 100%; max-width: 22rem; height: auto; margin-inline: auto; }
+    @container (width < 900px) {
+      .vs-play { grid-template-columns: minmax(0, 30rem); justify-content: center; }
+      .vs-play > .vs-map-part { padding: var(--gp-2) 0; }
+    }
+    @container (width < 600px) {
+      .vs-box { column-gap: var(--gp-1); }
+      .vs-box-art { grid-row: 1; width: 72px; height: 42px; }
+      .vs-box > span, .vs-tag { grid-column: 1 / -1; }
+    }
+    @container (width < 300px) {   /* 320 phones: DISCARDED stays on one line beside its drawing, all three boxes alike */
+      .vs-box-art { width: 56px; height: 33px; }
+      .vs-box > b { font-size: 1.25rem; }
+      .vs-lbl > b, .vs-lbl > em { display: block; }   /* every note on its own line, so none wraps inside its label */
+      .vs-lbl > em { margin: 6px 0 0; }
+    }
     @media (width >= 1200px) {
       .vs-offer { display: grid; grid-auto-flow: row; grid-template-columns: 18rem 14.5rem minmax(0, 1fr); grid-template-rows: none; gap: var(--gp-3) 0; align-items: stretch; padding: var(--gp-4) var(--gp-3) var(--gp-3); }
       .vs-card { grid-area: 1 / 1 / 4 / 2; align-self: stretch; justify-content: center; }
@@ -143,7 +316,212 @@
       .vs-run { grid-area: 2 / 1; }
       .vs-run::before { display: none; }
       .vs-box { grid-area: auto; grid-column: 3; }
-      .vs-tag { grid-column: 2; grid-row: 1 / span 2; margin: 0; align-self: center; justify-self: end; white-space: nowrap; }
+      .vs-box { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .vs-tag { grid-column: 3; grid-row: 1 / span 2; margin: 0; align-self: center; justify-self: end; white-space: nowrap; }
+      .vs-box:not(:has(> span)) > .vs-tag { grid-row: 2; }
+      .vs-play { grid-column: 1 / -1; margin-top: var(--gp-2); }
+    }
+
+    /* FIG. 07, the bridge: figure.gp-dia > div.gp-dia-body.vs-bgf > two div.vs-bg-plot (wide 1040 x 680, phone 350 x 912; each a generated svg.vs-bg from tools/gp/vsfig.py and span.vs-bg-l words) + div.vs-bg-key. Word positions are the percents vsfig.py prints. SVG classes: f floor, w wall, wn near wall (see-through), c ceiling (outline), m missing floor, en / el enemy and elite, bk boss brackets, ld / hd / dot leaders. Red: the two depth numbers' squares. */
+    .vs-bgf { display: block; position: relative; padding: var(--gp-2); }
+    .vs-bg-plot { position: relative; }
+    .vs-bg-pt { display: none; }
+    .vs-bg { display: block; width: 100%; height: auto; overflow: visible; }
+    .vs-bg path { stroke: var(--gp-body); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; fill: none; }
+    .vs-bg path.f { fill: #57513f; stroke: var(--type-cream); }
+    .vs-bg path.w { fill: #24221c; stroke: var(--gp-label); }
+    .vs-bg path.wn { fill: #24221c; fill-opacity: .55; stroke: var(--gp-label); }
+    .vs-bg path.c { stroke: var(--gp-hair); }
+    .vs-bg path.m { stroke: var(--gp-body); stroke-dasharray: 3 2; }
+    .vs-bg path.en { fill: #151412; stroke: var(--type-cream); }
+    .vs-bg path.el { fill: var(--type-cream); stroke: var(--type-cream); }
+    .vs-bg path.bk, .vs-bg path.ld { stroke: var(--type-cream); }
+    .vs-bg path.hd, .vs-bg circle { fill: var(--type-cream); stroke: none; }
+    .vs-bg-l, .vs-bg-key { font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--type-cream); }
+    .vs-bg-l { position: absolute; white-space: nowrap; text-align: center; }
+    .vs-bg-d1, .vs-bg-d5 { display: flex; align-items: center; gap: var(--gp-1); }
+    .vs-bg-n { display: flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; background: var(--type-red); font: 700 var(--gp-fs-6)/1 var(--type-head); font-style: normal; letter-spacing: 0; color: var(--gp-lead); }   /* a number on a scene is a red square, as Conclusus FIG. 01 */
+    .vs-bg-key { display: flex; justify-content: center; gap: var(--gp-3); margin-top: var(--gp-3); }
+    .vs-bg-key > span { display: flex; align-items: center; gap: var(--gp-1); }
+    .vs-bg-key i { box-sizing: border-box; width: 8px; height: 8px; border: 1px solid var(--type-cream); }
+    .vs-bg-key i.vs-bg-k-el { background: var(--type-cream); }
+    .vs-bg-key i.vs-bg-k-m { width: 14px; height: 10px; border: 1px dashed var(--gp-body); }
+    .vs-bg-pw .vs-bg-n + span { margin-left: var(--gp-2); }
+    .vs-bg-pw .vs-bg-d1 { left: 1.5%; top: 2.9%; translate: 0 0; }
+    .vs-bg-pw .vs-bg-d5 { left: 1.5%; top: 66%; translate: 0 0; }
+    .vs-bg-pw .vs-bg-boss1 { left: 32.5%; top: 26%; translate: 0 0; }
+    .vs-bg-pw .vs-bg-boss5 { left: 89.6%; top: 30.9%; translate: -50% 0; }
+    .vs-bg-pw .vs-bg-hub1 { left: 2.9%; top: 59.4%; translate: -50% -50%; }
+    .vs-bg-pw .vs-bg-hub5 { left: 3.3%; top: 98.2%; translate: -50% -50%; }
+    .vs-bg-pw .vs-bg-goal1 { left: 38.5%; top: 9.1%; translate: -50% calc(-100% - 3px); }
+    .vs-bg-pw .vs-bg-goal5 { left: 95.7%; top: 9.1%; translate: -70% calc(-100% - 3px); }
+    .vs-bg-pw .vs-bg-big { left: 78.4%; top: 65.9%; translate: -50% -50%; }
+    .vs-bg-pw .vs-bg-floor { left: 66.8%; top: 96.3%; translate: calc(-100% - 5px) -50%; }
+    .vs-bg-pw .vs-bg-wall { left: 63.5%; top: 82.4%; translate: calc(-100% - 5px) -50%; }
+    .vs-bg-pw .vs-bg-ceiling { left: 72.1%; top: 72.1%; translate: -50% calc(-100% - 4px); }
+    .vs-bg-pw .vs-bg-missing { left: 86.5%; top: 95.6%; translate: -50% 4px; }
+    /* FIG. 03, the hub: the bridge figure's shell and strokes, svg.vs-hf from vsfig.py. Wide: each name and line at its leader's start. Under 900 px: letters on the room, the names listed below. Red: the YOU square. */
+    .vs-bg path.vs-hfd { stroke: #151412; stroke-width: 2; }
+    .vs-bg path.vs-hfo { fill: #000; stroke: var(--type-cream); }
+    .vs-bg path.vs-hfa { stroke: var(--type-cream); stroke-width: 2.5; }
+    .vs-hf-l b, .vs-hf-list b { display: block; font-weight: 500; color: var(--type-cream); }
+    .vs-hf-l > span, .vs-hf-list span { display: block; font: 400 var(--gp-fs-4)/1.45 var(--type-read); letter-spacing: 0; text-transform: none; color: var(--gp-body); }
+    .vs-hf-l.vs-hf-missions { left: 24%; top: 73.4%; translate: -50% 4px; }
+    .vs-hf-l.vs-hf-bench { left: 64.8%; top: 20.3%; translate: -50% calc(-100% - 4px); }
+    .vs-hf-l.vs-hf-skills { left: 43.1%; top: 92.4%; translate: -50% 4px; }
+    .vs-hf-l.vs-hf-special { left: 76.6%; top: 35.3%; translate: -50% calc(-100% - 4px); }
+    .vs-hf-l.vs-hf-music { left: 81.7%; top: 89.5%; translate: -50% 4px; }
+    .vs-hf-at { translate: -50% -50%; }
+    .vs-hf-at, .vs-hf-list i { display: grid; place-items: center; width: 16px; height: 16px; background: var(--type-cream); color: var(--gp-ink-deep); font: 700 12px/1 var(--type-mono); letter-spacing: 0; }   /* chips: a letter reads over any line */
+    .vs-hf-at.vs-hf-missions { left: 23.7%; top: 52%; }
+    .vs-hf-at.vs-hf-bench { left: 42.3%; top: 34.8%; }
+    .vs-hf-at.vs-hf-skills { left: 50.9%; top: 76.4%; }
+    .vs-hf-at.vs-hf-special { left: 90%; top: 42.8%; }
+    .vs-hf-at.vs-hf-music { left: 90.6%; top: 76.4%; }
+    .vs-hf-you { display: flex; align-items: center; gap: 6px; translate: -4.5px -50%; }
+    .vs-hf-you::before { content: ""; width: 9px; height: 9px; background: var(--type-red); }
+    .vs-bg-pw .vs-hf-you { left: 57.3%; top: 63.8%; }
+    .vs-bg-pt .vs-hf-you { left: 54%; top: 58%; flex-direction: row-reverse; translate: calc(-100% + 4.5px) -50%; }   /* a little up and left, its word on the left: clear of the skill tree and the arrow */
+    .vs-hf-list { display: none; margin: var(--gp-3) 0 0; padding: 0; list-style: none; font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--type-cream); }
+    .vs-hf-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr); margin: var(--gp-2) 0 0; }
+    .vs-hf-list i { grid-row: 1 / span 2; }
+    .vs-hf-list b { font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-2); }
+    @container (width < 900px) {
+      .vs-hf-list { display: block; max-width: 30rem; margin-inline: auto; }
+      .vs-bg-pw { display: none; }
+      .vs-bg-pt { display: block; max-width: 30rem; margin: 0 auto; }
+      .vs-bg-d1, .vs-bg-d5 { flex-direction: column; align-items: flex-start; gap: 4px; }
+    }
+    .vs-bg-pt .vs-bg-d1 { left: 25.1%; top: 44.4%; translate: 0 0; }
+    .vs-bg-pt .vs-bg-d5 { left: 3%; top: 75%; translate: 0 0; }
+    @container (width < 340px) { .vs-bg-pt .vs-bg-d5 { left: 1%; top: 70.5%; } }
+    .vs-bg-pt .vs-bg-boss1 { left: 15%; top: 38.2%; translate: 0 0; }
+    .vs-bg-pt .vs-bg-boss5 { left: 77.7%; top: 33.6%; translate: -100% 0; }
+    .vs-bg-pt .vs-bg-hub1 { left: 8.6%; top: 68.2%; translate: -50% -50%; }
+    .vs-bg-pt .vs-bg-hub5 { left: 14.3%; top: 98.7%; translate: -50% -50%; }
+    .vs-bg-pt .vs-bg-goal1 { left: 25.7%; top: 29.6%; translate: -50% calc(-100% - 3px); }
+    .vs-bg-pt .vs-bg-goal5 { left: 92%; top: 28.5%; translate: -80% calc(-100% - 3px); }
+    .vs-bg-pt .vs-bg-big { left: 50%; top: 1.3%; translate: -50% -50%; }
+    .vs-bg-pt .vs-bg-floor { left: 28.6%; top: 16.4%; translate: calc(-100% - 5px) -50%; }
+    .vs-bg-pt .vs-bg-wall { left: 27.4%; top: 11%; translate: calc(-100% - 5px) -50%; }
+    .vs-bg-pt .vs-bg-ceiling { left: 33.7%; top: 5.5%; translate: calc(-100% - 5px) -50%; }
+    .vs-bg-pt .vs-bg-missing { left: 64.3%; top: 17%; translate: -50% 4px; }
+    /* FIG. 10, one jump on a time line: figure.gp-dia > div.gp-dia-body.vs-jp > div.vs-jp-plot (svg.vs-jp-wide and svg.vs-jp-tall, one shown; i.vs-jp-n numerals and span.vs-jp-tag placed in percent of the viewBox: wide 944 x 320, tall 320 x 412), div.vs-jp-axis (the tall layout has one per row: .vs-jp-axis2, inside the plot, is the jump row's), div.vs-jp-key (four blocks). Red: the three numerals. From 900px the wide drawing with the key in a row, each block starting at its mark; under it the tall drawing with the key as a list, beside the plot from 600px. */
+    .vs-jp { display: block; padding: var(--gp-3) var(--gp-3) var(--gp-3); }
+    .vs-jp-plot { position: relative; }
+    .vs-jp-plot > svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .vs-jp-plot > .vs-jp-tall, .vs-jp-plot > .vs-jp-axis2 { display: none; }
+    .vs-jp-plot path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .vs-jp-band { fill: rgba(228, 221, 198, 0.08); }
+    .vs-jp-plot .vs-jp-side { stroke: var(--gp-hair); stroke-width: 1; }
+    .vs-jp-plot .vs-jp-gnd { stroke: var(--gp-label); stroke-width: 1; }
+    .vs-jp-plot .vs-jp-drop { stroke: var(--gp-hair); stroke-width: 1; stroke-dasharray: 4 4; }
+    .vs-jp-plot .vs-jp-path, .vs-jp-plot .vs-jp-mark { stroke: var(--type-cream); }
+    .vs-jp-plot .vs-jp-fall { stroke-width: 4.5; }
+    .vs-jp-ring { fill: var(--gp-plate); stroke: var(--type-cream); stroke-width: 1.5; }
+    .vs-jp-ring > circle { vector-effect: non-scaling-stroke; }
+    .vs-jp-you { fill: var(--type-cream); }
+    .vs-jp-n, .vs-jp-tag { position: absolute; white-space: nowrap; }
+    .vs-jp-n { font: 700 var(--gp-num)/1 var(--type-head); font-style: normal; color: var(--type-red); transform: translateY(calc(-100% - 4px)); }
+    .vs-jp-n1 { left: 12.18%; top: 20%; }
+    .vs-jp-n2 { left: 51.65%; top: 20%; }
+    .vs-jp-n3 { left: 80.4%; top: 20%; }
+    .vs-jp-tag { font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-2); text-transform: uppercase; color: var(--gp-label); }
+    .vs-jp-t1 { right: calc(78.07% + 6px); top: 66%; }   /* under its ring, ending 6px inside the late band's right line (21.93%) at every width */
+    .vs-jp-t2 { right: 48.9%; top: 44.4%; transform: translateY(-50%); }
+
+    .vs-jp-axis { display: flex; align-items: center; margin-top: var(--gp-1); font: 500 var(--gp-fs-2)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--gp-label); }
+    .vs-jp-line { flex: 1 1 0; height: 1px; margin-left: var(--gp-2); background: var(--gp-hair); }
+    .vs-jp-axis > .go { flex: none; margin: 0; top: 0; background: var(--type-cream); }
+
+    .vs-jp-key { display: grid; grid-template-columns: 12.18% 22.88% 16.59% 28.75% minmax(0, 1fr); align-items: start; margin-top: var(--gp-3); }
+    .vs-jp-key > div { position: relative; min-width: 0; padding: 14px var(--gp-2) 0 0; }
+    .vs-jp-key > .vs-jp-k1 { grid-column: 2; }
+    .vs-jp-key > div::before { content: ""; position: absolute; left: 0; top: 0; height: 7px; box-sizing: border-box; border: 1px solid var(--gp-hair); border-bottom: 0; }
+    .vs-jp-k1::before { width: 42.6%; }
+    .vs-jp-k2::before { width: 16px; }
+    .vs-jp-k3::before { width: 33.9%; }
+    .vs-jp-k4::before { width: 74.5%; }
+    .vs-jp-key b { display: block; font: 500 var(--gp-fs-3)/1.4 var(--type-mono); letter-spacing: var(--gp-tr-3); text-transform: uppercase; color: var(--type-cream); }
+    .vs-jp-key span { display: block; margin-top: var(--gp-1); font: 400 var(--gp-fs-4)/1.45 var(--type-read); color: var(--gp-body); }
+
+    .vs-jp-shot { margin-top: var(--gp-3); padding-top: var(--gp-3); border-top: 1px solid var(--gp-hair); }   /* the bounce band: ten bounces, two drawings */
+    .vs-jp-shot > svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .vs-jp-shot > .vs-jp-shot-tall { display: none; }
+    .vs-jp-shot path { fill: none; stroke: var(--type-cream); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .vs-jp-shot .vs-jp-wall { stroke: var(--gp-label); stroke-width: 1; }
+    .vs-jp-shot .vs-jp-hatch { stroke: var(--gp-hair); stroke-width: 5; stroke-dasharray: 1 9; }
+    .vs-jp-shot .vs-jp-fist { fill: var(--gp-plate); }
+
+    @container (width < 900px) {
+      .vs-jp-shot > .vs-jp-shot-wide { display: none; }
+      .vs-jp-shot > .vs-jp-shot-tall { display: block; width: min(100%, 30rem); margin-inline: auto; }
+      .vs-jp { padding: var(--gp-4) var(--gp-2) var(--gp-3); }
+      .vs-jp-plot, .vs-jp-axis { width: min(100%, 20rem); }
+      .vs-jp-plot > .vs-jp-wide { display: none; }
+      .vs-jp-plot > .vs-jp-tall { display: block; }
+      .vs-jp-plot > .vs-jp-axis2 { display: flex; position: absolute; left: 0; top: 61.17%; }   /* 252 of 412: under the jump row's ground */
+      .vs-jp-n { font-size: var(--gp-num-sm); }
+      .vs-jp-n1 { left: 14.375%; top: 9.71%; }
+      .vs-jp-n2 { left: 72.6%; top: 9.71%; }
+      .vs-jp-n3 { left: 21.56%; top: 84.47%; }
+      .vs-jp-tag { letter-spacing: var(--gp-tr-1); }   /* at 320 the wider tracking leaves no 4px on both sides of the first PRESS */
+      .vs-jp-t1 { left: calc(28.75% + 4.6px); right: auto; top: 44.56%; }   /* right of the late band */
+      .vs-jp-t2 { right: 28.75%; top: 29.62%; }
+      .vs-jp-key { display: flex; flex-direction: column; gap: var(--gp-3); margin-top: var(--gp-4); }
+      .vs-jp-key > div { padding: 0 0 0 var(--gp-4); }
+      /* the three bands as they sit in the tall drawing (top left, top right, bottom left), the entry's own one cream */
+      .vs-jp-key > div::before { top: 2px; width: 14px; height: 14px; border: 0; background: linear-gradient(var(--vs-jp-a, var(--gp-hair)) 0 0) 0 0 / 6px 6px no-repeat, linear-gradient(var(--vs-jp-b, var(--gp-hair)) 0 0) 100% 0 / 6px 6px no-repeat, linear-gradient(var(--vs-jp-c, var(--gp-hair)) 0 0) 0 100% / 6px 6px no-repeat; }
+      .vs-jp-k1 { --vs-jp-a: var(--type-cream); }
+      .vs-jp-k3 { --vs-jp-b: var(--type-cream); }
+      .vs-jp-k4 { --vs-jp-c: var(--type-cream); }
+      .vs-jp-key > .vs-jp-k2::before { top: 7px; width: 12px; height: 4.5px; background: var(--type-cream); }
+      @media (width >= 600px) {
+        .vs-jp { display: grid; grid-template-columns: 20rem minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 0 var(--gp-3); align-items: start; }
+        .vs-jp-plot { grid-area: 1 / 1; }
+        .vs-jp-axis { grid-area: 2 / 1; }
+        .vs-jp-key { grid-area: 1 / 2 / 3 / 3; margin-top: 0; }
+        .vs-jp-shot { grid-area: 3 / 1 / 4 / 3; }
+      }
+    }
+    /* VoidScape FIG. 11 and 12: notes as cards, one column a card (two or three); red = the card numerals */
+    .vs-notes { min-height: 0; padding: var(--gp-4) var(--gp-2); }
+    .vs-notes > ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: none; margin: 0; padding: 0; list-style: none; counter-reset: vs-notes; }
+    .vs-notes > ol > li { max-width: none; margin: 0; padding: 0 var(--gp-2); counter-increment: vs-notes; }
+    .vs-notes > ol > li:first-child { padding-left: 0; }
+    .vs-notes > ol > li:last-child { padding-right: 0; }
+    .vs-notes > ol > li + li { border-left: 1px solid var(--gp-hair); }
+    .vs-notes b { display: flex; align-items: baseline; gap: var(--gp-1); font: 700 1.125rem/1.75rem var(--type-head); letter-spacing: var(--gp-tr-1); text-transform: uppercase; color: var(--type-cream); text-wrap: balance; }
+    .vs-notes b::before { content: counter(vs-notes); font: 700 var(--gp-num-sm)/1 var(--type-head); color: var(--type-red); }
+    .vs-notes dl { margin: 0; }
+    .vs-notes dl > div { margin-top: var(--gp-2); }
+    .vs-notes dt { font: 500 var(--gp-fs-2)/1 var(--type-mono); letter-spacing: var(--gp-tr-4); text-transform: uppercase; color: var(--gp-label); }
+    .vs-notes dd { margin: var(--gp-1) 0 0; margin-inline: 0; font: 400 var(--gp-fs-4)/1.4 var(--type-read); color: var(--gp-body); text-wrap: pretty; }
+    @media (width < 900px) {   /* stacked */
+      .vs-notes > ol { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+      .vs-notes > ol > li { padding: var(--gp-3) 0 0; }
+      .vs-notes > ol > li:first-child { padding-top: 0; }
+      .vs-notes > ol > li + li { margin-top: var(--gp-3); border-left: 0; border-top: 1px solid var(--gp-hair); }
+    }
+    /* VoidScape FIG. 13: the room generator's code, one span a source line, numbered from line 379; red = the header square */
+    .vs-code { --vs-k: #6fa8dc; --vs-c: #c792c9; --vs-t: #5fc4ad; --vs-m: #e2d38f; --vs-n: #b5cea8; --vs-r: #7ea36c; min-height: 0; padding: var(--gp-3) var(--gp-4); }
+    .vs-code-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gp-1); margin-bottom: var(--gp-3); padding-bottom: var(--gp-2); border-bottom: 1px solid var(--gp-hair); font: 500 var(--gp-fs-2)/1.5 var(--type-mono); letter-spacing: var(--gp-tr-2); color: var(--gp-body); }
+    .vs-code-head i { flex: none; width: 9px; height: 9px; background: var(--type-red); }
+    .vs-code-head span { margin-left: auto; text-transform: uppercase; color: var(--gp-label); }
+    .vs-code .vs-pre { font: 400 var(--gp-fs-3)/1.6 var(--type-mono); }   /* divs, never the pre or code tags: an add-on in the owner's browser swaps both for a plain "Code Block" box and loses the colours */
+    .vs-code .gp-lines { display: block; font: inherit; white-space: normal; color: var(--gp-lead); counter-reset: vs-line 378; }
+    .vs-code .gp-lines > span { display: block; position: relative; min-height: 1.6em; padding-left: 5ch; text-indent: -4ch; white-space: pre-wrap; overflow-wrap: anywhere; counter-increment: vs-line; }
+    .vs-code .gp-lines > span::before { content: counter(vs-line); position: absolute; left: 0; width: 3ch; text-indent: 0; text-align: right; color: var(--gp-label); -webkit-user-select: none; user-select: none; }
+    .vs-code .gp-lines i { font-style: normal; }
+    .vs-code .gp-lines i.k { color: var(--vs-k); }
+    .vs-code .gp-lines i.c { color: var(--vs-c); }
+    .vs-code .gp-lines i.t { color: var(--vs-t); }
+    .vs-code .gp-lines i.m { color: var(--vs-m); }
+    .vs-code .gp-lines i.n { color: var(--vs-n); }
+    .vs-code .gp-lines i.r { color: var(--vs-r); }
+    @media (width < 900px) {
+      .vs-code { padding: var(--gp-2); }
+      .vs-code .vs-pre { font-size: var(--gp-fs-1); }
     }
 
   }

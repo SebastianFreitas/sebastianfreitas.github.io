@@ -4,107 +4,134 @@
       <p class="caption">Playable as a download on <a href="https://sebastianfreitas.itch.io/voidscape-prototype">itch.io</a>.</p>
     </div>
 
-    <h2>The problem</h2>
-    <p>Every roguelike I played broke the same way: the <span class="key">god run</span>. The drops line up, damage goes
-       exponential, and the game stops asking anything of you just when it should ask the most.</p>
-
-    <h2>Two answers</h2>
-    <p>The classic answer is a harder run you pick yourself, from a board of rolled missions. The new answer is the
-       <span class="key">special run</span>: it scales on execution instead of numbers, and it is the only source of skill points.</p>
+    <h2>A god run stops the game asking</h2>
+    <p>Every roguelike I played broke the same way: the drops line up, damage goes <span class="key">exponential</span>, and nothing is asked of you again.</p>
     <figure class="gp-dia">
-      <span class="sr-only">The loop: from the hub, start a mission; exit or die and you are back at the hub; then take the special run, and finishing it returns you to the hub with a skill point.</span>
+      <span class="sr-only">One run. What the game asks rises one step per room. Your damage grows with every drop, starts under it, then crosses it and runs off the top. After that nothing is left to ask.</span>
+      <div class="gp-dia-body vs-bgf vs-grf" aria-hidden="true">
+        <div class="vs-bg-pw">
+          <div class="vs-bg-plot">
+            <!-- gp:fig vs-god-wide -->
+            <span class="vs-bg-l vs-gr-dmg">YOUR DAMAGE</span>
+            <span class="vs-bg-l vs-gr-ask">WHAT THE GAME ASKS</span>
+            <span class="vs-bg-l vs-gr-none">NOTHING LEFT TO ASK</span>
+            <span class="vs-bg-l vs-gr-god">GOD RUN</span>
+          </div>
+          <span class="vs-bg-l vs-gr-run">ONE RUN</span>
+        </div>
+        <div class="vs-bg-pt">
+          <div class="vs-bg-plot">
+            <!-- gp:fig vs-god-phone -->
+            <span class="vs-bg-l vs-gr-dmg">YOUR DAMAGE</span>
+            <span class="vs-bg-l vs-gr-ask">WHAT THE<br>GAME ASKS</span>
+            <span class="vs-bg-l vs-gr-none">NOTHING<br>LEFT<br>TO ASK</span>
+            <span class="vs-bg-l vs-gr-god">GOD RUN</span>
+          </div>
+          <span class="vs-bg-l vs-gr-run">ONE RUN</span>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 01</b> A god run: the drops line up and the game stops mattering.</figcaption>
+    </figure>
+
+    <h2>The answer: beat it and it gets harder</h2>
+    <p>Missions build you up. The <span class="key">special run</span> tests what you built, and beating one depth opens the next.</p>
+    <figure class="gp-dia">
+      <span class="sr-only">The loop: from the hub, start a mission; exit or die and you are back at the hub; then take the special run, and finishing it returns you to the hub with a skill point and opens the next, longer depth.</span>
       <div class="gp-dia-body gp-dia-hub">
         <div class="gp-dia-row">
-          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 42h10v-9h10v-9h10v-9h10"/><path class="gp-dia-dim" d="M8 22L22 8M13 8h9v9"/><rect class="gp-dia-solid" x="17" y="29" width="4" height="4"/></svg><b>Run</b><span>Rooms, boss last. Farm guns, parts and boons.</span></div>
+          <div class="gp-dia-node">
+            <!-- gp:fig vs-run-thumb -->
+            <b>Mission</b><span>Rooms, boss last. Farm guns, parts and boons.</span></div>
           <div class="gp-dia-pair gp-dia-pair-l"><div class="gp-dia-lane gp-dia-lt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">1</i><div class="gp-dia-lbl"><b>Start a mission</b><em>clears your boons</em></div></div><i class="gp-dia-ln"></i></div><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">2</i><div class="gp-dia-lbl gp-dia-grid"><b>Exit</b><em>keep everything</em><b>Die</b><em>lose your boons</em></div></div><i class="gp-dia-ln"></i></div></div>
-          <div class="gp-dia-node gp-dia-start"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="6"/><path class="gp-dia-dim" d="M24 18V9M19 27l-10 8M29 27l10 8"/><rect x="19" y="4" width="10" height="6"/><rect x="4" y="34" width="10" height="8"/><rect x="34" y="34" width="10" height="8"/></svg><b>Hub</b><i class="gp-dia-n" aria-hidden="true">0</i><span>Craft guns, spend skill points, pick a mission.</span></div>
-          <div class="gp-dia-pair gp-dia-pair-r"><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">3</i><div class="gp-dia-lbl gp-dia-grid"><b>Free</b><em>after any exit</em><b>Else</b><em>pay gun parts</em></div></div><i class="gp-dia-ln"></i></div><div class="gp-dia-lane gp-dia-lt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">4</i><div class="gp-dia-lbl"><b>Finish</b><em>+1 skill point</em></div></div><i class="gp-dia-ln"></i></div></div>
-          <div class="gp-dia-node"><svg class="gp-dia-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 30h40M8 30v12M40 30v12"/><path class="gp-dia-dim" d="M8 30Q24 8 40 30M16 30v-8M24 30v-13M32 30v-8"/><rect class="gp-dia-solid" x="22" y="28" width="4" height="4"/></svg><b>Special run</b><span>A long bridge. Scales on execution, not numbers.</span></div>
+          <div class="gp-dia-node gp-dia-start">
+            <!-- gp:fig vs-hub-thumb -->
+            <b>Hub</b><i class="gp-dia-n" aria-hidden="true">0</i><span>Craft guns, spend skill points, pick a mission.</span></div>
+          <div class="gp-dia-pair gp-dia-pair-r"><div class="gp-dia-lane gp-dia-rt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">3</i><div class="gp-dia-lbl gp-dia-grid"><b>Free</b><em>after any exit</em><b>Else</b><em>pay gun parts</em></div></div><i class="gp-dia-ln"></i></div><div class="gp-dia-lane gp-dia-lt"><div class="gp-dia-top"><i class="gp-dia-n" aria-hidden="true">4</i><div class="gp-dia-lbl"><b>Finish</b><em>+1 skill point, next depth opens</em></div></div><i class="gp-dia-ln"></i></div></div>
+          <div class="gp-dia-node">
+            <!-- gp:fig vs-bridge-thumb -->
+            <b>Special run</b><span>A broken bridge.</span><div class="vs-depth"><em>Depth 1</em><i></i><em>Depth 2</em><i></i><em>Depth 3</em><i></i></div></div>
         </div>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 01</b> The core loop.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 02</b> The core loop.</figcaption>
     </figure>
 
-    <h2>The board</h2>
-    <p>Each monitor rolls a mission, and the choice is how much risk to buy.</p>
+    <video class="clip" data-wear="image" aria-label="One full short mission, uncut" src="../media/voidscape/run.mp4" poster="../media/voidscape/run.jpg" width="1040" height="584" muted loop playsinline preload="none" data-lazy></video>
+    <p class="caption">One full mission, uncut.</p>
+
+    <h2>One floor holds every choice between missions</h2>
+    <p>Every mission <span class="key">starts and ends</span> here.</p>
+
     <figure class="gp-dia">
-      <span class="sr-only">Three missions on the board, with one, three and five modifiers. Modifiers can help or hurt you; the more a mission has, the more it pays: elite chance, special rooms and weapon drops.</span>
-      <div class="gp-dia-body vs-board" aria-hidden="true">
-        <div class="vs-mons">
-          <div class="vs-mon"><div class="vs-screen"><i class="vs-n">1</i><b class="vs-head">MODIFIER</b>
-            <ul class="vs-mods"><li>50% reduced healing</li></ul>
-            <div class="vs-pays"><span class="vs-pl">PAYS</span>
-              <div class="vs-row"><span>ELITE CHANCE</span><i class="vs-m vs-f35"></i><b>7%</b></div>
-              <div class="vs-row"><span>SPECIAL ROOMS</span><i class="vs-m vs-f39"></i><b>29%</b></div>
-              <div class="vs-row"><span>WEAPON DROPS</span><i class="vs-m vs-f15"></i><b>1.09%</b></div>
-            </div></div></div>
-          <div class="vs-mon"><div class="vs-screen"><i class="vs-n">3</i><b class="vs-head">MODIFIERS</b>
-            <ul class="vs-mods"><li>+3 Mission length</li><li>Cannot use grenade</li><li>+2 Located boons</li></ul>
-            <div class="vs-pays"><span class="vs-pl">PAYS</span>
-              <div class="vs-row"><span>ELITE CHANCE</span><i class="vs-m vs-f50"></i><b>10%</b></div>
-              <div class="vs-row"><span>SPECIAL ROOMS</span><i class="vs-m vs-f51"></i><b>38%</b></div>
-              <div class="vs-row"><span>WEAPON DROPS</span><i class="vs-m vs-f40"></i><b>1.27%</b></div>
-            </div></div></div>
-          <div class="vs-mon"><div class="vs-screen"><i class="vs-n">5</i><b class="vs-head">MODIFIERS</b>
-            <ul class="vs-mods"><li>+40 Monster health</li><li>20% reduced Movement speed</li><li>Monsters are immune to fire damage</li><li>+3 Weapon level</li><li>+4 Gun parts drops</li></ul>
-            <div class="vs-pays"><span class="vs-pl">PAYS</span>
-              <div class="vs-row"><span>ELITE CHANCE</span><i class="vs-m vs-f65"></i><b>13%</b></div>
-              <div class="vs-row"><span>SPECIAL ROOMS</span><i class="vs-m vs-f65"></i><b>49%</b></div>
-              <div class="vs-row"><span>WEAPON DROPS</span><i class="vs-m vs-f70"></i><b>1.48%</b></div>
-            </div></div></div>
+      <span class="sr-only">The hub: a mission computer to search, pick, empower and start a mission, a bench to add or remove gun mods, a skill tree of five rows paid in skill points, a music player, and the doorway to the special run.</span>
+      <div class="gp-dia-body vs-bgf" aria-hidden="true">
+        <div class="vs-bg-plot vs-bg-pw">
+          <!-- gp:fig vs-hub-wide -->
+          <span class="vs-bg-l vs-hf-l vs-hf-missions"><b>MISSION COMPUTER</b><span>Search, pick, empower, start.</span></span>
+          <span class="vs-bg-l vs-hf-l vs-hf-bench"><b>BENCH</b><span>Add or remove gun mods.</span></span>
+          <span class="vs-bg-l vs-hf-l vs-hf-skills"><b>SKILL TREE</b><span>Five rows, paid in skill points.</span></span>
+          <span class="vs-bg-l vs-hf-l vs-hf-special"><b>SPECIAL RUN</b><span>Go one depth deeper.</span></span>
+          <span class="vs-bg-l vs-hf-l vs-hf-music"><b>MUSIC</b><span>Pick the track.</span></span>
+          <span class="vs-bg-l vs-hf-you">YOU</span>
         </div>
-        <div class="vs-arrow"><span>MORE MODIFIERS, MORE PAYOUT</span><i></i></div>
+        <div class="vs-bg-plot vs-bg-pt">
+          <!-- gp:fig vs-hub-phone -->
+          <span class="vs-bg-l vs-hf-at vs-hf-missions">A</span>
+          <span class="vs-bg-l vs-hf-at vs-hf-bench">B</span>
+          <span class="vs-bg-l vs-hf-at vs-hf-skills">C</span>
+          <span class="vs-bg-l vs-hf-at vs-hf-special">D</span>
+          <span class="vs-bg-l vs-hf-at vs-hf-music">E</span>
+          <span class="vs-bg-l vs-hf-you">YOU</span>
+        </div>
+        <ul class="vs-hf-list">
+          <li><i>A</i><b>MISSION COMPUTER</b><span>Search, pick, empower, start.</span></li>
+          <li><i>B</i><b>BENCH</b><span>Add or remove gun mods.</span></li>
+          <li><i>C</i><b>SKILL TREE</b><span>Five rows, paid in skill points.</span></li>
+          <li><i>D</i><b>SPECIAL RUN</b><span>Go one depth deeper.</span></li>
+          <li><i>E</i><b>MUSIC</b><span>Pick the track.</span></li>
+        </ul>
       </div>
-      <figcaption class="gp-cap"><b>FIG. 02</b> Three missions from the board.</figcaption>
+      <figcaption class="gp-cap"><b>FIG. 03</b> The hub, laid out as in the game.</figcaption>
     </figure>
 
-    <video class="clip" data-wear="image" aria-label="Choosing a run: every modifier raises the payout" src="../media/voidscape/missions.mp4" poster="../media/voidscape/missions.jpg" width="1040" height="566" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">Choosing a mission on the board.</p>
+    <h2>You buy your own risk</h2>
+    <p>The more <span class="key">modifiers</span> a mission has, the more it pays, and the more the next one costs.</p>
 
-    <figure class="gp-stage" id="vs-console-stage" data-toy="vs-console" data-cover="search for missions" data-cover-sub="Roll three, pick one, empower it">
+    <figure class="gp-stage" id="vs-console-stage" data-toy="vs-console" data-cover="search for missions">
       <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: search for missions, then empower one</span><span class="gp-stage-status" aria-live="polite"></span></div>
-      <div class="gp-stage-box"><canvas role="img" aria-label="The mission console: three monitors each show a mission. Search rolls three new ones, pick a path, then empower it to add a modifier."></canvas></div>
-      <p class="caption">The game's own console: search, pick a path, empower it.</p>
+      <div class="gp-stage-box"><canvas role="img" aria-label="The mission console: three monitors each show a mission. Search rolls three new ones, pick a mission, then empower it to add a modifier."></canvas></div>
+      <p class="caption">Empower adds modifiers, up to nine on one mission.</p>
     </figure>
 
-    <h2>The special run</h2>
-    <p>Bridge pieces out in the void, tilted, some missing, a boss group on the last. Each level of depth is
-       longer and harder and pays one <span class="key">skill point</span>.</p>
-
-    <video class="clip" data-wear="image" aria-label="Attempting the special run" src="../media/voidscape/deeper.mp4" poster="../media/voidscape/deeper.jpg" width="1040" height="584" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">Attempting the special run.</p>
-
-    <h2>Two progressions</h2>
-    <p><span class="key">Boons</span> are by far the strongest modifiers in the game.
-       Guns and the skill tree last forever. Each needs the other.</p>
-
-    <img class="clip" data-wear="image" src="../media/voidscape/skilltree.webp" alt="The skill tree: five rows of plus and minus buttons for max life, chance to locate paths, item drop level, boon drop chance and maximum path mods" width="1600" height="978" loading="lazy">
-    <p class="caption">The skill tree, paid only with special runs.</p>
-
+    <h2>Every offer costs you</h2>
+    <p>The interesting boons are <span class="key">trades</span>, and some change what the gun is.</p>
     <figure class="gp-dia">
-      <span class="sr-only">How a hit's damage is built: the gun's base times its own mods, which roll no higher than its item level allows; boons add flat damage on top, as many as you find. Guns and the skill tree are kept forever; boons are lost when you die or start a mission.</span>
-      <div class="gp-dia-body vs-dmg">
-        <div class="vs-hg"><b>Gun</b><span>Its base times its own mods.</span></div>
-        <div class="vs-hb"><b>Boons</b><span>Flat damage on top. Stack them as wild as you like.</span></div>
-        <div class="vs-cap" aria-hidden="true"><b>Item level</b><em>caps how high its mods roll</em><em>set by your skill tree and the mission</em></div>
-        <i class="vs-tick" aria-hidden="true"></i>
-        <div class="vs-barg" aria-hidden="true"><b class="vs-seg vs-seg-base">BASE</b><b class="vs-seg vs-seg-mods">ITS MODS</b></div>
-        <div class="vs-barb" aria-hidden="true"><b class="vs-blk">+<span> BOON</span></b><b class="vs-blk">+<span> BOON</span></b><b class="vs-blk">+<span> BOON</span></b><b class="vs-blk vs-blk-open">+<span> BOON</span></b><i class="go"></i></div>
-        <p class="vs-brg" aria-hidden="true">KEPT FOREVER</p>
-        <p class="vs-brb" aria-hidden="true"><span>LOST WHEN YOU DIE OR START A MISSION</span></p>
-      </div>
-      <figcaption class="gp-cap"><b>FIG. 03</b> How a hit's damage is built.</figcaption>
-    </figure>
-
-    <h2>Boons that cost something</h2>
-    <p>The interesting boons are trades, and some change what the gun is: one turns your own fire blast into a speed buff, so shooting the floor is travel.</p>
-    <figure class="gp-dia">
-      <span class="sr-only">A boon offer is a trade, like minus 20 max health for plus 10 fire, with three buttons. Accept: it is yours until you die or start a mission. Deny: it costs 10 health. Either way it leaves the pool. Reroll: a new offer, and this one stays in the pool.</span>
+      <span class="sr-only">A boon offer is a trade, like minus 20 max health for plus 10 fire, with three buttons. Accept: it is yours until you die or start a mission. Deny: it costs 10 health. Either way it leaves the pool. Reroll: you see another boon, and this one stays in the pool. Another boon speeds you up whenever your own fire blast pushes you, so shooting the floor is a way to travel.</span>
       <div class="gp-dia-body vs-offer">
-        <div class="vs-card"><i class="vs-cl">Boon offer</i><b>&minus;20 max health</b><b class="vs-gain">+10 fire</b><span>A trade. Every offer is a decision.</span></div>
-        <div class="vs-opt"><div class="vs-lane" aria-hidden="true"><div class="vs-lbl"><b>Accept</b><em>take the trade</em></div><div class="vs-run"><i class="vs-ln"></i><i class="go"></i></div></div><div class="vs-box"><b>Your build</b><span>Yours until you die or start a mission.</span><em class="vs-tag">Out of the pool</em></div></div>
-        <div class="vs-opt"><div class="vs-lane" aria-hidden="true"><div class="vs-lbl"><b>Deny</b><em>costs 10 health</em></div><div class="vs-run"><i class="vs-ln"></i><i class="go"></i></div></div><div class="vs-box"><b>Discarded</b><span>No offer comes twice.</span><em class="vs-tag">Out of the pool</em></div></div>
-        <div class="vs-opt"><div class="vs-lane" aria-hidden="true"><div class="vs-lbl"><b>Reroll</b><em>a new offer</em></div><div class="vs-run"><i class="vs-ln"></i><i class="go"></i></div></div><div class="vs-box vs-box-new"><b>New offer</b><span>Another boon in its place.</span><em class="vs-tag">Stays in the pool</em></div></div>
+        <div class="vs-card"><i class="vs-cl">Boon offer</i><b>&minus;20 max health</b><b class="vs-gain">+10 fire</b></div>
+        <div class="vs-opt"><div class="vs-lane" aria-hidden="true"><div class="vs-lbl"><b>Accept</b><em>take the trade</em></div><div class="vs-run"><i class="vs-ln"></i><i class="go"></i></div></div><div class="vs-box">
+          <svg class="vs-art vs-box-art" viewBox="0 0 96 56" aria-hidden="true"><g transform="translate(1 20) scale(.78)"><path d="M32 14H56V26H36L31 21Z"/><path d="M56 14H117V18H56Z"/><path d="M56 20H108V25H56Z"/><path d="M31 15L3 22V35H9L35 26"/><path d="M40 26Q41 32 46 32T52 26"/></g><path d="M54 1H74V23H54Z M58 8H70 M58 14H67 M64 23V30.9"/></svg>
+          <b>Your build</b><span>Yours until you die or start a mission.</span><em class="vs-tag">Out of the pool</em></div></div>
+        <div class="vs-opt"><div class="vs-lane" aria-hidden="true"><div class="vs-lbl"><b>Deny</b><em>costs 10 health</em></div><div class="vs-run"><i class="vs-ln"></i><i class="go"></i></div></div><div class="vs-box">
+          <svg class="vs-art vs-box-art" viewBox="0 0 96 56" aria-hidden="true"><path d="M38 6H58V28H38Z M42 13H54 M42 19H51"/><path d="M34 3L62 31"/><path d="M62 3L34 31"/><path class="fl" d="M12 40H76.8V49H12Z"/><path d="M12 40H76.8V49H12Z"/><path class="da" d="M76.8 40H84V49H76.8"/></svg>
+          <b>Discarded</b><em class="vs-tag">Out of the pool</em></div></div>
+        <div class="vs-opt"><div class="vs-lane" aria-hidden="true"><div class="vs-lbl"><b>Reroll</b><em>see another boon</em></div><div class="vs-run"><i class="vs-ln"></i><i class="go"></i></div></div><div class="vs-box vs-box-new">
+          <svg class="vs-art vs-box-art" viewBox="0 0 96 56" aria-hidden="true"><path class="da" d="M12 17H32V39H12Z"/><path d="M40 28H56 M51 23L56 28L51 33"/><path d="M64 17H84V39H64Z M68 24H80 M68 30H77"/></svg>
+          <b>New offer</b><em class="vs-tag">Stays in the pool</em></div></div>
+        <div class="vs-play" aria-hidden="true">
+          <i class="vs-cl">Another boon, in play</i>
+          <div class="vs-map-part">
+            <p class="vs-map-say">Shoot the floor.</p>
+            <svg class="vs-art" viewBox="0 0 240 120"><path d="M8 104H232"/><circle cx="72.6" cy="40" r="8"/><path d="M72 48L70 76 M70 76L62 90L58 104 M70 76L80 89L84 104 M72 52L73 63L83 61"/><g transform="translate(82 58) rotate(35) scale(.36) translate(-40 -20)"><path d="M32 14H56V26H36L31 21Z"/><path d="M56 14H117V18H56Z"/><path d="M56 20H108V25H56Z"/><path d="M31 15L3 22V35H9L35 26"/></g><path class="da" d="M106 74L149 104"/></svg>
+          </div>
+          <div class="vs-map-part">
+            <p class="vs-map-say">Your own fire blast pushes you.</p>
+            <svg class="vs-art" viewBox="0 0 240 120"><path d="M8 104H232"/><circle cx="64" cy="97" r="7"/><path d="M50 97H42 M54 87L48 81 M64 83V75 M78 97H86"/><path d="M73 91L95 80.7"/><path class="fl" d="M104 76L97.3 85.2L92.6 75.3Z"/><circle cx="155.5" cy="25.4" r="8"/><path d="M152 33L140 58 M140 58L128 68L113 70 M140 58L137 74L126 86 M150 37L164 46L177 40 M150 37L137 31L128 37"/></svg>
+          </div>
+          <div class="vs-map-part">
+            <p class="vs-map-say">You move faster for a while.</p>
+            <svg class="vs-art" viewBox="0 0 240 120"><path d="M8 104H232"/><ellipse class="da" cx="40" cy="104" rx="18" ry="5"/><path d="M32 94L29 88 M40 92V85 M48 94L51 88"/><path d="M112 44H138 M98 59H136 M110 74H134"/><circle cx="175.5" cy="41" r="8"/><path d="M172 49L160 74 M160 74L176 83L184 104 M160 74L148 89L132 90 M170 53L156 60L159 73 M170 53L182 62L193 53"/></svg>
+          </div>
+        </div>
       </div>
       <figcaption class="gp-cap"><b>FIG. 04</b> Accepted or denied, a boon leaves the pool.</figcaption>
     </figure>
@@ -112,28 +139,239 @@
     <video class="clip" data-wear="image" aria-label="A boon offer: take it, refuse it, or reroll" src="../media/voidscape/boons.mp4" poster="../media/voidscape/boons.jpg" width="1040" height="584" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">A boon offer in the game.</p>
 
-    <h2>Weapons are generated, not designed</h2>
-    <p>A gun rolls one of four bases in physical, fire, cold or poison, a level, and mods in three grades,
-       at most two of each, so it comes out mixed.</p>
+    <h2>The strongest pieces die with you</h2>
+    <p>Boons add <span class="key">flat damage</span>, and you lose them when you die or start a mission. The gun stays, and it <span class="key">multiplies</span> what they bring.</p>
 
-    <img class="clip gp-narrow" data-wear="image" src="../media/voidscape/shop.webp" alt="Shop screen for a rolled machinegun: base stats and four rolled mods" width="1041" height="775" loading="lazy">
-    <p class="caption">A rolled machinegun in the shop.</p>
+    <figure class="gp-dia">
+      <span class="sr-only">A bullet carries its gun's damage, 20, plus your boons, 50, 25 and 10, all of it physical. A gun mod of plus 94 percent physical damage raises all of it: the gun's 20 to 39, the boons to 97, 49 and 19. The gun is kept; the boons are lost when you die or start a mission. A shotgun fires that total 8 times a shot, and a head hit counts it twice.</span>
+      <div class="gp-dia-body vs-hit" aria-hidden="true">
+        <div class="vs-hit-row vs-hit-one">
+          <svg class="vs-hit-art" viewBox="0 0 120 48" aria-hidden="true"><path d="M40 15H62Q74 15 78 24Q74 33 62 33H40Z M46 15V33"/><path d="M10 18H32 M4 24H32 M10 30H32"/></svg>
+          <div class="vs-hit-words"><p class="vs-hit-lbl"><i></i>ONE BULLET</p><span>All physical damage</span></div>
+          <div class="vs-hit-bars">
+            <div class="vs-hit-plus"><b class="vs-hit-w50">+50</b><b class="vs-hit-w25">+25</b><b class="vs-hit-w10">+10</b></div>
+            <div class="vs-hit-bar"><b class="vs-hit-gun vs-hit-w20">20</b><i class="vs-hit-boon vs-hit-w50"></i><i class="vs-hit-boon vs-hit-w25"></i><i class="vs-hit-boon vs-hit-w10"></i></div>
+          </div>
+        </div>
+        <div class="vs-hit-row vs-hit-mod">
+          <svg class="vs-hit-art" viewBox="0 0 120 48" aria-hidden="true"><path d="M40 15H62Q74 15 78 24Q74 33 62 33H40Z M46 15V33"/><path d="M10 18H32 M4 24H32 M10 30H32"/><path class="vs-hit-md" d="M54 20H62V28H54Z"/></svg>
+          <div class="vs-hit-words"><b>WITH A GUN MOD</b><span>+94% physical damage</span></div>
+          <div class="vs-hit-bars">
+            <div class="vs-hit-plus"><b class="vs-hit-w97">+97</b><b class="vs-hit-w49">+49</b><b class="vs-hit-w19">+19</b></div>
+            <div class="vs-hit-bar"><b class="vs-hit-gun vs-hit-w39">39</b><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-brs"><p class="vs-hit-brg vs-hit-w39"><b>GUN</b>KEPT</p><p class="vs-hit-brb vs-hit-w165"><b>BOONS</b>LOST WHEN YOU DIE OR START A MISSION</p></div>
+          </div>
+        </div>
+        <div class="vs-hit-row vs-hit-again">
+          <div class="vs-hit-bars"><i class="go"></i><span>EVERY BULLET CARRIES ALL OF IT</span></div>
+        </div>
+        <div class="vs-hit-row vs-hit-shot">
+          <svg class="vs-hit-art" viewBox="0 0 120 48" aria-hidden="true"><path d="M32 14H56V26H36L31 21Z"/><path d="M56 14H117V18H56Z"/><path d="M56 20H108V25H56Z"/><path class="vs-hit-over" d="M70 18.5H92V27H70Z"/><path d="M31 15L3 22V35H9L35 26"/><path d="M40 26Q41 32 46 32T52 26"/></svg>
+          <div class="vs-hit-words"><b>SHOTGUN</b><span>8 bullets a shot</span></div>
+          <div class="vs-hit-bars">
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <b class="vs-hit-n">×8</b>
+          </div>
+        </div>
+        <div class="vs-hit-row vs-hit-shot">
+          <svg class="vs-hit-art" viewBox="0 0 120 48" aria-hidden="true"><circle cx="88" cy="16" r="11"/><path d="M83 26V31Q68 33 65 46H111Q108 33 93 31V26"/><path d="M44 12H56Q64 12 67 16Q64 20 56 20H44Z"/><path d="M22 14H38M18 18H38"/></svg>
+          <div class="vs-hit-words"><b>HEAD HIT</b><span>Counts double, more with crit mods</span></div>
+          <div class="vs-hit-bars">
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <div class="vs-hit-thin"><i class="vs-hit-gun vs-hit-w39"></i><i class="vs-hit-boon vs-hit-w97"></i><i class="vs-hit-boon vs-hit-w49"></i><i class="vs-hit-boon vs-hit-w19"></i></div>
+            <b class="vs-hit-n">×2</b>
+          </div>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 05</b> How a hit is built: boons add to the gun, and its mods multiply the sum.</figcaption>
+    </figure>
 
-    <h2>The bench</h2>
-    <p><span class="key">Gun parts</span> drop from enemies and pay for adding or removing mods, at a price that climbs with every
-       use. Destroying a gun pays parts back.</p>
-    <figure class="gp-stage" id="vs-bench-stage" data-toy="vs-bench" data-cover="craft a gun" data-cover-sub="Pick a base, then add mods">
+    <h2>Item level sets what a gun can roll</h2>
+    <p>Guns are the progression. Only skill points raise <span class="key">item level</span>, so I always know how strong a gun can be.</p>
+
+    <figure class="gp-dia">
+      <span class="sr-only">A dropped gun's mods roll inside tiers. A new tier opens every two item levels, and each one is a narrow range a little higher than the last. The best physical damage mod is 19% at item level 1, where a new save starts, 64% at 31, and 94% at 52, with the skill tree full. Each skill point adds one item level.</span>
+      <div class="gp-dia-body vs-bgf vs-trf" aria-hidden="true">
+        <p class="vs-tr-title">BEST PHYSICAL DAMAGE MOD ON A DROPPED GUN</p>
+        <div class="vs-bg-pw">
+          <div class="vs-bg-plot">
+            <!-- gp:fig vs-tiers-wide -->
+            <span class="vs-bg-l vs-tr-num vs-tr-n1">19%</span>
+            <span class="vs-bg-l vs-tr-num vs-tr-n2">64%</span>
+            <span class="vs-bg-l vs-tr-num vs-tr-n3">94%</span>
+            <span class="vs-bg-l vs-tr-lk vs-tr-lk1">LOCKED</span>
+            <span class="vs-bg-l vs-tr-lk vs-tr-lk2">LOCKED</span>
+            <span class="vs-bg-l vs-tr-tier">TIER 15<br>FROM LEVEL 21<br>47 TO 49%</span>
+          </div>
+          <div class="vs-tr-foot">
+            <span class="vs-bg-l vs-tr-g1">ITEM LEVEL 1<br><em><i></i>NEW SAVE</em></span>
+            <span class="vs-bg-l vs-tr-a">+1 ITEM LEVEL PER SKILL POINT</span>
+            <span class="vs-bg-l vs-tr-g2">ITEM LEVEL 31</span>
+            <span class="vs-bg-l vs-tr-g3">ITEM LEVEL 52<br>SKILL TREE FULL</span>
+          </div>
+        </div>
+        <div class="vs-bg-pt">
+          <div class="vs-bg-plot">
+            <!-- gp:fig vs-tiers-phone -->
+            <span class="vs-bg-l vs-tr-num vs-tr-n1">19%</span>
+            <span class="vs-bg-l vs-tr-num vs-tr-n2">64%</span>
+            <span class="vs-bg-l vs-tr-num vs-tr-n3">94%</span>
+            <span class="vs-bg-l vs-tr-lk vs-tr-lk1">LOCKED</span>
+            <span class="vs-bg-l vs-tr-tier">TIER 15<br>47 TO 49%</span>
+          </div>
+          <div class="vs-tr-foot">
+            <span class="vs-bg-l vs-tr-g1">LEVEL<br>1<br><em><i></i>NEW</em><br>SAVE</span>
+            <span class="vs-bg-l vs-tr-a">+1 PER<br>SKILL<br>POINT</span>
+            <span class="vs-bg-l vs-tr-g2">LEVEL<br>31</span>
+            <span class="vs-bg-l vs-tr-g3">LEVEL<br>52<br>SKILL<br>TREE<br>FULL</span>
+          </div>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 06</b> Each tier is a narrow range, and item level opens it.</figcaption>
+    </figure>
+
+    <img class="clip" data-wear="image" src="../media/voidscape/skilltree.webp" alt="The skill tree: five rows of plus and minus buttons for max life, chance to locate paths, item drop level, boon drop chance and maximum path mods" width="1600" height="978" loading="lazy">
+    <p class="caption">The skill tree, paid only with special runs.</p>
+
+    <h2>The special run is fought with a mission's boons</h2>
+    <p>No boons drop on the <span class="key">bridge</span>, so you bring them. Exit a mission alive and you lose nothing.</p>
+
+    <figure class="gp-dia">
+      <span class="sr-only">The special run's bridge drawn from the game's own rules at depth 1, 8 pieces, and depth 5, 16 pieces, to the same scale. Broken corridors climb out of the hub: floor, wall and ceiling panels are missing, enemies and elite enemies wait inside, a boss group holds the piece before the goal, and the goal pays one skill point.</span>
+      <div class="gp-dia-body vs-bgf" aria-hidden="true">
+        <div class="vs-bg-plot vs-bg-pw">
+          <!-- gp:fig vs-bridge-wide -->
+          <span class="vs-bg-l vs-bg-d1"><span>DEPTH</span><i class="vs-bg-n">1</i><span>8 PIECES</span></span>
+          <span class="vs-bg-l vs-bg-d5"><span>DEPTH</span><i class="vs-bg-n">5</i><span>16 PIECES</span></span>
+          <span class="vs-bg-l vs-bg-boss1">BOSS GROUP</span>
+          <span class="vs-bg-l vs-bg-boss5">BOSS GROUP</span>
+          <span class="vs-bg-l vs-bg-hub1">HUB</span>
+          <span class="vs-bg-l vs-bg-hub5">HUB</span>
+          <span class="vs-bg-l vs-bg-goal1">GOAL<br>+1 SKILL POINT</span>
+          <span class="vs-bg-l vs-bg-goal5">GOAL<br>+1 SKILL POINT</span>
+          <span class="vs-bg-l vs-bg-big">ONE OF 15 DESIGNS</span>
+          <span class="vs-bg-l vs-bg-floor">FLOOR</span>
+          <span class="vs-bg-l vs-bg-wall">WALL</span>
+          <span class="vs-bg-l vs-bg-ceiling">CEILING</span>
+          <span class="vs-bg-l vs-bg-missing">MISSING, 1 IN 4</span>
+        </div>
+        <div class="vs-bg-plot vs-bg-pt">
+          <!-- gp:fig vs-bridge-phone -->
+          <span class="vs-bg-l vs-bg-d1"><span>DEPTH</span><i class="vs-bg-n">1</i><span>8 PIECES</span></span>
+          <span class="vs-bg-l vs-bg-d5"><span>DEPTH</span><i class="vs-bg-n">5</i><span>16 PIECES</span></span>
+          <span class="vs-bg-l vs-bg-boss1">BOSS GROUP</span>
+          <span class="vs-bg-l vs-bg-boss5">BOSS GROUP</span>
+          <span class="vs-bg-l vs-bg-hub1">HUB</span>
+          <span class="vs-bg-l vs-bg-hub5">HUB</span>
+          <span class="vs-bg-l vs-bg-goal1">GOAL<br>+1 SKILL POINT</span>
+          <span class="vs-bg-l vs-bg-goal5">GOAL<br>+1 SKILL POINT</span>
+          <span class="vs-bg-l vs-bg-big">ONE OF 15 DESIGNS</span>
+          <span class="vs-bg-l vs-bg-floor">FLOOR</span>
+          <span class="vs-bg-l vs-bg-wall">WALL</span>
+          <span class="vs-bg-l vs-bg-ceiling">CEILING</span>
+          <span class="vs-bg-l vs-bg-missing">MISSING, 1 IN 4</span>
+        </div>
+        <div class="vs-bg-key"><span><i class="vs-bg-k-en"></i>ENEMY</span><span><i class="vs-bg-k-el"></i>ELITE</span><span><i class="vs-bg-k-m"></i>MISSING</span></div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 07</b> Depth 5 is twice the bridge of depth 1. Same scale, built by the game's own rules.</figcaption>
+    </figure>
+
+    <video class="clip" data-wear="image" aria-label="Attempting the special run" src="../media/voidscape/deeper.mp4" poster="../media/voidscape/deeper.jpg" width="1040" height="584" muted loop playsinline preload="none" data-lazy></video>
+    <p class="caption">This is one attempt at the special run.</p>
+
+    <h2>The bench: pay to fix what you rolled</h2>
+    <p>Guns drop with random mods. Here you pay <span class="key">gun parts</span> to add or remove them.</p>
+
+    <figure class="gp-dia">
+      <span class="sr-only">Gun parts come in and go out. A kill pays them: a normal enemy 1, an elite 5, the boss 26. Every mod you add costs more than the last: on an empty item level 1 gun, six adds in one hub visit cost 2, 6, 12, 20, 30 and 42 parts. Destroying that gun with its six mods pays 3.</span>
+      <div class="gp-dia-body vs-bgf vs-bnf" aria-hidden="true">
+        <div class="vs-bn-part vs-bn-p1">
+          <p class="vs-bn-say">Enemies drop gun parts.</p>
+          <div class="vs-bn-plot">
+            <!-- gp:fig vs-bench-1-wide -->
+            <!-- gp:fig vs-bench-1-phone -->
+            <span class="vs-bg-l vs-bn-n vs-bn-e1">1</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-e2">5</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-e3">26</span>
+            <span class="vs-bg-l vs-bn-k vs-bn-e1"><i></i>ENEMY</span>
+            <span class="vs-bg-l vs-bn-k vs-bn-e2">ELITE</span>
+            <span class="vs-bg-l vs-bn-k vs-bn-e3">BOSS</span>
+          </div>
+        </div>
+        <div class="vs-bn-part vs-bn-p2">
+          <p class="vs-bn-say">Every mod you add costs more than the last.</p>
+          <div class="vs-bn-plot">
+            <!-- gp:fig vs-bench-2-wide -->
+            <!-- gp:fig vs-bench-2-phone -->
+            <span class="vs-bg-l vs-bn-gun">ITEM LEVEL 1 GUN, ONE VISIT</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-c1">2</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-c2">6</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-c3">12</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-c4">20</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-c5">30</span>
+            <span class="vs-bg-l vs-bn-n vs-bn-c6">42</span>
+            <span class="vs-bg-l vs-bn-m">MODS ON THE GUN</span>
+          </div>
+        </div>
+        <div class="vs-bn-part vs-bn-p3">
+          <p class="vs-bn-say">Destroying a gun gives a few back.</p>
+          <div class="vs-bn-plot">
+            <!-- gp:fig vs-bench-3-wide -->
+            <!-- gp:fig vs-bench-3-phone -->
+            <span class="vs-bg-l vs-bn-n vs-bn-d">3</span>
+          </div>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 08</b> Gun parts: paid by kills, spent on mods.</figcaption>
+    </figure>
+
+    <figure class="gp-stage" id="vs-bench-stage" data-toy="vs-bench" data-cover="craft a gun">
       <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: pick a base, then add mods</span><span class="gp-stage-status" aria-live="polite"></span></div>
       <div class="gp-stage-box"><canvas role="img" aria-label="A gun bench: pick one of four bases, then add mods, remove mods or destroy the gun."></canvas></div>
-      <p class="caption">Add mods, remove them or destroy the gun, and watch the stats change.</p>
+      <p class="caption">A mod added at the bench can roll higher than one on a dropped gun.</p>
     </figure>
 
     <video class="clip" data-wear="image" aria-label="Adding and removing mods at the bench" src="../media/voidscape/crafting.mp4" poster="../media/voidscape/crafting.jpg" width="1040" height="584" muted loop playsinline preload="none" data-lazy></video>
     <p class="caption">Adding and removing mods at the bench.</p>
 
     <h2>The map only goes up</h2>
-    <p>Every step of a run climbs: stairs, a corridor, a room, joined doorway to doorway, the boss last. Optional pieces roll to exist, so a room comes back different.</p>
-    <figure class="gp-stage" id="vs-map-stage" data-toy="vs-map" data-cover="generate a level" data-cover-sub="10 to 19 rooms, joined door to door">
+    <p>Every mission builds a <span class="key">new level</span>, and you climb it to the boss.</p>
+
+    <figure class="gp-dia">
+      <span class="sr-only">A level is built from pieces: rooms, corridors and stairs. Each new piece is placed so one of its doorways meets a doorway of the last. The level only climbs, and the boss room comes last. The parts inside a room each roll a chance to exist, so the same room comes back different.</span>
+      <div class="gp-dia-body vs-map-fig" aria-hidden="true">
+        <div class="vs-map-part">
+          <p class="vs-map-say">Pieces join doorway to doorway.</p>
+          <div class="vs-map-plot">
+            <!-- gp:fig vs-map-join -->
+          </div>
+        </div>
+        <div class="vs-map-part">
+          <p class="vs-map-say">Every stair goes up. The boss is last.</p>
+          <div class="vs-map-plot">
+            <!-- gp:fig vs-map-climb -->
+            <span class="vs-bg-l vs-map-start"><i></i>START</span>
+            <span class="vs-bg-l vs-map-boss">BOSS</span>
+          </div>
+        </div>
+        <div class="vs-map-part">
+          <p class="vs-map-say">Every room rolls its own parts.</p>
+          <div class="vs-map-plot">
+            <!-- gp:fig vs-map-roll -->
+          </div>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 09</b> The three rules behind every level.</figcaption>
+    </figure>
+
+    <figure class="gp-stage" id="vs-map-stage" data-toy="vs-map" data-cover="generate a level">
       <div class="gp-stage-head"><span class="gp-stage-label"><i></i>Play: click to generate a level</span><span class="gp-stage-status" aria-live="polite"></span></div>
       <div class="gp-stage-box"><canvas role="img" aria-label="A level plan from above beside the same level tilted: rooms, corridors and stairs joined doorway to doorway, climbing to the boss room; click to generate a new one."></canvas></div>
       <p class="caption">The game's own rules: 10 to 19 rooms.</p>
@@ -142,16 +380,179 @@
     <img class="clip" data-wear="image" src="../media/voidscape/room.webp" alt="A generated room with catwalks and railings over a lower floor" width="1512" height="854" loading="lazy">
     <p class="caption">One generated room, lit white until cleared, then red.</p>
 
-    <h2>Feel</h2>
-    <p>Movement is snappy and forgiving: coyote time, jump buffering, gravity that triples past the apex, an
-       invulnerable side dash. Bullets are physics bodies that bounce, a sniper round ten times.</p>
+    <h2>Forgiving feet, bouncing bullets</h2>
+    <p>The jump helps your timing, the dash keeps you safe, and shots can <span class="key">bounce</span> off walls.</p>
+    <figure class="gp-dia">
+      <span class="sr-only">One jump on a time line. Walk off a ledge and the jump still works for 0.2 seconds. Gravity triples while you are still rising, so the fall is fast. With no air jump left, a jump pressed up to 0.2 seconds before landing fires on landing. The side dash lasts 0.3 seconds and nothing can hurt you during it. Bullets are physics bodies: a sniper round bounces ten times.</span>
+      <div class="gp-dia-body vs-jp" aria-hidden="true">
+        <div class="vs-jp-plot">
+          <svg class="vs-jp-wide" viewBox="0 0 944 320">
+            <g class="vs-jp-band"><rect x="115" y="64" width="92" height="216"/><rect x="487.6" y="64" width="92" height="216"/><rect x="759" y="64" width="138" height="216"/></g>
+            <path class="vs-jp-side" d="M115 64V280M207 64V280M487.6 64V280M579.6 64V280M759 64V280M897 64V280"/>
+            <path class="vs-jp-gnd" d="M0 170H115V280H667M713 280H943"/>
+            <path class="vs-jp-drop" d="M331.2 55V280"/>
+            <path class="vs-jp-path" d="M4 162H115M184 198.5Q257.6 104.2 331.2 54.9M579.6 272Q607.2 236.6 634.8 207.6M713 272H759M897 272H943M759 269H897M759 275H897"/>
+            <path class="vs-jp-path vs-jp-fall" d="M115 162Q148.6 164.6 184 198.5M331.2 54.9Q455.4 -30.5 579.6 272"/>
+            <path class="vs-jp-mark" d="M326.1 47.5L336.3 62.3"/>
+            <g class="vs-jp-ring"><circle cx="184" cy="198.5" r="4"/><circle cx="515.2" cy="141.2" r="4"/></g>
+            <rect class="vs-jp-you" x="0" y="158" width="8" height="8"/>
+          </svg>
+          <svg class="vs-jp-tall" viewBox="0 0 320 412">
+            <g class="vs-jp-band"><rect x="46" y="40" width="46" height="208"/><rect x="232.3" y="40" width="46" height="208"/><rect x="69" y="348" width="69" height="58"/></g>
+            <path class="vs-jp-side" d="M46 40V248M92 40V248M232.3 40V248M278.3 40V248M69 348V406M138 348V406"/>
+            <path class="vs-jp-gnd" d="M0 148H46V248H320M46 406H161"/>
+            <path class="vs-jp-drop" d="M154.1 43V248"/>
+            <path class="vs-jp-path" d="M4 140H46M80.5 173.2Q117.3 87.4 154.1 42.6M278.3 240Q292.1 207.8 305.9 181.4M46 398H69M138 398H161M69 395H138M69 401H138"/>
+            <path class="vs-jp-path vs-jp-fall" d="M46 140Q62.8 142.4 80.5 173.2M154.1 42.6Q216.2 -35 278.3 240"/>
+            <path class="vs-jp-mark" d="M147.9 37.6L160.3 47.6"/>
+            <g class="vs-jp-ring"><circle cx="80.5" cy="173.2" r="4"/><circle cx="246.1" cy="121.1" r="4"/></g>
+            <rect class="vs-jp-you" x="0" y="136" width="8" height="8"/>
+          </svg>
+          <i class="vs-jp-n vs-jp-n1">0.2 s</i><i class="vs-jp-n vs-jp-n2">0.2 s</i><i class="vs-jp-n vs-jp-n3">0.3 s</i>
+          <span class="vs-jp-tag vs-jp-t1">Press</span><span class="vs-jp-tag vs-jp-t2">Press</span>
+          <div class="vs-jp-axis vs-jp-axis2" aria-hidden="true"><span>Time</span><i class="vs-jp-line"></i><i class="go"></i></div>
+        </div>
+        <div class="vs-jp-axis"><span>Time</span><i class="vs-jp-line"></i><i class="go"></i></div>
+        <div class="vs-jp-key">
+          <div class="vs-jp-k1"><b>Late jump</b><span>Off the ledge, the jump still works.</span></div>
+          <div class="vs-jp-k2"><b>Gravity &times;3</b><span>Triples before the top. Every fall is fast.</span></div>
+          <div class="vs-jp-k3"><b>Early press</b><span>With no air jump left, it fires on landing.</span></div>
+          <div class="vs-jp-k4"><b>Side dash</b><span>Nothing can hurt you.</span></div>
+        </div>
+        <div class="vs-jp-shot">
+          <p class="vs-map-say">A sniper round bounces ten times.</p>
+          <svg class="vs-jp-shot-wide" viewBox="0 0 944 128">
+            <path class="vs-jp-hatch" d="M0 13H944M0 115H944"/>
+            <path class="vs-jp-wall" d="M0 16H944M0 112H944"/>
+            <g class="vs-jp-gun" transform="translate(78.23 28.84) rotate(-47.49)"><path d="M-56-2H0V1H-56Z M-56-3H-36V3H-56Z M-74-4H-56V5H-74Z M-72-10H-50V-7H-72Z M-68-7V-4 M-55-7V-3 M-74-3L-96 0V9H-90L-74 4 M-72 5L-77 15H-72L-68 5 M-66 5Q-65 10-61 10T-56 3"/><path class="vs-jp-fist" d="M-81 9Q-82 17-75 18Q-68 17-68 11Q-64 10-63 6Q-68 5-72 8Z"/><path d="M-81 9L-89 14 M-75 18L-84 21"/></g>
+            <path class="vs-jp-shotline" d="M78.23 28.84L90 16L178 112L266 16L354 112L442 16L530 112L618 16L706 112L794 16L882 112L917.2 73.6"/>
+            <g class="vs-jp-ring"><circle cx="90" cy="16" r="4"/><circle cx="178" cy="112" r="4"/><circle cx="266" cy="16" r="4"/><circle cx="354" cy="112" r="4"/><circle cx="442" cy="16" r="4"/><circle cx="530" cy="112" r="4"/><circle cx="618" cy="16" r="4"/><circle cx="706" cy="112" r="4"/><circle cx="794" cy="16" r="4"/><circle cx="882" cy="112" r="4"/></g>
+            <circle class="vs-jp-you" cx="917.2" cy="73.6" r="5"/>
+          </svg>
+          <svg class="vs-jp-shot-tall" viewBox="0 0 320 134">
+            <path class="vs-jp-hatch" d="M0 9H320M0 125H320"/>
+            <path class="vs-jp-wall" d="M0 12H320M0 122H320"/>
+            <g class="vs-jp-gun" transform="translate(31.84 20.2) rotate(-75.23)"><path d="M-56-2H0V1H-56Z M-56-3H-36V3H-56Z M-74-4H-56V5H-74Z M-72-10H-50V-7H-72Z M-68-7V-4 M-55-7V-3 M-74-3L-96 0V9H-90L-74 4 M-72 5L-77 15H-72L-68 5 M-66 5Q-65 10-61 10T-56 3"/><path class="vs-jp-fist" d="M-81 9Q-82 17-75 18Q-68 17-68 11Q-64 10-63 6Q-68 5-72 8Z"/><path d="M-81 9L-89 14 M-75 18L-84 21"/></g>
+            <path class="vs-jp-shotline" d="M31.84 20.2L34 12L63 122L92 12L121 122L150 12L179 122L208 12L237 122L266 12L295 122L306.6 78"/>
+            <g class="vs-jp-ring"><circle cx="34" cy="12" r="4"/><circle cx="63" cy="122" r="4"/><circle cx="92" cy="12" r="4"/><circle cx="121" cy="122" r="4"/><circle cx="150" cy="12" r="4"/><circle cx="179" cy="122" r="4"/><circle cx="208" cy="12" r="4"/><circle cx="237" cy="122" r="4"/><circle cx="266" cy="12" r="4"/><circle cx="295" cy="122" r="4"/></g>
+            <circle class="vs-jp-you" cx="306.6" cy="78" r="5"/>
+          </svg>
+        </div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 10</b> The jump works a little late and a little early.</figcaption>
+    </figure>
 
     <img class="clip" data-wear="image" src="../media/voidscape/fight.webp" alt="First-person view of a red enemy bursting after a 142 hit, yellow shots in the air" width="1280" height="720" loading="lazy">
     <p class="caption">A 142 hit bursts an enemy.</p>
 
-    <video class="clip" data-wear="image" aria-label="One full run on a short mission, uncut" src="../media/voidscape/run.mp4" poster="../media/voidscape/run.jpg" width="1040" height="584" muted loop playsinline preload="none" data-lazy></video>
-    <p class="caption">One full run, uncut.</p>
+    <h2>What changed</h2>
+    <p>Two changes, dated from the game's <span class="key">commits</span>.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">What changed. Stronger gun upgrades: the first version, in August 2021, had ten tiers with fixed odds, where the weakest came up most, 18% of the time, and the strongest least, under 2%; better items felt flat, so on 16 September 2021 item level began to set which tiers can roll, with the strongest open tier the most likely, and with five tiers open the strongest comes up one time in three and the weakest one in fifteen. The map: in October 2020, three to ten rooms stuck onto any open door, then an end room, and if one did not fit the whole level started over; there was no clear way forward, so in early 2022 I wrote a new generator, a main route of corridors and rooms that ends in the last room, which gives one way forward, and each spare door gets a side room, or a wall if nothing fits.</span>
+      <div class="gp-figure-body vs-notes" aria-hidden="true">
+        <ol>
+          <li>
+            <b>Stronger gun upgrades</b>
+            <dl>
+              <div><dt>First version</dt><dd>Ten tiers with fixed odds, in August 2021. The weakest came up most, 18% of the time, and the strongest least, under 2%.</dd></div>
+              <div><dt>Problem</dt><dd>Better items felt flat.</dd></div>
+              <div><dt>Change</dt><dd>On 16 September 2021 item level began to set which tiers can roll, and the strongest open tier became the most likely.</dd></div>
+              <div><dt>Result</dt><dd>With five tiers open, the strongest comes up one time in three and the weakest one in fifteen.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>The map</b>
+            <dl>
+              <div><dt>First version</dt><dd>In October 2020, three to ten rooms stuck onto any open door, then an end room. If one did not fit, the whole level started over.</dd></div>
+              <div><dt>Problem</dt><dd>There was no clear way forward.</dd></div>
+              <div><dt>Change</dt><dd>In early 2022 I wrote a new generator: a main route of corridors and rooms that ends in the last room.</dd></div>
+              <div><dt>Result</dt><dd>One way forward. Each spare door gets a side room, or a wall if nothing fits.</dd></div>
+            </dl>
+          </li>
+        </ol>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 11</b> Two changes, each from its first version to the final build.</figcaption>
+    </figure>
 
-    <h2>What it taught me</h2>
-    <p>Power that only stacks ends in a god run. So the strongest pieces die with you, and skill points come only from going deeper.</p>
+    <h2>I built the map in real time, and would not again</h2>
+    <p>The idea is simple: make rooms with exits, match the exits, always build up. My <span class="key">biggest mistake</span> was building it while the game renders it. I should have worked out the whole level first, then built it.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">Whose work is what: the asset packs are the SciFi Warehouse Kit and some of the effects, and I built the compositions from them; the map generator, the missions, the boons, the guns and the special run are mine. What I tried: in April 2022 the first special run grew one floor piece at a time, where stepping on one made the next appear, until the bridge replaced it in May, and the old code is still in the project; on 21 April 2022 I took out the modifier that makes a mission longer, and two days later it was back, at lower odds. Where it is weak: the level is placed room by room with fixed waits between steps, a mission modifier is found by the text on screen so rewording one breaks it, and the same weighted random pick is pasted into five files.</span>
+      <div class="gp-figure-body vs-notes" aria-hidden="true">
+        <ol>
+          <li>
+            <b>Whose work is what</b>
+            <dl>
+              <div><dt>Asset packs</dt><dd>The SciFi Warehouse Kit and some of the effects. I built the compositions from them.</dd></div>
+              <div><dt>Mine</dt><dd>The map generator, the missions, the boons, the guns and the special run.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>What I tried</b>
+            <dl>
+              <div><dt>April 2022</dt><dd>The first special run grew one floor piece at a time: stepping on one made the next appear. The bridge replaced it in May, and the old code is still in the project.</dd></div>
+              <div><dt>21 April 2022</dt><dd>I took out the modifier that makes a mission longer. Two days later it was back, at lower odds.</dd></div>
+            </dl>
+          </li>
+          <li>
+            <b>Where it is weak</b>
+            <dl>
+              <div><dt>Real time</dt><dd>The level is placed room by room with fixed waits between steps.</dd></div>
+              <div><dt>Names</dt><dd>A mission modifier is found by the text on screen, so rewording one breaks it.</dd></div>
+              <div><dt>Copies</dt><dd>The same weighted random pick is pasted into five files.</dd></div>
+            </dl>
+          </li>
+        </ol>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 12</b> What I took, what I tried, and where the code is weak.</figcaption>
+    </figure>
+    <h2>Four special rooms come in a fixed order</h2>
+    <p>Most of a level is <span class="key">chance</span>. The order of these rooms is not.</p>
+    <p>Once the level stands, the code walks its side rooms and hands out a choice, an item, a shop and an exit, always <span class="key">in that order</span>. Then it leaves five to nine rooms alone and starts again.</p>
+    <figure class="gp-figure">
+      <span class="sr-only">The room generator's code: it walks the side rooms, gives one a choice, an item, a shop or an exit in that order, skips five to nine rooms after the fourth, and starts again.</span>
+      <div class="gp-figure-body vs-code">
+        <div class="vs-code-head"><i></i>RoomGenerator.cs<span>Lines 379 to 416 of 652</span></div>
+        <div class="vs-pre"><div class="gp-lines"><span>    <i class="k">private</i> <i class="k">void</i> <i class="m">CreateMainRooms</i>()</span>
+<span>    {</span>
+<span>        <i class="t">List</i>&lt;<i class="k">int</i>&gt; done = <i class="k">new</i> <i class="t">List</i>&lt;<i class="k">int</i>&gt;();</span>
+<span>        <i class="k">int</i> i = <i class="t">Random</i>.<i class="m">Range</i>(<i class="n">0</i>,<i class="n">5</i>);</span>
+<span>        <i class="c">while</i> (<i class="k">true</i>)</span>
+<span>        {</span>
+<span>            <i class="c">if</i> (i &gt;= placedSideRooms.Count) <i class="c">break</i>;</span>
+<span></span>
+<span>            <i class="c">for</i> (<i class="k">int</i> a = <i class="n">0</i>; a &lt; mainTypeList.Count; a++)</span>
+<span>            {</span>
+<span>                <i class="c">if</i> (i &gt;= placedSideRooms.Count) <i class="c">break</i>;</span>
+<span>                <i class="c">if</i> (<i class="m">ChangeToNextMain</i>(<wbr>placedSideRooms[i])) i += <i class="t">Random</i>.<i class="m">Range</i>(<i class="n">5</i>, <i class="n">10</i>);</span>
+<span>                <i class="c">else</i> i++; </span>
+<span>            }</span>
+<span>        }</span>
+<span>    }</span>
+<span></span>
+<span>    <i class="k">private</i> <i class="t">List</i>&lt;<i class="t">RoomActivator</i>.<wbr><i class="t">MainType</i>&gt; mainTypeList =  <i class="k">new</i> <i class="t">List</i>&lt;<i class="t">RoomActivator</i>.<wbr><i class="t">MainType</i>&gt;() {<i class="t">RoomActivator</i>.<wbr><i class="t">MainType</i>.<wbr>choiceSpecial, <i class="t">RoomActivator</i>.<wbr><i class="t">MainType</i>.<wbr>itemOrDrop, <i class="t">RoomActivator</i>.<wbr><i class="t">MainType</i>.<wbr>Shop, <i class="t">RoomActivator</i>.<wbr><i class="t">MainType</i>.<wbr>Exit };</span>
+<span>    <i class="k">private</i> <i class="k">int</i> mainCounter = <i class="n">0</i>;</span>
+<span>    <i class="k">private</i> <i class="k">bool</i> <i class="m">ChangeToNextMain</i>(<i class="t">Room</i> room)</span>
+<span>    {</span>
+<span></span>
+<span></span>
+<span>        <i class="c">if</i> (mainCounter &gt;= mainTypeList.Count) <i class="r">//  System.Enum.<wbr>GetValues(typeof(<wbr>RoomActivator.<wbr>MainType)).<wbr>Length -1</i></span>
+<span>        {</span>
+<span>            mainCounter = <i class="n">0</i>;</span>
+<span>            <i class="c">return</i> <i class="k">true</i>;</span>
+<span>        }</span>
+<span>        <i class="c">else</i></span>
+<span>        {</span>
+<span>            <i class="k">var</i> activator = room.<wbr><i class="m">GetComponentInChildren</i>&lt;<wbr><i class="t">RoomActivator</i>&gt;();</span>
+<span>            activator.mainType = mainTypeList[mainCounter];</span>
+<span>            activator.roomType = <i class="t">RoomActivator</i>.<wbr><i class="t">RoomType</i>.<wbr>Main;</span>
+<span>            <i class="m">StartCoroutine</i>( activator.<wbr><i class="m">UpdateSymbolMainType</i>());</span>
+<span>            mainCounter++;</span>
+<span>            <i class="c">return</i> <i class="k">false</i>;</span>
+<span>        }</span>
+<span>    }</span></div></div>
+      </div>
+      <figcaption class="gp-cap"><b>FIG. 13</b> As in the game in July 2022; lines 1 to 378 and 417 to 652 are cut.</figcaption>
+    </figure>
+    <p>This code has <span class="key">two weak spots</span> of its own. The list called done is never used, and a level with few side rooms can miss the last ones, the exit included.</p>
 
