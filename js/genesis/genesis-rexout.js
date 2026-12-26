@@ -18,6 +18,11 @@ window.GenRexOut = (function () {
     let lo = 1e9; GenVoidForms.rexVoidPolys(o).polys.forEach(l => { if (!l[2]) l[1].forEach(p => { lo = Math.min(lo, p[1]); }); });
     return -lo * h * (o.k || VKF) / 1000;
   }
+  function seat(h, o) {   // vsit for a stepped pose (its adj carries base): seated as base is, so a lifted foot changes nothing above it
+    if (!(o.adj && "base" in o.adj)) return vsit(h, o);
+    const b = Object.assign({}, o, { adj: o.adj.base });
+    return vsit(h, b) - (GenVoidForms.rexVoidPolys(o).lift - GenVoidForms.rexVoidPolys(b).lift) * h * (o.k || VKF) / 1000;   // the body lifts itself to its lowest stone: take the step's share back off
+  }
   const TL = BURST + SHED;   // burst and shed are one timeline on the clock s since burst began; the duel starts at TL
   const DD = { crushB: 2.0, dieA: 0.6, dieB: 3.4, venomB: 4.0, camB: 3.5, sinkA: 3.5, meltA: 1.2, meltB: 5.6, floorT: 2.4 };   // drop seconds: the crush ends, the poison kills him (cool, joints dim), the camera is back at 1, the womb starts to sink
   /* the places: landX and grabX are fractions of the frame width (landX where the raised fist is once he lands, grabX where the hand closes on Obrokxus), landY the fist's height as a fraction of the frame; holeX how far in from the womb's middle (fraction of rx) the tear and its belly sit; the hole's middle is the womb's middle in y */
@@ -28,54 +33,62 @@ window.GenRexOut = (function () {
      torn rim stays open and dark: he is the gate. From cell 12 molten orange climbs his body from the floor in twelve held drawings (his own
      polygons coated in orange below a broken front, a low pool at his feet), he stays purple above it; once it covers him the orange lump slumps into the
      ramp in six held steps, held to DROP, when the ramp shows (d counts from the end of the duel, held at DROP) */
-  function drop(ctx, d) {
+  function drop(ctx, d, dC) {   // d: the drawing's own time (the branch tests); dC: the same without the holds (the motion)
     const red = G.reduced, H = G.H, gz = wombG(), h = Math.min(2 * gz.ry, 0.86 * H);
-    const step = (t, a, b, n) => Math.floor(smooth(clamp((t - a) / (b - a), 0, 1)) * n) / n;
-    if (red) d = DROP;
+    if (red) d = dC = DROP;
+    const ease = (a, b) => smooth(clamp((dC - a) / (b - a), 0, 1));
     if (!red && DL.bh !== h) { OFFC = OFFC || document.createElement("canvas").getContext("2d"); DRY = []; CAP = null; const sv = G.shake; duel(OFFC, 50 / 12 + 1e-4); DRY.last = true; duel(OFFC, DUEL - 1 / 12 + 1e-4); G.shake = sv; DRY = null; }   // started cold (no duel before it): the duel drawn dry at a walk tick (solves the walk) and at its last tick settles the ball's place, as when it was played
-    const gs = placed(step(d, DD.sinkA, DROP - 0.1, 6)), tx = tearX(gs);   // the womb as the places have it (sunk a little, as it always was; the sink is whole by the last drop tick, 5.917 s, so land tick 0 at d = DROP is the same womb, not a 6th step): the hole and the body ride it; bigTear draws the dark cut on the deflating womb
-    bigTear(ctx, gs, tx, 1, 0, gs.cy, gz.ry);   // the length stays what it was before the sink; the sunk womb's clip trims an end that would pass its outline
+    const gs = placed(ease(DD.sinkA, DROP - 0.1)), tx = tearX(gs);   // the womb as the places have it (sunk a little, as it always was; the sink is whole by the last drop tick, 5.917 s, so land tick 0 at d = DROP is the same womb, not a 6th step): the hole and the body ride it; bigTear draws the dark cut on the deflating womb
+    const cell = Math.floor(d * 12), cc = dC * 12, tw = clamp((cc - 35) / 13, 0, 1), m = cc < 48 ? tw / 3 : clamp((cc - 40) / 4, 0, 6) / 6;   // cells 35 to 48 (about 1 s): the cover sinks into the slump (tw 0..1), a third of the way to the ramp at 48, whole at 64; cc: the continuous cell
+    bigTear(ctx, gs, tx, 1, 0, gs.cy, gz.ry, cell > 35 ? undefined : TEAR_LIT);   // the length stays what it was before the sink; the sunk womb's clip trims an end that would pass its outline; lighter inside while purple Rex is drawn (until the slump)
     DC.venomA = 1;   // the infection never fades
     DC.seamMix = 0;   // he never changes colour: the orange front climbs him instead
-    DC.cool = step(d, 0.6, 1.4, 8);   // the stones go cold between them, eight steps
-    DC.crack = d < 0.6 ? (Math.floor(d * 12) === 0 || Math.floor(d * 12) === 3 || Math.floor(d * 12) === 6 ? 1 : 0.7) : 1;   // the seams pulse wider in two held steps before the cooling
-    DC.chunks = CH.map(c => ({ part: c[1], seed: c[2] })); DC.melt = 0; DC.meltSink = false; DC.pose2 = undefined; DC.mix = 0; DC.rot = true;
+    DC.cool = ease(0.6, 1.4);   // the stones go cold between them
+    const held = f => { const k = Math.floor(cc); return mix(f(k), f(k + 1), smooth(cc - k)); };   // eased between the values held on cells
+    DC.crack = held(k => k < 7.2 ? (k === 0 || k === 3 || k === 6 ? 1 : 0.7) : 1);   // the seams pulse wider twice before the cooling
+    DC.chunks = CH.map(chunkOf); DC.melt = 0; DC.meltSink = false; DC.pose2 = undefined; DC.mix = 0; DC.rot = true;
     const glow = 0;
     DC.pose = "vBall"; DC.fist = 1; DC.raise = 1; DC.venAt = () => 99;   // as the duel's last tick draws him (the star and blisters are whole)   // he stays the ball the duel ended in, wrapped round Obrokxus
     const tl = LV.kx * tx + LV.ex, ref = GenVoidForms.rexVoidAnchors(0, 0, h, DC, ANC), sitD = vsit(h, DC);
     let ax = tl - ref.waist.x, ay = 0.87 * G.H - sitD + 0.03 * h;   // the duel's last cell: the ball's place
     if (DL.bh === h) { ax = DL.bx; ay = DL.by; }   // the ball stays where the duel settled it (the live womb deflates each frame, so tl never repeats: matching on it fell back to the formula, a jump)
-    if (!red) { const bc = Math.floor(d * 12); if ((bc >= 4 && bc < 7) || (bc >= 9 && bc < 11)) ay += 0.004 * h; }   // he breathes: two held drops of a few px (cells 4 to 6 and 9 and 10), back up between and before the climb starts at cell 12
+    const ay0 = ay;
     GenVoidForms.rexVoidAnchors(ax, ay, h, DC, ANC);
     DBG.drop = { g: Object.assign({}, gs), tx, ax, ay, h, pose: DC.pose, sc: OBS * h, dirf: 1, glow, th: 0, cold: DL.bh !== h, venAt1: DC.venAt(1), venAt9: DC.venAt(9), cam: [G.cam, G.zoom, G.zoomDraw] };   // debug record: what drop drew last
     const sc = OBS * h;   // crushed under his fist, as on the duel's last frame (same place, facing and size)
-    const F = 0.87 * G.H, sk = h * DC.k / 1000, ps = GenVoidForms.rexVoidPolys(DC).polys;
+    const F = 0.87 * G.H, sk = h * DC.k / 1000, P0 = GenVoidForms.rexVoidPolys(DC), ps = P0.polys;
+    let by = ay;   // the height he is drawn at
+    if (!red) {   // the breaths as a small bow of the trunk, set after ay, Obrokxus and ps (the front climbs the unbowed figure); collar and caps a quarter cell behind the chest
+      const bow = lag => [[4, 7, 0.035], [9, 11, 0.028]].reduce((v, [a, b, an]) => v + (cc - lag > a && cc - lag < b ? an * Math.sin(Math.PI * (cc - lag - a) / (b - a)) ** 2 : 0), 0), an = bow(0), an2 = bow(0.25);
+      if (an || an2) { DC.adj = dropBow(an, an2, undefined); by += (GenVoidForms.rexVoidPolys(DC, 0, true).lift - P0.lift) * sk; }   // the body lifts itself to its lowest stone (the back forearm): take the bow's share back off, so hips, feet and hands stay
+    }
     foot();
-    const cell = Math.floor(d * 12), amp = d < 1 / 12 ? 1 : d < 0.6 ? 0.5 : d < 1.4 ? (cell % 3 === 0 ? 0.5 : 0) : 0;   // thrash halves, then a twitch every 3rd cell, then still
+    const amp = held(k => k < 1 ? 1 : k < 7.2 ? 0.5 : k < 16.8 && k % 3 === 0 ? 0.5 : 0);   // thrash halves, then a twitch every 3rd cell, then still
     for (let i = 0; i < 16; i++) { const t = i / 15; TP[i * 2] = ANC.grip.x + (1 - t) * 0.9 * sc; TP[i * 2 + 1] = ANC.grip.y + amp * 0.09 * sc * Math.sin(Math.PI * t) * Math.sin(t * 6); }   // the duel's last spine (grip under the chest, tail ahead)
-    const dc = Math.floor(d * 12) / 12, DRAW_AT = [12, 14, 17, 19, 21, 23, 27, 29, 34, 36, 39, 41];   // the front's twelve drawings (cells): each of six steps goes half up, then whole two cells later; none on a cell where the camera steps (16 18 20 22 24 26 28 30 32 35 42)
+    const dc = Math.floor(d * 12) / 12, DRAW_AT = [12, 14, 17, 19, 21, 23, 27, 29, 34, 36, 39, 41];   // the front's twelve shapes (cells): it runs from each to the next; each of six steps is half up, then whole two cells later
     const eF = dc >= 5.4 ? 1 : 0;   // 1 from cell 65: the ramp is whole and drop's end picture stands; before it the orange climbs him (drawn below)
     if (!red && (d < DROP || G.linear("land") <= 0)) {   // through the whole beat: the ramp covers it; while he flows in, not under the fill (the shards rest a little below the floor line), and once the ramp is closed only above F
       if (eF >= 1) { ctx.save(); ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, 1e4 + F); ctx.clip(); rubble(ctx, 1e3); ctx.restore(); }
       else rubble(ctx, 1e3);
     }
-    if (!red && DL.Fs) debris(ctx, 1e4, DL.Fs, h, step(d, 3.0, 6.0, 4), DC.seamMix);   // the pieces he shed lie where they fell, melt with his plates and sink in held steps
+    if (!red && DL.Fs) { debris(ctx, 1e4, DL.Fs, h, ease(3.0, 6.0), DC.seamMix); chips(ctx, h, DL.Fs, ease(3.0, 6.0), DC.seamMix); }   // the pieces he shed lie where they fell, melt with his plates and sink
     if ((G.beat === G.idxOf("drop") || G.linear("land") <= 0) && eF >= 1) mass(ctx, F);   // the land's ramp (land has it from then on)
-    if (!red && eF < 1) {   // Rex stays purple; the orange climbs his body from the floor in twelve held drawings (his own polygons coated below a broken front, a low pool), then the lump slumps sagged into the ramp
-      const sl = rexSil(ps, ax, ay, h, sk, F), dx = sl.xs[1] - sl.xs[0];
-      const j = DRAW_AT.filter(c => cell >= c).length, n = j / 2, tw = clamp((cell - 35) / 13, 0, 1), m = cell < 48 ? tw / 3 : clamp(Math.floor((cell - 40) / 4), 0, 6) / 6;   // cells 35 to 48 (five held drawings, about 1 s): the cover sinks into the slump over the drawn cells (tw 0..1), whole at 48 (m 1/3, as the held steps have it)
-      const yb = F - n / 6 * (F - sl.top + 0.03 * h), sh = frontShape(j, (sl.x1 - sl.x0) / h);   // the front: a sixth of him higher per step (half a step per drawing; the sixth clears his top), its own broken line each drawing
+    if (!red && eF < 1) {   // Rex stays purple; the orange climbs his body from the floor (his own polygons coated below a broken front, a low pool), then the lump slumps sagged into the ramp
+      const sl = rexSil(ps, ax, ay0, h, sk, F), dx = sl.xs[1] - sl.xs[0];
+      const j = DRAW_AT.filter(c => cell >= c).length, jn = DRAW_AT.filter(c => cc >= c).length;
+      const jc = jn > 0 && jn < 12 ? jn + (cc - DRAW_AT[jn - 1]) / (DRAW_AT[jn] - DRAW_AT[jn - 1]) : jn, n = jc / 2;   // the continuous drawing number: j at each listed cell
+      const yb = F - n / 6 * (F - sl.top + 0.03 * h), r = (sl.x1 - sl.x0) / h, sa = frontShape(Math.floor(jc), r), sb = frontShape(Math.ceil(jc), r);   // the front: a sixth of him higher per step (the sixth clears his top), its broken line morphing from shape to shape
+      const along = (sh, u) => { let i = 1; while (i < sh.length - 1 && sh[i][0] < u) i++; return mix(sh[i - 1][1], sh[i][1], (u - sh[i - 1][0]) / (sh[i][0] - sh[i - 1][0])); };
       const front = x => {
         const u = clamp((x - sl.x0) / Math.max(1, sl.x1 - sl.x0), 0, 1);
-        let i = 1; while (i < sh.length - 1 && sh[i][0] < u) i++;
-        return yb + h * mix(sh[i - 1][1], sh[i][1], (u - sh[i - 1][0]) / (sh[i][0] - sh[i - 1][0]));
+        return yb + h * mix(along(sa, u), along(sb, u), jc - Math.floor(jc));
       };
       const fh = 0.03 * h * Math.min(n, 2), lw = 0.10 * h + 0.05 * h * n, le = lw / 2;   // the pool at his feet: low, flat under him, a little longer to the west
       const foot = x => x < sl.x0 ? F - fh * Math.max(0, 1 - (sl.x0 - x) / lw) : x > sl.x1 ? F - fh * Math.max(0, 1 - (x - sl.x1) / le) : F;
       const pool = x => x >= sl.x0 && x <= sl.x1 ? F - fh : foot(x);
       const xw = mix(sl.x0 - 0.4 * h, -56 - 1.3 * F, m), xe = mix(sl.x1 + 0.2 * h, G.W + 80 + 0.9 * F, m);   // how far the slumped lump has run: it ends in the same slopes
       const ramp = x => Math.min(F, GenPaint.rexSurfY(G.cam + (x - G.W * 0.5) / G.W));
-      const fy = x => Math.min(F, front(x)), mode = m > 0 ? "slump" : j === 12 ? "cover" : "climb";
+      const fy = x => Math.min(F, front(x)), mode = cell > 35 ? "slump" : j === 12 ? "cover" : "climb";
       let pts, sq = 1, poke = 0;
       const coat = cut => {   // his outer contour (holes closed, strands out) in the ramp's two swatches, below the line `cut` (whole when null), never below F
         ctx.save(); ctx.beginPath();
@@ -84,9 +97,9 @@ window.GenRexOut = (function () {
         ctx.drawImage(sl.img, sl.ox, sl.oy);   // lit, and the shade plane shifted down and right by the mound's offset: one flat plane, no islands
         ctx.restore();
       };
-      if (m > 0) {   // one lump: its start shape sagged (no vertical wall, steeper on the first step), then mixed to the ramp
-        const k = cell < 48 ? 0.8 * tw : m < 0.2 ? 0.5 : m < 0.4 ? 0.8 : 1;   // the first two steps: the lump stands half, then four fifths as high as him, and the coat still shows above it (it buries him from below, no pop from the cover)
-        sq = 1 - 0.3 * k;   // the coat squashes toward the floor with the same held k (anchored at F); the ridge follows the squashed top
+      if (cell > 35) {   // one lump: its start shape sagged (no vertical wall, steeper on the first step), then mixed to the ramp
+        const k = cc < 48 ? 0.8 * tw : mix(0.8, 1, smooth(clamp((cc - 48) / 4, 0, 1)));   // the lump rises to four fifths as high as him, then to full over cells 48 to 52, and the coat still shows above it (it buries him from below, no pop from the cover)
+        sq = 1 - 0.3 * k;   // the coat squashes toward the floor with the same k (anchored at F); the ridge follows the squashed top
         const r = 0.25 + 2.2 * m, sag = sl.xs.map((x, i) => k * (F - Math.min(pool(x), F - sq * (F - sl.y[i]))));
         for (let i = 1; i < sag.length; i++) sag[i] = Math.max(sag[i], sag[i - 1] - dx / r);
         for (let i = sag.length - 2; i >= 0; i--) sag[i] = Math.max(sag[i], sag[i + 1] - dx / r);
@@ -106,7 +119,7 @@ window.GenRexOut = (function () {
         }
       } else {
         pts = sl.xs.map(x => [x, fy(x)]);
-        if (j === 0) rexAtCut(ctx, ax, ay, h, DC, sc, 1, glow, false);
+        if (j === 0) rexAtCut(ctx, ax, by, h, DC, sc, 1, glow, false);
         else {
           if (j < 12) {   // above the front: Rex as the duel left him
             ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], -1e4); pts.forEach(q => ctx.lineTo(q[0], q[1])); ctx.lineTo(pts[pts.length - 1][0], -1e4); ctx.closePath(); ctx.clip();
@@ -120,8 +133,9 @@ window.GenRexOut = (function () {
       let ab = 0, e = 0, wo = 0, wr = 0, we = 1e9, ee = -1e9; const hf = F - 0.5 * (F - sl.top);
       ps.forEach(l => l[1].forEach(p => { const x = ax - p[0] * sk, i = clamp(Math.round((x - sl.xs[0]) / dx), 0, pts.length - 1); if (ay - p[1] * sk < pts[i][1] - 1e-6) ab++; }));
       pts.forEach((q, i) => { if (q[1] < hf) wo++; if (sl.raw[i] < hf) wr++; if (q[1] < F - 0.5) { we = Math.min(we, q[0]); ee = Math.max(ee, q[0]); } if (m === 1) e = Math.max(e, Math.abs(q[1] - ramp(q[0]))); });
-      DBG.drop.hug = { cell, j, mode, share: (F - yb) / (F - sl.top), west: we, east: ee, wOrange: wo * dx, wRex: wr * dx, h, above: ab, builds: sl.builds, front: sh.map(q => [Math.round(sl.x0 + q[0] * (sl.x1 - sl.x0)), +(q[1] + (yb - F) / h).toFixed(3)]), shade: [0.05 * G.H / h, 0.035 * G.H / h], masses: sl.masses, solid: sl.solid, orphans: sl.orphans, strands: sl.nh, island: sl.isl / h, litPieces: sl.litPieces, litFlipped: sl.litFlipped, squash: sq, poke, rampErr: e, nan: pts.some(q => !(q[1] === q[1])) };   // debug record for dumps
+      DBG.drop.hug = { cell, j, mode, share: (F - yb) / (F - sl.top), west: we, east: ee, wOrange: wo * dx, wRex: wr * dx, h, above: ab, builds: sl.builds, front: frontShape(Math.round(jc), r).map(q => { const x = sl.x0 + q[0] * (sl.x1 - sl.x0); return [Math.round(x), +((front(x) - F) / h).toFixed(3)]; }), shade: [0.05 * G.H / h, 0.035 * G.H / h], masses: sl.masses, solid: sl.solid, orphans: sl.orphans, strands: sl.nh, island: sl.isl / h, litPieces: sl.litPieces, litFlipped: sl.litFlipped, squash: sq, poke, rampErr: e, nan: pts.some(q => !(q[1] === q[1])) };   // debug record for dumps
     }
+    DC.adj = undefined;   // the bow is this drawing's only: the duel and land never inherit it
   }
   const FRONTS = [   // the front's drawn shapes, one per drawing (j 1 to 11): [where the cuts break, as shares of his width; the slope of each cut in px]. Tilted treads no longer than a quarter of his width and short steep risers of uneven size, climbing ahead on his east flank: a faceted lip, never one long straight or level line, never a peak in the middle
     [[0.2, 0.26, 0.46, 0.52, 0.74, 0.8], [-0.35, -1.5, 0.3, -1.6, -0.4, -1.3, 0.35]], [[0.14, 0.2, 0.4, 0.62, 0.68, 0.88], [0.3, -1.4, -0.4, 0.35, -1.7, -0.3, 1.2]], [[0.22, 0.29, 0.5, 0.56, 0.78, 0.84], [-0.4, -1.3, 0.4, -1.5, -0.3, -1.4, 0.45]], [[0.12, 0.18, 0.38, 0.6, 0.66, 0.86], [-0.3, -1.6, 0.35, -0.45, -1.3, 0.3, 1.4]],
@@ -244,10 +258,10 @@ window.GenRexOut = (function () {
   /* peek (the cut is open, he peeks), slip (slips out), fly (flies west, the camera pulls back), barge (Rex forces through), grab (the fist closes; stop: the hit-stop ends), land (he lands), set (close on the fist: strain),
      bite (the red starts), recoil (Rex rips the arm back), off (Obrokxus springs off), hover (he is where the duel finds him) */
   const TRY = 49 / 12;   // the try-out of his new body, ob1 to barge: 4.1 s rounded to a whole number of 1/12 s steps, so every 12 fps frame after it keeps its grid
-  const BS = { peek: 1.4, slip: 2.5, fly: 4.0, ob0: 4.6, ob1: 7.4, calm: 7.9, hold: 7.7, pull: 8.3 + TRY, barge: 8.55 + TRY, chg0: 8.9 + TRY, chg1: 10.4 + TRY, grab: 10.6 + TRY, stop: 10.7 + TRY, land: 10.95 + TRY, rise: 11.25 + TRY, set: 11.55 + TRY, bite: 12.6 + TRY, recoil: 14.2 + TRY, off: 14.3 + TRY, hover: 15.0 + TRY, held: 15.6 + TRY, turn: 15.8 + TRY };   // ob0, ob1: Obrokxus's change (chaos 0 to 1); calm: he holds red until here; pull: the close camera is back at 1x; the peek ends in a short hold (PEEK_HOLD) with the head out   // chg0, chg1: Rex's change in the air; hover: Obrokxus is up and west; held: he has landed beside Rex; turn: he faces him
+  const BS = { peek: 1.4, slip: 2.5, fly: 4.0, ob0: 4.6, ob1: 7.4, calm: 7.9, hold: 7.7, pull: 8.3 + TRY, barge: 8.55 + TRY, chg0: 8.9 + TRY, chg1: 10.4 + TRY, grab: 10.6 + TRY, stop: 10.7 + TRY, land: 10.95 + TRY, rise: 11.25 + TRY, set: 11.55 + TRY, bite: 12.6 + TRY, recoil: 14.2 + TRY, off: 14.3 + TRY, hover: 15.0 + TRY, held: 15.6 + TRY, turn: 15.8 + TRY };   // ob0, ob1: Obrokxus's change (chaos 0 to 1); calm: he holds red until here; pull: the close camera is back at 1x; the peek ends in a short hold (PEEK_HOLD) with the head out   // chg0, chg1: Rex's change in the air; hover: Obrokxus is up and west; held: he has landed beside Rex; turn: unused
   const PH = BS.barge - 3.55, OSL = 1.8;   // from barge on every clock that feeds a drawing runs on what it was before the emergence was added: time after barge plus 3.55 (PH is a whole number of 1/12 s steps), his old slip OSL
   const WEST = 4.0;  // when Obrokxus reaches the west of the frame (his flight out of the tear lasts slip to here); he waits there until Rex barges
-  const PEEK_HOLD = 0.2, RIM = 2;   // the head stays out this long at the end of the peek (s); his rim in lw units once the camera is back (about 2 px outside his edge at 1x, legs 3 px)
+  const PEEK_HOLD = 0.2;   // the head stays out this long at the end of the peek (s)
   const ST = { x: 0.09, y: 0.09 };   // where Obrokxus hangs as the burst ends and the duel opens (W, H fractions: up and west of the fist)
   const CUT_AT = 0.8, CUT_OPEN = 0.6;   // when the cut starts to open from a point (s) and how long it takes to its rest shape
   const GP = { pose: "grip", fist: 1, face: -1 };
@@ -308,7 +322,8 @@ window.GenRexOut = (function () {
     out.wcx = WG.cx; out.wcy = WG.cy; out.wrx = 0.94 * WG.rx; out.wry = 0.94 * WG.ry;   // the womb's clip, as bigTear draws it
     return out;
   }
-  function bigTear(ctx, g, tx, u, bulge, by, ryL) {
+  const TEAR_LIT = "#34090b";   // the duel's inside of the cut while purple Rex stands in front of it: halfway from #150204 to the womb's face beside it (#521012)
+  function bigTear(ctx, g, tx, u, bulge, by, ryL, inside) {
     if (!(u > 0)) return;
     WG.cx = g.cx; WG.cy = g.cy; WG.rx = g.rx; WG.ry = g.ry;
     place(g, tx, u, bulge, by, ryL);
@@ -321,13 +336,13 @@ window.GenRexOut = (function () {
       ctx.transform(kx, 0, 0, ky, LV.ex, LV.ey);
     }
     ctx.beginPath(); ctx.ellipse(g.cx, g.cy, 0.94 * g.rx, 0.94 * g.ry, 0, 0, 6.2832); ctx.clip();   // never outside the womb
-    ctx.fillStyle = "#150204";
+    ctx.fillStyle = inside || "#150204";
     cutPath(ctx); ctx.fill();
     ctx.restore();
   }
   /* what of Rex is still inside the womb shows only through the cut: east of the cut's centre line is clipped to the cut, west of it is out in the open.
      ob (optional, with sc): Obrokxus on the path TP drawn behind him inside the same clips */
-  const OBO = { path: null, face: 1, glow: 1, rimK: RIM };
+  const OBO = { path: null, face: 1, glow: 1, rimK: 0 };
   const LV = { kx: 1, ky: 1, ex: 0, ey: 0 };   // how bigTear moved the cut onto the live womb this frame (identity when the womb is not deflating)
   function cutClip(ctx, east, whole) {   // ctx.save() then the clip; the caller restores. whole: seated, clipped by the cut alone. The clip is the live cut, as bigTear paints it
     ctx.save();
@@ -346,6 +361,7 @@ window.GenRexOut = (function () {
       if (sc && IMP !== 1) { OBO.path = TP; OBO.face = face; OBO.glow = glow; GenDuo.drawObrok1(ctx, 0, 0, sc, OBO); }
       if (tfR) tfR(ctx);
       if (IMP === 2) { ctx.restore(); continue; }   // the impact frame's Obrokxus layer: no Rex
+      seen(ctx, o, x, y, h);
       if (o.k) {   // the void Rex: venom is red seams on his joins (his own venom times venomA), cool a flat tint of his stones
         o.tint = o.cool > 0 ? ["#59606a", 0.6 * o.cool] : undefined;
         const v0 = o.venom; o.venom = v0 * (o.venomA === undefined ? 1 : o.venomA);
@@ -356,19 +372,55 @@ window.GenRexOut = (function () {
     }
   }
 
+  /* shed's recovery from the recoil as one travelled step, from r 0.3 on the pose clock: the far foot swings in an arc to its clutch place, down by 0.58, then the near foot, down by 0.8; a planted foot holds.
+     Bones keep the drawing's own lengths and bend, so it starts on the drawing before it and ends on the clutch's legs */
+  function recoilWalk(r, h, OX, ox, low) {
+    const V = GenVoidForms.VPOSE, C = V.clutch, k = VGP.k, f = VGP.face === -1 ? -1 : 1;
+    const at = (x, o) => GenVoidForms.rexVoidAnchors(x, 0, h, Object.assign({ k, face: VGP.face }, o), {});
+    const e = 0.75 * 0.75 * (0.75 - 1), m0 = smooth(0.75) + e;   // the mix and origin as drawn at r 0.3, the live overshoot included
+    const was = at(OX + h * (0.12 * smooth(0.75) + 0.085 * e), { pose: "pry", pose2: "recoil", mix: m0 });
+    const end = at(OX + h * 0.17, { pose: "clutch" }), here = at(ox, { pose: "clutch" });
+    const q1 = clamp((r - 0.3) / 0.28, 0, 1), q2 = clamp((r - 0.58) / 0.22, 0, 1), arc = q => Math.sin(Math.PI * q) ** 2;
+    const up0 = C.legB[5] - mix(V.pry.legB[5], V.recoil.legB[5], m0);   // the recoil pose already has the far foot off the floor
+    const near = { x: mix(was.footF.x, end.footF.x, smooth(q2)), up: 0.06 * arc(q2) };
+    const far = { x: mix(was.footB.x, end.footB.x, smooth(q1)), up: up0 * (1 - smooth(q1)) + 0.07 * arc(q1) };
+    const under = VGP.adj;
+    const solve = dy => J => {
+      if (under) under(J);
+      UPPER.forEach(n => { J[n] = J[n].map((v, i) => i % 2 ? v + dy : v); });
+      [["F", near], ["B", far]].forEach(([s, to]) => {
+        const [hx, hy0, kx, ky, ox0, oy0] = J["leg" + s], a = Math.hypot(kx - hx, ky - hy0), b = Math.hypot(ox0 - kx, oy0 - ky), side = (ox0 - hx) * (ky - hy0) - (oy0 - hy0) * (kx - hx) < 0 ? -1 : 1;
+        const hy = hy0 + dy, fx = C["leg" + s][4] + f * (to.x - here["foot" + s].x) / (h * k) - 0.08 * to.up, fy = C["leg" + s][5] - to.up;
+        const D = Math.hypot(fx - hx, fy - hy), ux = (fx - hx) / D, uy = (fy - hy) / D;
+        const d = D < a + b ? (a * a - b * b + D * D) / (2 * D) : D * a / (a + b), p = (D < a + b ? Math.sqrt(Math.max(0, a * a - d * d)) : 0) * side;
+        J["leg" + s] = [hx, hy, hx + ux * d - uy * p, hy + uy * d + ux * p, fx, fy];
+        J["foot" + s] = C["foot" + s].map((v, i) => v + (i % 2 ? fy - C["leg" + s][5] : fx - C["leg" + s][4]));
+      });
+    };
+    // the hips take the drop (low) and rise over the hanging forearm, so that the lower of the two soles is on the floor; that rise eases in over the first 0.1 s
+    const dy = low / (h * k * 1.09), R = GenVoidForms.rexVoidPolys(Object.assign({}, VGP, { adj: solve(dy) }));
+    const lowest = feet => R.polys.reduce((m, l) => l[2] || (feet && !/Foot$/.test(l[3])) ? m : Math.min(m, ...l[1].map(p => p[1])), 1e9);
+    const need = (lowest(true) - lowest()) / 1090 * smooth(clamp((r - 0.3) / 0.1, 0, 1));
+    // the forearm swings up fast, so the hips do not follow it down: from the top of the rise (0.0435 at r 0.46) they are let go slowly, gone by 0.65
+    const held = r < 0.46 ? 0 : 0.0435 * (1 - smooth(clamp((r - 0.46) / 0.19, 0, 1)));
+    return solve(dy - Math.max(need, held));
+  }
+
   /* Rex, with Obrokxus coiled in the near fist (glowing); the fingers go over him */
-  function body(ctx, o, gx, gy, h, glow, bite, gait, hd) {   // Rex in pose options o with his near fist at (gx, gy), Obrokxus gripped in it (bite: coiled round the wrist, legs running with gait; hd how high his head is held, 0.1 is down on the hand)
+  function body(ctx, o, gx, gy, h, glow, bite, gait, hd) {   // Rex in pose options o with his near fist at (gx, gy), Obrokxus gripped in it (bite: coiled round the wrist, legs running with gait; hd 0.1: head bent down biting the forearm, else raised)
     const V = !!o.k;   // the void Rex: anchors and drawing from GenVoidForms, poison as red seams on his joins, no orange fingers
     if (V) GenVoidForms.rexVoidAnchors(0, 0, h, o, ANC); else GenDuo.rexAnchors(0, 0, h, o, ANC);
     const x = gx - ANC.grip.x, y = gy - ANC.grip.y, t = G.reduced ? 0 : G.t - TFZ - (shake() ? shake().h : 0), sc = OBS * h;
     if (o.fist > 0) { o.warm = glow; o.warmX = gx; o.warmY = gy; } else o.warm = 0;
     if (IMP !== 2) { if (V) { o.tint = undefined; GenVoidForms.drawRexVoid(ctx, x, y, h, o); } else GenDuo.drawRex(ctx, x, y, h, o); }
+    seen(ctx, o, x, y, h);
     if (o.fist > 0 && IMP !== 1) {
       if (bite) {
         for (let i = 0; i < 16; i++) {
           const v = (i / 15 - 0.5) * 2, a = Math.abs(v);
           if (v <= 0) { TP[i * 2] = gx - 0.1 * sc * a * a * Math.sin(3.4 * a + t * 7); TP[i * 2 + 1] = gy - v * 0.5 * sc; }
-          else { TP[i * 2] = gx - 0.2 * sc * Math.sin(Math.PI * 0.85 * v); TP[i * 2 + 1] = gy - (hd || 0.4) * sc * Math.sin(Math.PI * 0.85 * v); }
+          else if (hd === 0.1) { const u = 1 - v; TP[i * 2] = gx + sc * (0.14 * u * v + 0.26 * v * v); TP[i * 2 + 1] = gy + sc * (-0.36 * u * v + 0.04 * v * v); }   // biting: the neck arches out of the grip and down, the head on the near forearm
+          else { TP[i * 2] = gx - 0.2 * sc * v * v; TP[i * 2 + 1] = gy - 0.65 * sc * v; }   // head raised clear of the fist
           if (SQM.a > 0) { const e = Math.sin(Math.PI * i / 15) * SQM.a * 0.07 * sc; TP[i * 2] += e * Math.sin(SQM.p + i * 0.9); TP[i * 2 + 1] += e * Math.cos(SQM.p * 1.3 + i * 0.7); }   // the squirm: a body wave along the path
         }
         if ((SQM.k > 0 || SQM.w > 0) && V) {   // the strike: the tail whips round and the sting goes into Rex's wrist, the rest of the tail follows
@@ -376,14 +428,14 @@ window.GenRexOut = (function () {
           const cx = -wx / wl * 0.3 * sc * SQM.w, cy = (-wy / wl * 0.3 - 0.12) * sc * SQM.w;   // the wind-up: the tail coils back from the wrist and up, the strike drives it from there
           for (let i = 0; i < 8; i++) { const w = (1 - i / 8) * (1 - i / 8); TP[i * 2] += w * (cx * (1 - k) + wx * k); TP[i * 2 + 1] += w * (cy * (1 - k) + wy * k); }
         }
-        GenDuo.drawObrok1(ctx, 0, 0, sc, { path: TP, face: -1, glow, gait, rimK: RIM });
+        GenDuo.drawObrok1(ctx, 0, 0, sc, { path: TP, face: -1, glow, gait, rimK: 0 });
         if (SQM.k > 0 && V || SQM.w > 0) {   // the sting tip drawn 1.5x his normal tail tip, in his red with a dark edge, so it reads at the home camera
           let dx = TP[0] - TP[4], dy = TP[1] - TP[5]; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
           ctx.fillStyle = "#e8544e"; ctx.strokeStyle = "#3a1214"; ctx.lineWidth = Math.max(1, 0.006 * sc); ctx.lineJoin = "round";
           ctx.beginPath(); ctx.moveTo(TP[0] - dx * 0.04 * sc - dy * 0.045 * sc, TP[1] - dy * 0.04 * sc + dx * 0.045 * sc); ctx.lineTo(TP[0] + dx * 0.165 * sc, TP[1] + dy * 0.165 * sc);
           ctx.lineTo(TP[0] - dx * 0.04 * sc + dy * 0.045 * sc, TP[1] - dy * 0.04 * sc - dx * 0.045 * sc); ctx.closePath(); ctx.fill(); ctx.stroke();
         }
-      } else GenDuo.drawObrok1(ctx, gx, gy, sc, { pose: "held", face: -1, glow, t, rimK: RIM });
+      } else GenDuo.drawObrok1(ctx, gx, gy, sc, { pose: "held", face: -1, glow, t, rimK: 0 });
       if (!V) GenDuo.drawRexFingers(ctx, x, y, h, o);
     } else if (o.fist > 0 && !V && IMP === 1) GenDuo.drawRexFingers(ctx, x, y, h, o);
   }
@@ -673,9 +725,114 @@ window.GenRexOut = (function () {
     498, 498, 498, 501, 501, 501, 504, 504, 504, 507, 507, 507, 510, 510, 510, 513, 513, 513, 516, 516, 516, 519, 519, 519, 522, 522, 522, 525, 525, 525, 528, 528, 528,   // cooling and cracks on threes (k 32 to 62)
     531, 531, 531, 531,   // the cool done (k 65) held 4
     532, 532, 532, 532, 540, 540, 540, 540, 549, 549].map(v => v - 21));   // only the womb still moves, on fours; the last tick is k 83 (the land's end state); the literals are 466 + k, moved 21 earlier with the walk (they were left behind: land opened 21 ticks into its spread)
-  function landT(n) { return n >= LAND0 && n < SRC.length ? (SRC[n] - LAND0) / 12 : null; }   // land seconds on the table at output tick n
   let PT = 0;   // the plume's clock: the output tick before the stretch (so the vapour rises on every tick, also while a drawing is held), the source time inside it
   function src(s) { const n = tick(s) - SRC0; return n >= 0 && n < SRC.length ? SRC[n] / 12 : s; }   // the scene time the stretch draws at (the held poses and snaps); s itself outside it
+  const RUNA = [], RUNB = [];   // per table index: the first index of its run of equal values, and of the next run
+  for (let i = 0, a = 0; i < SRC.length; i++) { if (SRC[i] !== SRC[a]) a = i; RUNA[i] = a; }
+  for (let i = SRC.length - 1, b = SRC.length; i >= 0; i--) { RUNB[i] = b; if (SRC[i - 1] !== SRC[i]) b = i; }
+  function srcC(s) {   // src without the holds: it runs on from each run's value to the next one's; flat in the hit-stops and the last run
+    const n = tick(s) - SRC0; if (!(n >= 0 && n < SRC.length)) return s;
+    const a = RUNA[n], b = RUNB[n], k = a + SRC0; if (b === SRC.length || k === 169 || k === 174 || k === 201 || k === 275) return SRC[n] / 12;
+    return (SRC[a] + (SRC[b] - SRC[a]) * (s * 12 - SRC0 - a) / (b - a)) / 12;
+  }
+  const stopK = k => k === 169 || k === 174 || k === 201;   // the hit-stop runs below tick 241, by their first output tick
+  const KN = [], KNV = [], KI = [], KM = [];   // srcS's knots: table indices and their source ticks (the run starts, but after a hit-stop its end, at rest, in place of the first two), each index's knot number, and each knot's tangent (source ticks per output tick)
+  for (let i = 0, drop = 0; i < SRC.length; i++) {
+    const rest = stopK(i - 3 + SRC0);
+    if (rest || (RUNA[i] === i && !(drop && drop--))) { KN.push(i); KNV.push(SRC[rest ? i - 3 : i]); }
+    if (rest) drop = 1;
+    KI[i] = KN.length - 1;
+  }
+  const secant = j => (KNV[j + 1] - KNV[j]) / (KN[j + 1] - KN[j]);
+  const corner = j => KN[j] + SRC0 === 152;   // the barge's cut: each side takes its own segment's slope
+  for (let j = 0; j < KN.length; j++) KM[j] = stopK(KN[j] + SRC0) || (j && stopK(KN[j - 1] + SRC0)) ? 0 : (secant(Math.max(j - 1, 0)) + secant(Math.min(j, KN.length - 2))) / 2;   // flat into and out of a hit-stop
+  for (let j = 0; j < KN.length - 1; j++) {   // Fritsch-Carlson: no overshoot, so the clock never runs back
+    const d = secant(j), h = Math.hypot(corner(j) ? 1 : KM[j] / d, corner(j + 1) ? 1 : KM[j + 1] / d);
+    if (h > 3) { KM[j] *= 3 / h; KM[j + 1] *= 3 / h; }
+  }
+  function srcS(s) {   // the smooth clock: srcC from tick 241; below, a monotone cubic through the run starts, flat in the hit-stops
+    const n = tick(s) - SRC0; if (!(n >= 0 && n + SRC0 < 241)) return srcC(s);
+    const j = KI[n], a = KN[j], w = KN[j + 1] - a, u = s * 12 - SRC0 - a;
+    if (stopK(a + SRC0) || u < 1e-6) return KNV[j] / 12;
+    const t = u / w, d = secant(j), m0 = corner(j) ? d : KM[j], m1 = corner(j + 1) ? d : KM[j + 1];
+    return (KNV[j] * (1 + t * t * (2 * t - 3)) + KNV[j + 1] * t * t * (3 - 2 * t) + w * t * (t - 1) * (m0 * (t - 1) + m1 * t)) / 12;
+  }
+  const swing = u => u <= 0 ? 0 : u < 0.2 ? -0.06 * smooth(u / 0.2) : u < 0.8 ? -0.06 + 1.14 * smooth((u - 0.2) / 0.6) : u < 1.35 ? 1.08 - 0.08 * smooth((u - 0.8) / 0.55) : 1;   // the rise's mix: dips, overshoots, settles (flat tangents at each turn)
+  const byAngle = (m, an = "crouch", bn = "grip") => J => {   // J's joints set from pose an to pose bn by angle and length (the bones keep theirs)
+    const A = GenVoidForms.VPOSE[an] || GenDuo.rexJoints({ pose: an }), B = GenVoidForms.VPOSE[bn] || GenDuo.rexJoints({ pose: bn });
+    Object.keys(J).forEach(n => {
+      const a = A[n], b = B[n], r = J[n] = a.slice();
+      r[0] += (b[0] - a[0]) * m; r[1] += (b[1] - a[1]) * m;
+      for (let k = 2; k < a.length; k += 2) {
+        const ux = a[k] - a[k - 2], uy = a[k + 1] - a[k - 1], wx = b[k] - b[k - 2], wy = b[k + 1] - b[k - 1], d = Math.atan2(wy, wx) - Math.atan2(uy, ux);
+        const an = Math.atan2(uy, ux) + Math.atan2(Math.sin(d), Math.cos(d)) * m, ln = Math.hypot(ux, uy) + (Math.hypot(wx, wy) - Math.hypot(ux, uy)) * clamp(m, 0, 1);   // lengths stop at the pose's own
+        r[k] = r[k - 2] + Math.cos(an) * ln; r[k + 1] = r[k - 1] + Math.sin(an) * ln;
+      }
+    });
+    ["B", "F"].forEach(k => { const U = J["up" + k], E = J["fore" + k]; if (!U || !E) return; const dx = U[4] - E[0], dy = U[5] - E[1]; J["fore" + k] = E.map((v, i) => v + (i % 2 ? dy : dx)); });   // the forearm stays on the upper arm's end
+  };
+  const overshoot = (m, an, bn) => m >= 0 && m <= 1 ? undefined : byAngle(m, an, bn);   // the pose mix stops at 0 and 1, so past them the joints are set by byAngle
+  const UPPER = ["chest", "waist", "collar", "capB", "capF", "upB", "upF", "foreB", "foreF"];
+  const replant = (J, sx, sy) => ["F", "B"].forEach(m => {   // the foot stays: the knee is solved again from the moved hip with the leg's own bone lengths and bend
+    const [hx, hy, kx, ky, fx, fy] = J["leg" + m], a = Math.hypot(kx - hx, ky - hy), b = Math.hypot(fx - kx, fy - ky), X = hx + sx, Y = hy + sy, D = Math.hypot(fx - X, fy - Y), ux = (fx - X) / D, uy = (fy - Y) / D;
+    const u = D < a + b ? (a * a - b * b + D * D) / (2 * D) : D * a / (a + b), p = (D < a + b ? Math.sqrt(Math.max(0, a * a - u * u)) : 0) * ((fx - hx) * (ky - hy) - (fy - hy) * (kx - hx) < 0 ? -1 : 1);
+    J["leg" + m] = [X, Y, X + ux * u - uy * p, Y + uy * u + ux * p, fx, fy];
+  });
+  const TORSO = UPPER.filter(n => n !== "waist");
+  const pivotBy = (J, names, px, py, an) => {   // rigid turn of those pieces about (px, py), an in screen radians (+ clockwise); rig y is 1.09 screen
+    const f = VGP.face === -1 ? -1 : 1, c = Math.cos(an), sn = Math.sin(an);
+    names.forEach(n => { const P = J[n]; J[n] = P.map((v, i) => { const dx = f * (P[i - i % 2] - px), dy = 1.09 * (P[i - i % 2 + 1] - py); return i % 2 ? py + (dx * sn + dy * c) / 1.09 : px + f * (dx * c - dy * sn); }); });
+  };
+  const waistMid = J => [0, 1].map(q => { const v = J.waist.filter((_, i) => i % 2 === q); return v.reduce((a, b) => a + b, 0) / v.length; });
+  const dropBow = (an, an2, under) => J => {   // the trunk bows about the waist (chest and shoulders an, collar and caps an2, rig radians); both hands hold the fist, so the forearms stay and each upper arm runs from its moved shoulder to the same elbow
+    if (under) under(J);
+    const s = VGP.face === -1 ? -1 : 1, [px, py] = waistMid(J), U = { F: J.upF.slice(), B: J.upB.slice() }, dir = (x, y) => Math.atan2(1.09 * y, x);   // s: undoes pivotBy's mirroring (J is the rig, facing +x)
+    pivotBy(J, ["chest", "upF", "upB"], px, py, s * an); pivotBy(J, ["collar", "capB", "capF"], px, py, s * an2);
+    ["F", "B"].forEach(k => {   // turned, never stretched: the few px the reach changes by stay inside the stones' overlap at the elbow (a two-bone solve would swing these folded arms 17 degrees)
+      const [x, y, , , ex, ey] = U[k], X = J["up" + k][0], Y = J["up" + k][1];
+      J["up" + k] = U[k].map((v, i) => v + (i % 2 ? Y - y : X - x));
+      pivotBy(J, ["up" + k], X, Y, s * (dir(ex - X, ey - Y) - dir(ex - x, ey - y)));
+    });
+  };
+  /* the rise's step east, over u 0..1 of its window, drawn at origin ax (from ax0 to ax1): the west foot lifts, passes the east one and plants,
+     then the east foot; a planted sole stays where the window began (crouch at ax0) or where the step ends (grip at ax1), each at the size he has then */
+  const kAt = (s, mv) => VKF * (1 / VK + (1 - 1 / VK) * (s < BS.chg1 ? 0 : GenVoidForms.growK(BS.chg1, BS.bite, mv)));   // from chg1 he starts at the womb's size and grows to full by the bite (the grip stays put)
+  const walkStep = (u, h, ax, ax0, ax1, under) => {
+    const k = VGP.k, f = VGP.face === -1 ? -1 : 1, X = px => f * px / (h * k), Y = px => px / (h * k * 1.09);
+    const at = (x, o) => { const P = Object.assign({}, VGP, o), y = -seat(h, P); return GenVoidForms.rexVoidAnchors(x, y, h, P, {}); };   // each pose seated on the floor as it is drawn
+    const t0 = BS.rise - 0.15, A = at(ax0, { pose: "crouch", pose2: undefined, mix: 0, adj: undefined, k: kAt(t0, t0) }), B = at(ax1, { pose: "grip", pose2: undefined, mix: 0, adj: undefined, k: kAt(BS.set, BS.set) }), now = at(ax, { adj: under }), C = { F: [0, 0], B: [0, 0] }, T = {};   // C: what the closed loop adds to each foot, px; T: where each sole should land
+    // outside the adj: an anchors call inside it would overwrite the joints being set
+    const step = J => {
+    if (under) under(J);
+    const wind = Math.sin(Math.PI * clamp(u / 0.3, 0, 1)), lead = X(0.01 * h * Math.sin(Math.PI * u)), sx = X(-0.015 * h * wind);
+    let sy = Y(0.02 * h * wind), drop = 0;
+    const legs = ["F", "B"].map(m => {
+      const n = "foot" + m, [hx, hy, kx, ky, fx, fy] = J["leg" + m], a = Math.hypot(kx - hx, ky - hy), b = Math.hypot(fx - kx, fy - ky);
+      const dx = X(T[n].x - now[n].x + C[m][0]), dy = Y(T[n].y - now[n].y + C[m][1]);
+      const gx = fx + dx, gy = fy + dy, reach = Math.max(0.998 * (a + b), Math.hypot(fx - hx, fy - hy));
+      drop = Math.max(drop, gy - hy - sy - Math.sqrt(Math.max(0, reach * reach - (gx - hx - sx) ** 2)));   // a leg that would overreach lowers the hips just enough
+      J[n] = J[n].map((v, i) => v + (i % 2 ? dy : dx));
+      return { m, a, b, gx, gy, side: (fx - hx) * (ky - hy) - (fy - hy) * (kx - hx) < 0 ? -1 : 1, hx, hy };
+    });
+    sy += drop;
+    UPPER.forEach(n => { J[n] = J[n].map((v, i) => v + (i % 2 ? sy : sx + lead)); });
+    legs.forEach(({ m, a, b, gx, gy, side, hx, hy }) => {   // a two-bone solve, with the leg's own bone lengths and bend
+      const x = hx + sx, y = hy + sy, D = Math.hypot(gx - x, gy - y), ux = (gx - x) / D, uy = (gy - y) / D;
+      const d = D < a + b ? (a * a - b * b + D * D) / (2 * D) : D * a / (a + b), p = (D < a + b ? Math.sqrt(Math.max(0, a * a - d * d)) : 0) * side;
+      J["leg" + m] = [x, y, x + ux * d - uy * p, y + uy * d + ux * p, gx, gy];
+    });
+    };
+    step.base = under;   // the figure is seated as without the step: a lifted foot does not move it down
+    [["F", clamp((u - 0.15) / 0.35, 0, 1)], ["B", clamp((u - 0.55) / 0.4, 0, 1)]].forEach(([m, q]) => {
+      const n = "foot" + m, r = smooth(clamp(q / 0.8, 0, 1)), lift = smooth(clamp(q / 0.3, 0, 1)) * (1 - smooth(clamp((q - 0.8) / 0.2, 0, 1)));   // over the target first, then down in the last fifth
+      T[n] = { x: mix(A[n].x, B[n].x, r), y: mix(A[n].y, B[n].y, r) - 0.07 * h * lift };
+    });
+    for (let pass = 0; pass < 3; pass++) {   // closed loop: ask where the soles land with the step on, and add what they miss by
+      const got = at(ax, { adj: step });
+      ["F", "B"].forEach(m => { const n = "foot" + m; C[m][0] += T[n].x - got[n].x; C[m][1] += T[n].y - got[n].y; });
+    }
+    return step;
+  };
   let IMP = 0;   // an impact-frame pass is drawing: 1 Rex, his chips and the rubble only, 2 Obrokxus only (no tear)
   let IMPH = 0;   // the impact half this frame shows: 0 none, 1 first half of the tick, 2 second
   const IMPV = [null, null];   // the two offscreen layers (Rex, Obrokxus), made once
@@ -686,7 +843,8 @@ window.GenRexOut = (function () {
     o.x = f > 0 ? mix(BC.tx - 0.7 * BC.h, PL.grabX * BC.W, f) : mix(BC.tx - 0.05 * BC.h, BC.tx - 0.7 * BC.h, u * (1.6 - 0.6 * u)); o.y = mix(BC.cy, BC.YG, f) + 0.09 * BC.H * Math.sin(Math.PI * f); return o;
   }
   function chgAt(c) {   // the pivot he is drawn at for the change at c: his grip rides the hand's path across the break, so the change figure never jumps
-    const t = BS.chg0 + c * (BS.chg1 - BS.chg0), hd = flyHand(t, FH), ch = GenVoidForms.rexChangeAnchor(BC.h, RVC, c, "grip", CC);
+    const t = BS.chg0 + c * (BS.chg1 - BS.chg0), hd = flyHand(t, FH, !G.reduced),   // continuous, dry runs too: the rubble's rest points are cached off it
+      ch = GenVoidForms.rexChangeAnchor(BC.h, RVC, c, "grip", CC);
     CO[0] = hd.x - ch.x; CO[1] = hd.y - ch.y; return CO;
   }
   function rubbleFloor(L) { if (RBL.h !== L.h || RBL.y !== L.y) { RBL.h = L.h; RBL.y = L.y; RBL.fs = L.y + vsit(L.h, RC); } return RBL.fs; }   // keyed on L.y too: a height-only resize in a portrait frame moves the floor but not h
@@ -699,7 +857,7 @@ window.GenRexOut = (function () {
     }
     GenVoidForms.drawRexRubble(ctx, 0, 0, h, RVC, c);
   }
-  const OB1 = { path: null, face: -1, glow: 1, gait: undefined, chaos: 1 };
+  const OB1 = { path: null, face: -1, glow: 1, gait: undefined, chaos: 1, rimK: 0 };
   const ERP = [], ERO = { u: 1, t: 0, seed: 7, old: { base: "#653a8c", dark: "#241634", edge: "#523070" }, neu: { base: "#a4272d", dark: "#861f25", edge: "#2a080b" } };   // the void's bites: his purple set before, his red set after
   for (let i = 0; i < 15; i++) ERP.push({ x: 0, y: 0, ang: 0, len: 0, w0: 0, w1: 0, lv: 0, rd: 0, cf: 1 });
   const obReach = s => { const sw = obStall(s); return mix(0.15, 0.65, Math.min(1, sw * 2)) + 0.1 * Math.sin(Math.PI * sw); };   // how far west of the tear's lips his head is, in his lengths (as the peek's head path)
@@ -732,7 +890,7 @@ window.GenRexOut = (function () {
       const q = RXP[k], cf = 1 - clamp((sq - (BS.chg0 + q.tl * (BS.chg1 - BS.chg0))) / 0.35, 0, 1);
       q.lv = Math.min(clamp((tx - q.x) / (0.25 * h), 0, 1), cf); q.rd = 0; q.cf = cf;
     }
-    RXO.u = Math.max(0.8, 0.006 * h); RXO.t = (tick(sq) - 18) / 12 /* the chip clock keeps its phase from before the roam grew 18 ticks */; RXO.nocut = sq >= BS.chg1; RXO.fy = 0.87 * G.H;
+    RXO.u = Math.max(0.8, 0.006 * h); RXO.t = ((DRY || G.reduced ? tick(sq) : sq * 12) - 18) / 12/* the chip clock keeps its phase from before the roam grew 18 ticks */; RXO.nocut = sq >= BS.chg1; RXO.fy = 0.87 * G.H;
   }
   function shk(s, t, v, d = 0.25) { if (s >= t && s - t < d) G.shake = Math.max(G.shake, v); }
   function cen(t, o) {   // his middle on the way west, then to where the hand closes
@@ -778,53 +936,55 @@ window.GenRexOut = (function () {
     const s = src(sOut);   // inside the stretch everything below reads the source time
     PT = tick(sOut) < 147 ? sn12(sOut) : s;
     const H = G.H, W = G.W, red = G.reduced, g = wombG(), tx = tearX(g);
+    const sS = red || DRY ? s : srcS(sOut);   // the pose clock of the shed: it passes through the drawings without stopping
     const h = Math.min(2 * g.ry, 0.86 * H);
     if (red) { bigTear(ctx, g, tx, 1, 0, g.cy); const L = landing(g); VGP.venom = 0.25; VGP.venAt = undefined; VGP.venRest = -1; VGP.crack = 0; VGP.mix = 0; VGP.pose = "grip"; VGP.pose2 = undefined; VGP.raise = 1; VGP.fist = s >= BURST ? 0 : 1; const A = GenVoidForms.rexVoidAnchors(L.x, L.y + vsit(h, RC) - vsit(h, VGP), h, VGP, ANC); body(ctx, VGP, A.grip.x, A.grip.y, h, 0.2, false);
       if (s >= BURST) {   // the shed: he lies landed where the duel starts him, facing Rex
         const sc = OBS * h, hd = heldAt(L, sc), hx = hd.x + 0.5 * sc;
         for (let i = 0; i < 16; i++) { TP[i * 2] = hx - (1 - i / 15) * sc; TP[i * 2 + 1] = hd.y; }
-        OB1.path = TP; OB1.face = 1; OB1.glow = 0.2; OB1.rimK = RIM; OB1.gait = undefined; GenDuo.drawObrok1(ctx, 0, 0, sc, OB1);
+        OB1.path = TP; OB1.face = 1; OB1.glow = 0.2;OB1.gait = undefined; GenDuo.drawObrok1(ctx, 0, 0, sc, OB1);
       }
       return; }
     const open = tick(s) >= 18 ? 1 : 0;   // the wall is whole through tick 17; the slit is fully open from tick 18 (1.5 s, as his body first shows), one drawing (the camera still starts closing at CUT_AT)
-    const pass = Math.min(clamp((s - BS.barge) / 0.4, 0, 1), clamp((BS.grab + 0.8 - s) / 0.8, 0, 1));   // open as wide as he is tall while he passes, eased back within 0.8 s
-    const sb = sn12(s), byB = s < BS.barge ? g.cy : s < BS.grab ? mix(g.cy, 0.42 * H, (sb - BS.barge) / (BS.grab - BS.barge)) : mix(0.42 * H, 330 / 900 * H, clamp((sb - BS.grab) / 0.8, 0, 1));   // follows the hand up, then eases back with the bulge to where the duel holds the tear
-    CRK = s < BS.barge ? 0 : clamp((sn12(s) - BS.barge + 1 / 6) / 0.3, 0, 1);   // closed as in the try until the barge; Rex is already 2/12 s into his arrival on the cut frame and rips it to the full cut within 0.15 s
+    const pass = Math.min(clamp((sS - BS.barge) / 0.4, 0, 1), clamp((BS.grab + 0.8 - sS) / 0.8, 0, 1));   // open as wide as he is tall while he passes, eased back within 0.8 s; on the smooth clock, as byB and CRK
+    const sb = red || DRY ? sn12(s) : s < BS.barge ? s : s < BS.grab ? clamp(sS, BS.barge, BS.grab) : Math.max(sS, BS.grab), byB = s < BS.barge ? g.cy : s < BS.grab ? mix(g.cy, 0.42 * H, (sb - BS.barge) / (BS.grab - BS.barge)) : mix(0.42 * H, 330 / 900 * H, clamp((sb - BS.grab) / 0.8, 0, 1));   // follows the hand up, then eases back with the bulge to where the duel holds the tear
+    CRK = s < BS.barge ? 0 : clamp((sb - BS.barge + 1 / 6) / 0.3, 0, 1);   // closed as in the try until the barge; Rex is already 2/12 s into his arrival on the cut frame and rips it to the full cut within 0.15 s
     if (!IMP) bigTear(ctx, g, tx, open, pass, byB, undefined);                      // and swells round him while Rex passes through
     CRK = 1;
     if (s < BS.peek) return;
     OB1.path = TP; OB1.face = -1;
     shk(s, BS.barge, 1.4, 0.35); shk(s, BS.grab, 0.6); shk(s, BS.land, 0.9); shk(s, BS.bite, 0.5); shk(s, BS.recoil, 0.9);
     const sq = sn12(s), sc = OBS * h, cy = g.cy, st = tick(sq) % 3;
-    OB1.rimK = s < BS.barge ? RIM * clamp((1.3 - (G.zoomDraw || G.zoom || 1)) / 0.15, 0, 1) : RIM;   // no rim while the camera is close, faded in as it pulls back
     const glow = s < BS.set ? 1 : clamp(1 - 0.8 * ((G.zoomDraw || G.zoom || 1) - 1) / Math.max(0.001, clamp(1.7 * H / h, 1, 1.8) - 1), 0.2, 1);   // as the duel's, so the two match
     const M0 = tx + 0.05 * sc, M1 = 0.25 * W, M2 = PL.grabX * W, YG = 0.42 * H;   // where his middle is when he slips out, when Rex barges, when Rex's hand closes; the height of the hand at the grab
     BC.M0 = M0; BC.M1 = M1; BC.M2 = M2; BC.YG = YG; BC.cy = cy; BC.H = H; BC.W = W; BC.sq = sq; BC.sc = sc; BC.tx = tx; BC.h = h;
+    const mv = red || DRY ? sq : sS;   // from barge on Rex's motion reads this (branch tests stay on s)
     if (s >= BS.chg1 && IMP !== 2) {   // the shed stone lies behind both fighters (the part east of the cut only inside the tear until the grab)
-      if (s < BS.grab) for (let e = 0; e < 2; e++) { cutClip(ctx, e === 1, false); rubble(ctx, 1 + (sq - BS.chg1) / CHG.dur); ctx.restore(); }
-      else rubble(ctx, 1 + (sq - BS.chg1) / CHG.dur);
+      const rc = 1 + Math.max(0, mv - BS.chg1) / CHG.dur;   // never under 1, where there is no rubble: it blinked out for one frame at this very tick (likely float rounding in mv, not proven)
+      if (s < BS.grab) for (let e = 0; e < 2; e++) { cutClip(ctx, e === 1, false); rubble(ctx, rc); ctx.restore(); }
+      else rubble(ctx, rc);
     }
     if (s < BS.grab) {
       for (let e = 0, ne = s < BS.barge ? 2 : 1; e < ne; e++) {   // before the barge in two passes: the part east of the cut shows only inside the tear
       if (ne === 2) cutClip(ctx, e === 1, false); else ctx.save();
       if (s < BS.slip) {   // peeking out: head swinging low, then high
-        const sw = obStall(s);   // how far through the tear: uneven, three stalls and lurches, 1 at slip
-        obPath(tx - mix(0.15, 0.65, Math.min(1, sw * 2)) * sc - 0.1 * sc * Math.sin(Math.PI * sw), cy + 0.07 * H * Math.cos(Math.PI * sw) * smooth(clamp(sw / 0.25, 0, 1)), sc, 0, s * 9);
-        obEmerge(sc, s); obLip(sc, tx, cy);
-        OB1.glow = glow; OB1.gait = gaitAt(s); OB1.chaos = 0;   // purple, as he was in the womb
-        obErode(s, sc); ctx.save(); GenVoidForms.voidErodeClip(ctx, ERP, ERO);
+        const m = Math.min(sS, BS.slip), sw = obStall(m);   // how far through the tear: uneven, three stalls and lurches, 1 at slip
+        obPath(tx - mix(0.15, 0.65, Math.min(1, sw * 2)) * sc - 0.1 * sc * Math.sin(Math.PI * sw), cy + 0.07 * H * Math.cos(Math.PI * sw) * smooth(clamp(sw / 0.25, 0, 1)), sc, 0, m * 9);
+        obEmerge(sc, m); obLip(sc, tx, cy);
+        OB1.glow = glow; OB1.gait = gaitAt(m); OB1.chaos = 0;   // purple, as he was in the womb
+        obErode(m, sc); ctx.save(); GenVoidForms.voidErodeClip(ctx, ERP, ERO);
         GenVoidForms.drawObrokVoid(ctx, 0, 0, sc, OB1);
         ctx.restore(); GenVoidForms.drawVoidErode(ctx, ERP, ERO);
       } else {
-        const so = tick(sOut) >= 89 && tick(sOut) < 147 ? sOut : s;   // his roam (ticks 89 to 146) on the continuous clock, every frame, not on the tick table
-        const fl = s < BS.barge, c = cen(fl ? s : sq, BP);
-        if (fl) { const p = smooth(clamp((s - BS.slip) / (WEST - BS.slip), 0, 1)); c.x -= 0.54 * sc * (1 - p); c.y += (0.18 * sc - 0.07 * H) * (1 - p); }   // the flight's head (the path's last point, turned back: 0.16 sc west of and 0.18 sc above its middle) starts at the peek's last head place and loses that offset by WEST, so the head only ever moves west
-        if (s < WEST - 0.4 || s >= BS.barge) { obPath(c.x - 0.5 * sc, c.y, sc, 1, fl ? wph(s) : (sq - PH) * 9); if (s < BS.slip + 0.9) obPeekBlend(sc, s); if (s < BS.barge) obWrithe(sc, s); if (s < BS.slip + 1.2) obLip(sc, tx, cy); } else obPose(c, sc, so);
-        OB1.glow = glow; OB1.gait = fl ? gaitAt(s) : sq - PH - OSL; OB1.gaitFree = OB1.legPh = undefined; if (s > BS.ob1 && s < BS.barge) { OB1.gait = gaitAt(so) + ROAMP / 1500; OB1.gaitFree = true; OB1.legPh = 0.8; }   // the roam's legs on the continuous clock, a ripple down the body, quicker with the head's travel (darts)
-        OB1.chaos = clamp((s - BS.ob0) / (BS.ob1 - BS.ob0), 0, 1);   // the change runs on the continuous clock
+        const m = Math.min(sS, BS.barge), so = tick(sOut) >= 89 && tick(sOut) < 147 ? sOut : s < BS.barge ? m : s;   // his roam (ticks 89 to 146) on the continuous clock, every frame, not on the tick table
+        const fl = s < BS.barge, fm = clamp(mv, BS.barge, BS.grab), c = cen(fl ? m : fm, BP);   // fm: his flight from Rex, barge to grab, on the smooth clock
+        if (fl) { const p = smooth(clamp((m - BS.slip) / (WEST - BS.slip), 0, 1)); c.x -= 0.54 * sc * (1 - p); c.y += (0.18 * sc - 0.07 * H) * (1 - p); }   // the flight's head (the path's last point, turned back: 0.16 sc west of and 0.18 sc above its middle) starts at the peek's last head place and loses that offset by WEST, so the head only ever moves west
+        if (s < WEST - 0.4 || s >= BS.barge) { obPath(c.x - 0.5 * sc, c.y, sc, 1, fl ? wph(m) : (fm - PH) * 9); if (s < BS.slip + 0.9) obPeekBlend(sc, Math.min(sS, BS.slip + 0.9)); if (s < BS.barge) obWrithe(sc, m); if (s < BS.slip + 1.2) obLip(sc, tx, cy); } else obPose(c, sc, so);
+        OB1.glow = glow; OB1.gait = fl ? gaitAt(m) : fm - PH - OSL; OB1.gaitFree = OB1.legPh = undefined; if (s > BS.ob1 && s < BS.barge) { OB1.gait = gaitAt(so) + ROAMP / 1500; OB1.gaitFree = true; OB1.legPh = 0.8; }   // the roam's legs on the continuous clock, a ripple down the body, quicker with the head's travel (darts)
+        OB1.chaos = clamp((m - BS.ob0) / (BS.ob1 - BS.ob0), 0, 1);   // the change runs on the continuous clock
         OB1.fall = 1.5 * H;   // his pieces fall this far, out of the frame
         const fire = fl && s < BS.barge - 0.1;
-        if (fire) { obErode(s, sc); ctx.save(); GenVoidForms.voidErodeClip(ctx, ERP, ERO); }
+        if (fire) { obErode(m, sc); ctx.save(); GenVoidForms.voidErodeClip(ctx, ERP, ERO); }
         GenVoidForms.drawObrokVoid(ctx, 0, 0, sc, OB1);
         OB1.fall = 0;
         if (fire) { ctx.restore(); GenVoidForms.drawVoidErode(ctx, ERP, ERO); }
@@ -833,26 +993,27 @@ window.GenRexOut = (function () {
       }
     }
     if (s < BS.barge) return;
-    RVK.k = VGP.k = VCR.k = VCL.k = VKF * (1 / VK + (1 - 1 / VK) * (s < BS.chg1 ? 0 : GenVoidForms.growK(BS.chg1, BS.bite, sq)));   // from chg1 he starts at the womb's size and grows to full by the bite (the grip stays put)
+    RVK.k = VGP.k = VCR.k = VCL.k = kAt(s, mv);
     const L = landing(g), SK = 0.05 * W, SH = 0.2 * W, OX = L.x - SK + SH;   // the floor origin where he lands, and where the skid leaves him; SH: the step east in the rise that brings the held fist and Obrokxus into the frame
     const Fs = L.y + vsit(h, RC), dFl = vsit(h, VCL) - vsit(h, RC);   // the floor the void body stands on (as the duel's Fs); dFl: what the clutch adds so the last frame is the duel's first
     let wFl = 0;
-    const oy = o => Fs - vsit(h, o) + dFl * wFl;   // the origin height that puts his lowest stone on the floor
+    const oy = o => Fs - seat(h, o) + dFl * wFl;   // the origin height that puts his lowest stone on the floor
     const fistAt = (o, x) => { const a = GenVoidForms.rexVoidAnchors(x, oy(o), h, o, ANC); BT.x = a.grip.x; BT.y = a.grip.y; return BT; };
     VCR.face = -1; VCR.fist = 1; VGP.raise = 0;
     if (s < BS.grab) {   // Rex forces through the cut, fist, forearm, shoulder first (2.8-3.1, the body stays inside), then the dive carries him out; the leading arm is straight
-      const u = clamp((sq - BS.barge + 1 / 6) / 0.3, 0, 1), f = clamp((sq - BS.barge - 0.3) / (BS.grab - BS.barge - 0.3), 0, 1);
+      const m = Math.min(mv, BS.grab), u = clamp((m - BS.barge + 1 / 6) / 0.3, 0, 1), f = clamp((m - BS.barge - 0.3) / (BS.grab - BS.barge - 0.3), 0, 1);
       RV.pose = "dive"; RV.pose2 = undefined; RV.mix = 0; RV.fist = 0; RV.venom = 0; RV.warm = 0;
       RVK.pose2 = undefined; RVK.mix = 0; RVK.fist = 0; RVK.venom = 0; RVK.raise = undefined;
       const x0 = tx - 0.05 * h, x1 = tx - 0.7 * h; let gx = f > 0 ? mix(x1, PL.grabX * W, f) : mix(x0, x1, smooth(u)), gy = mix(cy, YG, f) + 0.09 * H * Math.sin(Math.PI * f);   // a long heavy leap: the arc rises high before the hand comes down on him
       let bm = 0;   // before chg0 he drives on the true clock (no held steps); over the last 0.18 s the fist comes to the change's hand and the body to the change's size, so the change takes over from an identical figure
       if (s < BS.chg0) {
-        bm = smooth(clamp((s - (BS.chg0 - 0.18)) / 0.18, 0, 1));
-        const a = flyHand(s, FH, true), b = flyHand(BS.chg0, CC, false);
+        const t = Math.min(sS, BS.chg0); bm = smooth(clamp((t - (BS.chg0 - 0.18)) / 0.18, 0, 1));
+        const smth = !(red || DRY), a = flyHand(smth ? sS : t, FH, true), b = smth ? a : flyHand(BS.chg0, CC, false);
         gx = mix(a.x, b.x, bm); gy = mix(a.y, b.y, bm);
+        if (smth) gx -= 0.1 * h * bm;   // the change's hand reaches 0.1 h further west of its grip than the stone's fingers: the stone's fingertips run on to where they start
       }
       const ero = sq < BS.chg1 + 0.6;   // past chg1 only the chips are drawn, shrinking away (the last bone lets go at about 10.25 s)
-      if (ero) rexErode(sq, h, tx, gx, gy, s < BS.chg0);
+      if (ero) rexErode(mv, h, tx, gx, gy, s < BS.chg0);
       if (s < BS.chg0) {
         const m = mix(1, RVC.g0, bm); ctx.save(); ctx.translate(gx, gy); ctx.scale(m, m); ctx.translate(-gx, -gy);   // the stone is drawn whole until chg0, where the change body takes over on one tick (no cross-fade)
         rexAtCut(ctx, gx - GenDuo.rexAnchors(0, 0, h, RV, ANC).grip.x, gy - ANC.grip.y, h, RV, 0, 1, glow, false, ero ? RXT : undefined); if (ero) GenVoidForms.drawVoidErode(ctx, RXP, RXO);
@@ -864,7 +1025,7 @@ window.GenRexOut = (function () {
       for (let e = 0; e < 2; e++) {   // still through the cut as before: the part east of the cut shows only inside the tear
         cutClip(ctx, e === 1, false);
         if (sq < BS.chg1) RXT(ctx);
-        if (s < BS.chg1) { const c = clamp((sq - BS.chg0) / (BS.chg1 - BS.chg0), 0, 1), p = chgAt(c); GenVoidForms.drawRexChange(ctx, p[0], p[1], h, RVC, c); }
+        if (s < BS.chg1) { const c = clamp((mv - BS.chg0) / (BS.chg1 - BS.chg0), 0, 1), [x, y] = chgAt(c); GenVoidForms.drawRexChange(ctx, x, y, h, RVC, c); seen(ctx, RVC, x, y, h, c); }
         else body(ctx, RVK, gx, gy, h, glow, false, 0, 0);
         ctx.restore();
       }
@@ -878,23 +1039,38 @@ window.GenRexOut = (function () {
     SQM.a = 0; SQM.k = 0; SQM.w = 0;
     VGP.pose2 = undefined; VGP.mix = 0; VGP.fist = 1;
     if (s < BS.land) {   // the fist closes on him in the air, a hit-stop, then the leap runs on and the feet hit
-      const a = smooth(clamp((s - BS.grab) / (BS.land - BS.grab), 0, 1)), T = fistAt(VCR, L.x);   // on the real clock from the grab (0.35 s), not the 12 fps one: the dive to crouch and the fall to the floor are one continuous move
+      const t = Math.min(sS, BS.land), m = Math.min(mv, BS.land), a = smooth(clamp((t - BS.grab) / (BS.land - BS.grab), 0, 1)), T = fistAt(VCR, L.x);   // on the smooth clock from the grab (0.35 s), not the 12 fps one: the dive to crouch and the fall to the floor are one continuous move
       RVK.pose = "dive"; RVK.pose2 = "crouch"; RVK.mix = a; RVK.fist = 1; RVK.venom = 0; RVK.raise = 0;
-      const ap = 0.6 * clamp((s - BS.grab) / (BS.land - BS.grab), 0, 1) + 0.4 * a;   // the place eases less than the pose, so the fall stays under 0.04 h a frame
+      const ap = 0.6 * clamp((t - BS.grab) / (BS.land - BS.grab), 0, 1) + 0.4 * a;   // the place eases less than the pose, so the fall stays under 0.04 h a frame
       const gx = mix(M2, T.x, ap), gy = mix(YG, T.y, ap) + 0.012 * H * (1 - a);   // lowered a few px so his top stays inside the frame in the first moments after the grab
-      SQM.a = 1; SQM.p = (tick(sq) - 18) / 12 * 9;   // the squirm keeps its phase from before the roam grew 18 ticks
-      body(ctx, RVK, gx, gy, h, glow, true, sq - PH - OSL, 0.4);
+      SQM.a = 1; SQM.p = (m - 1.5) * 9;   // the squirm keeps its phase from before the roam grew 18 ticks, and runs on into the landing's
+      body(ctx, RVK, gx, gy, h, glow, true, m - PH - OSL, 0.4);
       return;
     }
     if (s < BS.set) {   // the landing: crouched on the floor, skidding west with dust at the feet, then the rise
-      const k = smooth(clamp((sq - BS.land) / (BS.rise - BS.land), 0, 1)), ro = clamp((sq - BS.rise) / (BS.set - BS.rise), 0, 1);
-      VGP.pose = "crouch"; VGP.pose2 = ro > 0 ? "grip" : undefined; VGP.mix = smooth(ro); VGP.raise = 0;
-      const ax = L.x - SK * k + SH * smooth(clamp((sq - BS.rise + 0.15) / (BS.set - BS.rise + 0.15), 0, 1)), T = fistAt(VGP, ax);
-      SQM.a = 1; SQM.p = (tick(sq) - 18) / 12 * 9;
-      body(ctx, VGP, T.x, T.y, h, glow, true, sq - PH - OSL, 0.4);
+      const sm = red || DRY ? sq : Math.min(sS, BS.set), k = smooth(clamp((sm - BS.land) / (BS.rise - BS.land), 0, 1)), ro = clamp((sm - BS.rise) / (BS.set - BS.rise), 0, 1);
+      VGP.pose = "crouch"; VGP.pose2 = ro > 0 ? "grip" : undefined; VGP.mix = red || DRY ? smooth(ro) : swing((sS - BS.rise) / (BS.set - BS.rise)); VGP.raise = 0;   // unclamped sS: the rise runs on into the planted hold
+      VGP.adj = overshoot(VGP.mix);
+      const t0 = BS.rise - 0.15, u = clamp((sm - t0) / (BS.set - t0), 0, 1), walk = !red &&!DRY && sm >= t0;   // walk: the rise as a step, not a slide
+      const ax0 = L.x - SK * smooth(clamp((t0 - BS.land) / (BS.rise - BS.land), 0, 1)), ax = walk ? mix(ax0, OX, smooth(u)) : L.x - SK * k + SH * smooth(u);
+      if (walk) VGP.adj = walkStep(u, h, ax, ax0, OX, VGP.adj);
+      else if (!red && !DRY) {   // the skid's brace: the trunk leans back west and the hips sink, deepest mid-skid, gone by the walked step
+        const e = Math.sin(Math.PI * clamp((sm - BS.land) / (t0 - BS.land), 0, 1)), under = VGP.adj;
+        VGP.adj = J => {
+          if (under) under(J);
+          const sy = 0.03 * e / (VGP.k * 1.09);
+          pivotBy(J, UPPER, ...waistMid(J), -0.1 * e);
+          UPPER.forEach(n => { J[n] = J[n].map((v, i) => i % 2 ? v + sy : v); });
+          replant(J, 0, sy);
+        };
+      }
+      const T = fistAt(VGP, ax);
+      SQM.a = 1; SQM.p = (sm - 1.5) * 9;
+      body(ctx, VGP, T.x, T.y, h, glow, true, sm - PH - OSL, 0.4);
+      VGP.adj = undefined;
       const a = s - BS.land;
       for (let i = 0; i < 7 && IMP !== 2; i++) {
-        const q = tick(a) / 12, r = (0.014 + 0.005 * (i % 3)) * h, x = ax + (0.05 + 0.1 * i * Math.min(q, 0.5)) * h, y = Fs - (0.02 + 0.04 * (i % 3)) * h * Math.min(q, 0.6);
+        const q = red || DRY ? tick(a) / 12 : sm - BS.land, r = (0.014 + 0.005 * (i % 3)) * h, x = ax + (0.05 + 0.1 * i * Math.min(q, 0.5)) * h, y = Fs - (0.02 + 0.04 * (i % 3)) * h * Math.min(q, 0.6);
         ctx.save(); ctx.translate(x, y); ctx.rotate(i + q * 3);
         ctx.fillStyle = i % 2 ? "#b4461e" : "#7a5a4a"; ctx.fillRect(-r, -r * 0.7, 2 * r, 1.4 * r);
         ctx.restore();
@@ -902,38 +1078,147 @@ window.GenRexOut = (function () {
       return;
     }
     const sg = (tick(sq) % 2) * 2 - 1;
+    chips(ctx, h, Fs, 0, 0, false);   // the bitten chips on the floor, behind both
     VGP.pose = "grip"; VGP.raise = 0; VGP.pose2 = "pry"; VGP.mix = 0;
+    const ru = (sS - BS.rise) / (BS.set - BS.rise), rising = !red && !DRY && s < BS.recoil && ru < 1.35;   // the last of the rise's overshoot settles here
+    if (rising) { VGP.pose = "crouch"; VGP.pose2 = "grip"; VGP.mix = swing(ru); VGP.adj = overshoot(VGP.mix); }
+    if (rising) VGP.adj = walkStep(1, h, OX, OX, OX, VGP.adj);   // the soles stay where the step planted them while the rise settles
     const HG = fistAt(VGP, OX); BC.gx = HG.x; BC.gy = HG.y;   // the held fist
     if (s < BS.recoil) {   // planted, one elbow bend, the fist before the chest; the arm trembles, the fingers flinch open; from the bite the free hand rises to pry
-      const hold = s >= HIT0 && s < HIT1, tr = (s >= HIT1 && s < HIT0 + 0.35 ? 0.006 : 0.004) * H * (hold ? (Math.floor(HIT0 * 12 + 1e-6) % 2) * 2 - 1 : sg), gq = s < HIT0 ? sq : hold ? Math.floor(HIT0 * 12 + 1e-6) / 12 : sq - 1 / 12;   // hit-stop: his legs and Rex's tremble stand still for 0.08 s
-      let kk = 0; for (let i = 0; i < SPT.length; i++) { const d = s - SPT[i]; if (d >= 0 && d < 0.17) kk += SPA[i] * H * (1 - d / 0.17) * (i % 2 ? -1 : 1); }   // the kick at the sting, then a small spasm as the front passes each joint
-      SQM.a = 1 - clamp((s - (BS.bite - 0.5)) / 0.1, 0, 1); SQM.k = STK; SQM.w = s < HIT0 ? smooth(clamp((s - (HIT0 - 0.45)) / 0.25, 0, 1)) : 0; SQM.p = (tick(sq) - 18) / 12 * 9;
-      VGP.mix = smooth(clamp((sq - BS.bite) / 0.4, 0, 1));
-      VGP.fist = (sq >= BS.bite + 0.7 && sq < BS.bite + 0.8) || (sq >= BS.bite + 1.0 && sq < BS.bite + 1.1) || (sq >= BS.bite + 1.25 && sq < BS.bite + 1.35) ? 0.55 : 1;
-      body(ctx, VGP, HG.x + tr + kk, HG.y - 0.6 * tr + 0.7 * kk, h, glow, true, gq - PH - OSL, s < BS.bite - 0.4 ? 0.4 : 0.1);
+      const hold = s >= HIT0 && s < HIT1, om = sOut * 12;   // om: output time in ticks
+      let tr = (tick(sOut) <= 196 ? 0 : s >= HIT1 && s < HIT0 + 0.35 ? 0.006 : 0.004) * H * (hold ? (Math.floor(HIT0 * 12 + 1e-6) % 2) * 2 - 1 : sg);
+      if (!red && !DRY) {   // the sway: two sines, about 3 and 4.6 Hz; 0 in the hit-stop, fading over 2 ticks at each end
+        let mR = tick(sOut); while (SRC[mR] / 12 < BS.recoil) mR++;
+        const fade = clamp((om - 197) / 2, 0, 1) * clamp((om < 202.5 ? 201 - om : om - 204) / 2, 0, 1) * clamp((mR - om) / 2, 0, 1);
+        const amp = (0.004 + (om >= 204 ? 0.002 * clamp((HIT0 + 0.35 - sS) * 6, 0, 1) : 0)) * H;
+        tr = amp * fade * (Math.sin(2 * Math.PI * 3 * sOut) + Math.sin(2 * Math.PI * 4.6 * sOut + 1)) / 2;
+      }
+      const gq = s < HIT0 ? Math.min(sS, HIT0) : hold ? Math.floor(HIT0 * 12 + 1e-6) / 12 : Math.min(sS, BS.recoil) - 1 / 12;   // hit-stop: his legs and Rex's tremble stand still for 0.08 s
+      let kk = 0; for (let i = 0; i < SPT.length; i++) { const d = (red || DRY ? s : Math.min(sS, BS.recoil)) - SPT[i]; if (d >= 0 && d < 0.17) kk += SPA[i] * H * (red || DRY ? 1 - d / 0.17 : d < 0.03 ? d / 0.03 : (0.17 - d) / 0.14) * (i % 2 ? -1 : 1); }   // the kick at the sting, then a small spasm as the front passes each joint
+      SQM.a = 1 - clamp((s - (BS.bite - 0.5)) / 0.1, 0, 1); SQM.k = STK; SQM.w = s < HIT0 ? smooth(clamp((s - (HIT0 - 0.45)) / 0.25, 0, 1)) : 0; SQM.p = ((red || DRY ? sq : Math.min(sS, BS.recoil)) - 1.5) * 9;
+      if (!rising) VGP.mix = smooth(clamp((Math.min(sS, BS.recoil) - BS.bite) / 0.4, 0, 1));
+      const ft = Math.min(sS, BS.recoil) - BS.bite;
+      VGP.fist = red || DRY ? (sq >= BS.bite + 0.7 && sq < BS.bite + 0.8) || (sq >= BS.bite + 1.0 && sq < BS.bite + 1.1) || (sq >= BS.bite + 1.25 && sq < BS.bite + 1.35) ? 0.55 : 1
+        : 1 - 0.45 * Math.max(...[0.7, 1.0, 1.25].map(a => smooth(clamp((ft - a) / 0.06, 0, 1)) * smooth(clamp((a + 0.16 - ft) / 0.06, 0, 1))));   // each flinch eases in and out over 0.06 s
+      const mm = om < 201 ? om : om < 204 ? 201 : om < 207 ? 201 + ((om - 204) / 3) ** 2 * (15 - 3 * (om - 204)) : om;   // the shift's clock stands in the hit-stop and leaves it from rest, back in step by tick 207
+      const j = red || DRY ? Math.floor((tick(sOut) - 183) / 2) : (mm - 183) / 2;   // the planted hold's weight shift (stepped: on twos, output ticks 185 to 194; smooth: it goes on at a third of its size to tick 207)
+      const hv = j > 0 && j < 6 ? Math.sin(Math.PI * j / 6) : !red && !DRY && j >= 6 && j < 12 ? Math.sin(Math.PI * j / 6) / 3 : 0;
+      if (hv) {
+        const k = VGP.k, sx = -0.027 * hv * Math.sin(j * 1.3 + 1) / k, sy = 0.015 * hv * Math.sin(j * 2.3) / (k * 1.09), an = 0.07 * hv * Math.sin(j * 1.9 + 0.6);   // the hips and trunk in rig units, the near forearm in radians
+        const under = VGP.adj;   // the rise's overshoot, when still settling
+        VGP.adj = J => {
+          if (under) under(J);
+          ["chest", "waist", "collar", "capB", "capF", "upB", "upF", "foreB", "foreF"].forEach(m => { J[m] = J[m].map((v, i) => v + (i % 2 ? sy : sx)); });
+          const ex = J.upF[4], ey = J.upF[5], c = Math.cos(an), sn = Math.sin(an), F = J.foreF;
+          J.foreF = F.map((v, i) => i % 2 ? ey + (F[i - 1] - ex) * sn + (v - ey) * c : ex + (v - ex) * c - (F[i + 1] - ey) * sn);
+          replant(J, sx, sy);
+        };
+        if (under && "base" in under) VGP.adj.base = under.base;   // still seated as the step under it is
+        fistAt(VGP, OX);   // HG is fistAt's scratch: it now holds the swayed fist, so the soles keep their origin and Obrokxus goes with the hand
+      }
+      if (tr || kk) {   // the tremble and the kicks move his body, not the figure: the origin stays
+        const under = VGP.adj, an = 0.03 * tr / (0.006 * H);
+        VGP.adj = J => {
+          if (under) under(J);
+          if (an) {   // the bitten near forearm about its elbow, the chest a third as far
+            pivotBy(J, TORSO, ...waistMid(J), an / 3);
+            pivotBy(J, ["foreF"], J.upF[4], J.upF[5], an);
+          }
+          if (kk) {
+            const sx = (VGP.face === -1 ? -1 : 1) * kk / (h * VGP.k), sy = 0.7 * kk / (h * VGP.k * 1.09);
+            UPPER.forEach(n => { const q = n === "waist" ? 0.5 : 1; J[n] = J[n].map((v, i) => v + q * (i % 2 ? sy : sx)); });
+            replant(J, sx / 2, sy / 2);
+          }
+        };
+        if (under && "base" in under) VGP.adj.base = under.base;
+        fistAt(VGP, OX);   // HG again: the moved fist, so the soles keep their origin
+      }
+      const gx = HG.x, gy = HG.y;
+      if (SHC) return chipArm(gx, gy, h);
+      body(ctx, VGP, gx, gy, h, glow, true, gq - PH - OSL, s < HIT0 ? 0.4 : 0.1);
+      chips(ctx, h, Fs, 0, 0, true);
+      VGP.adj = undefined;
       return;
     }
     /* the recoil: the arm is ripped back and the fist flies open, then he staggers a step east clutching the forearm; he springs off and flies up and west */
-    const r = sq - BS.recoil, ox = OX + h * (0.12 * smooth(clamp(r / 0.4, 0, 1)) + 0.05 * smooth(clamp((r - 0.4) / 0.4, 0, 1)));
-    if (r < 0.4) { VGP.pose = "pry"; VGP.pose2 = "recoil"; VGP.mix = smooth(r / 0.4); }
-    else if (r < 0.8) { VGP.pose = "recoil"; VGP.pose2 = "clutch"; VGP.mix = smooth((r - 0.4) / 0.4); }
-    else { VGP.pose = "clutch"; VGP.pose2 = undefined; VGP.mix = 0; }
-    VGP.fist = s < BS.off ? 1 : 0; wFl = smooth(clamp(r / 0.8, 0, 1));
-    SQM.k = 0; SQM.p = (tick(sq) - 18) / 12 * 9;   // the tail let go of the wrist at 13.2 s
-    const A0 = GenVoidForms.rexVoidAnchors(ox, oy(VGP), h, VGP, ANC);   // the same origin held or bare: after the spring-off body() draws him with no fist and no Obrokxus
-    body(ctx, VGP, A0.grip.x, A0.grip.y + 0.009 * H * clamp(1 - Math.abs(r - 0.43) / 0.12, 0, 1), h, glow, true, sq - PH - OSL, 0.1);   // a few px lower while the recoil pose passes through its tallest moment (r 0.4 to 0.46), so his top stays in the frame
-    if (s >= BS.off) {
-      const wig = Math.floor((sq - PH) * 12 + 1e-6) * 1.7;
-      if (sq < BS.hover) {
-        const p = pos(sq, BP);
-        for (let i = 0; i < 16; i++) { const t = i / 15; TP[i * 2] = p.x + (1 - t) * sc; TP[i * 2 + 1] = p.y + 0.1 * sc * Math.sin(Math.PI * t) * Math.sin(wig + t * 6); }
-        OB1.glow = glow; OB1.gait = sq - PH - OSL;
-      } else {   // he comes down on the floor west of Rex, then turns to face him in one step
-        const u = smooth(clamp((sq - BS.hover) / (BS.held - BS.hover), 0, 1)), hd = heldAt(L, sc), dir = sq >= BS.turn ? 1 : -1;
-        const cxs = mix(ST.x * W + 0.5 * sc, hd.x, u), cys = mix(ST.y * H, hd.y, u * u) + lowE(sq, H) - 0.1 * H * Math.sin(Math.PI * u), hx = cxs + dir * 0.5 * sc;
-        for (let i = 0; i < 16; i++) { const q = i / 15; TP[i * 2] = hx - dir * (1 - q) * sc; TP[i * 2 + 1] = cys + (u >= 1 ? 0 : 0.1 * sc * Math.sin(Math.PI * q) * Math.sin(wig + q * 6)); }
-        OB1.face = dir; OB1.glow = glow; OB1.gait = u < 1 ? sq - BS.hover : undefined;
+    const live = !red && !DRY;
+    const mixAt = q => {   // [from, to, mix] at q s into the recoil: it passes through the recoil pose with speed, overshoots the clutch and settles by 1.1
+      if (q < 0.4) { const u = clamp(q / 0.4, 0, 1); return ["pry", "recoil", smooth(u) + (live ? u * u * (u - 1) : 0)]; }
+      if (!live) return q < 0.8 ? ["recoil", "clutch", smooth((q - 0.4) / 0.4)] : ["clutch", undefined, 0];
+      const w = (q - 0.4) / 0.4;
+      return q >= 1.1 ? ["clutch", undefined, 0] : ["recoil", "clutch", w < 1 ? 1.08 * smooth(w) + w * (1 - w) * (1 - w) : 1.08 - 0.08 * smooth((q - 0.8) / 0.3)];
+    };
+    const recoilAt = r => {   // VGP set for r s into the recoil; returns his origin's x and the hips' drop, and the fist
+      const u = clamp(r / 0.4, 0, 1), w = clamp((r - 0.4) / 0.4, 0, 1);
+      const ox = OX + h * (0.12 * smooth(u) + 0.05 * smooth(w) + (live ? 0.085 * (r < 0.4 ? u * u * (u - 1) : w * (1 - w) * (1 - w)) : 0));   // smooth: one curve, no stop at 0.4
+      [VGP.pose, VGP.pose2, VGP.mix] = mixAt(r);
+      wFl = smooth(clamp(r / 0.8, 0, 1)); VGP.adj = undefined;
+      let low = 0.009 * H * clamp(1 - Math.abs(r - 0.43) / 0.12, 0, 1);   // a few px lower while the recoil pose passes through its tallest moment (r 0.4 to 0.46), so his top stays in the frame
+      if (live) {   // the trunk past the clutch, and the arms one tick behind it
+        const over = overshoot(VGP.mix, VGP.pose, VGP.pose2), [an, bn = an, m] = mixAt(r - 1 / 12), arms = byAngle(m, an, bn);
+        VGP.adj = J => {
+          if (over) { const T = {}; UPPER.forEach(n => { T[n] = 0; }); over(T); Object.assign(J, T); }
+          const T = { upF: 0, upB: 0, foreF: 0, foreB: 0 }; arms(T);
+          ["F", "B"].forEach(n => {   // each arm hangs from its own shoulder, the forearm from the elbow
+            let [x, y] = J["up" + n];
+            ["up", "fore"].forEach(p => { const q = T[p + n], dx = x - q[0], dy = y - q[1]; J[p + n] = q.map((v, i) => v + (i % 2 ? dy : dx)); x = J[p + n][4]; y = J[p + n][5]; });
+          });
+        };
       }
+      if (live && r >= 0.3 && r < 0.8) { VGP.adj = recoilWalk(r, h, OX, ox, low); low = 0; }   // on the step the hips take that drop, not the soles
+      const om = sOut * 12, breath = live ? smooth(clamp((r - 0.8) / 0.3, 0, 1)) * smooth(clamp((240.5 - om) / 4, 0, 1)) : 0;   // settled: a slow breath, 0 again for the duel's first pose
+      if (breath) {
+        const under = VGP.adj, sy = 0.006 * breath * Math.sin(2 * Math.PI * 0.8 * (r - 0.8)) / (VGP.k * 1.09);
+        VGP.adj = J => {
+          if (under) under(J);
+          UPPER.forEach(n => { J[n] = J[n].map((v, i) => i % 2 ? v + sy : v); });
+          replant(J, 0, sy);
+        };
+      }
+      return [ox, low, GenVoidForms.rexVoidAnchors(ox, oy(VGP), h, VGP, ANC).grip];
+    };
+    const off = live && s >= BS.off ? Object.assign({}, recoilAt(BS.off - BS.recoil)[2]) : null;   // the fist he springs off
+    const [, low, grip] = recoilAt(sS - BS.recoil);
+    VGP.fist = s < BS.off ? 1 : 0;
+    SQM.k = 0; SQM.p = (tick(sq) - 18) / 12 * 9;   // the tail let go of the wrist at 13.2 s
+    const A0 = { grip };   // the same origin held or bare: after the spring-off body() draws him with no fist and no Obrokxus
+    if (SHC) return chipArm(A0.grip.x, A0.grip.y + low, h);
+    body(ctx, VGP, A0.grip.x, A0.grip.y + low, h, glow, true, sq - PH - OSL, 0.1);    VGP.adj = undefined;
+    chips(ctx, h, Fs, 0, 0, true);
+    if (s >= BS.off) {
+      const fq = live ? Math.min(sS, BS.hover) : sq, wig = (live ? (fq - PH) * 12 : Math.floor((sq - PH) * 12 + 1e-6)) * 1.7;
+      const V = 0.25 * W;   // px/s west as he passes the top of the flight, so he turns there without stopping
+      if (sq < BS.hover) {
+        const p = pos(fq, BP);
+        if (live) {   // from the fist he really left, and still going west at the top
+          const u = clamp((fq - BS.off) / (BS.hover - BS.off), 0, 1), left = 1 - smooth(u);
+          p.x += (off.x - BC.gx) * left + V * (BS.hover - BS.off) * u * u * (1 - u); p.y += (off.y - BC.gy) * left;
+        }
+        for (let i = 0; i < 16; i++) { const t = i / 15; TP[i * 2] = p.x + (1 - t) * sc; TP[i * 2 + 1] = p.y + 0.1 * sc * Math.sin(Math.PI * t) * Math.sin(wig + t * 6); }
+        const open = live ? smooth(clamp((fq - BS.off) / 0.25, 0, 1)) : 1;
+        if (open < 1) {   // he uncoils from body()'s bite shape on the wrist
+          const tm = G.t - TFZ - (shake() ? shake().h : 0);
+          for (let i = 0; i < 16; i++) {
+            const v = (i / 15 - 0.5) * 2, a = Math.abs(v), u = 1 - v;
+            const cx = v <= 0 ? off.x - 0.1 * sc * a * a * Math.sin(3.4 * a + tm * 7) : off.x + sc * (0.14 * u * v + 0.26 * v * v), cy = v <= 0 ? off.y - v * 0.5 * sc : off.y + sc * (-0.36 * u * v + 0.04 * v * v);
+            TP[i * 2] = mix(cx, TP[i * 2], open); TP[i * 2 + 1] = mix(cy, TP[i * 2 + 1], open);
+          }
+        }
+        OB1.glow = glow; OB1.gait = fq - PH - OSL; OB1.gaitFree = live;
+      } else {   // he comes down on the floor west of Rex and rests there, facing west as the duel opens
+        const o = live ? sOut : sn12(sOut), k = clamp((o - BS.hover) / (BS.held - BS.hover), 0, 1), hd = heldAt(L, sc), dir = -1;   // the dive is on ones, on the output tick
+        const cxs = mix(ST.x * W + 0.5 * sc, hd.x, smooth(Math.pow(k, 0.75))) - (live ? V * (BS.held - BS.hover) * k * (1 - k) * (1 - k) : 0), cys = mix(ST.y * H + lowE(BS.hover, H), hd.y, smooth(Math.pow(k, 1.2)));
+        const B = Math.sin(Math.PI * k), ph = 0.85 * B, w = smooth(clamp((k - 0.6) / 0.4, 0, 1)), wg = (live ? (o - PH) * 12 : Math.floor((o - PH) * 12 + 1e-6)) * 1.7;   // B: how deep in the dive; ph: head down; w: from the dive's shape to the rest on the floor
+        const two = live ? sOut * 6 : Math.floor(tick(sOut) / 2), br = Math.sin(two * 1.05), fl = two % 6 < 1 ? 0.05 * (live ? Math.sin(Math.PI * (two % 6)) : 1) : 0;   // at rest: a breath and a tail flick (stepped: on twos)
+        const rise = q => 0.21 * (1 + 0.1 * br) * smooth(clamp((q - 0.6) / 0.4, 0, 1)) + 0.07 * (1 + 0.3 * br) * Math.sin(Math.PI * clamp(q / 0.45, 0, 1)) + fl * Math.pow(1 - clamp(q / 0.2, 0, 1), 2);   // in his lengths: a hump behind, the head third raised
+        const RX = [0];
+        for (let i = 1; i < 16; i++) { const dy = rise(i / 15) - rise((i - 1) / 15); RX.push(RX[i - 1] + Math.sqrt(Math.max(0, 1 / 225 - dy * dy))); }   // each segment keeps its length
+        for (let i = 0; i < 16; i++) {
+          const q = i / 15, a = mix(q - 0.5, RX[i] - (RX[7] + RX[8]) / 2, w) * sc;
+          const b = ((1 - w) * 0.1 * Math.sin(Math.PI * q) * Math.sin(wg + q * 6) + 0.18 * B * ((2 * q - 1) * (2 * q - 1) - 1 / 3) - w * rise(q)) * sc;
+          TP[i * 2] = cxs + dir * (a * Math.cos(ph) - b * Math.sin(ph)); TP[i * 2 + 1] = Math.min(hd.y, cys + a * Math.sin(ph) + b * Math.cos(ph));   // never under the floor
+        }
+        OB1.face = dir; OB1.glow = glow; OB1.gait = k < 1 ? o - (live ? PH + OSL : BS.hover) : undefined; OB1.gaitFree = live;      }
       GenDuo.drawObrok1(ctx, 0, 0, sc, OB1); OB1.gaitFree = OB1.legPh = undefined;
     }
   }
@@ -948,32 +1233,209 @@ window.GenRexOut = (function () {
   for (let i = 0; i < 16; i++) TP.push(0, 0);
   const DU = { k: VKF, pose: "grip", face: -1, fist: 0, raise: 1 }, AD = {}, AC = {}, AR = {}, AE = {};
   const hold = d => Math.floor(d * 12 + 1e-6) / 12;
-  /* rotten chunks: [duel tick, part, seed]. A part is rotten 12 ticks after it is fully taken; the yank's hardest pull (34) snaps one off the stretched forearm, each walk plant (47 to 88) one (two from the fourth), the curl (103) two */
-  const CH = [[34, "nearFore", 1], [47, "nearUpper", 2], [51, "nearFore", 5], [55, "nearShoulder", 3], [59, "nearUpper", 6], [63, "nearShoulder", 7], [67, "chest", 4], [71, "nearFore", 9], [75, "belly", 12], [79, "chest", 8], [83, "nearThigh", 13], [87, "nearUpper", 10], [91, "farShoulder", 15], [95, "belly", 16], [99, "nearThigh", 17], [103, "nearShin", 20], [107, "farUpper", 14], [111, "farShoulder", 19], [115, "nearShin", 24]];   // chips off the outline corners, one every 4 ticks (seed % 3 picks which of a plate's three outermost corners)
+  /* rotten chunks: [duel tick, part, seed]. A part is rotten 12 ticks after it is fully taken; the yank's hardest pull (34) snaps one off the stretched forearm, each walk plant (47 to 88) one; 8 small chips are left among them, and the curl (103) breaks none */
+  const CH = [[34, "nearFore", 37], [51, "nearFore", 10], [55, "nearShoulder", 11], [67, "chest", 6], [71, "nearFore", 5], [75, "belly", 5], [83, "nearThigh", 29], [91, "farShoulder", 3, 0.55],
+    [47, "nearShoulder", 3, 0.4], [53, "nearFore", 5, 0.4], [59, "belly", 3, 0.35], [65, "belly", 1, 0.3], [73, "farFore", 7, 0.3], [80, "farFore", 2, 0.3], [88, "farFore", 5, 0.26]];   // chips off the outline corners, one every 4 ticks (seed % 3 picks which of a plate's three outermost corners); the last seven are the larger pieces, one per walk plant (seed: the corner's vertex, size: the share along each edge)
+  const chunkOf = c => ({ part: c[1], seed: c[2], size: c[3] });
   const CHC = {}; let DRY = null, CAP = null, OFFC = null;
   function chunkGeo(W, H, h, i) {   // chunk i's piece in screen px at its break tick: the duel drawn dry (to a 1x1 canvas) at that tick and the piece taken from the pose it had; cached per frame size
     const key = W + "|" + H + "|" + h + "|" + i; if (CHC[key]) return CHC[key];
     const c = CH[i]; OFFC = OFFC || document.createElement("canvas").getContext("2d");
-    DRY = [{ part: c[1], seed: c[2] }]; CAP = null; const sv = G.shake; duel(OFFC, c[0] / 12 + 1e-4); G.shake = sv; DRY = null;
-    const r = { polys: [], face: [], ends: null, ux: 0, uy: -1, col: "#43174f", fcol: "#c45ae0" };   // polys: the piece's convex strips; face: its broken-face strips (the raw inside, thickness 0.016 h); ends: the break line's two ends; ux, uy: outward
-    if (CAP) { const o = Object.assign({}, CAP.o, { chunks: [{ part: c[1], seed: c[2], face: 16 / (CAP.o.k || VKF) }] }), pc = GenVoidForms.rexVoidPolys(o).chunks[0], f = o.face === -1 ? -1 : 1, sk = CAP.h * (o.k || VKF) / 1000, cs = Math.cos(CAP.th), sn = Math.sin(CAP.th);
-      const mp = p => { const x = CAP.ax - f * p[0] * sk, y = CAP.ay - p[1] * sk; if (!CAP.th) return [x, y]; const dx = x - CAP.px, dy = y - CAP.py; return [CAP.px + dx * cs - dy * sn, CAP.py + dx * sn + dy * cs]; };
-      if (pc) { r.col = pc.col; r.fcol = pc.fcol; r.polys = pc.polys.map(P => P.map(mp)); r.face = pc.face.map(P => P.map(mp)); r.ends = pc.ends ? pc.ends.map(mp) : null; const dx = -f * pc.ux, dy = -pc.uy; r.ux = dx * cs - dy * sn; r.uy = dx * sn + dy * cs; } }
+    DRY = [chunkOf(c)]; if (c[3]) DRY.walkAt = outAt(c); CAP = null;   // a larger piece is taken from the walk pose at its break, where the warning showed it
+    const sv = G.shake; duel(OFFC, c[0] / 12 + 1e-4); G.shake = sv; DRY = null;
+    const r = pieceOf(c, CAP);
+    if (CAP) { const o = CAP.o, f = o.face === -1 ? -1 : 1, sk = CAP.h * (o.k || VKF) / 1000, xs = [];
+      GenVoidForms.rexVoidPolys(o).polys.forEach(l => { if (!l[2]) l[1].forEach(p => xs.push(CAP.ax - f * p[0] * sk)); });
+      const x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs); r.mid = (x0 + x1) / 2; r.bw = x1 - x0; r.lim = LV.kx * CUT.x + LV.ex; }   // the body's middle and width at the break, and the cut's x: where a piece may be thrown
     return (CHC[key] = r);
   }
-  function debris(ctx, kq, floor, h, sink, melt) {   // every chunk broken by tick kq, at its place that tick: crack (out 3 px, 2 ticks), drop (turns a little), one small bounce, then lies where it landed; sink 0..1 into the floor, melt: the seamMix
+  function pieceOf(c, CAP) {   // the piece of CH row c in screen px, in the pose CAP
+    const r ={ polys: [], face: [], ends: null, ux: 0, uy: -1, col: "#43174f", fcol: "#c45ae0" };   // polys: the piece's convex strips; face: its broken-face strips (the raw inside, thickness 0.016 h); ends: the break line's two ends; ux, uy: outward
+    if (CAP) { const o = Object.assign({}, CAP.o, { chunks: [Object.assign(chunkOf(c), { face: 16 / (CAP.o.k || VKF) })] }), pc = GenVoidForms.rexVoidPolys(o).chunks[0], f = o.face === -1 ? -1 : 1, sk = CAP.h * (o.k || VKF) / 1000, cs = Math.cos(CAP.th), sn = Math.sin(CAP.th);
+      const mp = p => { let x = CAP.ax - f * p[0] * sk; const y = CAP.ay - p[1] * sk; if (CAP.sx !== undefined) x = CAP.hx + (x - CAP.hx) * CAP.sx; if (!CAP.th) return [x, y]; const dx = x - CAP.px, dy = y - CAP.py; return [CAP.px + dx * cs - dy * sn, CAP.py + dx * sn + dy * cs]; };
+      if (pc) { r.col = pc.col; r.fcol = pc.fcol; r.polys = pc.polys.map(P => P.map(mp)); r.face = pc.face.map(P => P.map(mp)); r.ends = pc.ends ? pc.ends.map(mp) : null; const dx = -f * pc.ux, dy = -pc.uy; r.ux = dx * cs - dy * sn; r.uy = dx * sn + dy * cs; } }
+    return r;
+  }
+  const OUT = new Map(), outAt = c => { let n = OUT.get(c); if (n === undefined) OUT.set(c, n = SRC.findIndex(v => v >= Math.round(TL * 12) + c[0])); return n; };   // the output tick that first draws CH row c's break; kept per row
+  const turn = (p, an, o) => { const c = Math.cos(an), s = Math.sin(an); return [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c]; };
+  const half = (P, nx, ny, d) => { const r = []; P.forEach((a, j) => { const b = P[(j + 1) % P.length], fa = a[0] * nx + a[1] * ny - d, fb = b[0] * nx + b[1] * ny - d; if (fa <= 0) r.push(a); if (fa * fb < 0) r.push([a[0] + (b[0] - a[0]) * fa / (fa - fb), a[1] + (b[1] - a[1]) * fa / (fa - fb)]); }); return r; };   // P cut to n.p <= d
+  const fillAll = (ctx, Ps, c) => { ctx.fillStyle = c; Ps.forEach(P => { if (P.length < 3) return; ctx.beginPath(); P.forEach((p, j) => { if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fill(); }); };
+  const crumb = (ctx, x, y, r, an, c) => fillAll(ctx, [[0, 2.3, 4.1].map(q => [x + r * Math.cos(an + q), y + r * Math.sin(an + q)])], c);
+  const mid = pts => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
+  function wedge(g, w) {   // a tapering shape along the cut, inside the piece: closed at the cut's lower end, w wide at the upper one
+    const e = g.ends.slice().sort((p, q) => q[1] - p[1]), lo = e[0], hi = e[1], dot = p => p[0] * g.ux + p[1] * g.uy;
+    let ap = [].concat.apply([], g.polys).reduce((m, p) => dot(p) < dot(m) ? p : m);
+    if (Math.hypot(ap[0] - lo[0], ap[1] - lo[1]) < 4 || Math.hypot(ap[0] - hi[0], ap[1] - hi[1]) < 4) ap = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
+    return [lo, ap, hi, [hi[0] + g.ux * w, hi[1] + g.uy * w], [ap[0] + g.ux * w * 0.6, ap[1] + g.uy * w * 0.6]];
+  }
+  function crack(g, i, age, lead, start, T, big) {   // the thin crack that runs ahead of a break: kinked segments along the cut's line, growing from the lower end to the upper one over T ticks (not on the hit-stop n 275-277); a larger piece's kink straightens into the opening wedge by 3.5
+    const [lo, ap, hi] = wedge(g, 0), px = G.W / 1920, r = big ? clamp((lead - 3.5) / 2.5, 0, 1) : 1, st = x => clamp(x - 275, 0, 3);
+    const gr = clamp((age - st(start + age) + st(start)) / (T - st(start + T) + st(start)), 0, 1); if (!gr) return [];
+    const along = (a, b, t, off) => { let x = a[1] - b[1], y = b[0] - a[0]; if (x * g.ux + y * g.uy < 0) { x = -x; y = -y; } return [a[0] + (b[0] - a[0]) * t + x * off * r, a[1] + (b[1] - a[1]) * t + y * off * r]; };   // off: a share of the segment, into the piece
+    const P = big ? [lo, along(lo, ap, 0.5, 0.1 + 0.03 * (i % 3)), ap, hi] : [lo, along(lo, hi, 0.3 + 0.05 * (i % 3), 0.14), along(lo, hi, 0.68, 0.03 + 0.02 * (i % 2)), hi];
+    const thin = [2, 3.2, 3, 2.4], wide = [0, 0.9, 1.8, 3];   // px at 1920: the crack's widths, and the wedge's at 3.5
+    const E = P.map((p, j) => {   // the other edge
+      let nx = 0, ny = 0; [j - 1, j].forEach(k => { if (k < 0 || k > 2) return; let x = P[k][1] - P[k + 1][1], y = P[k + 1][0] - P[k][0]; const l = Math.hypot(x, y) || 1; if (x * g.ux + y * g.uy < 0) { x = -x; y = -y; } nx += x / l; ny += y / l; });
+      const l = Math.hypot(nx, ny) || 1, a = r * thin[j] * px, b = big ? (1 - r) * wide[j] * px : 0;
+      return [p[0] + nx / l * a + g.ux * b, p[1] + ny / l * a + g.uy * b];
+    });
+    const len = [0, 1, 2].map(j => Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1])), L = len[0] + len[1] + len[2], A = [P[0]], B = [E[0]];
+    for (let j = 0, d = gr * L; j < 3 && d > 0; d -= len[j], j++) {
+      const t = Math.min(1, d / (len[j] || 1)), at = Q => [mix(Q[j][0], Q[j + 1][0], t), mix(Q[j][1], Q[j + 1][1], t)], p = at(P), e = at(E);
+      A.push(p); B.push([mix(p[0], e[0], d < len[j] ? gr : 1), mix(p[1], e[1], d < len[j] ? gr : 1)]);   // the running tip is pointed
+    }
+    const out = [A.concat(B.reverse())], bl = big ? px * 16 * r * clamp((gr * L - len[0]) / (0.25 * L), 0, 1) : 0;
+    if (bl > 0) { const q = P[1], tx = (P[1][0] - P[0][0]) / (len[0] || 1), ty = (P[1][1] - P[0][1]) / (len[0] || 1);   // one side branch off the first kink, into the piece
+      out.push([[q[0] - tx * 1.6 * px, q[1] - ty * 1.6 * px], [q[0] + (g.ux * 0.8 + tx * 0.6) * bl, q[1] + (g.uy * 0.8 + ty * 0.6) * bl], [q[0] + tx * 1.6 * px, q[1] + ty * 1.6 * px]]); }
+    return out;
+  }
+  function warn(ctx, cap, h) {   // ahead of every break (a larger piece 18 ticks, a chip 6) a crack runs on the live pose; a larger piece's opens into its cut in the last 3.5 ticks and drops crumbs
+    const now = G.secs("burst") * 12;
     for (let i = 0; i < CH.length; i++) {
-      const a = kq - CH[i][0]; if (a < 0) continue;
-      const g = chunkGeo(G.W, G.H, h, i), PS = g.polys; if (!PS.length) continue;
+      const big = !!CH[i][3], span = big ? 18 : 6, brk = outAt(CH[i]), lead = brk - now; if (lead <= 1e-6 || lead > span) continue;
+      const g = pieceOf(CH[i], cap); if (!g.polys.length || !g.ends) continue;
+      const open = big && lead <= 3.5, W = open ? [wedge(g, G.W / 1920 * (3 + 11 * (1 - lead / 3.5)))] : crack(g, i, span - lead, lead, brk - span, span * 2 / 3, big);
+      ctx.save(); ctx.beginPath(); g.polys.forEach(P => { P.forEach((p, j) => { if (j) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip();   // the gap never leaves the plate
+      if (!open) CH.forEach((c, j) => { if (j === i || c[1] !== CH[i][1] || outAt(c) > now) return; ctx.beginPath(); ctx.rect(-G.W, -G.H, 3 * G.W, 3 * G.H); pieceOf(c, cap).polys.forEach(P => { P.forEach((p, k) => { if (k) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); }); ctx.clip("evenodd"); });   // nor runs over a hole an earlier break left in it
+      fillAll(ctx, W, g.fcol); ctx.restore();
+      if (open) for (let j = 0; j < 1 + i % 2; j++) { const t = 3.5 - lead - 0.8 - j * 1.1; if (t > 0) crumb(ctx, W[0][0][0] + g.ux * h * (0.01 + 0.006 * j) * t, W[0][0][1] + h * (0.006 * t + 0.012 * t * t), h * (0.012 - 0.002 * j), i + j + t, g.col); }
+    }
+  }
+  function toss(g, i, c, D, h) {   // the throw off him: D px down to the floor in T ticks (at least 8.5) under one gravity, 0.3 to 0.6 body widths out, away from him unless that lands past the cut
+    const gv = 0.012 * h, T = Math.max(8.5, Math.sqrt(2 * Math.max(0, D) / gv) + 1), vy = (D - gv * T * T / 2) / T, X = (0.3 + 0.3 * (i * 0.618 % 1)) * g.bw;
+    let dir = c[0] >= g.mid ? 1 : -1; if (dir > 0 && c[0] + X + 0.05 * h > g.lim) dir = -1;
+    return { T, dir, x: t => dir * X * t / T, y: t => vy * t + gv / 2 * t * t };
+  }
+  const AIRC = ["#c45ae0", "#43174f"];   // in the air: the large face, the shaded face
+  const landed = (u, c, k) => { const j = Math.floor(clamp(u / 2, 0, 3)); return j >= 3 ? c : j ? mixHex(AIRC[k], c, j / 3) : AIRC[k]; };   // u ticks on the floor: back to the infected fill in flat steps over 6 ticks
+  function slab(ctx, i, a, g, floor, h, sd, mc, air) {   // a larger piece, a ticks (continuous) after its break: sags about the cut's lower end, falls turning, breaks into stones on the floor
+    const pts = [].concat.apply([], g.polys), cen = mid(pts), e = (g.ends || [cen, cen]).slice().sort((p, q) => q[1] - p[1]), le = e[0];
+    const bs = cen[0] >= le[0] ? 1 : -1, R = 2 + (i % 3) * 0.35, ang = 0.24 + 0.05 * (i % 2), C = g.thr && g.thr.floor === floor ? g.thr : null;   // the throw, kept with the piece per floor (chunkGeo rebuilds the piece on a resize)
+    if (C && air !== undefined && air !== (a - R - C.th.T < 0)) return;
+    const sag = t => { const k = clamp(t / R, 0, 1), j = clamp(t / 0.5, 0, 1); return p => { const q = turn(p, bs * ang * k * k, le); return [q[0] + g.ux * 0.008 * h * j, q[1] + Math.max(0, g.uy) * 0.008 * h * j + 0.008 * h * k * k]; }; };
+    const S = sag(R), c4 = S(cen), posed = pts.map(S);
+    const size = (Math.max.apply(null, pts.map(p => p[0])) - Math.min.apply(null, pts.map(p => p[0]))) / h, turns = clamp(0.2 / (size || 1), 1.2, 2.6);
+    const spin = C ? C.spin : toss(g, i, c4, floor - Math.max.apply(null, posed.map(p => p[1])), h).dir * turns;
+    const th = C ? C.th : toss(g, i, c4, floor - Math.max.apply(null, posed.map(p => turn(p, spin, c4)[1])), h), T = th.T, tl = T;
+    if (!C) g.thr = { floor, spin, th };
+    if (API.probeWant && !DRY && a - R < T) LF.air[i] = 1;
+    const fall = t => { const spun = p => turn(S(p), spin * t / T, c4), up = Math.min(th.y(t), floor - Math.max.apply(null, pts.map(p => spun(p)[1]))); return p => { const q = spun(p); return [q[0] + th.x(t), q[1] + up]; }; };
+    const t = a - R, u = t - tl;
+    if (air !== undefined && air !== (u < 0)) return;
+    const lump = (Ps) => {   // lit side left, shade side right
+      const all = [].concat.apply([], Ps), xs = all.map(p => p[0]), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      fillAll(ctx, Ps, mc(landed(u, "#43174f", 0))); fillAll(ctx, Ps.map(P => half(P, -1, 0, -(x0 + 0.4 * (x1 - x0)))), mc(landed(u, "#200a28", 1)));
+    };
+    const down2 = P => P.map(p => [p[0], p[1] + sd]);
+    if (u < 0) {
+      const Tp = t < 0 ? sag(a) : fall(t);
+      lump(g.polys.map(P => down2(P.map(Tp))));
+    } else {
+      const F = fall(tl), L = g.polys.map(P => P.map(F)), all = [].concat.apply([], L), xs = all.map(p => p[0]), x0 = Math.min.apply(null, xs), w = Math.max.apply(null, xs) - x0, n = 2 + (i >> 1) % 2, sl = i % 2 ? 0.35 : -0.35, ym = mid(all)[1];
+      const v = clamp(u / 1.8, 0, 1), ez = v * (2 - v);
+      for (let k = 0; k < n; k++) {
+        const at = j => x0 + w * (j / n + (j === 1 ? 0.07 * (i % 3 - 1) : 0)) + sl * ym;
+        const st = L.map(P => { if (k > 0) P = half(P, -1, -sl, -at(k)); if (k < n - 1 && P.length) P = half(P, 1, sl, at(k + 1)); return P; }).filter(P => P.length > 2);
+        if (!st.length) continue;
+        const sp = [].concat.apply([], st), c = mid(sp), dd = flat(sp, c), R2 = st.map(P => P.map(p => turn(p, dd * ez, c)));
+        const dy = (floor - Math.max.apply(null, [].concat.apply([], R2).map(p => p[1]))) * ez - 4 * v * (1 - v) * h * (0.02 + 0.012 * ((i + k) % 3)), dx = (k - (n - 1) / 2) * h * 0.035 * ez;
+        lump(R2.map(P => down2(P.map(p => [p[0] + dx, p[1] + dy]))));
+      }
+      if (!G.reduced && u < 3) {   // the dust: low dark wedges along the floor
+        const m = 3 + i % 3, q = u / 3, cx = mid(all)[0];
+        for (let j = 0; j < m; j++) { const dir = j % 2 ? 1 : -1, x = cx + dir * w * 0.3, len = h * (0.05 + 0.025 * ((i + j) % 3)) * (0.4 + 0.9 * q) + j * 0.01 * h, hh = h * (0.035 - 0.005 * j) * (1 - q); fillAll(ctx, [[[x, floor + sd], [x + dir * len, floor + sd - hh], [x + dir * len * 1.3, floor + sd]]], mc("#200a28")); }
+        if (u < 2) G.shake = Math.max(G.shake, 0.2);
+      }
+    }
+    if (t <= 0) return;
+    for (let j = 0; j < 2 + (i + 1) % 3; j++) {   // crumbs leave with it and trail above
+      const s = posed[(j * 3 + i) % posed.length], y = Math.min(floor, s[1] + (0.7 - 0.11 * j) * th.y(Math.min(t, 2.5 * T)));
+      crumb(ctx, s[0] + (0.4 + 0.2 * j) * th.x(Math.min(t, T)), y - (y < floor ? 0 : h * 0.006) + sd, h * (0.014 - 0.002 * j), i + j + 2 * Math.min(t, T), mc(g.col));
+    }
+  }
+  function flat(pts, cb) {   // the least turn about cb that lays the longest edge of the convex hull flat on the floor
+    const q = pts.slice().sort((p, r) => p[0] - r[0] || p[1] - r[1]), cr = (o, p, r) => (p[0] - o[0]) * (r[1] - o[1]) - (p[1] - o[1]) * (r[0] - o[0]), hu = [];
+    [q, q.slice().reverse()].forEach(L => { const s0 = hu.length; L.forEach(p => { while (hu.length >= s0 + 2 && cr(hu[hu.length - 2], hu[hu.length - 1], p) <= 0) hu.pop(); hu.push(p); }); hu.pop(); });
+    let be = 0, bi = 0; hu.forEach((p, j) => { const n = hu[(j + 1) % hu.length], l = Math.hypot(n[0] - p[0], n[1] - p[1]); if (l > be) { be = l; bi = j; } });
+    const e0 = hu[bi], e1 = hu[(bi + 1) % hu.length], ea = Math.atan2(e1[1] - e0[1], e1[0] - e0[0]), nz = d => Math.atan2(Math.sin(d), Math.cos(d));
+    const ok = d => { const a0 = turn(e0, d, cb); return q.every(p => turn(p, d, cb)[1] <= a0[1] + 1e-6); };   // the whole piece above the edge: it lies on that edge, never on a tip
+    let d1 = nz(-ea), d2 = nz(-ea + Math.PI); if (!ok(d1)) d1 = 9; if (!ok(d2)) d2 = 9; return Math.abs(d1) <= Math.abs(d2) ? d1 : d2;
+  }
+  function frags(ctx, i, a, g, cen, floor, h, sd, mc, air) {   // the loose stones CH row i's break throws besides its own piece (one for the first four breaks, else two); a: ticks since the break
+    for (let j = 0; j < (CH[i][0] < 55 ? 1 : 2); j++) {
+      const R = k => { const v = Math.sin((i * 101 + j * 47 + k) * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+      const t = G.reduced ? 100 : a - 1.5 * (j + 1); if (t < 0) continue;
+      const C = g.fr && g.fr[j] && g.fr[j].floor === floor ? g.fr[j].th : null;   // this stone's throw, kept as slab keeps its own
+      if (C && air !== undefined && air !== (!G.reduced && t < C.T)) continue;
+      const P = [0, 1, 2, 3, 4].map(k => { const q = (k + 0.4 * R(k) - 0.2) * 2 * Math.PI / 5, r = 0.82 + 0.18 * R(k + 5); return [r * Math.cos(q), r * Math.sin(q)]; });
+      const xs = P.map(p => p[0]), ys = P.map(p => p[1]), L = (0.055 + 0.03 * R(10)) * h, sx = L / (Math.max.apply(null, xs) - Math.min.apply(null, xs)), sy = L * (0.6 + 0.25 * R(11)) / (Math.max.apply(null, ys) - Math.min.apply(null, ys));
+      P.forEach(p => { p[0] *= sx; p[1] *= sy; });
+      let e = 0, el = 0; P.forEach((p, k) => { const n = P[(k + 1) % 5], l = Math.hypot(n[0] - p[0], n[1] - p[1]); if (l > el) { el = l; e = k; } });
+      const p0 = P[e], p1 = P[(e + 1) % 5], af = Math.PI / 2 - Math.atan2(p0[0] - p1[0], p1[1] - p0[1]);   // the angle it lands at: its longest side flat on the floor
+      const turn = an => { const co = Math.cos(an), si = Math.sin(an); return P.map(p => [p[0] * co - p[1] * si, p[0] * si + p[1] * co]); }, low = Q => Q.reduce((m, p) => Math.max(m, p[1]), -1e9);
+      const th = C || toss(g, 1 + Math.floor(R(12) * 997), cen, floor - cen[1] - low(turn(af)), h), flies = !G.reduced && t < th.T;
+      if (!C) (g.fr = g.fr || [])[j] = { floor, th };
+      if (air !== undefined && air !== flies) continue;
+      const u = G.reduced ? 100 : t - th.T, tf = Math.min(t, th.T), Q = turn(af + th.dir * (0.12 + 0.18 * R(13)) * (tf - th.T));
+      let X = th.x(th.T) * (0.6 + 0.9 * R(14)); if (th.dir > 0) X = Math.min(X, Math.max(0, g.lim - 0.05 * h - cen[0]));
+      const x = cen[0] + X * tf / th.T, y = flies ? Math.min(cen[1] + th.y(t), floor - low(Q)) : floor - low(Q), W = Q.map(p => [x + p[0], y + p[1] + sd]);
+      fillAll(ctx, [W], mc(landed(u, "#43174f", 0))); fillAll(ctx, [half(W, -1, 0, -x)], mc(landed(u, "#200a28", 1)));
+    }
+  }
+  const CHIPS = [[204, 0.3, 0.03], [209, 0.75, 0.045], [219, 0.5, 0.037]];   // the chips his bite knocks off the near forearm: [output tick, share of the bone from the elbow, longest side in h]
+  const CHS = {}; let SHC = null;
+  function chipArm(gx, gy, h) {   // the dry shed stops here: the bone's point in the pose about to be drawn
+    const a = GenVoidForms.rexVoidAnchors(0, 0, h, VGP, ANC), e = a.elbowF, w = a.wristF;
+    SHC.p = [gx - a.grip.x + mix(e.x, w.x, SHC.u), gy - a.grip.y + mix(e.y, w.y, SHC.u)]; VGP.adj = undefined;
+  }
+  function chipFrom(h) {   // each chip's start: the shed drawn dry (to a 1x1 canvas) at its tick; cached per frame size
+    const key = G.W + "|" + G.H + "|" + h; if (CHS[key]) return CHS[key];
+    OFFC = OFFC || document.createElement("canvas").getContext("2d");
+    const sv = G.shake, pt = PT, im = IMP, vg = Object.assign({}, VGP); IMP = 1;   // IMP: the dry frames leave the cut as it is
+    const dry = DRY; let r; DRY = null;   // the shed is measured as it plays, also when a dry run asks first
+    try { r = CHIPS.map(c => { SHC = { u: c[1], p: null }; burst(OFFC, c[0] / 12 + 1e-4); return SHC.p; }); } finally { DRY = dry; }
+    SHC = null; IMP = im; PT = pt; G.shake = sv; Object.assign(VGP, vg);
+    return (CHS[key] = r);
+  }
+  function chips(ctx, h, floor, sink, melt, air) {   // sink, melt, air: as in debris
+    if (G.reduced || SHC) return;
+    const from = chipFrom(h), mc = c => melt > 0 ? mixHex(c, "#c9581f", Math.min(0.92, melt)) : c, sd = sink * 0.1 * h;
+    CHIPS.forEach((c, j) => {
+      const t = G.secs("burst") * 12 - c[0]; if (t < 0) return;
+      const R = k => { const v = Math.sin((j * 47 + k) * 12.9898 + 7.7) * 43758.5453; return v - Math.floor(v); };
+      const P = [0, 1, 2, 3, 4].map(k => { const q = (k + 0.4 * R(k) - 0.2) * 2 * Math.PI / 5, r = 0.82 + 0.18 * R(k + 5); return [r * Math.cos(q), r * Math.sin(q) * (0.6 + 0.25 * R(11))]; });
+      let e = 0, el = 0; P.forEach((p, k) => { const n = P[(k + 1) % 5], l = Math.hypot(n[0] - p[0], n[1] - p[1]); if (l > el) { el = l; e = k; } });
+      P.forEach(p => { p[0] *= c[2] * h / el; p[1] *= c[2] * h / el; });
+      const p0 = P[e], p1 = P[(e + 1) % 5], af = Math.PI / 2 - Math.atan2(p0[0] - p1[0], p1[1] - p0[1]);   // it lands with its longest side flat
+      const turned = an => P.map(p => turn(p, an, [0, 0])), low = Q => Q.reduce((m, p) => Math.max(m, p[1]), -1e9), cen = from[j];
+      const th = toss({ bw: 0.45 * h, mid: Infinity, lim: 0 }, j, cen, floor - cen[1] - low(turned(af)), h), flies = t < th.T;   // mid at infinity: always thrown west
+      if (air !== undefined && air !== flies) return;
+      const tf = Math.min(t, th.T), Q = turned(af + th.dir * (0.2 + 0.1 * R(13)) * (tf - th.T)), x = cen[0] + th.x(tf), y = flies ? Math.min(cen[1] + th.y(t), floor - low(Q)) : floor - low(Q), W = Q.map(p => [x + p[0], y + p[1] + sd]);
+      fillAll(ctx, [W], mc(landed(t - th.T, "#43174f", 0))); fillAll(ctx, [half(W, -1, 0, -x)], mc(landed(t - th.T, "#200a28", 1)));
+    });
+  }
+  function debris(ctx, kq, floor, h, sink, melt, air) {   // every chunk broken by tick kq, on the continuous output clock; sink 0..1 into the floor, melt: the seamMix; air: true only those falling, false only those on the floor, undefined all
+    for (let i = 0; i < CH.length; i++) {
+      let a = kq - CH[i][0]; if (a < 0) continue;
+      if (!G.reduced) a = Math.max(0, G.secs("burst") * 12 - outAt(CH[i]));   // the duel's held drawings never stop a piece in the air
+      const g =chunkGeo(G.W, G.H, h, i), PS = g.polys; if (!PS.length) continue;
       const pts = [].concat.apply([], PS), np = pts.length, cen = [pts.reduce((s, p) => s + p[0], 0) / np, pts.reduce((s, p) => s + p[1], 0) / np], ux = g.ux, uy = g.uy, id = p => p;
       const rot = (p, an, o) => { const c = Math.cos(an), s = Math.sin(an); return [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c]; };
       const low = T => pts.reduce((m, p) => Math.max(m, T(p)[1]), -1e9);
       const hs = (g.ends || [cen, cen]).slice().sort((p, q) => p[1] - q[1])[0], sg = (-(cen[1] - hs[1]) * ux + (cen[0] - hs[0]) * uy) >= 0 ? 1 : -1;   // the hinge: the break line's end higher on screen; sg: the way the piece turns away from the body
       const T4 = [0.3, 0.65, 1.0].map((an, k) => { const sl = [0.004, 0.012, 0.024][k] * h; return p => { const q = rot(p, sg * an, hs); return [q[0] + ux * sl, q[1] + uy * sl]; }; });
-      const c4 = T4[2](cen), Tf = t => p => { const q = rot(T4[2](p), sg * 0.35 * t, c4); return [q[0], q[1] + 0.01 * h * t * t]; };   // the fall from the a=4 pose: 0.02 h per tick^2, tumbling 0.35 rad per tick
+      frags(ctx, i, a, g, cen, floor, h, sink * 0.1 * h, c => melt > 0 ? mixHex(c, "#c9581f", Math.min(0.92, melt)) : c, air);
+      if (CH[i][3]) { slab(ctx, i, G.reduced ? 100 : a, g, floor, h, sink * 0.1 * h, c => melt > 0 ? mixHex(c, "#c9581f", Math.min(0.92, melt)) : c, air); continue; }
+      const H1 = T4[2], F = 4, C = !G.reduced && g.thr && g.thr.floor === floor ? g.thr.th : null;
+      if (C && air !== undefined && air !== (a < F + C.T)) continue;
       const ground = (T, ly) => { const dy = floor - low(T) - ly; return p => { const q = T(p); return [q[0], q[1] + dy]; }; };
-      let ti = 1; while (ti < 80 && low(Tf(ti)) < floor) ti++;
-      const Ti = ground(Tf(ti), 0), cI = Ti(cen), rest = (Tb, cb) => {   // rest: the longest edge of the convex hull flat on the floor, by the least turn
+      const c4 = H1(cen), spun = t => p => rot(H1(p), sg * 0.35 * t, c4);
+      let th = null, tc = 0;
+      if (C) { th = C; tc = C.T; } else if (!G.reduced) { th = toss(g, i, c4, floor - low(H1), h); th = toss(g, i, c4, floor - low(spun(th.T)), h); tc = th.T; g.thr = { floor, th }; }
+      const Tf = t => { const R = spun(t), up = Math.min(th.y(t), floor - low(R)); return p => { const q = R(p); return [q[0] + th.x(t), q[1] + up]; }; };   // the throw from the last hinge pose, turning 0.35 rad per tick
+      if (API.probeWant && !DRY && a < F + tc) LF.air[i] = 1;
+      if (air !== undefined && air !== (!G.reduced && a < F + tc)) continue;
+      const Ti = G.reduced ? id : ground(Tf(tc), 0), cI = Ti(cen), rest =(Tb, cb) => {   // rest: the longest edge of the convex hull flat on the floor, by the least turn
         const q = pts.map(Tb).sort((p, r) => p[0] - r[0] || p[1] - r[1]), cr = (o, p, r) => (p[0] - o[0]) * (r[1] - o[1]) - (p[1] - o[1]) * (r[0] - o[0]), hu = [];
         [q, q.slice().reverse()].forEach(L => { const s0 = hu.length; L.forEach(p => { while (hu.length >= s0 + 2 && cr(hu[hu.length - 2], hu[hu.length - 1], p) <= 0) hu.pop(); hu.push(p); }); hu.pop(); });
         let be = 0, bi = 0; hu.forEach((p, j) => { const n = hu[(j + 1) % hu.length], l = Math.hypot(n[0] - p[0], n[1] - p[1]); if (l > be) { be = l; bi = j; } });
@@ -981,20 +1443,20 @@ window.GenRexOut = (function () {
         const ok = d => { const a0 = rot(e0, d, cb); return q.every(p => rot(p, d, cb)[1] <= a0[1] + 1e-6); };   // the whole piece above the edge: it lies on that edge, never on a tip
         let d1 = nz(-ea), d2 = nz(-ea + Math.PI); if (!ok(d1)) d1 = 9; if (!ok(d2)) d2 = 9; return Math.abs(d1) <= Math.abs(d2) ? d1 : d2; };
       const fillP = (Ps, c, T, dy) => { ctx.fillStyle = c; Ps.forEach(P => { ctx.beginPath(); P.forEach((p, j) => { const q = T(p); if (j) ctx.lineTo(q[0], q[1] + dy); else ctx.moveTo(q[0], q[1] + dy); }); ctx.closePath(); ctx.fill(); }); };
-      const mc = c => melt > 0 ? mixHex(c, "#c9581f", Math.min(0.92, melt)) : c, sd = sink * 0.1 * h, fall = a >= 5 && a - 4 <= ti;
+      const mc = c => melt > 0 ? mixHex(c, "#c9581f", Math.min(0.92, melt)) : c, sd = sink * 0.1 * h;
       let T;
       if (G.reduced) { const dd = rest(id, cen); T = ground(p => rot(p, dd, cen), 0); }   // reduced motion: on the floor from the break tick
-      else if (a < 2) T = p => [p[0] + 2.5 * ux, p[1] + 2.5 * uy];
-      else if (a < 5) T = T4[a - 2];
-      else if (a - 4 <= ti) T = a - 4 < ti ? Tf(a - 4) : Ti;
-      else { const s = a - 4 - ti, dd = rest(Ti, cI), k = s === 1 ? 0 : s === 2 ? 0.5 : 1; T = ground(p => rot(Ti(p), dd * k, cI), s === 1 ? 0.03 * h : 0); }
-      if (fall) fillP(PS, mc("#200a28"), a - 5 >= 1 ? Tf(a - 5) : T4[2], sd);   // one flat afterimage at the previous tick's pose, in the shade fill
-      fillP(PS, mc(g.col), T, sd); if (!G.reduced && a >= 3 && a <= 4 + ti) fillP(g.face, mc(g.fcol), T, sd);   // the broken face only while the chip is in the air
-      if (!G.reduced && a >= 4 + ti) {   // impact: one or two splinters jump out sideways over 2 ticks and lie beside the piece
-        const u = a - 4 - ti, dd = rest(Ti, cI), Tr = p => rot(Ti(p), dd, cI), xs = pts.map(p => Tr(p)[0]), x0 = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, hw = (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2;
+      else if (a < F) { const K = [[0, 0, 0], [0, 0, 2.5], [0.3, 0.004 * h, 0], [0.65, 0.012 * h, 0], [1, 0.024 * h, 0]], k = Math.floor(a), [an, sl, px] = K[k].map((v, j) => mix(v, K[k + 1][j], a - k)); T = p => { const q = rot(p, sg * an, hs); return [q[0] + ux * (sl + px), q[1] + uy * (sl + px)]; }; }
+      else if (a - F < tc) T = Tf(a - F);
+      else { const s = a - F - tc, dd = rest(Ti, cI), k = clamp((s - 0.5) / 2, 0, 1); T = ground(p => rot(Ti(p), dd * k, cI), 0.03 * h * Math.sin(Math.PI * clamp(s / 1.5, 0, 1))); }
+      const flies = !G.reduced && a < F + tc, on = G.reduced ? 100 : a - F - tc, xs0 = pts.map(p => T(p)[0]), xm = Math.min.apply(null, xs0) + 0.4 * (Math.max.apply(null, xs0) - Math.min.apply(null, xs0));
+      fillP(PS, mc(landed(on, g.col, 0)), T, sd);
+      if (flies || on < 6) fillAll(ctx, PS.map(P => half(P.map(p => { const q = T(p); return [q[0], q[1] + sd]; }), -1, 0, -xm)), mc(landed(on, g.col, 1)));
+      if (!G.reduced && a >= F + tc) {   // impact: one or two splinters jump out sideways over 2 ticks and lie beside the piece
+        const u = clamp(a - F - tc, 0, 2), dd = rest(Ti, cI), Tr = p => rot(Ti(p), dd, cI), xs = pts.map(p => Tr(p)[0]), x0 = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2, hw = (Math.max.apply(null, xs) - Math.min.apply(null, xs)) / 2;
         const ar = pts.length ? Math.abs(PS.reduce((s, P) => s + P.reduce((z, p, j) => { const n = P[(j + 1) % P.length]; return z + p[0] * n[1] - n[0] * p[1]; }, 0) / 2, 0)) : 1, L = Math.sqrt(ar / 1.2), fl = floor + sd;
         for (let k = 0; k < 1 + i % 2; k++) {
-          const dir = k === 0 ? -1 : k === 1 ? 1 : (i % 2 ? 1 : -1), xe = x0 + dir * (hw + L * [0.5, 0.5, 1.4][k]), fr = [0.45, 0.8, 1][Math.min(u, 2)], x = cI[0] + (xe - cI[0]) * fr, yb = fl - [0.05 * h, 0.02 * h, 0][Math.min(u, 2)];
+          const dir = k === 0 ? -1 : k === 1 ? 1 : (i % 2 ? 1 : -1), xe = x0 + dir * (hw + L * [0.5, 0.5, 1.4][k]), fr = mix(0.45, 1, u / 2), x = cI[0] + (xe - cI[0]) * fr, yb = fl - 0.05 * h * (1 - u / 2) * (1 - u / 2);
           const A = [x, yb], B = [x + dir * L, yb], C = [x, yb - 0.8 * L];
           fillP([[A, B, C]], mc(k === 1 ? "#200a28" : g.col), id, 0);
         }
@@ -1013,19 +1475,22 @@ window.GenRexOut = (function () {
   const DL = { W: 0, H: 0, h: 0, Fs: 0, F1: 0, y0: 0, yL: 0, sitCl: 0, hP: 0, cPull: 0, cP: 0, hB0: 0, hB1: 0, cL1: 0, hvx: 0, hvy: 0, wP: 0, dK: [0, 0, 0, 0, 0, 0] };   // duel's layout values that change only with the frame size and Rex's height (the same key as CHG.key); the pose, time and venom never enter
   const DBG = { duel: null, drop: null };   // debug records, overwritten each frame by duel() and drop()
   const MK = [1, 1, 1, 1, 1, 0.8], FK = [1, 1.1, 1.2, 1.35, 1.55, 1.8], nk = 6, sFK = 8.0;
-  function duel(ctx, d) {
+  function duel(ctx, d, fresh) {   // fresh: this output tick is the first to draw at d
     const W = G.W, H = G.H, red = G.reduced, g = wombG(), tx = tearX(g);
     const L = landing(g), h = L.h, z1 = cam().z1;
+    if (!red && !DRY) for (let i = 0, kq = Math.round(hold(d) * 12); i < CH.length; i++) if (CH[i][0] <= kq) chunkGeo(W, H, h, i);   // new chips are measured here, before this frame sets DU and PV: the dry run writes both, so run later (from debris) it drew one frame with only that chip cut
     const glow0 = red ? 0.2 : clamp(1 - 0.8 * ((G.zoomDraw || G.zoom || 1) - 1) / Math.max(0.001, z1 - 1), 0.2, 1);   // near 1 wide, about 0.2 close
-    if (!IMP) bigTear(ctx, g, tx, 1, red ? 0 : Math.min(clamp((d - TM.fall) / 0.4, 0, 1), clamp((TM.seat + 0.4 - d) / 0.4, 0, 1)), mix(330 / 900 * H, 0.8 * H, clamp((d - TM.carry) / (TM.fall - TM.carry), 0, 1)), undefined);   // the cut opens as wide as his chest at the floor while he is dragged in, eased back as he settles
+    if (!IMP) bigTear(ctx, g, tx, 1, red ? 0 : Math.min(clamp((d - TM.fall) / 0.4, 0, 1), clamp((TM.seat + 0.4 - d) / 0.4, 0, 1)), mix(330 / 900 * H, 0.8 * H, clamp((d - TM.carry) / (TM.fall - TM.carry), 0, 1)), undefined, tick(red ? TM.seat + 2.6 : hold(d)) >= VST[1] ? TEAR_LIT : undefined);   // the cut opens as wide as his chest at the floor while he is dragged in, eased back as he settles; lighter inside from the walk plant that first puts him over it
     if (!red && IMP !== 2) rubble(ctx, 1e3);
     const q = red ? TM.seat + 2.6 : hold(d), sc = OBS * h, tk = red ? 0 : G.t;
+    const qc = red || DRY ? q : Math.max(q, Math.min(TM.pin, G.secs("burst") - TL));   // the same time without the steps, up to the pin (until there every drawing lands on its own tick); q itself after it, in the dry run and in reduced motion
     if (!red) for (const t of [TM.open, TM.step1, TM.step2]) if (d >= t && d - t < 0.25) G.shake = Math.max(G.shake, 0.35);   // each step lands with a jolt
     if (!red && d >= TM.pin && d < TM.pin + 0.25) G.shake = Math.max(G.shake, 0.7);                                            // the pin: the fist comes down
     if (!red && d >= 97 / 12 && d < 97 / 12 + 0.25) G.shake = Math.max(G.shake, 0.6);   // the knee gives
     if (!red && d >= 104 / 12 && d < 104 / 12 + 0.4) G.shake = Math.max(G.shake, 1.0);   // he settles into the ball
     const vq = tick(q), vAt = m => 0.25 + (0.65 / 7) * [47, 53, 59, 65, 73, 80, 88].reduce((a, t) => a + (m < t ? 0 : Math.min(1, (2 * Math.floor((m - t) / 2) + 2) / 6)), 0), ven = vAt(vq);   // the infection: arm and shoulder from the shed (0.25), then each footstep plant starts a spread of one step in three held values (thirds, on twos, whole 4 ticks on) to 0.9 by tick 94 (local duel ticks; output ticks 280 to 351 are source ticks 270 to 311 through SRC, less the duel start 223)
-    let wig = red || q >= 103 / 12 - 0.04 ? 0 : Math.floor(q * 12) * 1.7;   // the tail goes still once he lies on it
+    let wig = red || q >= 103 / 12 - 0.04 ? 0 : qc * 12 * 1.7;   // the tail goes still once he lies on it
+    if (!red && !DRY) { const n = tick(G.secs("burst")); if (n >= 277 && n <= 292) wig = (srcC(G.secs("burst")) - TL) * 12 * 1.7 + (n < 278 ? 0 : (2 * Math.PI - 5.1) * Math.max(0, 1 - (G.secs("burst") * 12 - 278) / 14)); }   // from the lift to the walk it lashes on the continuous clock
     const spine = (hx, hy, dir, len) => { for (let i = 0; i < 16; i++) { const t = i / 15; TP[i * 2] = hx - dir * (1 - t) * len; TP[i * 2 + 1] = hy + 0.1 * len * Math.sin(Math.PI * t) * Math.sin(wig + t * 6); } };
     const rx = L.x - 0.05 * W + 0.2 * W + 0.17 * h, ry = L.y;   // Fs: the floor he stands on; F1: the floor he crashes onto
     const sit = o => vsit(h, o);
@@ -1040,7 +1505,7 @@ window.GenRexOut = (function () {
       const hv = GenVoidForms.rexVoidAnchors(0, 0, h, { k: VKF, pose: "leap", face: -1 }, AR).handF; DL.hvx = hv.x; DL.hvy = hv.y;   // the hand's offset from the origin; the origin itself moves with the drag
     }
     const Fs = DL.Fs, F1 = DL.F1;
-    DU.chunks = DRY || CH.filter(c => c[0] <= Math.round(q * 12)).map(c => ({ part: c[1], seed: c[2] })); DU.venom = ven; { const cr = t => vq >= t - 5 && vq < t ? (vq - t + 6) / 6 : 0; DU.venCr = { farShoulder: cr(65), farUpper: cr(67), farFore: vq >= 67 && vq < 69 ? (vq - 66) / 3 : 0 }; }   // the head's, the last green arm's and its forearm's takeover creeps over the ticks before their level step (65, 67, 69; the forearm starts once the upper arm is whole)
+    DU.chunks = DRY || CH.filter(c => c[0] <= Math.round(q * 12)).map(chunkOf); DU.venom = ven; { const cr = t => vq >= t - 5 && vq < t ? (vq - t + 6) / 6 : 0; DU.venCr = { farShoulder: cr(65), farUpper: cr(67), farFore: vq >= 67 && vq < 69 ? (vq - 66) / 3 : 0 }; }   // the head's, the last green arm's and its forearm's takeover creeps over the ticks before their level step (65, 67, 69; the forearm starts once the upper arm is whole)
     DU.venRest = venRest(Math.round(TL * 12) + vq); DU.venAt = lv => { let c = 0; while (c < 30 && vAt(vq - c) >= lv) c++; return c >= 30 ? 99 : c - 1; }; DU.crack = 1; DU.fist = q >= TM.fall ? 1 : 0; DU.raise = 1; DU.face = -1; DU.cool = 0; DU.pose2 = undefined; DU.mix = 0; DU.rot = true; DU.adj = undefined; delete DU.warm;
     /* the drag's plan, from the cut back: the last pull ends with his collar at the cut where drop expects it; each pull moves the origin by what the fixed hand allows */
     const tl = LV.kx * tx + LV.ex;
@@ -1055,18 +1520,318 @@ window.GenRexOut = (function () {
     if (PN.x < 0.06 * W) { PN.x = 0.06 * W; xl = PN.x + 0.1 * h; cx = xl + rel("prone", undefined, 0, "collar", -1); }
     CATCH.x = PN.x / W; CATCH.y = PN.y / H;
     DU.face = -1;
-    delete DU.reach;   // before any sit(DU): last frame's reach arm, aimed down at the pin, would count as his lowest stone and lift the whole body off the floor
-    const hk = Math.round(q * 12), hv = hk > 18 && hk < 31 ? Math.sin(Math.PI * (hk - 18) / 13) : 0;   // the long hold's living motion: 0 at its start and end poses
+    delete DU.jj; delete DU.reach; delete DU.adjA;   // before any sit(DU): last frame's reach arm, aimed down at the pin, would count as his lowest stone and lift the whole body off the floor
+    const hk = qc * 12, hv = hk > 18 && hk < 31 ? Math.sin(Math.PI * (hk - 18) / 13) : 0;   // the long hold's living motion: 0 at its start and end poses
     let ax, ay, ob = false, dirf = -1, th = 0, sx = 1;   // th: his pitch about the hip PV (canvas rotate, + = nose up, he faces west); the arm is solved against it and Obrokxus is drawn outside it
     const coilP = (m) => { DU.pose = "kneel"; DU.pose2 = "coil"; DU.mix = m; };
     const an = (p1, p2, m, k) => { RO.pose = p1; RO.pose2 = p2; RO.mix = m; RO.rot = true; RO.face = 1; RO.raise = 1; const a = GenVoidForms.rexVoidAnchors(0, 0, h, RO, AE)[k]; return { x: a.x, y: a.y }; };
+    const walkAdj = (kq, sm) => {   // the poison in his pose: n plants taken so far; for 5 ticks from the newest plant (t 0-1 a hard jerk, t 2-4 a tremble of the part just taken that dies on tick 4); the marks ease out over k91-94 so the fold starts from the unmarked pose; sm (the keys of the blended walk): the trunk and hip come in over several ticks
+          const n = VST.filter(t => kq >= t).length, t = n > 0 ? kq - VST[n - 1] : 9, hd = t <= 4, jerk = hd && t <= 1, tr = t === 2 ? 1 : t === 3 ? -0.5 : 0, w = clamp((94 - kq) / 4, 0, 1);
+          let hun = (n > 0 ? 5 * (n - 1) : 0) * Math.PI / 180 + (hd && n <= 2 ? (jerk ? 18 - 5 * (n - 1) : 4 * tr) : 0) * Math.PI / 180;
+          let sag = 0.01 * Math.max(0, n - 2);   // from plant 3 his hips sink more with each plant
+          let dip = hd && n === 3 ? (jerk ? 0.08 : 0.015 * tr) : 0;
+          const dead = n >= 4, stiff = n >= 5;
+          let arm = (n === 4 && hd ? (jerk ? 35 : t === 2 ? 14 : 6) : 8) * Math.PI / 180;
+          let drop = n === 4 && jerk ? 0.05 : 0.025, wd = 1, ws = 1, hitch = null, newest = 0;   // the far shoulder's drop, the dead arm's weight, the stiff leg's weight and (sm) its hip hitch and newest plant's hit
+          if (sm) {   // every plant adds its own share: a hit curve E and a ramp R, plus tired breathing; the dip goes in with the sag so no bone stretches
+            const E = i => [0, 0.55, 1, 0.82, 0.60, 0.40, 0.24, 0.12, 0.04][kq - VST[i]] || 0, R = i => { const s = kq - VST[i]; return s < 0 ? 0 : s >= 4 ? 1 : [0, 0.30, 0.70, 0.93][s]; };
+            const br = Math.sin(2 * Math.PI * kq / 13), sum = a => VST.reduce((q, v, i) => i >= a ? q + R(i) : q, 0);
+            hun = (5 * sum(1) + 18 * E(0) + 13 * E(1) + (0.4 + 0.12 * n) * br) * Math.PI / 180;
+            sag = 0.01 * sum(2) + 0.002 * br + 0.08 * E(2); dip = 0;
+            const td = kq - VST[3];   // the far arm: thrown back, a slow start down, fastest near the bottom, a little past its rest place, then swaying with his breath
+            wd = [0, 0.6][td] ?? 1;
+            arm = (td >= 10 ? 8 + 0.8 * Math.sin(2 * Math.PI * kq / 13 + 1) : [8, 33, 35, 33, 27, 18, 9, 4.5, 6.5, 8][td] || 8) * Math.PI / 180;
+            drop = 0.025 * R(3) + 0.025 * E(3); ws = R(4); newest = E(n - 1);
+            hitch = swing => 0.02 * VST.reduce((q, v, i) => i >= 4 ? q + (i - 1) * E(i) : q, 0) + (swing ? 0.015 * (n - 5 + R(n - 1)) : 0);
+          }
+          return J => {
+            const O = {}, up = ["chest", "waist", "collar", "capB", "capF", "upB", "upF", "foreB", "foreF"];
+            Object.keys(J).forEach(k => { O[k] = J[k].slice(); });
+            const mv = (k, dx, dy) => { J[k] = J[k].map((v, i) => v + (i % 2 ? dy : dx)); }, rotP = (k, px, py, a) => { const c = Math.cos(a), s = Math.sin(a); J[k] = J[k].map((v, i, r) => { const x = r[i - i % 2] - px, y = r[i - i % 2 + 1] - py; return i % 2 ? py + x * s + y * c : px + x * c - y * s; }); };
+            if (dip) {   // plant 3: the near knee buckles and the hip dips
+              up.forEach(k => mv(k, 0, dip)); J.legF[1] += dip; J.legB[1] += dip; J.legF[2] += 2 * dip; J.legF[3] += 0.5 * dip;
+            }
+            if (sag) {   // the hips drop, the ankles stay, each knee bends out on the side it was on
+              up.forEach(k => mv(k, 0, sag));
+              [J.legF, J.legB].forEach(L => {
+                const l1 = Math.hypot(L[2] - L[0], L[3] - L[1]), l2 = Math.hypot(L[4] - L[2], L[5] - L[3]), sd = (L[4] - L[0]) * (L[3] - L[1]) - (L[5] - L[1]) * (L[2] - L[0]) >= 0 ? 1 : -1;
+                L[1] += sag;
+                const dx = L[4] - L[0], dy = L[5] - L[1], D = Math.hypot(dx, dy) || 1, ca = clamp((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1), sa = sd * Math.sqrt(1 - ca * ca);
+                L[2] = L[0] + l1 * (ca * dx - sa * dy) / D; L[3] = L[1] + l1 * (ca * dy + sa * dx) / D;
+              });
+            }
+            if (dead) {   // plant 4 on: the far shoulder drops; the arm is thrown down and back in the flinch, then hangs dead a little behind the body
+              const own = [J.upB.slice(), J.foreB.slice()];
+              mv("capB", 0, drop); J.upB[1] += drop;
+              const sx = J.upB[0], sy = J.upB[1], l1 = Math.hypot(O.upB[4] - O.upB[0], O.upB[5] - O.upB[1]), l2 = Math.hypot(O.foreB[4] - O.foreB[0], O.foreB[5] - O.foreB[1]);
+              if (wd < 1) {   // on the way there: each bone turns about its root (the short way) and its length is mixed, so none shortens
+                const turn = (P, x, y, l) => [2, 4].reduce((q, i) => { const dx = P[i] - P[0], dy = P[i + 1] - P[1], p = Math.atan2(dy, dx), d = Math.PI / 2 + arm - p, a = p + Math.atan2(Math.sin(d), Math.cos(d)) * wd, r = Math.hypot(dx, dy), len = r + (l * i / 4 - r) * wd; return q.concat(x + len * Math.cos(a), y + len * Math.sin(a)); }, [x, y]);
+                J.upB = turn(own[0], sx, sy, l1); J.foreB = turn(own[1], J.upB[4], J.upB[5], l2);
+              } else {
+                J.upB = [sx, sy, sx, sy + l1 / 2, sx, sy + l1]; J.foreB = [sx, sy + l1, sx, sy + l1 + l2 / 2, sx, sy + l1 + l2];
+                rotP("upB", sx, sy, arm); rotP("foreB", sx, sy, arm);
+              }
+            }
+            if (stiff) {   // plant 5 on: the far leg swings stiff; the knee locks, and the hip hitches on the plant and on every step that leg swings (a limp)
+              const swing = J.legB[5] < Math.max(J.legB[5], J.legF[5]) - 0.01;
+              if (hitch) J.legB[1] -= hitch(swing) * ws; else if (hd) J.legB[1] -= jerk ? 0.02 * (n - 2) : 0.015 * tr; else if (swing) J.legB[1] -= 0.015 * (n - 4);
+              const f = hitch ? (0.85 + 0.15 * newest) * ws : jerk ? 1 : 0.85, L = J.legB;
+              L[2] += ((L[0] + L[4]) / 2 - L[2]) * f; L[3] += ((L[1] + L[5]) / 2 - L[3]) * f;
+            }
+            if (hun) { const px = J.waist[4], py = J.waist[5]; up.forEach(k => rotP(k, px, py, hun)); }   // the torso hunches forward about the hip
+            Object.keys(J).forEach(k => { J[k] = J[k].map((v, i) => O[k][i] + (v - O[k][i]) * w); });
+          };
+    };
+    const FD = [[95, "wDown", "wBuckle", 0.5, -0.16], [96, "wBuckle", undefined, 0, -0.12], [97, "wBuckle", "vBall", 0.2, -0.08], [98, "wBuckle", "vBall", 0.4, -0.05], [99, "vTuck", undefined, 0, -0.05], [100, "wBuckle", "vBall", 0.7, 0], [101, "wBuckle", "vBall", 0.8, 0], [102, "wBuckle", "vBall", 0.9, 0], [103, "vBall", undefined, 0, 0]];
+    const pinX = () => {   // the planted ankle of the last step stays where it is
+      const cw = DL.walk[49], cs0 = Math.cos(cw.t), sn0 = Math.sin(cw.t), fa = an("wHug", cw.p2, cw.wt, "footF"), wa0 = an("wHug", cw.p2, cw.wt, "waist");
+      return cw.ax + wa0.x + (fa.x - wa0.x) * cs0 - (fa.y - wa0.y) * sn0;
+    };
+    const keyVec = (K, J, th, x, y) => {   // a key's pose as angles and lengths, each angle the short way on from K's last key
+      const v = [th, x, y];
+      Object.keys(J).forEach(k => { const r = J[k]; v.push(r[0], r[1]); for (let i = 2; i < r.length; i += 2) { const dx = r[i] - r[i - 2], dy = r[i + 1] - r[i - 1]; let an = Math.atan2(dy, dx); const q = K.length && K[K.length - 1].v[v.length]; if (K.length) an = q + Math.atan2(Math.sin(an - q), Math.cos(an - q)); v.push(an, Math.hypot(dx, dy)); } });
+      return v;
+    };
+    const keyTan = K => {   // each key's tangent: one-sided at the two ends, none where the value turns back
+      const N = K.length;
+      K.forEach((k, j) => { k.m = k.v.map((x, i) => {
+        if (!j || j === N - 1) { const o = K[j ? j - 1 : 1]; return (o.v[i] - x) / (o.n - k.n); }
+        const a = K[j - 1], b = K[j + 1], h0 = k.n - a.n, h1 = b.n - k.n, d0 = (x - a.v[i]) / h0, d1 = (b.v[i] - x) / h1;
+        return d0 * d1 <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1); }); });
+    };
+    const keyRead = (K, u) => {   // the pose between the keys round u
+      let j = 0; while (j < K.length - 2 && u >= K[j + 1].n) j++;
+      const a = K[j], b = K[j + 1], H1 = b.n - a.n, t = (u - a.n) / H1, t2 = t * t, t3 = t2 * t;
+      const v = a.v.map((x, i) => (2 * t3 - 3 * t2 + 1) * x + (t3 - 2 * t2 + t) * H1 * a.m[i] + (3 * t2 - 2 * t3) * b.v[i] + (t3 - t2) * H1 * b.m[i]);
+      const J = {}; let i = 3;
+      Object.keys(a.J).forEach(k => { const r = J[k] = [v[i++], v[i++]]; for (let p = 2; p < a.J[k].length; p += 2) { const an = v[i++], ln = v[i++]; r.push(r[p - 2] + Math.cos(an) * ln, r[p - 1] + Math.sin(an) * ln); } });
+      [["foreB", "upB"], ["foreF", "upF"], ["footB", "legB"], ["footF", "legF"]].forEach(q => {   // a row that hangs on another's end stays there
+        const c = q[0], o = q[1], off = d => mix(a.J[c][d] - a.J[o][4 + d], b.J[c][d] - b.J[o][4 + d], t), dx = J[o][4] + off(0) - J[c][0], dy = J[o][5] + off(1) - J[c][1];
+        J[c] = J[c].map((x, n) => x + (n % 2 ? dy : dx));
+      });
+      return { a, b, t, v, J };
+    };
+    /* between the walk's drawings (output ticks): every source cell's first tick is a key (a repeated wPass is one). The hip travels on its own curve, the feet are fixed points on the floor, the legs are solved between them */
+    const walkKeys = () => {
+      if (DL.kk === DL.wk) return DL.keys;
+      const D = Math.round(TL * 12), K = [];
+      for (let c = 44; c <= 94; c++) {
+        const n = SRC.indexOf(D + c), w = c > 44 ? DL.walk[c - 45] : null, pw = c > 45 ? DL.walk[c - 46] : null;
+        if (n < 0 || (w && pw && w.c > 3 && w.p2 === pw.p2 && Math.abs(w.ax - pw.ax) < 0.5)) continue;
+        const o = { k: VKF, pose: "wHug", pose2: w ? w.p2 : "wContact", mix: w ? w.wt : DL.walk[0].wt, rot: true, face: 1, raise: 1, adj: w ? walkAdj(c, true) : undefined };
+        const J = GenVoidForms.rexVoidJoints(o), th = w ? w.t : -0.04;
+        if (o.mix > 0 && o.mix < 1) ["B", "F"].forEach(k => { const U = J["up" + k], E = J["fore" + k], dx = U[4] - E[0], dy = U[5] - E[1]; J["fore" + k] = E.map((v, i) => v + (i % 2 ? dy : dx)); });   // the forearm as the mid blend draws it
+        const ax = w ? w.ax : hip0 - rel("wHug", "wContact", o.mix, "waist", 1), ay = w ? w.ay : DL.Fs - sit(o) + 0.02 * h;
+        const p = { k: VKF, face: 1, raise: 1, rot: true, jj: J }, A = GenVoidForms.rexVoidAnchors(ax, ay, h, p, AE), W0 = { x: A.waist.x, y: A.waist.y }, cs = Math.cos(th), sn = Math.sin(th);
+        const ft = ["footB", "footF"].map(f => { const x = A[f].x - W0.x, y = A[f].y - W0.y; return { x: W0.x + x * cs - y * sn, y: W0.y + x * sn + y * cs }; });
+        K.push({ n, c, J, v: keyVec(K, J, th, W0.x, W0.y), ft, cc: w ? w.c : 9 });
+      }
+      keyTan(K);
+      const N = K.length;
+      /* the hip's x: one curve over the whole walk, its speed V·r·g: r falls 1.1 to 0.9, g smoothsteps in over the first l ticks and out over the last l */
+      const n0 = K[0].n, x0 = K[0].v[1], L = K[N - 1].n - n0, l = 6, d = 0.2 / L, V = (K[N - 1].v[1] - x0) / (L - l);   // r averages 1, so r·g integrates to L - l
+      const ramp = (r, q, p) => l * (r * (p * p * p - p * p * p * p / 2) + q * l * (0.75 * p * p * p * p - 0.4 * p * p * p * p * p));   // r·g summed from a resting end, p of the way through its ramp
+      K.hx = u => {
+        const s = u - n0;
+        return x0 + V * (s < l ? ramp(1.1, -d, s / l) : s > L - l ? L - l - ramp(0.9, d, (L - s) / l) : ramp(1.1, -d, 1) + 1.1 * (s - l) - d / 2 * (s * s - l * l));
+      };
+      /* each foot's plants (keys on the floor that stay within 12 px, held at the first one; the walk's two ends at their own) and the arcs between them; per foot a list of [n, x, y, mx, my] */
+      const floor = Math.max(...K.map(k => Math.max(k.ft[0].y, k.ft[1].y)));
+      K.path = [0, 1].map(f => {
+        const P = [];
+        for (let j = 0; j < N;) {
+          const p = K[j].ft[f]; let e = j;
+          while (e + 1 < N && Math.hypot(K[e + 1].ft[f].x - p.x, K[e + 1].ft[f].y - p.y) < 12) e++;
+          if (e > j && (p.y > floor - 18 || !j)) { const q = e === N - 1 ? K[e].ft[f] : p; P.push([K[j].n, q.x, q.y, 1], [K[e].n, q.x, q.y, 1]); j = e + 1; }
+          else { P.push([K[j].n, p.x, p.y, !j || j === N - 1 ? 1 : 0]); j++; }
+        }
+        P.forEach((k, j) => { [1, 2].forEach(i => {
+          let m = 0;
+          if (!k[3]) { const a = P[j - 1], b = P[j + 1], h0 = k[0] - a[0], h1 = b[0] - k[0], d0 = (k[i] - a[i]) / h0, d1 = (b[i] - k[i]) / h1; if (d0 * d1 > 0) m = 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1); }
+          k[i + 3] = m; }); });
+        return P;
+      });
+      DL.kk = DL.wk; return (DL.keys = K);
+    };
+    let WB = null;   // the blend this frame: the two keys' cells and the way between them
+    const foldKeys = () => {   // the walk's last key, then one key on each tick that first draws an FD row
+      if (DL.fk === DL.wk) return DL.fkeys;
+      const last = walkKeys()[walkKeys().length - 1], D = Math.round(TL * 12), K = [{ n: last.n, c: last.c, J: last.J, v: last.v }];
+      FD.forEach(([c, pose, pose2, m, th]) => {
+        const n = SRC.indexOf(D + c); if (n < 0) return;
+        const raw = GenVoidForms.rexVoidJoints({ k: VKF, pose, pose2, mix: m, rot: true, face: 1, raise: 1 }), J = {};
+        Object.keys(last.J).forEach(k => { J[k] = raw[k]; });   // the rows in the walk's order
+        if (m > 0 && m < 1) ["B", "F"].forEach(k => { const U = J["up" + k], E = J["fore" + k], dx = U[4] - E[0], dy = U[5] - E[1]; J["fore" + k] = E.map((v, i) => v + (i % 2 ? dy : dx)); });   // the forearm as the mid blend draws it
+        K.push({ n, c, J, v: keyVec(K, J, th, 0, 0) });   // the foot pin places him, so no hip x or y
+      });
+      keyTan(K); K[0].m = last.m;   // the walk's own speed carries across
+      DL.fk = DL.wk; return (DL.fkeys = K);
+    };
+    const foldAt = (K, u) => {   // the fold's own pose and place at u
+      const { a, b, t, v, J } = keyRead(K, u), ct = mix(a.c, b.c, t);
+      DU.jj = J; DU.adj = undefined; DU.pose = "wHug"; DU.pose2 = undefined; DU.mix = 0; DU.face = 1; DU.fist = 1; dirf = 1; sx = 1; th = v[0];
+      const A = GenVoidForms.rexVoidAnchors(0, 0, h, DU, AE), wx = A.waist.x, dx = A.footF.x - wx, dy = A.footF.y - A.waist.y, cs = Math.cos(th), sn = Math.sin(th);
+      ax = pinX() - wx - (dx * cs - dy * sn);
+      ay = mix(Fs, F1 + 0.03 * h, clamp((ct - 94) / 9, 0, 1)) - sit(DU) + dy * (1 - cs) - dx * sn;
+      WB = { a: a.c, b: b.c, t };
+    };
+    const foldBlend = u => {
+      const K = foldKeys(); if (u >= K[K.length - 1].n) return;
+      if (DL.sk !== DL.wk) {   // the seam, once per layout: the walk's last frame less the fold's first (the walk solves its legs to feet 35 px west of the fold's pin, so the two differ in the legs, the hip and the place)
+        walkBlend(K[0].n); const Jw = DU.jj, xw = ax, yw = ay, J = {}; foldAt(K, K[0].n);
+        Object.keys(Jw).forEach(k => { J[k] = Jw[k].map((v, i) => v - DU.jj[k][i]); });
+        DL.seam = { J, x: xw - ax, y: yw - ay }; DL.sk = DL.wk;
+      }
+      foldAt(K, u);
+      const w = 1 - smooth(clamp((u - K[0].n) / (K[1].n - K[0].n), 0, 1)), s = DL.seam;   // the fold starts on the walk's last frame and loses that difference by its first key, so nothing steps in one frame
+      if (w > 0) { Object.keys(s.J).forEach(k => { DU.jj[k] = DU.jj[k].map((v, i) => v + s.J[k][i] * w); }); ax += s.x * w; ay += s.y * w; }
+    };
+    const legSolve =(a, b, t, J, T, th, Wx, Wy) => {   // the legs solved from the hip to the feet at T; returns how far the hip came down
+      /* the legs: two bones from the hip to the foot, solved in the joints' units (screen: x = X - 0.08 Y, y = 1.09 Y), turned back by th about the hip */
+      const S = h * VKF, cs = Math.cos(th), sn = Math.sin(th), wx = J.waist[2], wy = J.waist[3];
+      const legs = ["B", "F"].map((k, f) => {
+        const G = J["leg" + k], F = J["foot" + k], len = i => mix(Math.hypot(a.J["leg" + k][i + 2] - a.J["leg" + k][i], a.J["leg" + k][i + 3] - a.J["leg" + k][i + 1]), Math.hypot(b.J["leg" + k][i + 2] - b.J["leg" + k][i], b.J["leg" + k][i + 3] - b.J["leg" + k][i + 1]), t);
+        const side = o => { const r = o.J["leg" + k]; return (r[4] - r[0]) * (r[3] - r[1]) - (r[5] - r[1]) * (r[2] - r[0]); };
+        return { G, F, f, l1: len(0), l2: len(2), sd: (a.c === 31 && b.c === 32 || a.c === 33 && b.c === 37) && side(a) * side(b) < 0 ? Math.sign(side(a)) * Math.cos(Math.PI * t) : mix(side(a), side(b), t) >= 0 ? 1 : -1, ox: F[0] - G[4], oy: F[1] - G[5] };   // ox, oy: the foot row's place from the leg's end; sd: the knee's side; from the kneel to the crouch, and off the pin, the far knee swings round through the viewer's side, so it passes the hip-to-foot line foreshortened instead of flipping
+      });
+      let low = 0;   // how far the hip comes down (joint units) so both feet are in reach
+      const goal = q => { const dx = T[q.f].x - Wx, dy = T[q.f].y - Wy - low * 1.09 * S, Y = (dy * cs - dx * sn) / (1.09 * S) + low, X = (dx * cs + dy * sn) / S + 0.08 * (Y - low) + 0.08 * low; return [wx + X - q.ox, wy + Y - q.oy]; };
+      for (let it = 0; it < 3; it++) {
+        let need = 0;
+        legs.forEach(q => {
+          const g = goal(q), hx = q.G[0] + 0.08 * low, R = (q.l1 + q.l2) * 0.999, over = g[1] - (q.G[1] + low) - Math.sqrt(Math.max(0, R * R - (g[0] - hx) * (g[0] - hx))), c = 0.008;
+          const soft = over <= -c ? 0 : over >= c ? over : (over + c) * (over + c) / (4 * c);   // eased in, so the hip does not knock
+          need = Math.max(need, soft);
+        });
+        low += need;
+      }
+      const goals = legs.map(goal);
+      Object.keys(J).forEach(k => { if (k.slice(0, 4) !== "foot") J[k] = J[k].map((x, i) => x + (i % 2 ? low : 0.08 * low)); });
+      legs.forEach((q, i) => {
+        const k = i ? "F" : "B", G = J["leg" + k], g = goals[i], dx = g[0] - G[0], dy = g[1] - G[1], D = Math.hypot(dx, dy) || 1;
+        const ca = clamp((q.l1 * q.l1 + D * D - q.l2 * q.l2) / (2 * q.l1 * D), -1, 1), sa = q.sd * Math.sqrt(1 - ca * ca), kx = G[0] + q.l1 * (ca * dx - sa * dy) / D, ky = G[1] + q.l1 * (ca * dy + sa * dx) / D;
+        const d = Math.hypot(g[0] - kx, g[1] - ky) || 1, l2 = Math.abs(q.sd) < 1 ? d : q.l2, ex = kx + l2 * (g[0] - kx) / d, ey = ky + l2 * (g[1] - ky) / d, mx = ex + q.ox - q.F[0], my = ey + q.oy - q.F[1];
+        J["leg" + k] = [G[0], G[1], kx, ky, ex, ey]; J["foot" + k] = q.F.map((x, n) => x + (n % 2 ? my : mx));
+      });
+      return low;
+    };
+    /* the yank, the stand-up and the turn (output ticks 272 to 292): the kneel, then the RT drawings as keys, the walk's key 0 last */
+    const riseKeys = () => {
+      if (DL.rk === DL.wk) return DL.rkeys;
+      const w0 = walkKeys()[0], K = [];
+      [[272, 31], [273, 31], [274, 32], [275, 33], [277, 33], [279, 37], [280, 38], [282, 39], [284, 40], [286, 41], [288, 42], [291, 43], [w0.n, 44]].forEach(([n, k]) => {
+        const c = k < 32 ? [k, "kneel", undefined, 0, 0, 0, -1] : RT[Math.max(0, k - 33)], J = {}, th = k === 44 ? c[5] : c[6] * c[5];   // th as the rig sees it, before the mirror
+        const raw = k === 44 ? w0.J : GenVoidForms.rexVoidJoints({ k: VKF, pose: c[1], pose2: c[2], mix: c[3], rot: true, face: 1, raise: 1, adj: k > 31 && k < 37 ? squat(k < 33 ? 0.165 : 0.19, 1) : undefined });
+        Object.keys(w0.J).forEach(m => { J[m] = raw[m]; });
+        if (k !== 44 && c[3] > 0 && c[3] < 1) ["B", "F"].forEach(m => { const U = J["up" + m], E = J["fore" + m], dx = U[4] - E[0], dy = U[5] - E[1]; J["fore" + m] = E.map((v, i) => v + (i % 2 ? dy : dx)); });   // the forearm as the mid blend draws it
+        const o = { k: VKF, pose: "wHug", jj: J, rot: true, face: 1, raise: 1 }, A = GenVoidForms.rexVoidAnchors(0, 0, h, o, AE), wx = A.waist.x, wy = A.waist.y, ay = Fs - sit(o) - c[4] * h, cs = Math.cos(th), sn = Math.sin(th);
+        const v = keyVec(K, J, th, 0, c[4]);
+        ["footB", "footF"].forEach(f => { const m = GenVoidForms.rexVoidAnchors(0, 0, h, o, AE)[f], x = m.x - wx, y = m.y - wy; v.push(x * cs - y * sn, ay + wy + x * sn + y * cs); });   // the ankles: x from the hip, y on the screen
+        K.push({ n, c: k, J, v, hy: ay + wy });
+      });
+      keyTan(K);
+      const z = K[K.length - 1];
+      z.m = z.m.map((m, i) => i === 1 || i === 2 || i >= w0.m.length ? (i >= w0.m.length ? 0 : m) : w0.m[i]);
+      DL.rk = DL.wk; return (DL.rkeys = K);
+    };
+    const riseBlend = u => {
+      const K = riseKeys(); if (u < K[0].n) return;
+      const { a, b, t, v, J } = keyRead(K, u), turn = Math.PI * smooth(clamp((u - 288.5) / 3, 0, 1)), face = u < 290 ? -1 : 1;
+      DU.jj = J; DU.adj = undefined; DU.pose = "wHug"; DU.pose2 = undefined; DU.mix = 0; DU.face = face; DU.fist = 1; dirf = face; sx = Math.max(0.06, Math.abs(Math.cos(turn))); th = face * v[0];
+      const f = v.slice(-4), T = [{ x: f[0], y: f[1] }, { x: f[2], y: f[3] }];
+      const A = GenVoidForms.rexVoidAnchors(0, 0, h, Object.assign({}, DU, { face: 1 }), AE), Wy = u < 275 ? mix(a.hy, b.hy, smooth(t)) : Fs - sit(DU) - v[2] * h + A.waist.y;   // kneel to crouch: the hip goes straight between its two heights (a leg swinging under him would lift him off the floor)
+      const low = legSolve(a, b, t, J, T, v[0], 0, Wy), B = GenVoidForms.rexVoidAnchors(0, 0, h, DU, AE);
+      ax = hip0 - B.waist.x; ay = Wy + low * 1.09 * h * VKF - B.waist.y;
+    };
+    const walkBlend = u => {
+      const K = walkKeys(); if (u < K[0].n) { riseBlend(u); return; }
+      if (u > K[K.length - 1].n) { foldBlend(u); return; }
+      const { a, b, t, v, J } = keyRead(K, u);
+      DU.jj = J; DU.adj = undefined; DU.pose = "wHug"; DU.pose2 = undefined; DU.mix = 0; DU.face = 1; dirf = 1; sx = 1; th = v[0];
+      const Wx = K.hx(u), Wy = v[2];
+      const T = K.path.map(P => {
+        let j = 0; while (j < P.length - 2 && u >= P[j + 1][0]) j++;
+        const p = P[j], q = P[j + 1], H = q[0] - p[0], e = (u - p[0]) / H, e2 = e * e, e3 = e2 * e;
+        const at = i => (2 * e3 - 3 * e2 + 1) * p[i] + (e3 - 2 * e2 + e) * H * p[i + 3] + (3 * e2 - 2 * e3) * q[i] + (e3 - e2) * H * q[i + 3];
+        return { x: at(1), y: Math.min(at(2), mix(p[2], q[2], e)) };   // never under the floor line
+      });
+      const low = legSolve(a, b, t, J, T, th, Wx, Wy), S = h * VKF;
+      const A = GenVoidForms.rexVoidAnchors(0, 0, h, DU, AE);
+      ax = Wx - A.waist.x; ay = Wy + low * 1.09 * S - A.waist.y;
+      WB = { a: a.c, b: b.c, t };
+    };
+    {   // before the coil ends, so the walk's blend has its drawings from its first tick
+      const p = [DU.pose, DU.pose2, DU.mix, DU.face];
+    if (DL.wk !== W + "," + H + "," + h + "," + hip0 + "," + tl) {   // solve the stride once per layout: bisect u so the k94 hip lands at the cut
+      DL.wk = W + "," + H + "," + h + "," + hip0 + "," + tl;
+      const CN = [6, 6, 6, 8, 7, 8, 9], WT = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7];
+      const sim = (u) => {
+        const out = [], w1 = Math.min(1, u * WT[0]), a0 = an("wHug", "wContact", w1, "footB"), w0 = an("wHug", "wContact", w1, "waist");   // the k44 pose carries the first step's own mix (RT below), so the hip does not jump west on k45
+        let Xp = hip0 + (a0.x - w0.x) * Math.cos(-0.04) - (a0.y - w0.y) * Math.sin(-0.04), wax = 0;   // the k44 back foot's x
+        for (let i = 0; i < 7; i++) {
+          const S = i % 2 === 1, t = -0.06 - 0.08 * i / 6, wt = Math.min(1, u * WT[i]), cs = Math.cos(t), sn = Math.sin(t);
+          const back = S ? "footF" : "footB", front = S ? "footB" : "footF";
+          for (let c = 0; c < CN[i]; c++) {
+            const p2 = (c === 0 ? "wContact" : c < 3 ? "wDown" : c === 3 ? "wPassH" : "wPass") + (S ? "S" : "");
+            DU.pose = "wHug"; DU.pose2 = p2; DU.mix = wt; DU.face = 1;
+            const wa = an("wHug", p2, wt, "waist"), fa = an("wHug", p2, wt, c < 2 ? back : front), dx = fa.x - wa.x, dy = fa.y - wa.y;
+            if (c === 2) Xp = wax + wa.x + dx * cs - dy * sn;   // the front foot lands: ax holds, its ankle is the new plant
+            else wax = Xp - wa.x - (dx * cs - dy * sn);
+            out.push({ p2, wt, t, ax: wax, ay: Fs - vsit(h, DU, 1) + dy * (1 - cs) - dx * sn, hx: wax + wa.x, c });
+          }
+        }
+        return out;
+      };
+      let lo = 0, hi = 1.5;
+      const wl = W + "," + H + "," + h + "," + hip0;
+      let ok = false;
+      {   // Newton (hip within 1e-6 px of the cut), warm from the last stride while the cut drifts with the womb, cold from 0.75; bisection only if it fails
+        const warm = DL.wl === wl && DL.sl > 0; let u = warm ? DL.u : 0.75, w = sim(u), f = w[49].hx - tl;
+        if (!warm) DL.sl = (sim(u + 1e-4)[49].hx - w[49].hx) / 1e-4;
+        for (let n = 0; n < 12 && Math.abs(f) > 1e-6 && DL.sl > 0; n++) { const un = u - f / DL.sl, wn = sim(un), fn = wn[49].hx - tl; if (un !== u && fn !== f) DL.sl = (fn - f) / (un - u); u = un; w = wn; f = fn; }
+        if (Math.abs(f) <= 1e-6 && DL.sl > 0 && u >= 0 && u <= 1.5) { DL.u = u; DL.walk = w; DL.wl = wl; ok = true; }
+      }
+      if (!ok) {
+        for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (sim(m)[49].hx < tl) lo = m; else hi = m; }
+        DL.u = (lo + hi) / 2; DL.walk = sim(DL.u); DL.wl = wl; DL.sl = (sim(DL.u + 1e-4)[49].hx - DL.walk[49].hx) / 1e-4;
+      }
+    }
+      [DU.pose, DU.pose2, DU.mix, DU.face] = p;
+    }
+    const RT = [[33, "crouch", undefined, 0, 0, 0, -1], [34, "crouch", undefined, 0, 0, 0, -1], [35, "crouch", undefined, 0, 0, 0, -1], [36, "crouch", undefined, 0, 0, 0, -1], [37, "crouch", "wHold", 0.6, 0, -0.03, -1], [38, "wHold", undefined, 0, 0, 0.04, -1], [39, "wHold", undefined, 0, 0, 0, -1], [40, "wHold", undefined, 0, -0.02, 0, -1],
+      [41, "wHold", undefined, 0, 0, 0, -1], [42, "wHug", undefined, 0, -0.01, 0, -1], [43, "wHug", undefined, 0, -0.01, 0, 1], [44, "wHug", "wContact", DL.walk ? DL.walk[0].wt : 0.5, -0.02, -0.04, 1]];
+    const squat = (d, f) => J => {   // the weight lands in a wide braced squat: hips down, a knee bent out over each foot, both soles flat on the floor; d: 0.165 holds the hips at the k32 coil's height (0.09 let them pop up 0.16 h at the grab), 0.19 sinks them under the pull; f: how much of the foot slide
+      ["chest", "waist", "collar", "capB", "capF", "upB", "upF", "foreB", "foreF"].forEach(k => { J[k] = J[k].map((v, i) => i % 2 ? v + d : v); });
+      const leg = (k, fk, s, sg) => {   // a two-bone solve (thigh = shin = 0.25): the hip drops d, the ankle slides s along the floor, the knee goes out to the sg side and up, the foot row follows its ankle
+        const L = J[k], hx = L[0], hy = L[1] + d, fx = L[4] + s, fy = L[5], dx = fx - hx, dy = fy - hy, D = Math.min(0.498, Math.hypot(dx, dy)), p = Math.sqrt(0.0625 - D * D / 4);
+        J[k] = [hx, hy, (hx + fx) / 2 + sg * dy / D * p, (hy + fy) / 2 - sg * dx / D * p, fx, fy]; J[fk] = J[fk].map((v, i) => i % 2 ? v : v + s);
+      };
+      leg("legF", "footF", 0.132 * f, 1); leg("legB", "footB", -0.139 * f, -1);   // 0.132 and -0.139 put both feet where the kneel left them on k32 (kneel to coil 0.25, measured from the hip): no foot moves at the grab
+    };
     if (q < TM.Q0) {                                               // kneel with the poisoned arm hanging
-      const u = smooth(Math.min(1, q / 0.7));
+      const u = smooth(Math.min(1, qc / 0.7));
       if (q < TM.recoil) { DU.pose = "clutch"; DU.pose2 = "kneel"; DU.mix = u; } else { DU.pose = "kneel"; DU.pose2 = undefined; DU.mix = 0; }
       ob = q >= TM.grab;   // he is in the hand from the grab on
       ax = rx; ay = Fs - sit(DU) + (q < TM.recoil ? (ry - Fs + DL.sitCl) * (1 - u) : 0);   // frame 0 sits exactly where the burst's last frame stood
-      if (q >= TM.recoil && q < 1.5) ax += (rel("clutch", "kneel", 1, "waist", -1) - rel("kneel", undefined, 0, "waist", -1)) * (1 - smooth((q - TM.recoil) / 0.3));   // the rot blend at mix 1 stands a little west of plain kneel (the 1.25 pop: the body jumped east): the hip keeps its x and eases onto kneel's by 1.5
-      ax += 0.006 * h * hv * Math.sin(Math.round(q * 12) * 1.3 + 1); ay += 0.005 * h * hv * Math.sin(Math.round(q * 12) * 2.3);   // the hold breathes: a small shift on the ticks
+      if (q >= TM.recoil && q < 1.5) ax += (rel("clutch", "kneel", 1, "waist", -1) - rel("kneel", undefined, 0, "waist", -1)) * (1 - smooth(clamp((qc - 1.25) / 0.25, 0, 1)));   // the rot blend at mix 1 stands a little west of plain kneel (the 1.25 pop: the body jumped east): the hip keeps its x and eases onto kneel's by 1.5
+      if (red || DRY) { ax += 0.006 * h * hv * Math.sin(hk * 1.3 + 1); ay += 0.005 * h * hv * Math.sin(hk * 2.3); }   // the hold breathes: a small shift
+      else if (hv) {   // one slow weight shift, the hips over planted feet (0.012 h west, then east), the trunk and arms a tick behind and leaning against it
+        const sway = t => { const u = clamp((t - 18) / 12, 0, 1); return Math.sin(Math.PI * u) * Math.sin(2 * Math.PI * u) / 0.7698; }, l0 = GenVoidForms.rexVoidPolys(DU).lift;   // still, at no speed, at both ends; +: west (the rig's +x)
+        DU.adjA = (J, A) => {
+          const dx = 0.012 / VKF * sway(hk), lag = sway(hk - 1), ux = 0.012 / VKF * lag, was = {};
+          Object.keys(J).forEach(n => { was[n] = J[n]; });
+          const [bx, by, kx, ky, fx, fy] = J.legB, tl = Math.hypot(bx - kx, by - ky), d = Math.hypot(bx + dx - kx, by - ky);
+          replant(J, dx, 0); J.legB = [kx + (bx + dx - kx) * tl / d, ky + (by - ky) * tl / d, kx, ky, fx, fy];   // the back knee stays on the floor, the thigh turns about it
+          J.waist = J.waist.map((v, i) => i % 2 ? v : v + dx);
+          TORSO.forEach(n => { J[n] = J[n].map((v, i) => i % 2 ? v : v + ux); });
+          pivotBy(J, TORSO, ...waistMid(J), 0.02 * lag);
+          const move = (k, n, i) => { const p = A[k], mx = J[n][i] - was[n][i], my = J[n][i + 1] - was[n][i + 1]; p.x += mx - 0.08 * my; p.y += my; };   // 0.08: GenVoidForms' LEAN, the anchors' x = px - LEAN * py
+          ["chest", "waist", "collar"].forEach(n => move(n, n, 2));
+          ["B", "F"].forEach(k => { move("shoulder" + k, "up" + k, 0); move("elbow" + k, "up" + k, 4); move("wrist" + k, "fore" + k, 4); move("hand" + k, "fore" + k, 4); });
+          move("grip", "foreF", 4);
+        };
+        ay += (GenVoidForms.rexVoidPolys(DU).lift - l0) * h * VKF / 1000;   // the sway never lifts the figure off its soles
+      }
     } else {                                                       // coil over the pinned fist, rise and turn, the walk, then the fold into the ball
       ob = true;
       const kq = Math.round(q * 12);
@@ -1074,92 +1839,22 @@ window.GenRexOut = (function () {
         coilP(clamp((q - TM.Q0) / (TM.coil - TM.Q0), 0, 1));
         ax = hip0 - rel(DU.pose, DU.pose2, DU.mix, "waist", -1); ay = Fs - sit(DU);
       } else if (kq <= 44) {   // the yank, pin and hit-stop planted in the crouch (k33-36: both soles on the floor, hips low), then rise and turn (k37-44): [k, pose1, pose2, mix, hip dy up (h), pitch, face]
-        const RT = [[33, "crouch", undefined, 0, 0, 0, -1], [34, "crouch", undefined, 0, 0, 0, -1], [35, "crouch", undefined, 0, 0, 0, -1], [36, "crouch", undefined, 0, 0, 0, -1], [37, "crouch", "wHold", 0.6, 0, -0.03, -1], [38, "wHold", undefined, 0, 0, 0.04, -1], [39, "wHold", undefined, 0, 0, 0, -1], [40, "wHold", undefined, 0, -0.02, 0, -1],
-          [41, "wHold", undefined, 0, 0, 0, -1], [42, "wHug", undefined, 0, -0.01, 0, -1], [43, "wHug", undefined, 0, -0.01, 0, 1], [44, "wHug", "wContact", DL.walk ? DL.walk[0].wt : 0.5, -0.02, -0.04, 1]];
         const c = RT[clamp(kq, 33, 44) - 33];
         DU.pose = c[1]; DU.pose2 = c[2]; DU.mix = c[3]; DU.face = c[6]; dirf = c[6]; th = c[5]; DU.fist = 1;
-        if (kq === 42 && Math.abs(d * 12 - 42.5) < 0.01) sx = 0.55;   // the turn's middle drawing (SRC 283.5): the k42 pose half-turned, narrowed about the hip, between the west and the east facing
+        const half = kq === 37 && fresh;   // the stand-up's middle drawing, the first tick of k37: squat, foot slide, pose mix and pitch all halfway
+        if (half) { DU.mix = c[3] / 2; th = c[5] / 2; }
+        if (kq === 42 && Math.abs(d * 12 - 42.5) < 0.01 || kq === 43 && fresh) sx = 0.55;   // the turn's two middle drawings, narrowed about the hip: the k42 pose half-turned west (SRC 283.5), then the k43 pose half-turned east (the first of its two ticks)
         ax = hip0 - rel(DU.pose, DU.pose2, DU.mix, "waist", c[6]);   // the hip stays at hip0 through the mirror
-        if (kq < 37) { const d = kq < 34 ? 0.165 : 0.19; DU.adj   /* 0.165 holds the hips at the k32 coil's height (0.09 let them pop up 0.16 h at the grab), 0.19 sinks them under the pull */ = J => { ["chest", "waist", "collar", "capB", "capF", "upB", "upF", "foreB", "foreF"].forEach(k => { J[k] = J[k].map((v, i) => i % 2 ? v + d : v); });
-          const leg = (k, fk, s, sg) => {   // a two-bone solve (thigh = shin = 0.25): the hip drops d, the ankle slides s along the floor, the knee goes out to the sg side and up, the foot row follows its ankle
-            const L = J[k], hx = L[0], hy = L[1] + d, fx = L[4] + s, fy = L[5], dx = fx - hx, dy = fy - hy, D = Math.min(0.498, Math.hypot(dx, dy)), p = Math.sqrt(0.0625 - D * D / 4);
-            J[k] = [hx, hy, (hx + fx) / 2 + sg * dy / D * p, (hy + fy) / 2 - sg * dx / D * p, fx, fy]; J[fk] = J[fk].map((v, i) => i % 2 ? v : v + s);
-          };
-          leg("legF", "footF", 0.132, 1); leg("legB", "footB", -0.139, -1);   // 0.132 and -0.139 put both feet where the kneel left them on k32 (kneel to coil 0.25, measured from the hip): no foot moves at the grab
-        }; }   // the weight lands in a wide braced squat: hips down, a knee bent out over each foot, both soles flat on the floor
+        if (kq < 37 || half) DU.adj = squat(half ? 0.095 : kq < 34 ? 0.165 : 0.19, half ? 0.5 : 1);
         ay = Fs - sit(DU) - c[4] * h;
       } else if (kq <= 94) {   // the walk (k45-94): seven plain heavy steps east, a planted foot every cell
-        if (DL.wk !== W + "," + H + "," + h + "," + hip0 + "," + tl) {   // solve the stride once per layout: bisect u so the k94 hip lands at the cut
-          DL.wk = W + "," + H + "," + h + "," + hip0 + "," + tl;
-          const CN = [6, 6, 6, 8, 7, 8, 9], WT = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7];
-          const sim = (u) => {
-            const out = [], w1 = Math.min(1, u * WT[0]), a0 = an("wHug", "wContact", w1, "footB"), w0 = an("wHug", "wContact", w1, "waist");   // the k44 pose carries the first step's own mix (RT below), so the hip does not jump west on k45
-            let Xp = hip0 + (a0.x - w0.x) * Math.cos(-0.04) - (a0.y - w0.y) * Math.sin(-0.04), wax = 0;   // the k44 back foot's x
-            for (let i = 0; i < 7; i++) {
-              const S = i % 2 === 1, t = -0.06 - 0.08 * i / 6, wt = Math.min(1, u * WT[i]), cs = Math.cos(t), sn = Math.sin(t);
-              const back = S ? "footF" : "footB", front = S ? "footB" : "footF";
-              for (let c = 0; c < CN[i]; c++) {
-                const p2 = (c === 0 ? "wContact" : c < 3 ? "wDown" : c === 3 ? "wPassH" : "wPass") + (S ? "S" : "");
-                DU.pose = "wHug"; DU.pose2 = p2; DU.mix = wt; DU.face = 1;
-                const wa = an("wHug", p2, wt, "waist"), fa = an("wHug", p2, wt, c < 2 ? back : front), dx = fa.x - wa.x, dy = fa.y - wa.y;
-                if (c === 2) Xp = wax + wa.x + dx * cs - dy * sn;   // the front foot lands: ax holds, its ankle is the new plant
-                else wax = Xp - wa.x - (dx * cs - dy * sn);
-                out.push({ p2, wt, t, ax: wax, ay: Fs - vsit(h, DU, 1) + dy * (1 - cs) - dx * sn, hx: wax + wa.x, c });
-              }
-            }
-            return out;
-          };
-          let lo = 0, hi = 1.5;
-          const wl = W + "," + H + "," + h + "," + hip0;
-          let ok = false;
-          {   // Newton (hip within 1e-6 px of the cut), warm from the last stride while the cut drifts with the womb, cold from 0.75; bisection only if it fails
-            const warm = DL.wl === wl && DL.sl > 0; let u = warm ? DL.u : 0.75, w = sim(u), f = w[49].hx - tl;
-            if (!warm) DL.sl = (sim(u + 1e-4)[49].hx - w[49].hx) / 1e-4;
-            for (let n = 0; n < 12 && Math.abs(f) > 1e-6 && DL.sl > 0; n++) { const un = u - f / DL.sl, wn = sim(un), fn = wn[49].hx - tl; if (un !== u && fn !== f) DL.sl = (fn - f) / (un - u); u = un; w = wn; f = fn; }
-            if (Math.abs(f) <= 1e-6 && DL.sl > 0 && u >= 0 && u <= 1.5) { DL.u = u; DL.walk = w; DL.wl = wl; ok = true; }
-          }
-          if (!ok) {
-            for (let n = 0; n < 30; n++) { const m = (lo + hi) / 2; if (sim(m)[49].hx < tl) lo = m; else hi = m; }
-            DL.u = (lo + hi) / 2; DL.walk = sim(DL.u); DL.wl = wl; DL.sl = (sim(DL.u + 1e-4)[49].hx - DL.walk[49].hx) / 1e-4;
-          }
-        }
         const cw = DL.walk[clamp(kq, 45, 94) - 45];
         DU.pose = "wHug"; DU.pose2 = cw.p2; DU.mix = cw.wt; DU.face = 1; dirf = 1; th = cw.t; DU.fist = 1;
         ax = cw.ax; ay = cw.ay;
-        {   // the poison in his pose: n plants taken so far; for 5 ticks from the newest plant (t 0-1 a hard jerk, t 2-4 a tremble of the part just taken that dies on tick 4); the marks ease out over k91-94 so the fold starts from the unmarked pose
-          const n = VST.filter(t => kq >= t).length, t = n > 0 ? kq - VST[n - 1] : 9, hd = t <= 4, jerk = hd && t <= 1, tr = t === 2 ? 1 : t === 3 ? -0.5 : 0, w = clamp((94 - kq) / 4, 0, 1);
-          const hun = (n > 0 ? 2.5 * (n - 1) : 0) * Math.PI / 180 + (hd && n <= 2 ? (jerk ? 18 - 2.5 * (n - 1) : 4 * tr) : 0) * Math.PI / 180;
-          const dip = hd && n === 3 ? (jerk ? 0.08 : 0.015 * tr) : 0, dead = n >= 4, stiff = n >= 5;
-          const arm = (n === 4 && hd ? (jerk ? 35 : t === 2 ? 14 : 6) : 8) * Math.PI / 180;
-          DU.adj = J => {
-            const O = {}, up = ["chest", "waist", "collar", "capB", "capF", "upB", "upF", "foreB", "foreF"];
-            Object.keys(J).forEach(k => { O[k] = J[k].slice(); });
-            const mv = (k, dx, dy) => { J[k] = J[k].map((v, i) => v + (i % 2 ? dy : dx)); }, rotP = (k, px, py, a) => { const c = Math.cos(a), s = Math.sin(a); J[k] = J[k].map((v, i, r) => { const x = r[i - i % 2] - px, y = r[i - i % 2 + 1] - py; return i % 2 ? py + x * s + y * c : px + x * c - y * s; }); };
-            if (dip) {   // plant 3: the near knee buckles and the hip dips
-              up.forEach(k => mv(k, 0, dip)); J.legF[1] += dip; J.legB[1] += dip; J.legF[2] += 2 * dip; J.legF[3] += 0.5 * dip;
-            }
-            if (dead) {   // plant 4 on: the far shoulder drops; the arm is thrown down and back in the flinch, then hangs dead a little behind the body
-              const s = n === 4 && jerk ? 0.05 : 0.025;
-              mv("capB", 0, s); J.upB[1] += s;
-              const sx = J.upB[0], sy = J.upB[1], l1 = Math.hypot(O.upB[4] - O.upB[0], O.upB[5] - O.upB[1]), l2 = Math.hypot(O.foreB[4] - O.foreB[0], O.foreB[5] - O.foreB[1]);
-              J.upB = [sx, sy, sx, sy + l1 / 2, sx, sy + l1]; J.foreB = [sx, sy + l1, sx, sy + l1 + l2 / 2, sx, sy + l1 + l2];
-              rotP("upB", sx, sy, arm); rotP("foreB", sx, sy, arm);
-            }
-            if (stiff) {   // plant 5 on: the far leg swings stiff; the knee locks, and the hip hitches on the plant and on every step that leg swings (a limp)
-              const swing = J.legB[5] < Math.max(J.legB[5], J.legF[5]) - 0.01;
-              if (hd) J.legB[1] -= jerk ? 0.02 * (n - 2) : 0.015 * tr; else if (swing) J.legB[1] -= 0.015 * (n - 4);
-              const f = jerk ? 1 : 0.85, L = J.legB;
-              L[2] += ((L[0] + L[4]) / 2 - L[2]) * f; L[3] += ((L[1] + L[5]) / 2 - L[3]) * f;
-            }
-            if (hun) { const px = J.waist[4], py = J.waist[5]; up.forEach(k => rotP(k, px, py, hun)); }   // the torso hunches forward about the hip
-            Object.keys(J).forEach(k => { J[k] = J[k].map((v, i) => O[k][i] + (v - O[k][i]) * w); });
-          };
-        }
+        DU.adj = walkAdj(kq);
         if (!red && cw.c === 0 && kq <= 94) G.shake = Math.max(G.shake, 0.3);
       } else {   // the fold (k95-102) and the ball (k103 on): the knee gives, he sinks over his planted feet round Obrokxus and curls into a ball that stays a ball
-        const FD = [[95, "wDown", "wBuckle", 0.5, -0.16], [96, "wBuckle", undefined, 0, -0.12], [97, "wBuckle", "vBall", 0.2, -0.08], [98, "wBuckle", "vBall", 0.4, -0.05], [99, "vTuck", undefined, 0, -0.05], [100, "wBuckle", "vBall", 0.7, 0], [101, "wBuckle", "vBall", 0.8, 0], [102, "wBuckle", "vBall", 0.9, 0], [103, "vBall", undefined, 0, 0]];
-        const cw = DL.walk[49], cs0 = Math.cos(cw.t), sn0 = Math.sin(cw.t), fa = an("wHug", cw.p2, cw.wt, "footF"), wa0 = an("wHug", cw.p2, cw.wt, "waist");
-        const Xp = cw.ax + wa0.x + (fa.x - wa0.x) * cs0 - (fa.y - wa0.y) * sn0;   // the planted ankle of the last step stays where it is
+        const Xp = pinX();
         const c = FD[clamp(kq, 95, 103) - 95];
         DU.pose = c[1]; DU.pose2 = c[2]; DU.mix = c[3]; DU.face = 1; dirf = 1; th = c[4]; DU.fist = 1;
         const wa = an(c[1], c[2], c[3], "waist"), fb = an(c[1], c[2], c[3], "footF"), cs = Math.cos(th), sn = Math.sin(th), dx = fb.x - wa.x, dy = fb.y - wa.y;
@@ -1167,6 +1862,9 @@ window.GenRexOut = (function () {
         ay = mix(Fs, F1 + 0.03 * h, clamp((kq - 94) / 9, 0, 1)) - sit(DU) + dy * (1 - cs) - dx * sn;   // the floor eases from the walk's to the cut's
       }
     }
+    const bu = !red && (!DRY || DRY.walkAt) && DL.walk && q >= TM.Q0 ? (DRY ? DRY.walkAt : G.secs("burst") * 12) : -1;   // the blend's clock, in ticks; -1 on the stepped path
+    if (bu >= 0) walkBlend(bu);
+    const lw = bu >= 277 && bu < 280 ? smooth((bu - 277) / 3) : -1;   // the lift off the pin: how far the fist and elbow are from the pin to the held place
     if (th) { const w = GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AE).waist; PV.x = w.x; PV.y = w.y; }   // the pivot: his hip, without the reach arm
     DU.venomA = 1;   // the shed ends with the bite's 0.5 already on him, so the duel starts from it
     delete DU.reach;
@@ -1174,21 +1872,20 @@ window.GenRexOut = (function () {
     if (!red && q >= TM.reach && Math.round(q * 12) < 103) {                // the near arm aims west (face -1: the rig's +x) and grows off screen in pulses, snags, and is pulled back in two steps
       GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR);
       const nat = Math.atan2(AR.wristF.y - AR.elbowF.y, -(AR.wristF.x - AR.elbowF.x)), aim = -0.15, da = Math.atan2(Math.sin(aim - nat), Math.cos(aim - nat));   // the forearm's own angle now (the rig's convention), and the turn to the aim by the short way
-      const bw = smooth(clamp((q - TM.reach) / RB, 0, 1));
+      const bw = smooth(clamp((qc - TM.reach) / RB, 0, 1));
       const ang = nat + da * bw, hp = DU.reach = { k: 1, ang: aim };   // kNeed is measured at the aim, so it does not move with the blend
       GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR);
       const hx1 = AR.handF.x, hl = Math.hypot(AR.handF.x - AR.wristF.x, AR.handF.y - AR.wristF.y);
       hp.k = 2; GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR);
       const per = AR.handF.x - hx1, kNeed = Math.min(8, 1 + Math.max(0, (-2.5 * hl - hx1) / (per || -1)));   // the hand ends 2.5 hand lengths past the left edge (the camera is wide, edge at x = 0)
       let k = kNeed;
-      if (q < TM.reach + RB) k = 1;   // the first pulse starts once the arm lies straight
-      else if (q < TM.grab) k = 1 + (kNeed - 1) * GenVoidForms.growK(TM.reach + RB, TM.grab, q);
-      else k = q >= TM.grab + 1 / 12 && q < TM.grab + 2 / 12 ? 1 + 0.94 * (kNeed - 1) : kNeed;   // the snag: one step short, then out again
-      hp.k = k; hp.ang = ang + 0.07 * hv * Math.sin(Math.round(q * 12) * 1.9 + 0.6);   // the hold (k18-31): the arm tip sways a few degrees on the ticks, nothing at its ends
+      if (qc < TM.reach + RB) k = 1;   // the first pulse starts once the arm lies straight
+      else if (q < TM.grab) k = 1 + (kNeed - 1) * GenVoidForms.growK(TM.reach + RB, TM.grab, qc);
+      hp.k = k; hp.ang = ang + 0.07 * hv * Math.sin(hk * 1.9 + 0.6);   // the hold (k18-31): the arm tip sways a few degrees, nothing at its ends
       if (q < TM.Q0) {   // the swing west passes straight down: the long arm would point under the floor and the rig would lift the whole body for it (the 1.25 pop). The arm draws in until it clears the floor, and any lift left is taken back off
         delete DU.reach; const lp0 = GenVoidForms.rexVoidPolys(DU).lift; DU.reach = hp;
         let lr = GenVoidForms.rexVoidPolys(DU).lift;
-        for (let it = 0; it < 8 && lr > lp0 + 0.5; it++) { hp.k *= 0.86; lr = GenVoidForms.rexVoidPolys(DU).lift; }
+        if (lr > lp0 + 0.5) { let a = 0.3 * k, b = k; for (let it = 0; it < 10; it++) { hp.k = (a + b) / 2; if (GenVoidForms.rexVoidPolys(DU).lift > lp0 + 0.5) b = hp.k; else a = hp.k; } hp.k = a; lr = GenVoidForms.rexVoidPolys(DU).lift; }   // the longest arm that clears it
         ay += (lr - lp0) * h * VKF / 1000;
       }
       if (q >= TM.Q0) {   // the yank: the fist is hauled in two steps from off screen to the floor west of his feet and stays there (k34-55), then eases back to his own hand (k56-58); the arm is solved to reach it from wherever the body is
@@ -1196,17 +1893,22 @@ window.GenRexOut = (function () {
         delete DU.reach; const lp = GenVoidForms.rexVoidPolys(DU).lift; GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR);   // the plain pose: its own lift (sit() has it already) and arm lengths
         const CHx = AR.chest.x, CHy = AR.chest.y, Lu = Math.hypot(AR.elbowF.x - AR.shoulderF.x, AR.elbowF.y - AR.shoulderF.y), Lf = Math.hypot(AR.handF.x - AR.elbowF.x, AR.handF.y - AR.elbowF.y), PHx = AR.handF.x, PHy = AR.handF.y, SHx = AR.shoulderF.x, SHy = AR.shoulderF.y;
         DU.reach = hp; hp.k = kNeed; hp.ang = aim; GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR);
-        const ho = { x: AR.handF.x, y: AR.handF.y }, e = clamp((q - TM.Q0) / (TM.pin - TM.Q0), 0, 1);
+        const ho = { x: AR.handF.x, y: AR.handF.y }, e0 = clamp((qc - TM.Q0) / (TM.pin - TM.Q0), 0, 1), e = bu >= 0 ? e0 * e0 : e0;   // blended: it speeds up all the way and hits the floor at full speed
         let tx1 = mix(ho.x, PN.x, e), ty1 = mix(ho.y, PN.y, e);
         if (th && kq < 36) { const c = Math.cos(-th), sn = Math.sin(-th), vx = tx1 - PV.x, vy = ty1 - PV.y; tx1 = PV.x + vx * c - vy * sn; ty1 = PV.y + vx * sn + vy * c; }   // the body is drawn turned by th about PV: aim the unturned arm at the target turned back
-        if (kq >= 35) {   // S6: from k35 he holds Obrokxus out in front of his chest (body frame, so no turn-back), sinking as the walk wears him down, pulled in to the chest as he folds
-          const sk = 0.03 * h * clamp((kq - 56) / 38, 0, 1), fo = clamp((kq - 94) / 8, 0, 1);
+        let hb = 0;   // the held place's x in the body frame, before the path: it picks the held elbow side
+        if (kq >= 35 || lw >= 0) {   // S6: from k35 he holds Obrokxus out in front of his chest (body frame, so no turn-back), sinking as the walk wears him down, pulled in to the chest as he folds
+          const ct = WB ? mix(WB.a, WB.b, WB.t) : kq, sk = 0.03 * h * clamp((ct - 56) / 38, 0, 1), fo = clamp((ct - 94) / 8, 0, 1);
           let hx = mix(SHx + dirf * (0.35 * Lu + 0.25 * Lf), CHx + dirf * 0.12 * h, fo), hy = mix(SHy + 0.75 * Lu - 0.8 * Lf, CHy + 0.06 * h, fo) + sk;   // held up close: upper arm hangs down and forward, forearm raised, fist in front of the shoulder (stays on screen as he walks to the east edge), pulled in to the chest at the fold
-          if (kq === 37) { hx = mix(tx1, hx, 0.5); hy = mix(ty1, hy, 0.5); }
+          hb = hx;
+          if (lw >= 0) {   // one eased path as drawn, from the pin spot to the held place, then turned back into the body frame
+            const c = Math.cos(th), sn = Math.sin(th), vx = hx - PV.x, vy = hy - PV.y, wx = mix(PN.x, PV.x + vx * c - vy * sn, lw) - PV.x, wy = mix(PN.y, PV.y + vx * sn + vy * c, lw) - PV.y;
+            hx = PV.x + wx * c + wy * sn; hy = PV.y - wx * sn + wy * c;
+          } else if (kq === 37) { const w = fresh ? 0.25 : 0.5; hx = mix(tx1, hx, w); hy = mix(ty1, hy, w); }   // first tick: the fist halfway from the pin spot to the second's
           tx1 = hx; ty1 = hy;
         }
         const lift = () => { ay = ay0 + (GenVoidForms.rexVoidPolys(DU).lift - lp) * sl; GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR); };   // the body lifts itself when the arm points below his stones: take that extra lift back off so the fist is solved where it will be drawn
-        if (kq < 34 || kq === 34 && Math.hypot(tx1 - AR.shoulderF.x, ty1 - AR.shoulderF.y) >= Lu + Lf) {   // out of reach: the whole arm straight, stretched
+        if (kq < 34 && bu < 0 || (kq <= 34 || lw >= 0) && Math.hypot(tx1 - AR.shoulderF.x, ty1 - AR.shoulderF.y) >= Lu + Lf) {   // out of reach: the whole arm straight, stretched
           for (let it = 0; it < 6; it++) {
             lift();
             const vt = { x: tx1 - AR.shoulderF.x, y: ty1 - AR.shoulderF.y }, vh = { x: AR.handF.x - AR.shoulderF.x, y: AR.handF.y - AR.shoulderF.y };   // from the shoulder: the elbow anchor slides out with the reach, so measuring from it never settles (k ran away and the page froze)
@@ -1220,11 +1922,12 @@ window.GenRexOut = (function () {
             lift();
             const S = AR.shoulderF, lu = Math.hypot(AR.elbowF.x - S.x, AR.elbowF.y - S.y), lf = Math.hypot(AR.handF.x - AR.elbowF.x, AR.handF.y - AR.elbowF.y);
             let bx = tx1 - S.x, by = ty1 - S.y; const D0 = Math.hypot(bx, by) || 1; bx /= D0; by /= D0;
-            const sg = kq >= 35 && bx < 0 ? -1 : 1;   // held: the elbow hangs below the shoulder-to-fist line (side n = (-by, bx) points down when bx >= 0)
+            const sg = lw >= 0 ? (hb - S.x < 0 ? -1 : 1) : kq >= 35 && bx < 0 ? -1 : 1;   // held: the elbow hangs below the shoulder-to-fist line (side n = (-by, bx) points down when bx >= 0); in the lift the held side all the way, the arm being straight at the pin
             const D = clamp(D0, Math.abs(lu - lf) + 0.02 * h, lu + lf - 0.001), ca = clamp((lu * lu + D * D - lf * lf) / (2 * lu * D), -1, 1), sa = Math.sqrt(1 - ca * ca);
-            const Ex = S.x + lu * (ca * bx - sg * sa * by), Ey = S.y + lu * (ca * by + sg * sa * bx);
-            hp.up += ad(ra({ x: Ex - S.x, y: Ey - S.y }), ra({ x: AR.elbowF.x - S.x, y: AR.elbowF.y - S.y }));
-            hp.ang += ad(ra({ x: tx1 - Ex, y: ty1 - Ey }), ra({ x: AR.handF.x - AR.elbowF.x, y: AR.handF.y - AR.elbowF.y }));
+            const sol = g => { const x = S.x + lu * (ca * bx - g * sa * by), y = S.y + lu * (ca * by + g * sa * bx); return [ra({ x: x - S.x, y: y - S.y }), ra({ x: tx1 - x, y: ty1 - y })]; };   // upper arm and forearm angles with the elbow on side g
+            const [ua, fa] = sol(sg);
+            hp.up += ad(ua, ra({ x: AR.elbowF.x - S.x, y: AR.elbowF.y - S.y }));
+            hp.ang += ad(fa, ra({ x: AR.handF.x - AR.elbowF.x, y: AR.handF.y - AR.elbowF.y }));
           }
         }
         lift();
@@ -1234,22 +1937,47 @@ window.GenRexOut = (function () {
     GenVoidForms.rexVoidAnchors(ax, ay, h, DU, AR);
     if (q < TM.grab) {                                           // Obrokxus darts west on a low arc and leaves the screen; then the screen holds without him until the hand closes on him
       if (q < TM.flee) {
-        const hd = heldAt(L, sc), u = q / TM.flee, dir = -1;
+        const hd = heldAt(L, sc), u = Math.min(1, qc / TM.flee), dir = -1;
         FP.x = mix(hd.x - 0.5 * sc, -1.5 * sc, u); FP.y = mix(hd.y, 0.55 * H, u) - 0.08 * H * Math.sin(Math.PI * u) + 0.02 * H * Math.sin(Math.PI * u) * Math.sin(u * 15);
         spine(FP.x, FP.y, dir, sc);
-        OB1.path = TP; OB1.face = dir; OB1.glow = glow0; OB1.rimK = RIM; OB1.gait = q;
+        OB1.path = TP; OB1.face = dir; OB1.glow = glow0; OB1.gait = qc;
         if (IMP !== 1) GenDuo.drawObrok1(ctx, 0, 0, sc, OB1);
       }
     } else {                                                     // caught, pulled to the chest, then under it: only his tail shows, lashing twice, then still; he travels with the chest
       const c = q >= TM.fall + 8 / 12 - 1e-6 ? 1 : 0, pk = Math.round(q * 12), la = q >= TM.fall && pk - 48 < 8 ? (pk - 48 === 2 || pk - 48 === 6 ? 1 : 0) : c ? 0 : q >= TM.pin ? (pk % 2 ? 1.5 : 0.5) : 0;   // the tail jerks up on each tightest squeeze; pinned under the fist it thrashes, high and low on alternate steps
       const ox = AR.grip.x, oy = AR.grip.y;   // dead: he stays pinned at PN through the press, then rides in the fist as it eases back to the hand (k56-58)
+      const os = bu >= 277 && bu < 279 ? smooth((bu - 277) / 2) : -1;   // he turns from pinned to held up
       if (pk >= 103) { for (let i = 0; i < 16; i++) { const t = i / 15; TP[i * 2] = ox + (1 - t) * 0.9 * sc; TP[i * 2 + 1] = oy + 0.09 * sc * Math.sin(Math.PI * t) * Math.sin(t * 6); } }   // inside the ball, still: drop's first spine
-      else if (pk >= 35) {   // held up in the fist: head and front legs out of the top, the tail lashing below; a thrash every cell, bigger on the squeeze (k40), the walk's hard steps and the fold
-        const cw = Math.cos(th), sw = Math.sin(th), gx = PV.x + (ox - PV.x) * cw - (oy - PV.y) * sw, gy = PV.y + (ox - PV.x) * sw + (oy - PV.y) * cw;   // the grip as drawn (Rex is turned by th about PV, Obrokxus is not)
-        const TH = [0.25, -0.2, 0.35, -0.3], jk = pk === 40 || pk === 66 || pk === 96 ? 1.8 : 1, dm = pk >= 95 ? Math.max(0.3, 1 - (pk - 94) / 9) : 1;
-        const a = th + dirf * (0.35 + TH[pk % 4] * jk * dm), len = 0.9 * sc, ux = Math.sin(a), uy = -Math.cos(a);   // the body axis, tail to head, leaning out over his knuckles
-        for (let i = 0; i < 16; i++) { const t = i / 15, v = (t - 0.55) * len, w = 0.12 * len * Math.sin(Math.PI * t) * Math.sin(wig + t * 6) * dm, cu = (1 - t) * (1 - t) * 0.3 * len * TH[(pk + 1) % 4] * jk * dm * 3;
+      else if (pk >= 35 || os >= 0) {   // held up in the fist: head and front legs out of the top, the tail lashing below; a thrash every cell, bigger on the squeeze (k40), the walk's hard steps and the fold
+        const cw = Math.cos(th), sw = Math.sin(th), nx = hip0 + (ox - hip0) * sx, gx = PV.x + (nx - PV.x) * cw - (oy - PV.y) * sw, gy = PV.y + (nx - PV.x) * sw + (oy - PV.y) * cw;   // the grip as drawn (Rex is narrowed about hip0 and turned by th about PV, Obrokxus is not)
+        let P0; if (os >= 0) { spine(gx, gy, 1, 0.9 * sc); for (let i = 0; i < 16; i++) { const t = i / 15; TP[i * 2 + 1] -= 0.5 * 0.35 * sc * (1 - t) * (1 - t); } P0 = TP.slice(); }   // the pinned spine, his head on the grip
+        const TH = [0.25, -0.2, 0.35, -0.3], jk = pk === 40 || pk === 66 || pk === 96 ? 1.8 : 1;
+        const at = f => WB ? mix(f(WB.a), f(WB.b), WB.t) : f(pk), J = c => c === 40 || c === 66 ? 1.8 : 1;   // in the walk and the fold his swings mix from one key's to the next
+        const dm = at(c => c >= 95 ? Math.max(0.3, 1 - (c - 94) / 9) : 1);
+        const sw1 = WB ? at(c => TH[c % 4] * J(c)) : TH[pk % 4] * jk, sw2 = WB ? at(c => TH[(c + 1) % 4] * J(c)) : TH[(pk + 1) % 4] * jk; if (WB) wig = at(c => c * 1.7);
+        const a = th + dirf * sx * (0.35 + sw1 * dm), len = 0.9 * sc, ux = Math.sin(a), uy = -Math.cos(a);   // the body axis, tail to head, leaning out over his knuckles
+        for (let i = 0; i < 16; i++) { const t = i / 15, v = (t - 0.55) * len, w = 0.12 * len * Math.sin(Math.PI * t) * Math.sin(wig + t * 6) * dm, cu = (1 - t) * (1 - t) * 0.3 * len * sw2 * dm * 3;
           TP[i * 2] = gx + ux * v - uy * (w + cu); TP[i * 2 + 1] = gy + uy * v + ux * (w + cu); }
+        if (os >= 0) {   // from the head down, each segment turns from pinned to held up; then he is set so the point he is gripped by (his head, then 0.55 along him) stays on the fist
+          const at55 = () => [mix(TP[16], TP[18], 0.25), mix(TP[17], TP[19], 0.25)], H1 = at55(), hd = TP.slice();
+          let x = mix(P0[30], hd[30], os), y = mix(P0[31], hd[31], os); TP[30] = x; TP[31] = y;
+          for (let i = 14; i >= 0; i--) {
+            const dx = P0[i * 2] - P0[i * 2 + 2], dy = P0[i * 2 + 1] - P0[i * 2 + 3], ex = hd[i * 2] - hd[i * 2 + 2], ey = hd[i * 2 + 1] - hd[i * 2 + 3], p = Math.atan2(dy, dx), d = Math.atan2(ey, ex) - p;
+            const an = p + Math.atan2(Math.sin(d), Math.cos(d)) * os, l = mix(Math.hypot(dx, dy), Math.hypot(ex, ey), os);
+            x += Math.cos(an) * l; y += Math.sin(an) * l; TP[i * 2] = x; TP[i * 2 + 1] = y;
+          }
+          const tg = mix(1, 0.55, os) * 15, j = Math.min(14, Math.floor(tg)), mx = mix(gx, H1[0], os) - mix(TP[j * 2], TP[j * 2 + 2], tg - j), my = mix(gy, H1[1], os) - mix(TP[j * 2 + 1], TP[j * 2 + 3], tg - j);
+          for (let i = 0; i < 16; i++) { TP[i * 2] += mx; TP[i * 2 + 1] += my; }
+        }
+        if (WB && WB.b === 103) {   // the fold's last tick: from the head down, each segment turns into the ball's spine
+          const bx = i => ox + (1 - i / 15) * 0.9 * sc, by = i => oy + 0.09 * sc * Math.sin(Math.PI * i / 15) * Math.sin(i / 15 * 6), s = WB.t;
+          let px = TP[30], py = TP[31], x = mix(px, bx(15), s), y = mix(py, by(15), s); TP[30] = x; TP[31] = y;
+          for (let i = 14; i >= 0; i--) {
+            const dx = TP[i * 2] - px, dy = TP[i * 2 + 1] - py, ex = bx(i) - bx(i + 1), ey = by(i) - by(i + 1), p = Math.atan2(dy, dx), d = Math.atan2(ey, ex) - p;
+            const an = p + Math.atan2(Math.sin(d), Math.cos(d)) * s, l = mix(Math.hypot(dx, dy), Math.hypot(ex, ey), s);
+            px = TP[i * 2]; py = TP[i * 2 + 1]; x += Math.cos(an) * l; y += Math.sin(an) * l; TP[i * 2] = x; TP[i * 2 + 1] = y;
+          }
+        }
       } else {
       spine(c ? ox : q >= TM.pin ? PN.x : AR.handF.x, c ? oy : q >= TM.pin ? PN.y : AR.handF.y, c ? -dirf : 1, 0.9 * sc);   // pinned under the fist from the grab until he lands, then under the chest; his body always trails west of the hand, clear of Rex's forearm, so he is seen
       for (let i = 0; i < 16; i++) { const t = i / 15; TP[i * 2 + 1] -= la * 0.35 * sc * (1 - t) * (1 - t); }   // the tail end (t = 0) lifts
@@ -1257,10 +1985,13 @@ window.GenRexOut = (function () {
     }
     if (Math.round(q * 12) >= 103 && (!DRY || DRY.last)) { DL.bx = ax; DL.by = ay; DL.bh = h; }   // the ball as the duel draws it on its last ticks: drop starts from it (the chunks' dry runs at tick 103 must not overwrite it)
     if (DRY) { CAP = { ax, ay, h, th, px: PV.x, py: PV.y, o: Object.assign({}, DU) }; return; }
-    if (!red) debris(ctx, Math.round(q * 12), Fs, h, 0, 0);
-    const fl = q < TM.catch ? glow0 : glow0 * (1 - 0.75 * clamp((q - TM.carry) / 1.2, 0, 1));   // the glow dims at the crush and stays dim
+    if (!red) for (let e = 0; e < 2; e++) { cutClip(ctx, e === 1); debris(ctx, Math.round(q * 12), Fs, h, 0, 0, false); ctx.restore(); } chips(ctx, h, Fs, 0, 0);   // the pieces on the floor, behind the fighters
+    const fl =q < TM.catch ? glow0 : glow0 * (1 - 0.75 * clamp((q - TM.carry) / 1.2, 0, 1));   // the glow dims at the crush and stays dim
     DBG.duel = { g: Object.assign({}, g), tx, ax, ay, h, pose: DU.pose, sc: ob ? sc : 0, dirf, glow: fl, th, pv: { x: PV.x, y: PV.y }, du: DU, venAt1: DU.venAt(1), venAt9: DU.venAt(9), cam: [G.cam, G.zoom, G.zoomDraw] };   // debug record: what the duel drew last
-    rexAtCut(ctx, ax, ay, h, DU, ob ? sc : 0, dirf, fl, false, undefined, th ? (c2 => { c2.translate(PV.x, PV.y); c2.rotate(th); c2.translate(-PV.x, -PV.y); }) : undefined, sx !== 1 ? (c2 => { c2.translate(hip0, 0); c2.scale(sx, 1); c2.translate(-hip0, 0); }) : undefined);
+    rexAtCut(ctx, ax, ay, h, DU, ob ? sc : 0, dirf, fl, false, undefined, th || sx !== 1 ? (c2 => { if (th) { c2.translate(PV.x, PV.y); c2.rotate(th); c2.translate(-PV.x, -PV.y); } if (sx !== 1) { c2.translate(hip0, 0); c2.scale(sx, 1); c2.translate(-hip0, 0); } }) : undefined);   // one transform for Rex alone: narrowed about hip0, then turned about PV (rexAtCut takes no twelfth argument)
+    if (!red) for (let e = 0; e < 2; e++) { cutClip(ctx, e === 1); warn(ctx, { ax, ay, h, th, px: PV.x, py: PV.y, sx, hx: hip0, o: DU }, h); ctx.restore(); }   // over him: the gap is clipped inside the plate, so under him it would not show; each half through his own clip of the cut, so none of it shows where he is hidden
+    if (!red) for (let e = 0; e < 2; e++) { cutClip(ctx, e === 1); debris(ctx, Math.round(q * 12), Fs, h, 0, 0, true); ctx.restore(); }   // the pieces in the air, over both fighters
+    delete DU.adjA;
   }
 
   /* ---- where Obrokxus lands west of Rex and holds (burst's last part, and the duel's opening) ---- */
@@ -1275,11 +2006,11 @@ window.GenRexOut = (function () {
     const s = G.secs("burst");
     const n = tick(s);
     if (s >= BS.barge && s <= BS.grab && !G.reduced) G.zoom = 1;   // the hard cut: the lagging zoom is exactly 1 from the barge on
-    if (!unstepped && !G.reduced && n >= SRC0 && n < SRC0 + SRC.length) {   // the stretch: the camera is locked, cut or stepped on the output ticks, never filtered
+    if (!unstepped && !G.reduced && n >= SRC0 && n < SRC0 + SRC.length) {   // the stretch: the camera is locked, cut or eased on the clock, never filtered
       if (n < 152) return stretchCam(s * 12);   // the camera is the one thing not on twos: eased every frame on the continuous clock (the characters keep their holds)
-      if (n >= Math.round(TL * 12)) return duelCam(n / 12);   // the duel: the camera too steps on the output tick
+      if (n >= Math.round(TL * 12)) return duelCam(s);   // the duel: eased on the continuous clock too
       if (n < 172) return camAt(0);   // locked wide (the drawn zoom is G.zoomDraw, the target; G.zoom runs on as before)
-      return tlCam(s, Math.min(1, (n - 171) / 3));   // the pull-back in three steps, landing on tick 174
+      return tlCam(s, smooth(clamp((s * 12 - 171) / 3, 0, 1)));   // the pull-back, eased, whole on tick 174
     }
     if (s < TL) return s <= BS.grab ? (s < CUT_AT || s >= BS.barge || G.reduced ? camAt(0) : emCam(s)) : tlCam(s);   // wide on the tear up to the grab, then the pull-back to the frame the void Rex needs
     return duelCam(s);
@@ -1295,7 +2026,8 @@ window.GenRexOut = (function () {
   function duelCam(s) {
     const d = s - TL, c = camAt(s - SHED);
     if (d >= 1 || !(c.z1 > 1)) return c;
-    const z = 1 + (tlCam(1e3).z - 1) * (1 - Math.floor(smooth(clamp(d, 0, 1)) * 12) / 12);   // the duel's opening: the void Rex is taller than the womb's, so no close frame; the zoom starts where shed's pull-back ended (pivot the frame's middle) and eases to 1 in the same steps
+    const e = smooth(clamp(d, 0, 1)), hs = G.reduced ? Math.floor(e * 12) / 12 : e;
+    const z = 1 + (tlCam(1e3).z - 1) * (1 - hs);   // the duel's opening: the void Rex is taller than the womb's, so no close frame; the zoom starts where shed's pull-back ended (pivot the frame's middle) and eases to 1 (held steps in reduced motion)
     return { z, z0: c.z0, z1: c.z1, fx: G.W / 2, fy: G.H / 2, gx: c.gx, gy: c.gy };
   }
   const EF = { x: 0, y: 0 };
@@ -1344,12 +2076,12 @@ window.GenRexOut = (function () {
     const L = landing(g), h = L.h, gr = { x: (L.gx + L.cx) / 2, y: (L.gy + L.cy) / 2 };   // the camera closes between the landed fist and his chest
     /* the wide view is the 1x frame; the push-in to the fist is done 0.3 s before the beat ends */
     const z0 = 1, z1 = clamp(1.7 * H / h, 1, 1.8);   // 1.8 keeps the fist and the chest both in the close frame
-    const hs = t => Math.floor(smooth(clamp(t, 0, 1)) * 12) / 12;
+    const hs = t => { const e = smooth(clamp(t, 0, 1)); return G.reduced ? Math.floor(e * 12) / 12 : e; };   // held steps in reduced motion only
     const wide = mix(z1, 1, 0.3);   // the recoil's push-in stops here
     let k = 0, zg = 0;   // the 1x frame before the duel (burst and shed pull back in tlCam)
     const d = s - BURST;
     if (s >= BURST) { k = d < 1 ? ((wide - 1) / (z1 - 1)) * (1 - hs(d)) : 0; zg = d >= TM.gate0 ? 0.25 * hs((d - TM.gate0) / (DUEL - TM.gate0)) : 0; }   // the duel: close, the pull-back to the wide shot, wide to the slam, then in on the gate (at most 1.5)
-    if (s >= BURST + DUEL) { k = 0; zg = 0.25 * Math.min(11 / 12, 1 - hs((s - BURST - DUEL - DD.dieA) / (DD.camB - DD.dieA))); }   // drop: starts where the duel ends (its last held step, 11/12 of the 0.25 push, 1.229, about the gate) and pulls back to 1 as he dies
+    if (s >= BURST + DUEL) { k = 0; zg = 0.25 * Math.min(G.reduced ? 11 / 12 : 1, 1 - hs((s - BURST - DUEL - DD.dieA) / (DD.camB - DD.dieA))); }   // drop: starts where the duel ends (the whole 0.25 push, 1.25, about the gate; in reduced motion its last held step, 11/12 of it) and pulls back to 1 as he dies
     /* the close view: the pivot that puts the fist in the middle of the frame at z1 (fx, fy are that pivot) */
     /* a pivot outside the frame pulls the view past the painted scene: clamp it, the fist then sits off-centre */
     const px = clamp((0.5 * W - z1 * gr.x) / (1 - z1), 0, W), py = clamp((0.5 * H - z1 * gr.y) / (1 - z1), 0, H);
@@ -1360,21 +2092,40 @@ window.GenRexOut = (function () {
     }
     const zz = mix(z0, z1, k) + zg;
     if (s >= BURST && d >= TM.gate0 && zz > 1) {   // the push-in on the gate pivots on the east edge at the hole's height (genesis.js blends the pivot as W/2 + f (fx - W/2), f = (z - z0) / (z1 - z0)), so the body keeps its east cut and only grows west
-      const zd = G.zoomDraw ? zz : G.zoom > 1 ? G.zoom : zz;   // the stepped stretch draws G.zoomDraw (this zz), so f comes from it and the pivot holds inside the tick; in the gate push-in and the drop genesis.js's blend uses the eased G.zoom, which lags the target: take f from it (in both, so the cut between them does not move the pivot), or the pivot slips east of W and the ground leaves a gap at the east edge
+      const zd = G.zoomDraw ? zz : G.zoom > 1 ? G.zoom : zz;   // the stretch draws G.zoomDraw (this zz), so f comes from it and the pivot holds inside the tick; in the gate push-in and the drop genesis.js's blend uses the eased G.zoom, which lags the target: take f from it (in both, so the cut between them does not move the pivot), or the pivot slips east of W and the ground leaves a gap at the east edge
       const f = clamp((zd - z0) / Math.max(0.001, z1 - z0), 0, 1);
       if (f > 0) { fx = 0.5 * W + 0.5 * W / f; fy = 0.5 * H + (g.cy - 0.5 * H) / f; }
     }
     return { z: zz, z0, z1, fx, fy, gx: L.gx, gy: L.gy };
   }
 
+  const LF = { n: null, hip: null, fist: null, ob: null, air: {} }, PBA = {}, API = { probeWant: false }; let BASE = null;   // the probe's record of the last frame drawn, filled only while GenRexOut.probeWant is set (cshot.py --dump sets it)
+  function seen(ctx, o, x, y, h, c) {   // Rex's hip and near fist in scene px, under whatever transform he is drawn with; c: the change figure at c
+    if (!API.probeWant || DRY || !BASE) return;
+    const ch = n => { const q = GenVoidForms.rexChangeAnchor(h, o, c, n, {}); return { x: x + q.x, y: y + q.y }; };
+    const a = c !== undefined ? { grip: ch("grip"), waist: ch("waist") } : o.k ? GenVoidForms.rexVoidAnchors(x, y, h, o, PBA) : GenDuo.rexAnchors(x, y, h, o, PBA), M = BASE.inverse().multiply(ctx.getTransform()), at = p => { const q = M.transformPoint(p); return [q.x, q.y]; };
+    LF.fist = at(a.grip); LF.hip = a.waist ? at(a.waist) : null;
+    const T = ctx.getTransform(), cv = k => { const p = c !== undefined ? ch(k) : a[k]; if (!p || !isFinite(p.x)) return null; const q = T.transformPoint(p); return [q.x, q.y]; };
+    LF.soles = [cv("footF"), cv("footB")]; LF.hands = [cv("grip"), cv("handF"), cv("handB")]; LF.chest = cv("chest");
+    const ang = (p, q) => p && q ? Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI : null, J = {};
+    ["F", "B"].forEach(m => { J["uArm" + m] = ang(cv("shoulder" + m), cv("elbow" + m)); J["fArm" + m] = ang(cv("elbow" + m), cv("wrist" + m)); });
+    J.torso = ang(cv("waist"), cv("chest"));
+    if (c === undefined) {   // the rig's own rows (a copy: adj writes into the joints it is given)
+      const o2 = o.jj ? Object.assign({}, o, { jj: JSON.parse(JSON.stringify(o.jj)) }) : o, R = o.k ? GenVoidForms.rexVoidJoints(o2) : GenDuo.rexJoints(o2), turn = Math.atan2(T.b, T.a) * 180 / Math.PI;
+      for (const n in R) for (let i = 0; i + 3 < R[n].length; i += 2) J[n + i / 2] = ang([R[n][i], R[n][i + 1]], [R[n][i + 2], R[n][i + 3]]) + turn;
+    }
+    LF.joints = J;
+  }
+  function probe() { return !API.probeWant || LF.n === null ? null : { n: LF.n, hip: LF.hip, fist: LF.fist, ob: LF.ob, pieces: Object.keys(LF.air).length, soles: LF.soles, hands: LF.hands, chest: LF.chest, joints: LF.joints, cam: LF.cam, src: LF.src }; }
   function draw(ctx) {
     const s = G.secs("burst"), W = G.W, H = G.H, red = G.reduced;
     IMPH = 0;   // before any return: a jump out of an impact frame must not leave the field up
     if (s <= 0) return;
-    if (s >= TL + DUEL) { const n = tick(s) - SRC0; drop(ctx, n < SRC.length ? (SRC[n] - DROP0) / 12 : s - TL - DUEL); return; }   // drop (on the table: the drawing's own time), then the land and after: he stays in the hole
+    if (API.probeWant) { LF.n = s * 12; LF.src = src(s); LF.hip = LF.fist = LF.ob = LF.soles = LF.hands = LF.chest = LF.joints = null; LF.air = {}; BASE = ctx.getTransform(); LF.cam = { x: BASE.e, y: BASE.f, zoom: BASE.a }; }
+    if (s >= TL + DUEL) { const n = tick(s) - SRC0; const d = n < SRC.length ? (SRC[n] - DROP0) / 12 : s - TL - DUEL; drop(ctx, d, red ? d : srcC(s) - TL - DUEL); return; }   // drop (on the table: the drawing's own time), then the land and after: he stays in the hole
     TFZ = s < (SRC0 + SRC.length) / 12 ? hitStop(s) : 0;   // the wave's own clock rejoins the true one at the stretch's end
-    if (s < TL) { burst(ctx, s); impactLayers(ctx, s); return; }   // burst and shed: one timeline
-    duel(ctx, src(s) - TL); impactLayers(ctx, s);   // the duel on the table too: the drawing's own time
+    if (s < TL) { burst(ctx, s); if (API.probeWant && s >= BS.peek && TP.length) LF.ob = [TP[30], TP[31]]; impactLayers(ctx, s); return; }   // burst and shed: one timeline
+    duel(ctx, src(s) - TL, src(s - 1 / 12) < src(s)); if (API.probeWant) LF.ob =[TP[30], TP[31]]; impactLayers(ctx, s);   // the duel on the table too: the drawing's own time
   }
 
   /* the impact frames (output ticks 151, the grab, 156, the landing, 183, the bite, and 257, the pin): the real figures at this tick, same camera and shake, drawn again into two offscreen layers (Rex with his chips and rubble, Obrokxus) and filled flat; impact() lays them over a flat field after everything else */
@@ -1413,11 +2164,12 @@ window.GenRexOut = (function () {
   function shake() {   // null outside the stretch (genesis.js keeps its random shake there); inside, the authored offset
     const n = tick(G.secs("burst"));
     if (G.reduced || n < SRC0 || n >= SRC0 + SRC.length) return null;
-    const k = G.H / 1080;
-    return { x: (SHX[n] || 0) * k, y: (SHY[n] || 0) * k, h: G.secs("burst") - n / 12 };   // h: how far into the tick (never a wrapped remainder at an edge)
+    const k = G.H / 1080, h = G.secs("burst") - n / 12;   // h: how far into the tick (never a wrapped remainder at an edge)
+    const y = n >= 296 && n <= 351 ? mix(SHY[n] || 0, SHY[n + 1] || 0, smooth(clamp(h * 12, 0, 1))) : SHY[n] || 0;   // the walk's shake builds up in the tick before each plant and settles after it (approved); the other impacts stay held
+    return { x: (SHX[n] || 0) * k, y: y * k, h };
   }
 
-  function landNow() { return G.reduced ? null : landT(tick(G.secs("burst"))); }   // genesis.js: the land's own clock on the table (null off it)
+  function landNow() { const s = G.secs("burst"), n = tick(s); return !G.reduced && n >= LAND0 && n < SRC.length ? srcC(s) - LAND0 / 12 : null; }   // genesis.js: the land's seconds on the table's continuous clock (null off it)
 
-  return { draw, cam, cutPath, cutGeom, src, shake, impact, landNow, DBG };
+  return Object.assign(API, { draw, cam, cutPath, cutGeom, src, shake, impact, landNow, probe, DBG });
 })();

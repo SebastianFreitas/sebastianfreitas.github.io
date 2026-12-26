@@ -122,7 +122,11 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
   }
   function rexRig0(o) {
     const A = GenDuo.rexAnchors(0, 0, 1, Object.assign({}, o, { face: 1 }), {}), p1 = o.pose, p2 = o.pose2 !== undefined && o.mix > 0 ? o.pose2 : undefined;
-    if (!(o.jj || VPOSE[p1] || (p2 !== undefined && VPOSE[p2]))) return { J: GenDuo.rexJoints(o), A };
+    if (!(o.jj || VPOSE[p1] || (p2 !== undefined && VPOSE[p2]))) {
+      let J = GenDuo.rexJoints(o);
+      if (o.adjA) { const C = {}; Object.keys(J).forEach((n) => { C[n] = J[n].slice(); }); J = C; o.adjA(J, A); }   // a caller's say on a womb Rex pose: its joints (a copy) and its anchors
+      return { J, A };
+    }
     const of = (p) => VPOSE[p] || GenDuo.rexJoints({ pose: p }), J = o.jj ? o.jj : p2 === undefined ? lerpJ(of(p1), of(p1), 0) : lerpJ(of(p1), of(p2), Math.min(1, o.mix), o.rot);
     if (o.adj) o.adj(J);   // a caller's last say on the blended joints (the walk's poison flinch)
     const set = (k, px, py) => { A[k] = { x: px - LEAN * py, y: py }; };
@@ -166,16 +170,42 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     }
     return r;
   };
-  const infChunk = (DP, seed, bc) => {   // a rotten part's broken-off piece: one corner of the plate (the vertex picked by the seed) cut off by ONE straight line, a chip 0.16 to 0.26 of the two edges meeting there; hole(P) is what a layer keeps, piece the broken-off chip, face(t) the strip of thickness t along the cut, ends the cut's two ends
-    const n = DP.length, dist = (p) => Math.hypot(p[0] - bc[0], p[1] - bc[1]), rk = DP.map((p, i) => i).sort((a, b) => dist(DP[b]) - dist(DP[a]) || a - b);   // rk: the vertices from farthest out of the body in; seed % 3 takes the 1st, 2nd or 3rd, so a plate's chips take different corners
-    const iv = rk[seed % 3 % n], v = DP[iv], dp = 0.16 + 0.10 * infH(seed, 6), dn = 0.16 + 0.10 * infH(seed, 7), per = DP.reduce((s, p, j) => s + Math.hypot(DP[(j + 1) % n][0] - p[0], DP[(j + 1) % n][1] - p[1]), 0) / 4;
-    const walk = (dir, len) => { let a = v, j = iv; while (len > 0) { const b = DP[(j + dir + n) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l >= len) return [a[0] + (b[0] - a[0]) * len / (l || 1), a[1] + (b[1] - a[1]) * len / (l || 1)]; len -= l; a = b; j = (j + dir + n) % n; } return a; };   // the point len along the outline from the corner (a side is a quarter of the outline), so a corner of small rounding edges still gives a chip
-    const e1 = walk(-1, dp * per), e2 = walk(1, dn * per);
-    let ux = e1[1] - e2[1], uy = e2[0] - e1[0]; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
-    if ((v[0] - e1[0]) * ux + (v[1] - e1[1]) * uy < 0) { ux = -ux; uy = -uy; }   // u: the cut's normal, toward the corner (out)
-    const d = e1[0] * ux + e1[1] * uy, piece = infHP(DP, -ux, -uy, -d);
-    return { ux, uy, d, hole: (P) => { const r = infHP(P, ux, uy, d); return r.length > 2 ? [r] : []; }, piece: piece.length > 2 ? [piece] : [], ends: [e1, e2], face: (t) => { const r = infCl(DP, [e1, e2, [e2[0] + ux * (t || 0), e2[1] + uy * (t || 0)], [e1[0] + ux * (t || 0), e1[1] + uy * (t || 0)]]); return r.length > 2 ? [r] : []; } };
+  // each plate's core (table units): what carries the limb, joint to joint, and no broken-off piece ever enters it. Limbs: a band 45% of the plate's width along the two joints, 40 past each; torso and shoulders: the area between the neighbours' joints
+  const INFK = {
+    nearUpper: [[-287, 988], [-258, 988], [-253, 592], [-282, 592]], nearFore: [[-292, 671], [-250, 674], [-217, 190], [-259, 187]],
+    farUpper: [[90, 966], [116, 970], [170, 579], [144, 575]], farFore: [[131, 655], [163, 659], [210, 214], [178, 210]],
+    nearThigh: [[-144, 639], [-106, 641], [-94, 288], [-132, 286]], nearShin: [[-131, 367], [-98, 368], [-86, 14], [-119, 14]],
+    farThigh: [[20, 639], [52, 642], [84, 288], [52, 285]], farShin: [[45, 367], [76, 369], [107, 14], [76, 12]],
+    chest: [[-205, 945], [-70, 975], [55, 945], [5, 695], [-125, 695]], belly: [[-120, 725], [-5, 725], [-10, 625], [-60, 540], [-110, 615]],
+    nearShoulder: [[-300, 895], [-175, 905], [-175, 1040], [-240, 1040], [-300, 990]], farShoulder: [[35, 900], [150, 900], [140, 990], [95, 1010], [20, 995]]
   };
+  const infChunk = (DP, KP, seed, bc, size) => {   // a rotten part's broken-off piece, a bite out of the plate's outer edge that never enters the core KP. A chip: one corner (the vertex picked by the seed) cut off by ONE straight line, 0.16 to 0.26 of the two edges meeting there. A larger piece (size): the corner is vertex seed, the mouth size along each side, and TWO straight lines meet as deep inside the plate as the core allows. hole(P) is what a layer keeps, piece the broken-off stone, face(t) the facet along the cut, up to t thick, ends the mouth's two ends
+    const n = DP.length, dist = (p) => Math.hypot(p[0] - bc[0], p[1] - bc[1]), rk = DP.map((p, i) => i).sort((a, b) => dist(DP[b]) - dist(DP[a]) || a - b);   // rk: the vertices from farthest out of the body in; seed % 3 takes the 1st, 2nd or 3rd, so a plate's chips take different corners
+    const iv = size ? seed % n : rk[seed % 3 % n], v = DP[iv], dp = size || 0.16 + 0.10 * infH(seed, 6), dn = size || 0.16 + 0.10 * infH(seed, 7), per = DP.reduce((s, p, j) => s + Math.hypot(DP[(j + 1) % n][0] - p[0], DP[(j + 1) % n][1] - p[1]), 0) / 4;
+    const walk = (dir, len) => { let a = v, j = iv; while (len > 0) { const b = DP[(j + dir + n) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l >= len) return [a[0] + (b[0] - a[0]) * len / (l || 1), a[1] + (b[1] - a[1]) * len / (l || 1)]; len -= l; a = b; j = (j + dir + n) % n; } return a; };   // the point len along the outline from the corner (a side is a quarter of the outline), so a corner of small rounding edges still gives a chip
+    let e1 = walk(-1, dp * per), e2 = walk(1, dn * per);
+    let ux = e1[1] - e2[1], uy = e2[0] - e1[0]; const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    if ((v[0] - e1[0]) * ux + (v[1] - e1[1]) * uy < 0) { ux = -ux; uy = -uy; }   // u: the mouth's normal, toward the corner (out)
+    const out = (P, l) => infHP(P, -l[0], -l[1], -l[2]), keep = (P, l) => infHP(P, l[0], l[1], l[2]);   // a cut line l = [nx, ny, d]: the piece is on the side n.p > d
+    const d = Math.max(e1[0] * ux + e1[1] * uy, KP.reduce((m, p) => Math.max(m, p[0] * ux + p[1] * uy), -1e9) + 1);   // a line that would enter the core moves out until it clears
+    let L = [[ux, uy, d]], apex = null;
+    if (size && d === e1[0] * ux + e1[1] * uy) {   // the two lines: the apex goes in from the mouth's middle until just short of the core or the far edge
+      const mx = (e1[0] + e2[0]) / 2, my = (e1[1] + e2[1]) / 2, line = (a, b) => { let x = a[1] - b[1], y = b[0] - a[0]; const l = Math.hypot(x, y) || 1; x /= l; y /= l; if ((v[0] - a[0]) * x + (v[1] - a[1]) * y < 0) { x = -x; y = -y; } return [x, y, a[0] * x + a[1] * y]; };
+      let lo = 0, hi = 400;
+      for (let it = 0; it < 16; it++) { const D = (lo + hi) / 2, a = [mx - ux * D, my - uy * D], l1 = line(e1, a), l2 = line(a, e2); if (infIn(DP, a[0] - ux * 8, a[1] - uy * 8) && out(out(KP, l1), l2).length < 3) lo = D; else hi = D; }
+      if (lo > 0) { apex = [mx - ux * lo, my - uy * lo]; L = [line(e1, apex), line(apex, e2)]; }
+    }
+    const piece = L.reduce(out, DP);
+    if (!apex) { const on = piece.filter((p) => Math.abs(p[0] * ux + p[1] * uy - d) < 0.01).sort((a, b) => (a[0] - b[0]) * -uy + (a[1] - b[1]) * ux); if (on.length > 1) { e1 = on[0]; e2 = on[on.length - 1]; } }
+    const hole = (P) => (apex ? [keep(P, L[0]), keep(out(P, [L[0][0], L[0][1], L[0][2] - 1.5]), L[1])] : [keep(P, L[0])]).filter((r) => r.length > 2);   // the two strips overlap a little: no hairline between them
+    const face = (t) => {
+      t = t || 0; const m = apex || [e1[0] + (e2[0] - e1[0]) * 0.35, e1[1] + (e2[1] - e1[1]) * 0.35], w = [m[0] + ux * t, m[1] + uy * t];
+      return (apex ? [[e1, apex, w], [apex, e2, w]] : [[e1, e2, w]]).map((T) => infCl(DP, T)).filter((r) => r.length > 2);
+    };
+    return { ux, uy, hole, piece: piece.length > 2 ? [piece] : [], ends: [e1, e2], face };
+  };
+  // a plate's light slides across it as it turns: the share 0..1 of the first side (lit when m > 0) that shows, the other side showing the rest; inside |m| < 0.22 (about 13 degrees) both show
+  const infLit = (m) => { const x = Math.min(1, Math.max(0, (m + 0.22) / 0.44)); return x * x * (3 - 2 * x); };
   // sw: unused now (the seams are gone)
   function rexVoidPolys(o, sw, liftOnly) {
     o = o || {}; sw = sw || 7;
@@ -212,12 +242,12 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     const blCol = o.seamMix > 0 ? mixHex(INFR, INFM, Math.min(0.92, o.seamMix)) : INFR;
     const bcen = (() => { const m = ["chest", "belly"].map((n) => { const d = REXC.P[n][1].find((l) => l[0] === "D")[1], c = d.reduce((s, p) => [s[0] + p[0] / d.length, s[1] + p[1] / d.length], [0, 0]); return T[n].f(c); }); return [(m[0][0] + m[1][0]) / 2, (m[0][1] + m[1][1]) / 2]; })();   // the body's centre (between chest and belly), for the chips' outward corner
     REXC.ORDER.forEach((name) => {
-      const pt = REXC.P[name], tf = T[name], lit = 0.6 * Math.cos(tf.ang) - 0.8 * Math.sin(tf.ang) > 0, tn = RTONE[pt[0] ? "far" : "near"], pp = PT[pt[0] ? "far" : "near"];
+      const pt = REXC.P[name], tf = T[name], m = 0.6 * Math.cos(tf.ang) - 0.8 * Math.sin(tf.ang), lit = m > 0, g = infLit(m), tn = RTONE[pt[0] ? "far" : "near"], pp = PT[pt[0] ? "far" : "near"];
       alit[name] = lit ? 1 : 0;
       const tk = name === "farShoulder" ? [TK[0] * tuck, TK[1] * tuck] : [0, 0];
       const icol = (c0, far) => { let c = c0 === 1 ? INFL : INFS; if (far) c = mixHex(c, INK, 0.3); return o.seamMix > 0 ? mixHex(c, INFM, Math.min(0.92, o.seamMix)) : c; };
       if (name === "nearUpper" && RG) {   // reach: the void bone between the stones (one flat fill) and 2 to 4 extra plates cut from the forearm's look (its D, and the A / Z face by the same lit test), no poison on them
-        const fa = T.nearFore.ang, lt = 0.6 * Math.cos(fa) - 0.8 * Math.sin(fa) > 0, dx = RG.b[0] - RG.a[0], dy = RG.b[1] - RG.a[1], X = Math.hypot(dx, dy), el = Math.hypot(RG.ew[0], RG.ew[1]) || 1, ux = RG.ew[0] / el, uy = RG.ew[1] / el;
+        const fa = T.nearFore.ang, mf = 0.6 * Math.cos(fa) - 0.8 * Math.sin(fa), lg = infLit(mf), dx = RG.b[0] - RG.a[0], dy = RG.b[1] - RG.a[1], X = Math.hypot(dx, dy), el = Math.hypot(RG.ew[0], RG.ew[1]) || 1, ux = RG.ew[0] / el, uy = RG.ew[1] / el;
         let vx = -uy, vy = ux; if (vx * -Math.cos(fa) + vy * -Math.sin(fa) < 0) { vx = -vx; vy = -vy; }   // v: the forearm's lit (left) side
         const tt = (c) => (o.tint && o.tint[1] ? mixHex(c, o.tint[0], o.tint[1]) : c), qd = (s0, s1, w0, w1) => [[RG.a[0] + ux * s0 + vx * w0, RG.a[1] + uy * s0 + vy * w0], [RG.a[0] + ux * s1 + vx * w0, RG.a[1] + uy * s1 + vy * w0], [RG.a[0] + ux * s1 + vx * w1, RG.a[1] + uy * s1 + vy * w1], [RG.a[0] + ux * s0 + vx * w1, RG.a[1] + uy * s0 + vy * w1]];
         const hw = 50, lp = el * 0.75, sm = lp * 0.07, pitch = lp + sm, n = Math.ceil(X / pitch);   // plates of 0.75 forearm length with a 7% void seam, counted from the forearm end; the one at the elbow end is cut at the joint, so it grows out of it as the gap widens
@@ -227,8 +257,9 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
           const a0 = Math.max(0, X - (i + 1) * pitch + sm), a1 = X - i * pitch;
           if (a1 - a0 < 1) continue;
           out.push([tk4 ? icol(0) : tt(RTONE.near[1]), qd(a0, a1, -hw, hw)]);
-          const f0 = lt ? hw * 0.1 : -hw, f1 = lt ? hw : -hw * 0.4;
-          out.push([tk4 ? icol(1) : tt(RTONE.near[0]), qd(a0, a1, f0, f1)]);
+          const face = (f0, f1) => out.push([tk4 ? icol(1) : tt(RTONE.near[0]), qd(a0, a1, f0, f1)]);   // each face grows from its outer edge
+          if (lg > 0) face(hw - hw * 0.9 * lg, hw);
+          if (lg < 1) face(-hw, -hw + hw * 0.6 * (1 - lg));
           if (tk4) {
             const sl = a1 - a0;
             if (nv >= 0.3 && sl > 30) { const s = a0 + sl * 0.5, w = hw * (i % 2 ? 1 : -1), P = (ds, dw) => [RG.a[0] + ux * (s + ds) + vx * (w + dw), RG.a[1] + uy * (s + ds) + vy * (w + dw)], iw = i % 2 ? -1 : 1; out.push([INK, [P(-7, 0), P(5, 0), P(1, 9 * iw)]]); }
@@ -252,16 +283,29 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
         }
         inf = { ux, uy, f, d: f - amp, full: pl >= 1, teeth, DP, D0, s0, w0, w1 };
       }
-      const cuts = inf && o.chunks ? o.chunks.filter((c) => c.part === name).map((c) => infChunk(inf.DP, c.seed, bcen)) : [];   // o.chunks [{ part, seed }]: pieces already broken off this part
+      const cuts = inf && o.chunks ? o.chunks.filter((c) => c.part === name).map((c) => infChunk(inf.DP, INFK[name].map((p) => tf.f([p[0] + tk[0], p[1] + tk[1]])), c.seed, bcen, c.size)) : [];   // o.chunks [{ part, seed }]: pieces already broken off this part
+      const reach = (P, v) => P.map((p) => p[0] * v[0] + p[1] * v[1]);
+      const cutLine = (one) => {   // near the limit a side's layers are cut by a line along the plate (v: across the face, stand space, toward its outer edge)
+        const F = pt[1].find((l) => l[0] === (one ? "A" : "Z"))[1], ys = F.map((p) => p[1]), mid = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+        const c = [true, false].map((top) => { const h = F.filter((p) => (p[1] > mid) === top); return [h.reduce((s, p) => s + p[0], 0) / h.length, h.reduce((s, p) => s + p[1], 0) / h.length]; });
+        const ux = c[0][0] - c[1][0], uy = c[0][1] - c[1][1], ul = (Math.hypot(ux, uy) || 1) * ((uy > 0) === one ? -1 : 1), v = [uy / ul, -ux / ul];
+        return { v, edge: Math.max.apply(null, reach(F, v)), ridge: Math.min.apply(null, reach(F, v)) };
+      };
+      const c1 = g > 0 && g < 1 ? cutLine(true) : null, c2 = g > 0 && g < 1 ? cutLine(false) : null;
       pt[1].forEach((l) => {
         const t = l[0], hang = t === "m" || t === "g" || t === "h", P0 = l[1];
         let q;
         if (hang) { const a = P0[0], z = P0[P0.length - 1], c = [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], r = tf.f([c[0] + tk[0], c[1] + tk[1]]); q = P0.map((p) => [r[0] + p[0] - c[0], r[1] + p[1] - c[1]]); } // a strand hangs: its root rides the part, its shape stays as authored
         else { q = P0.map((p) => tf.f([p[0] + tk[0], p[1] + tk[1]])); q.forEach((p) => { lo = Math.min(lo, p[1]); }); }
+        const one = "ANS".indexOf(t) >= 0, two = "ZO".indexOf(t) >= 0, share = one ? g : 1 - g;
+        if (c1 && (one || two)) {   // A, Z and S share the face's line; moss slides across its own width, so none of it drops out at the band's edge
+          const k = one ? c1 : c2, own = t === "N" || t === "O", e = own ? Math.max.apply(null, reach(P0, k.v)) : k.edge, r = own ? Math.min.apply(null, reach(P0, k.v)) : k.ridge;
+          q = infHP(P0, -k.v[0], -k.v[1], -(e - (e - r) * share)).map((p) => tf.f([p[0] + tk[0], p[1] + tk[1]]));
+        }
         const q0 = q, holed = (P) => cuts.reduce((ps, k) => [].concat.apply([], ps.map((p) => k.hole(p))), [P]);
         holed(q).forEach((q, qi) => {   // the hole the piece left (the layer in convex strips along the jagged line)
         if (q.length < 3) return;
-        let c =t === "D" ? tn[1] : t === "A" ? (lit ? tn[0] : null) : t === "Z" ? (lit ? null : tn[0]) : t === "S" ? (lit ? tn[1] : null) : t === "K" ? mixHex(tn[1], INK, 0.5) : t === "M" || t === "m" ? pp.M : t === "N" ? (lit ? pp.L : null) : t === "O" ? (lit ? null : pp.L) : t === "G" || t === "g" ? pp.G : t === "H" || t === "h" ? pp.H : t === "F" ? pp.F : t === "E" ? pp.E : INK;
+        let c =t === "D" ? tn[1] : t === "A" ? (share > 0 ? tn[0] : null) : t === "Z" ? (share > 0 ? tn[0] : null) : t === "S" ? (share > 0 ? tn[1] : null) :t === "K" ? mixHex(tn[1], INK, 0.5) : t === "M" || t === "m" ? pp.M : t === "N" || t === "O" ? (share > 0 ? pp.L : null) :t === "G" || t === "g" ? pp.G : t === "H" || t === "h" ? pp.H : t === "F" ? pp.F : t === "E" ? pp.E : INK;
         if (c && o.tint && "DAZSK".indexOf(t) >= 0) c = mixHex(c, o.tint[0], o.tint[1]); // o.tint [colour, amount]: the stones only, plants keep their own tones
         if (c) out.push(hang ? [c, q, 1, name] : [c, q, 0, name]);
         if (c && inf && "DAZSKMNOmGgHhFE".indexOf(t) >= 0) {   // the stain over this face (moss, strands and the teal pieces too, rotted to the same two fills): the whole face once taken, else the part before the tooth line, then the teeth (front red with the stain inset)
@@ -858,5 +902,5 @@ VPOSE.wHold = {"chest":[0.0533,-0.8084,0.0359,-0.6997,0.0184,-0.5909],"waist":[0
     ctx.restore();
   }
 
-  return { drawPlateBreak, plateRevealClip, voidErodeClip, drawVoidErode, rexErodeParts, drawRexChange, drawRexRubble, rexChangeAnchor, growK, drawRexVoid,rexVoidAnchors, rexVoidPolys, rexVoidTable, drawObrokVoid, VPOSE };
+  return { drawPlateBreak, plateRevealClip, voidErodeClip, drawVoidErode, rexErodeParts, drawRexChange, drawRexRubble, rexChangeAnchor, growK, drawRexVoid,rexVoidAnchors, rexVoidPolys, rexVoidTable, rexVoidJoints: o => rexRig0(o).J, drawObrokVoid, VPOSE };
 })();

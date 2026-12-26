@@ -11,6 +11,7 @@ Writes snapshots/cshot/<scene>/r<round>/ (the round's old files are replaced): f
 sheet.png, closeup.png (--closeup), data.json (--dump: [{t, at, value}], at = the time reached),
 clip.webm (--clip, ffmpeg VP9, every frame a whole number of 1/60 s draws, the nearest to 1/fps). --also beat:t adds a frame of another beat
 as an extra cell (frames/f_<beat>_<t*60>.png). --root serves another checkout.
+--reduced: the page sees prefers-reduced-motion: reduce.
 --evalfile <path>: like --eval, the JS read from a file; both may be given (the file runs first).
 --fast: review clips on the GPU (same picture to the eye, not pixel-exact). Goes straight to the beat (no
 homepage visit), one page frame per output frame (never over 50 ms, the site's dt clamp), CSS transitions follow
@@ -70,7 +71,7 @@ from playwright.sync_api import sync_playwright
 argv = sys.argv[1:]
 if "--help" in argv or "-h" in argv or len(argv) < 2:
     print(__doc__); sys.exit(0)
-FLAGS = {"--clip", "--grid", "--x3", "--sweep", "--follow", "--fast"}
+FLAGS = {"--clip", "--grid", "--x3", "--sweep", "--follow", "--fast", "--reduced"}
 def opts(name):
     return [argv[i + 1] for i, a in enumerate(argv) if a == name and i + 1 < len(argv)]
 def opt(name, default=None):
@@ -580,11 +581,12 @@ def tick(page, ms):
 
 def want(page):
     """The figures fill their measuring numbers only when asked: ask before the first draw, so t = 0 has them too."""
-    if dump: page.evaluate("GenFig.cadWant = GenFig.aelWant = GenFig.velWant = GenFig.houndWant = true")
+    if dump: page.evaluate("GenFig.cadWant = GenFig.aelWant = GenFig.velWant = GenFig.houndWant = true; if (window.GenRexOut) GenRexOut.probeWant = true")
     if follow: page.evaluate("GenFig.velWant = true")      # her screen anchor, for the crop
 
 def load_fast(browser, base, bid):
     _, page = snap.new_ctx(browser, viewport={"width": W, "height": H})
+    if "--reduced" in argv: page.emulate_media(reduced_motion="reduce")
     page.add_init_script("Math.random = () => 0.5")
     page.goto(f"{base}/?genesis=1&gbeat={bid}")
     page.wait_for_load_state("load")
@@ -602,6 +604,7 @@ def load(browser, base, bid):
     if fast: return load_fast(browser, base, bid)
     page = snap.genesis_page(browser, base)
     page.set_viewport_size({"width": W, "height": H})
+    if "--reduced" in argv: page.emulate_media(reduced_motion="reduce")
     page.add_init_script("Math.random = () => 0.5")
     if "--clip" in argv: page.add_init_script(CLIPCLOCK)
     page.goto(f"{base}/?genesis=1&gbeat={bid}")
