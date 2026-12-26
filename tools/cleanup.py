@@ -20,10 +20,13 @@ import tempfile
 import time
 from pathlib import Path
 
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # git must never open a terminal window
+
 
 def _main_root() -> Path:
     here = Path(__file__).resolve().parent.parent
-    r = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=here, capture_output=True, text=True)
+    r = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=here, capture_output=True, text=True,
+                       creationflags=NO_WINDOW)
     if r.returncode != 0:
         return here
     return (here / r.stdout.strip()).resolve().parent
@@ -33,7 +36,7 @@ WT_DIR = ROOT / ".claude" / "worktrees"
 
 
 def run(*args: str, cwd: Path = ROOT) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, creationflags=NO_WINDOW)
 
 
 def git(*args: str, cwd: Path = ROOT, check: bool = False) -> str:
