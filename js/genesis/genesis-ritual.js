@@ -8,6 +8,23 @@
   /* the child's lit / shade, ashen grey-brown to gold as aelCure goes 0..1 (5 steps) */
   const CH_LIT = ["#7a6e60", "#92805a", "#ae9254", "#c4a14e", "#d8b04a"], CH_SH = ["#4a4238", "#5c4a30", "#70562c", "#7e5c28", "#8a6424"];
 
+  /* ---- warlock births: one edge passes feet to head, the new body below it, the old above, both solid; a 0.8 s closed form of the beat's fraction inside the old cross-fade window.
+     mid / end: that window as beat fractions; top: the taller body above the ground, half: the line's half width (both in H) ---- */
+  const BIRTH = {
+    c: { beat: "cadmus", L: "cadL", U: "cU", Y: "cY", mid: 0.66, end: 0.76, low: 0.01, top: 0.22, half: 0.032, rgb: "255,92,64" },
+    ael: { beat: "aelius", L: "aelL", U: "aelU", Y: "aelY", mid: 0.65, end: 0.76, low: -0.02, top: 0.10, half: 0.026, rgb: "255,220,120" },
+    v: { beat: "velindra", L: "velL", U: "vU", Y: "vY", mid: 0.68, end: 0.78, low: 0, top: 0.155, half: 0.036, rgb: "185,120,255" },
+  };
+  /* x: 0 before, 1 after; solid: the new body is at full alpha; cut: the edge's height while it passes; old(a): the old body's alpha */
+  function birth(S, k) {
+    const b = BIRTH[k], L = S[b.L];
+    const x = clamp((L - b.mid) * G.BEATS[G.idxOf(b.beat)].dur / 0.8 + 0.5, 0, 1), p = smooth(x);
+    const y = S[b.Y] + (b.low - p * (b.low + b.top)) * G.H;
+    return { b, x, p, y, solid: x > 0 && L < b.end, cut: x < 1 && L < b.end ? y : null, old: (a) => x <= 0 ? a : x < 1 ? 1 : 0 };
+  }
+  /* clip to one side of the edge (the caller saves and restores) */
+  function cut(ctx, y, below) { ctx.beginPath(); ctx.rect(-1e5, below ? y : y - 1e5, 2e5, 1e5); ctx.clip(); }
+
   /* ---- where the ritual's target sits: the nest pit, rising to the
      Hound's chest once it is born ---- */
   function target(S) {
@@ -67,6 +84,11 @@
     return list;
   })();
 
+  /* beat time (s) at which a brood with this delay sets off (p reaches 0.05 below), inverting
+     the saga's drain = smooth((fifthL - 0.46) / 0.42) */
+  const unsmooth = y => 0.5 - Math.sin(Math.asin(1 - 2 * y) / 3);
+  const departTime = (delay, dur) => (0.46 + 0.42 * unsmooth(delay + 0.55 * unsmooth(0.05))) * dur;
+
   /* ---- a thorn shard flying from a drained spire toward the target,
      drawn as two triangles split along its spine ---- */
   function drawShard(ctx, g, j, T) {
@@ -91,7 +113,7 @@
     const rx = px - perpx * halfW, ry = py - perpy * halfW;
 
     ctx.save();
-    ctx.globalAlpha = 1 - pj * pj * pj;
+    ctx.globalAlpha = (1 - pj * pj * pj) * clamp(pj / 0.3, 0, 1);
     ctx.beginPath();
     ctx.moveTo(lx, ly); ctx.lineTo(tipX, tipY); ctx.lineTo(px, py); ctx.closePath();
     ctx.fillStyle = g.lit;
@@ -144,22 +166,35 @@
     }
 
     /* ---- mortal forms ---- */
-    if (S.cMortal > 0.01) {
-      F.drawMortal(ctx, G.sx(S.cU), S.cY, 0.10 * G.H, { a: S.cMortal, face: S.cFace, walk: 0 });
+    const cB = birth(S, "c"), cOld = cB.old(clamp(S.cadL / 0.12, 0, 1));
+    if (cOld > 0.01) {
+      /* he stands alive: weight shifting and a breath, on two periods; leans to the pit as the tendrils take him; turns by a squeeze */
+      const x = G.sx(S.cU), m = S.cMortalM, take = clamp(S.cadL * G.BEATS[G.beat].dur - 5, 0, 1);
+      ctx.save();
+      if (cB.cut != null && cB.x > 0) cut(ctx, cB.cut, false);
+      ctx.translate(x, S.cY);
+      ctx.scale(0.35 + 0.65 * Math.abs(m), 1 + 0.012 * Math.sin(G.t * 2 * Math.PI / 2.3));
+      ctx.translate(-x, -S.cY);
+      F.drawMortal(ctx, x, S.cY, 0.10 * G.H, { a: cOld, face: m < 0 ? -1 : 1, walk: 0, tilt: 0.03 * Math.sin(G.t * 2.0944) + 0.12 * take * take * (3 - 2 * take) });
+      ctx.restore();
     }
-    if (S.vTaint > 0.01) {
+    const vB = birth(S, "v"), vOld = vB.old(clamp((S.velL - 0.04) / 0.16, 0, 1));
+    if (vOld > 0.01) {
       const flick = 0.75 + 0.25 * Math.sin(G.t * 23) * Math.sin(G.t * 7.3);
       const vx = G.sx(S.vU);
+      ctx.save();
+      if (vB.cut != null && vB.x > 0) { cut(ctx, vB.cut, false); ctx.translate(0, 0.035 * G.H * vB.p); }   /* the taller red form sinks into the edge: both heads meet at one height */
       F.drawWarlock(ctx, vx, S.vY, 0.13 * G.H, TAINT, {
-        a: S.vTaint * flick, face: S.vFace, pose: "stand", key: "vt", ph: 5.1, tilt: 0.06 * Math.sin(G.t * 17),
+        a: vB.x > 0 ? 1 : vOld * flick, face: S.vFace, pose: "stand", key: "vt", ph: 5.1, tilt: 0.06 * Math.sin(G.t * 17),
       });
       for (let i = 0; i < MOTES.length; i++) {
         const m = MOTES[i];
         const x = vx + m.ox * 0.13 * G.H + 3 * Math.sin(G.t * 9 + m.ph);
         const y = S.vY - m.oy * 0.13 * G.H + 3 * Math.cos(G.t * 11 + m.ph);
-        ctx.fillStyle = `rgba(200,36,40,${0.8 * S.vTaint})`;
+        ctx.fillStyle = `rgba(200,36,40,${0.8 * vOld})`;
         ctx.fillRect(x - m.s * 0.5, y - m.s * 0.5, m.s, m.s);
       }
+      ctx.restore();
     }
 
     /* ---- the drain: spires, the brood and souls feeding the Hound ---- */
@@ -187,7 +222,8 @@
         const sz = sz0 * (1 - 0.75 * p);
         const x = mix(x0, T.x, p);
         const yc = mix(y0 - 0.45 * sz0, T.y, p) - Math.sin(Math.PI * p) * 0.12 * G.H;
-        const walk = p < 0.05 ? G.t * 9 + b.ph : b.ph;
+        const dur = G.BEATS[G.beat].dur;
+        const walk = b.ph + 9 * Math.min(S.fifthL * dur, departTime(b.delay, dur));
         ctx.save();
         ctx.translate(x, yc);
         ctx.rotate(b.spin * p * Math.PI);
@@ -210,13 +246,13 @@
           };
           const a = vis * (1 - Math.pow(p, 4));
           const head = pos(p);
-          let tail;
-          if (p === 0) {
+          /* the standing tail blends into the path's tail as the soul leaves */
+          let tail = pos(Math.max(0, p - 0.05));
+          const out = clamp(p / 0.05, 0, 1);
+          if (out < 1) {
             const r = s.r0 * G.H;
             const ang = s.ang0 + G.t * 0.4 - 0.25;
-            tail = { x: T.x + Math.cos(ang) * r * 1.2, y: T.y + (Math.sin(ang) * 0.35 - 0.45) * r };
-          } else {
-            tail = pos(Math.max(0, p - 0.05));
+            tail = { x: mix(T.x + Math.cos(ang) * r * 1.2, tail.x, out), y: mix(T.y + (Math.sin(ang) * 0.35 - 0.45) * r, tail.y, out) };
           }
           if (s.kind === 0) {
             GenPaint.flatGlow(ctx, head.x, head.y, s.size * 3, "226,214,210", 0.35 * a);
@@ -244,14 +280,27 @@
   let pactLatch = false, aelLatch = false, velLatch = false, houndLatch = false;
 
   function drawOver(ctx, S, gems) {
-    /* ---- the hurt child, in front of Aelius on his palm side (0.085 H clears his swaying cloak by over 0.01 W), drawn after him in the mortals' gold; hurt: kneeling and dim until his fire stands it up bright ---- */
-    if (S.aelChild > 0.01) {
-      const cx = G.sx(S.aelU) + S.aelFace * 0.085 * G.H;
+    /* ---- the hurt child, on Aelius's own spot (the blessing falls there and he rises from it), drawn after him in the mortals' gold; hurt: kneeling and dim until his fire stands it up bright ---- */
+    const aB = birth(S, "ael"), aOld = aB.old(clamp((S.aelL - 0.04) / 0.14, 0, 1));
+    if (aOld > 0.01) {
+      const cx = G.sx(S.aelU);
       /* kneels, then stands in overlapping phases over the cure span (aelL 0.62-0.70): head lifts, hand pushes on the knee, body rises, settles, far arm swings; once the settle is done (su 1) kneel is 0 and the standing code draws him */
       const su = clamp((S.aelL - 0.62) / 0.08, 0, 1);
       const rise = smooth(clamp((su - 0.20) / 0.65, 0, 1));
-      window.GenFig.drawMortal(ctx, cx, S.aelY, 0.09 * G.H, { a: S.aelChild * (0.75 + 0.25 * S.aelCure), face: S.aelFace, walk: 0, kneel: su >= 1 ? 0 : Math.max(1 - rise, 0.001), bow: 1 - smooth(clamp(su / 0.35, 0, 1)), push: 1 - smooth(clamp((su - 0.55) / 0.15, 0, 1)), dip: 0.02 * Math.sin(Math.PI * clamp((su - 0.85) / 0.15, 0, 1)), armSwing: 0.6 * Math.sin(Math.PI * clamp((su - 0.20) / 0.70, 0, 1)), breath: 0.03 * Math.sin(G.t * 2.0944) * (1 - clamp(su / 0.15, 0, 1)), lit: CH_LIT[Math.round(clamp(S.aelCure, 0, 1) * 4)], shade: CH_SH[Math.round(clamp(S.aelCure, 0, 1) * 4)] });
+      ctx.save();
+      if (aB.cut != null && aB.x > 0) cut(ctx, aB.cut, false);
+      window.GenFig.drawMortal(ctx, cx, S.aelY, 0.09 * G.H, { a: aB.x > 0 ? 1 : aOld * (0.75 + 0.25 * S.aelCure), face: S.aelFace, walk: 0, kneel: su >= 1 ? 0 : Math.max(1 - rise, 0.001), bow: 1 - smooth(clamp(su / 0.35, 0, 1)), push: 1 - smooth(clamp((su - 0.55) / 0.15, 0, 1)), dip: 0.02 * Math.sin(Math.PI * clamp((su - 0.85) / 0.15, 0, 1)), armSwing: 0.6 * Math.sin(Math.PI * clamp((su - 0.20) / 0.70, 0, 1)), breath: 0.08 * Math.sin(G.t * 2.0944) * (1 - clamp(su / 0.15, 0, 1)), lit: CH_LIT[Math.round(clamp(S.aelCure, 0, 1) * 4)], shade: CH_SH[Math.round(clamp(S.aelCure, 0, 1) * 4)] });
+      ctx.restore();
       GenFlight.healWrap(ctx, cx, S.aelY, 0.09 * G.H, S.aelHeal * 0.6 * smooth(clamp((S.aelAmt - 0.05) / 0.6, 0, 1)), G.t, smooth(clamp((S.aelChild - 0.01) / 0.25, 0, 1)), 1); // starts only as Aelius fades in, fades out with the child; uneven points under the flames
+    }
+    /* ---- births: the line of light on each edge, dying as it leaves the head ---- */
+    for (const k in BIRTH) {
+      const B = birth(S, k);
+      if (B.cut == null || B.x <= 0) continue;
+      const a = smooth(clamp(B.p / 0.12, 0, 1)) * (1 - smooth(clamp((B.p - 0.68) / 0.2, 0, 1)));
+      const t = Math.max(1.5, 0.004 * G.H) / (G.camZ || 1), w = B.b.half * G.H, x = G.sx(S[B.b.U]);
+      ctx.fillStyle = `rgba(${B.b.rgb},${a})`;
+      ctx.beginPath(); ctx.moveTo(x - w, B.y); ctx.lineTo(x, B.y - t / 2); ctx.lineTo(x + w, B.y); ctx.lineTo(x, B.y + t / 2); ctx.fill();
     }
     /* ---- teach: Meridian burns knowledge into Cadmus ---- */
     if (S.teach > 0.01 && S.mdAmt > 0.1) {
@@ -263,9 +312,10 @@
     if (S.pact > 0.2) {
       const xr = G.sx(S.cU - 0.07), yr = GenMain.surfY(xr) + 3;
       const cx = G.sx(S.cU), cy = S.cY - 0.08 * G.H;
-      GenVoid.drawTintBeam(ctx, xr, yr, cx, cy, "120,10,20", S.pact * 0.9);
+      const open = clamp((S.pact - 0.2) / 0.2, 0, 1);
+      GenVoid.drawTintBeam(ctx, xr, yr, cx, cy, "120,10,20", S.pact * 0.9 * open);
       ctx.save();
-      ctx.strokeStyle = `rgba(10,0,3,${0.85 * S.pact})`;
+      ctx.strokeStyle = `rgba(10,0,3,${0.85 * S.pact * open})`;
       ctx.lineWidth = 3;
       ctx.lineCap = "round";
       for (let i = 0; i < 3; i++) {
@@ -348,7 +398,7 @@
     /* ---- latched hits ---- */
     if (S.pactHit > 0.5 && !pactLatch) {
       pactLatch = true;
-      G.flash = Math.max(G.flash, 0.6);
+      G.glare(0.3);
       G.shake = Math.max(G.shake, 0.5);
       G.rings.push({ x: G.sx(S.cU), y: S.cY - 0.08 * G.H, r: 10, a: 1 });
     }
@@ -356,14 +406,14 @@
 
     if (S.aelL >= 0.56 && S.aelL < 0.9 && !aelLatch) {
       aelLatch = true;
-      G.flash = Math.max(G.flash, 0.45);
+      G.glare(0.225);
       G.rings.push({ x: G.sx(S.aelU), y: S.aelY - 0.07 * G.H, r: 8, a: 0.8 });
     }
     if (S.aelL < 0.4) aelLatch = false;
 
     if (S.velL >= 0.62 && S.velL < 0.9 && !velLatch) {
       velLatch = true;
-      G.flash = Math.max(G.flash, 0.5);
+      G.glare(0.25);
       G.shake = Math.max(G.shake, 0.4);
       G.rings.push({ x: G.sx(S.vU), y: S.vY - 0.08 * G.H, r: 10, a: 1 });
     }
@@ -371,7 +421,7 @@
 
     if (S.hBorn > 0.05 && S.fifthL < 1 && !houndLatch) {
       houndLatch = true;
-      G.flash = Math.max(G.flash, 0.8);
+      G.glare(0.4);
       G.shake = Math.max(G.shake, 0.8);
       G.zoomKick = Math.max(G.zoomKick, 0.05);
       const T = target(S);
@@ -380,5 +430,5 @@
     if (S.fifthL < 0.5) houndLatch = false;
   }
 
-  window.GenRitual = { target, drawUnder, drawOver };
+  window.GenRitual = { target, drawUnder, drawOver, birth, cut };
 })();

@@ -68,7 +68,8 @@
     }
 
     // legs: hip -> knee (fwd) -> hock (back) -> clawed foot, alternate swing
-    const swAmt = pose === "march" ? 0.16 * s * Math.sin(walk + ph) : 0;
+    const gait = o.gait ?? (pose === "march" ? 1 : 0); // 1 marching, 0 standing to fight
+    const swAmt = 0.16 * s * Math.sin(walk + ph) * gait;
     const armSwAmt = -swAmt;
     [-1, 1].forEach((side) => {
       const near = side > 0;
@@ -153,7 +154,7 @@
     // near arm: rakes toward the fight target and/or the cast hand
     const nearElbowX = x + f * 0.20 * s, nearElbowY = y - 0.85 * s + armSwAmt * 0.4;
     let nearHandX = x + f * 0.22 * s + armSwAmt, nearHandY = y - 0.52 * s;
-    if (pose === "fight") {
+    if (o.gait !== undefined || pose === "fight") {
       nearHandX = mix(nearHandX, x + f * 0.48 * s, lunge);
       nearHandY = mix(nearHandY, y - 1.00 * s, lunge);
     }
@@ -321,8 +322,9 @@
     const lunge = o.lunge || 0, cast = o.cast || 0;
     const pose = o.pose || "march";
     const down = o.down ?? 1;
-    if (pose === "dead") a *= 0.55;
-    else if (pose === "fight") x += f * 0.22 * s * lunge;
+    if (pose === "dead") a *= o.gait === undefined ? 0.55 : mix(1, 0.55, down);
+    // a caller with a gait eases the lunge itself, so it applies in every pose
+    if (o.gait !== undefined || pose === "fight") x += f * 0.22 * s * lunge;
     if (a < 0.01) return;
 
     ctx.save();

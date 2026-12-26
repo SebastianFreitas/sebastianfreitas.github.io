@@ -97,4 +97,5 @@ Keep:
 Never:
 
 ## Not in this scene
-- firstlock beam: `firstlock` is the first beat of `mainland` (parked 2026-12-01); it does not play in Valkhar.
+- firstlock beam: `firstlock` belongs to `mainland` (parked 2026-12-01); it does not play in Valkhar.
+- Everything after the exit from Rex: `landfall` to `now` stay in `mainland`; Valkhar ends at `stalemate`. Owner 2026-12-24 (via coordinator), on which beats should move here: "None, keep it (Recommended)". Words in `mainland.md`, "The opening".

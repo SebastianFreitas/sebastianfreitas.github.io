@@ -35,6 +35,7 @@ window.GenTier3 = (function () {
     },
     war: { brim: SLIVER_R(0) },
     stalemate: { brim: SLIVER_L(0) },
+    landfall: { brim: SLIVER_R(1) },
     firstlock: { brim: SLIVER_R(1) },
     cadmus: { brim: SLIVER_L(0) },
     aelius: { brim: SLIVER_R(0) },

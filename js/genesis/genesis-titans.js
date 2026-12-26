@@ -189,7 +189,7 @@ window.GenFig = window.GenFig || {};
     let tilt = o.tilt || 0;
     if (kind === "rex" && pose === "lunge") tilt += 0.32;
     if (kind === "rex" && pose === "grapple") tilt += 0.18;
-    if (kind === "centihorse" && pose === "lunge") tilt -= 0.22;
+    if (kind === "centihorse") tilt -= 0.22 * (o.lunge ?? (pose === "lunge" ? 1 : 0));
     ctx.save();
     ctx.globalAlpha = a;
     withTilt(ctx, x, y, tilt * f, () => {

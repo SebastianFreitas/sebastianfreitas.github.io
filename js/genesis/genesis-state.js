@@ -75,6 +75,7 @@ window.Gen = (function () {
       line: "The gods did not finish it. Their children did: Vorath, Malgrur, Seravim, and a war with no end." },
     { id: "stalemate", dur: 5.4, tag: "XXVII · Nothing won",
       line: "Even so, the war led to nothing. It took everything, and gave nothing back." },
+    { id: "landfall", dur: 16.0, tag: "", line: "" },
     { id: "firstlock", dur: 6.8, tag: "XXVIII · Mordrial",
       line: "Out of the war they made one thing together, half Seravim and half Malgrur: Mordrial, the first warlock." },
     { id: "cadmus", dur: 10.0, tag: "XXIX · Cadmus Baalzur",
@@ -112,7 +113,7 @@ window.Gen = (function () {
     root:     { from: "root",      to: "corrupt" },
     rex:      { from: "burst",      to: "land" },
     valkhar:  { from: "gods",      to: "stalemate" },
-    mainland: { from: "firstlock", to: "now" },
+    mainland: { from: "landfall", to: "now" },
   };
   G.SCENE_ORDER = ["birth", "root", "rex", "valkhar", "mainland"];
 

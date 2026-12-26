@@ -108,7 +108,7 @@
 
   // ---- BIRD: crane/heron, the tallest ----
   function drawBird(ctx, x, y, s, f, o) {
-    const { walk, ph, lunge, pose, fly } = o;
+    const { walk, ph, lunge, pose, fly, gait } = o;
     const w = wingState(pose, fly, ph);
     const wingLen = w.len * s, wingAng = w.ang;
     const rootX = x - f * 0.16 * s, rootY = y - 0.64 * s;
@@ -130,7 +130,7 @@
     // legs: one far (flat), one near (lit/shade), each a single bent shape
     const legTop = [cx - f * 0.02 * s, cy + bH * 0.35];
     function leg(near, extra) {
-      const swing = pose === "march" ? Math.sin((walk || 0) + ph + (near ? 0 : Math.PI)) * 0.08 * s : 0;
+      const swing = Math.sin((walk || 0) + ph + (near ? 0 : Math.PI)) * 0.08 * s * gait;
       const hip = [legTop[0] - f * extra, legTop[1]];
       const ankle = [hip[0] - f * 0.07 * s, y - 0.24 * s];
       const foot = fly ? [x - f * 0.62 * s, y - 0.50 * s] : [x + swing - f * extra, y];
@@ -186,7 +186,7 @@
 
   // ---- HOUND: sighthound ----
   function drawHound(ctx, x, y, s, f, o) {
-    const { walk, ph, lunge, pose, fly } = o;
+    const { walk, ph, lunge, pose, fly, gait } = o;
     const w = wingState(pose, fly, ph);
     const wingLen = w.len * s, wingAng = w.ang;
     const withers = [x + f * 0.14 * s, y - 0.66 * s];
@@ -229,8 +229,8 @@
       legPair(x + f * 0.18 * s, y - 0.50 * s + dy, [x + f * 0.40 * s, y - 0.42 * s], [x + f * 0.38 * s, y - 0.40 * s]);
       legPair(x - f * 0.22 * s, y - 0.46 * s + dy, [x - f * 0.52 * s, y - 0.44 * s], [x - f * 0.50 * s, y - 0.42 * s]);
     } else {
-      const gaitF = pose === "march" ? Math.sin((walk || 0) + ph) * 0.10 * s : 0;
-      const gaitH = pose === "march" ? Math.sin((walk || 0) + ph + Math.PI) * 0.10 * s : 0;
+      const gaitF = Math.sin((walk || 0) + ph) * 0.10 * s * gait;
+      const gaitH = Math.sin((walk || 0) + ph + Math.PI) * 0.10 * s * gait;
       legPair(x + f * 0.18 * s, y - 0.58 * s, [x + f * 0.18 * s + gaitF, y], [x + f * 0.16 * s + gaitF, y]);
       legPair(x - f * 0.24 * s, y - 0.54 * s, [x - f * 0.24 * s + gaitH, y], [x - f * 0.26 * s + gaitH, y]);
     }
@@ -279,7 +279,7 @@
 
   // ---- STAG ----
   function drawStag(ctx, x, y, s, f, o) {
-    const { walk, ph, lunge, pose, fly } = o;
+    const { walk, ph, lunge, pose, fly, gait } = o;
     const w = wingState(pose, fly, ph);
     const wingLen = w.len * s, wingAng = w.ang;
     const withers = [x + f * 0.12 * s, y - 0.64 * s];
@@ -321,8 +321,8 @@
       leg(x + f * 0.16 * s, y - 0.48 * s + dy, [x + f * 0.38 * s, y - 0.40 * s], [x + f * 0.36 * s, y - 0.38 * s]);
       leg(x - f * 0.20 * s, y - 0.44 * s + dy, [x - f * 0.50 * s, y - 0.42 * s], [x - f * 0.48 * s, y - 0.40 * s]);
     } else {
-      const gaitF = pose === "march" ? Math.sin((walk || 0) + ph) * 0.09 * s : 0;
-      const gaitH = pose === "march" ? Math.sin((walk || 0) + ph + Math.PI) * 0.09 * s : 0;
+      const gaitF = Math.sin((walk || 0) + ph) * 0.09 * s * gait;
+      const gaitH = Math.sin((walk || 0) + ph + Math.PI) * 0.09 * s * gait;
       leg(x + f * 0.16 * s, y - 0.56 * s, [x + f * 0.16 * s + gaitF, y], [x + f * 0.14 * s + gaitF, y]);
       leg(x - f * 0.20 * s, y - 0.52 * s, [x - f * 0.20 * s + gaitH, y], [x - f * 0.22 * s + gaitH, y]);
     }
@@ -400,14 +400,16 @@
     const down = o.down ?? 1;
     const form = o.form === "hound" || o.form === "stag" ? o.form : "bird";
     const fly = !!o.fly && pose !== "dead";
-    if (pose === "dead") a *= 0.55;
-    else if (pose === "fight") x += f * 0.22 * s * lunge;
+    const gait = o.gait ?? (pose === "march" ? 1 : 0); // 1 marching, 0 standing to fight
+    if (pose === "dead") a *= o.gait === undefined ? 0.55 : mix(1, 0.55, down);
+    // a caller with a gait eases the lunge itself, so it applies in every pose
+    if (o.gait !== undefined || pose === "fight") x += f * 0.22 * s * lunge;
     if (a < 0.01) return;
 
     ctx.save();
     ctx.globalAlpha = a;
     withTilt(ctx, x, y, pose === "dead" ? f * (Math.PI / 2) * down : 0, () => {
-      const fo = { walk, ph, lunge, pose, fly };
+      const fo = { walk, ph, lunge, pose, fly, gait };
       let mouth;
       if (form === "hound") mouth = drawHound(ctx, x, y, s, f, fo);
       else if (form === "stag") mouth = drawStag(ctx, x, y, s, f, fo);

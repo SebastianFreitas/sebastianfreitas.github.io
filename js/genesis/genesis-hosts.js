@@ -27,8 +27,10 @@ window.GenHosts = (function () {
     const lunge = o.lunge || 0, cast = o.cast || 0;
     const pose = o.pose || "march";
     const down = o.down ?? 1;
-    if (pose === "dead") a *= 0.55;
-    else if (pose === "fight") x += f * 0.22 * s * lunge;
+    const g = o.gait ?? (pose === "march" ? 1 : 0); // 1 marching, 0 standing to fight
+    if (pose === "dead") a *= o.gait === undefined ? 0.55 : mix(1, 0.55, down);
+    // a caller with a gait eases the lunge itself, so it applies in every pose
+    if (o.gait !== undefined || pose === "fight") x += f * 0.22 * s * lunge;
     if (a < 0.01) return;
 
     ctx.save();
@@ -73,10 +75,10 @@ window.GenHosts = (function () {
       ], D_SKIN_SHADE);
 
       // legs, digitigrade: hip -> knee (fwd) -> hock (back) -> hoof
-      const swing = 0.16 * s * (pose === "march" ? Math.sin(walk) : 0);
+      const swing = 0.16 * s * Math.sin(walk);
       const hipY = y - 0.36 * s;
       [-1, 1].forEach((side) => {
-        const sw = pose === "march" ? swing * side : 0.10 * s * side;
+        const sw = mix(0.10 * s * side, swing * side, g);
         const hipX = x + 0.06 * s * side;
         const kneeX = x + f * 0.08 * s + sw, kneeY = y - 0.20 * s;
         const hockX = x + f * 0.02 * s + sw * 0.4, hockY = y - 0.08 * s;
@@ -175,15 +177,16 @@ window.GenHosts = (function () {
     const pose = o.pose || "march";
     const down = o.down ?? 1;
     const variant = o.variant | 0;
-    if (pose === "dead") a *= 0.55;
-    else if (pose === "fight") x += f * 0.22 * s * lunge;
+    const g = o.gait ?? (pose === "march" ? 1 : 0);
+    if (pose === "dead") a *= o.gait === undefined ? 0.55 : mix(1, 0.55, down);
+    if (o.gait !== undefined || pose === "fight") x += f * 0.22 * s * lunge;
     if (a < 0.01) return;
 
     ctx.save();
     ctx.globalAlpha = a;
     withTilt(ctx, x, y, pose === "dead" ? f * (Math.PI / 2) * down : 0, () => {
       const n = ABOM.length;
-      ABOM[((variant % n) + n) % n](ctx, x, y, s, f, walk, lunge, pose);
+      ABOM[((variant % n) + n) % n](ctx, x, y, s, f, walk, lunge, pose, g);
 
       if (cast > 0.01 && pose !== "dead") {
         const cShX = x + f * 0.08 * s, cShY = y - 0.50 * s;
@@ -196,7 +199,7 @@ window.GenHosts = (function () {
     ctx.restore();
   }
 
-  function drawBrute(ctx, x, y, s, f, walk, lunge, pose) {
+  function drawBrute(ctx, x, y, s, f, walk, lunge, pose, g) {
     const cx = x - f * 0.02 * s, cy = y - 0.50 * s;
     const body = [
       [cx - f * 0.28 * s, cy + 0.20 * s],
@@ -227,7 +230,7 @@ window.GenHosts = (function () {
     }
 
     // legs
-    const sw = pose === "march" ? 0.14 * s * Math.sin(walk) : 0;
+    const sw = 0.14 * s * Math.sin(walk) * g;
     fillPoly(ctx, quad(cx - 0.08 * s, y - 0.20 * s, x - 0.06 * s + sw, y, 0.10 * s), FL_SHADE);
     fillPoly(ctx, quad(cx + 0.06 * s, y - 0.20 * s, x + 0.06 * s - sw, y, 0.10 * s), FL_SHADE);
 
@@ -267,7 +270,7 @@ window.GenHosts = (function () {
     }
   }
 
-  function drawCrawler(ctx, x, y, s, f, walk, lunge, pose) {
+  function drawCrawler(ctx, x, y, s, f, walk, lunge, pose, g) {
     const by = y - 0.22 * s;
     const body = [
       [x - f * 0.42 * s, by],
@@ -297,7 +300,7 @@ window.GenHosts = (function () {
       const t = k / 5;
       const hipX = x - f * 0.36 * s + f * t * 0.72 * s;
       const hipY = by - 0.02 * s;
-      const step = pose === "march" ? Math.sin(walk + k * Math.PI / 2) : (k % 2 === 0 ? 1 : -1);
+      const step = mix(k % 2 === 0 ? 1 : -1, Math.sin(walk + k * Math.PI / 2), g);
       const kneeX = hipX + f * 0.05 * s, kneeY = hipY - 0.10 * s;
       const footX = hipX + step * 0.08 * s, footY = y;
       fillPoly(ctx, quad(hipX, hipY, kneeX, kneeY, 0.035 * s), B_SHADE);

@@ -34,6 +34,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
   F.fillPoly = fillPoly; F.shadedPoly = shadedPoly; F.quad = quad; F.withTilt = withTilt;
   F.cadFlo = { FB: 0.08, FA: 0.032, FT: 5.6 }; /* Cadmus's float in h: base, amplitude, period (s); the one clock, every beat */
   F.cadNum = null; /* Cadmus's numbers for cshot --dump, filled only while F.cadWant is set */
+  F.mdNum = null; /* Mordrial's turn numbers for cshot --dump, filled only while F.cadWant is set */
 
   /* [value, ly] points, ly falling, sampled every step in ly on a monotone cubic (PCHIP): through every point, never past it */
   function soft(pts, step) {
@@ -968,6 +969,13 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
     const flo = (t) => cadX ? (F.cadFlo.FB + F.cadFlo.FA * Math.sin(2 * Math.PI * t / F.cadFlo.FT + (o.ph || 0))) * h : 0; /* Cadmus floats */
     const yy = y - bob + dipY - fy - flo(G.t) - (look && look.wind ? Math.max(0, wm.lf) * h : 0);
     const sx = style.gnarl ? 0.92 : 1, sy = style.gnarl ? 1.08 : 1; /* Mordrial: slimmer and taller */
+    /* her turn: eu runs 1, 0 at the front view, 1; ev, the drawn openness of claws and cast legs, stays 0 after the front view when the cast is falling (wm.fo, eased, so a new cast never pops) */
+    if (look && look.backRigid) { const to = wm.cof > 0.8 ? 1 : 0; wm.fo = rs || wm.fo === undefined ? to : wm.fo + clamp(to - wm.fo, -8 * mdt, 8 * mdt); }
+    /* a cast that fell in the turn's second half stays folded after it (wm.foBeat, the beat it was caught in), until the cast is closed or a new one has eased wm.fo back to 0 */
+    const half = !!(o.turn && o.turn.u > 0.5);
+    if (rs || wm.foBeat !== G.beat || wm.fo === 0 || wm.cast <= 0.001) wm.foBeat = undefined;
+    if (half && wm.fo > 0 && wm.cast > 0.001) wm.foBeat = G.beat;
+    const eu = o.turn ? smo(Math.abs(2 * o.turn.u - 1)) : 1, ev = half || wm.foBeat === G.beat ? eu * (1 - (wm.fo || 0)) : eu;
     let gx = 0, gy = 0, faceT = 0, px = 0, py = 0;
     if (a < 0.01) return { gx, gy, px, py };
     /* ael-p5b: Aelius turns through a front view; fe05 is the facing the lean and the draw order use, f once settled */
@@ -977,7 +985,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
     const order = fe05 >= 0 ? [-1, 1] : [1, -1];   /* the two copies, back one first */
     ctx.save();
     ctx.globalAlpha = a;
-    withTilt(ctx, x, y, tilt * fe05, () => {
+    withTilt(ctx, x, y, tilt * fe05 + (o.turn && look && look.hem ? (o.tiltF || 0) * (o.turn.body - f) : 0), () => {
       /* slump 0..1: knees buckle, body squashes to 0.75 and the hem spreads to 1.15, anchored at the feet; a `rigid` look keeps its drawn shape */
       if (o.slump && !(look && look.rigid)) { ctx.translate(x, y); ctx.scale(1 + 0.15 * o.slump, 1 - 0.25 * o.slump); ctx.translate(-x, -y); }
       /* jump squash/stretch (o.sq = [x scale, y scale]), anchored at the feet like the slump */
@@ -993,13 +1001,43 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         [x + f * 0.03 * h, yy - 1.0 * h], [x + 0.06 * h, yy - 0.92 * h], [x + 0.15 * h, yy - 0.72 * h],
       ];
       /* Mordrial turned toward the camera: M maps a figure-space point (lx across, ly up) to the canvas */
-      /* Cadmus turning (o.turnT, seconds since the facing changed; only its size is read): his drawing mirrors at the turn's midpoint (0.125 s) */
-      const tT = o.turnT == null ? 99 : Math.abs(o.turnT), fdr = tT < 0.125 ? -f : f;
+      /* Cadmus turning (o.turn: the facing 1..-1 of his body, hood and hem, and the hem's swing): he keeps his width. Each height of a shape
+         slides across his centre line, by its own middle, until it lies mirrored; o.turn is null at rest */
+      const tn = cadX || (look && (look.hem || look.flow)) ? o.turn : null;
+      const tq = (ly) => f * (ly > 1 ? mix(tn.body, tn.hood, smo((ly - 1) / 0.2)) : mix(tn.hem, tn.body, smo(ly / 0.8)));
+      /* shapes (lists of [lx, ly]) moved together: each point by the middle of the group's span at its height */
+      const turnPts = (group, HY = 0.1801) => {
+        /* 0.18 is the hem's highest notch: below it a row is in pieces, so the hem takes the last full row's middle and stays on the cloak */
+        let y0 = Infinity, y1 = -Infinity;
+        for (const P of group) for (const p of P) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+        /* where the group's edges cross the line [axis] = v: lowest and highest value of the other axis */
+        const cross = (axis, v) => {
+          let lo = Infinity, hi = -Infinity;
+          for (const Q of group) Q.forEach((a, i) => {
+            const b = Q[(i + 1) % Q.length];
+            if ((a[axis] - v) * (b[axis] - v) <= 0 && a[axis] !== b[axis]) { const c = a[1 - axis] + (b[1 - axis] - a[1 - axis]) * (v - a[axis]) / (b[axis] - a[axis]); lo = Math.min(lo, c); hi = Math.max(hi, c); }
+          });
+          return [lo, hi];
+        };
+        /* the shape is mirrored as the body faces front and the hem is longer at the back: there it is levelled (k 0: both sides alike), as drawn at rest (k 1), so the long corner never swaps sides */
+        const k = smo(Math.abs(tn.body)), row = y0 < HY && y1 > HY ? cross(1, HY) : null;
+        const level = (p) => {
+          if (!row || p[1] >= HY) return p;
+          const m = (row[0] + row[1]) / 2, w = (row[1] - row[0]) / 2 * 0.999, d = clamp(p[0] - m, -w, w);
+          const ya = Math.min(HY, cross(0, m + d)[0]), yb = Math.min(HY, cross(0, m - d)[0]), ym = (ya + yb) / 2, dep = HY - Math.max(p[1], ya);
+          return [mix(m + d, p[0], k), mix(HY - ya > 1e-3 ? HY - dep * (HY - ym) / (HY - ya) : ym, p[1], k), p[2]];
+        };
+        return group.map((P) => P.map((p) => {
+          const [lo, hi] = cross(1, clamp(Math.max(p[1], HY), y0 + 1e-4, y1 - 1e-4));
+          const mid = lo <= hi ? (lo + hi) / 2 : p[0], q = level(p);
+          return [q[0] - (1 - tq(p[1])) * mid + f * tn.sw * smo((0.5 - p[1]) / 0.4), q[1], p[2]];
+        }));
+      };
       const breeze = look && look.hem;
       let hemH = 0, hemS = 0;
       /* the lean is a swing (each side turns about its shoulder, by B), applied at the end of M */
       const bsf = (b) => 1.3 * Math.tanh(b / 1.3);
-      const B = 0.35 + 0.65 * mdS + 0.2 * f * (md.vx ?? 0) * mix(1, 26.5 / 45.9, mdW) + 0.4 * mdC;
+      const B = 0.35 + 0.65 * mdS + 0.2 * (tn ? tn.body : f) * (md.vx ?? 0) * mix(1, 26.5 / 45.9, mdW) + 0.4 * mdC;
       const Bhh = Math.max(0, bsf(B));
       const M0 = (lx, ly) => {
         hemH = 0; hemS = 0;
@@ -1036,7 +1074,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
           const dx = (lx - px) * sx, dy = (ly - py) * sy, c = Math.cos(phi), s = Math.sin(phi);
           lx = px + (dx * c + dy * s) / sx; ly = py + (-dx * s + dy * c) / sy;
         }
-        return [x + (cadX ? fdr : f) * lx * sx * h, yy - ly * sy * h];
+        return [x + f * lx * sx * h, yy - ly * sy * h];
       };
       /* the outline wave: sideways only, none at the shoulders, up to 0.02 h at the hem; it fades out at the slit, which has its own wave (slw) */
       const ssm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -1073,12 +1111,15 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         return q;
       };
       const wav = (q, lx, ly) => { if (breeze) q[0] += f * sx * h * (wnd(lx, ly) + slw(lx, ly) + bend(ly)); return q; };
-      const M = (lx, ly) => wav(M0(lx, ly), lx, ly);
+      let M = (lx, ly) => wav(M0(lx, ly), lx, ly);
       /* a hem-weighted point of the figure (the third value is the sway weight); for Mordrial, the points on each outer side
          (shoulder-side point to hem corner) land on the straight line between their mapped ends, so the side does not kink at the old hang foot */
-      const Msw = (lx, ly, w, m = M) => { const q = m(lx, ly); if (w) { q[0] += Math.sign(q[0] - x) * hs * w; q[1] -= hemLift * w; } return q; };
+      /* in a turn the side of the centre line a point is pushed to ramps through it, or it hops in the one frame f flips */
+      const r = tn && !cadX ? 0.04 * (1 - Math.abs(tn.body)) : 0;
+      const sgn = (d) => (r ? clamp(d / (r * h), -1, 1) : Math.sign(d));
+      const Msw = (lx, ly, w, m = M) => { const q = m(lx, ly); if (w) { q[0] += sgn(q[0] - x) * hs * w; q[1] -= hemLift * w; } return q; };
       const sideCh = breeze ? [[0.16, 0.519, 0.1091, 0.194, 1.318], [-0.16, 0.519, -0.119, 0.189, 1.347]].map(([ax, ay, bx, by, bw]) => ({ ax, ay, bx, by, A: Msw(ax, ay, 0, M0), E: Msw(bx, by, bw, M0) })) : null;
-      const Ms = (lx, ly, w) => {
+      let Ms = (lx, ly, w) => {
         const q = Msw(lx, ly, w, M0);
         if (sideCh) for (const c of sideCh) {
           const t = (c.ay - ly) / (c.ay - c.by);
@@ -1086,6 +1127,67 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         }
         return wav(q, lx, ly);
       };
+      /* his turn: a point's partner is its place on the other half of the outline */
+      let star = null, twin = null, numPt = null;   /* numPt: canvas point to CSS px, set with F.mdNum */
+      if (look && look.hem && !cadX && (tn || F.cadWant)) {
+        const at = (P, ly) => {   /* P: [lx, ly] by rising ly, read clamped at its ends */
+          let i = 1;
+          while (i < P.length - 1 && P[i][1] < ly) i++;
+          const a = P[i - 1], b = P[i];
+          return mix(a[0], b[0], clamp((ly - a[1]) / ((b[1] - a[1]) || 1), 0, 1));
+        };
+        const mark = (i) => { const P = look.marks[i][1]; let n = P.length - 1; while (n > 0 && P[n - 1][1] < P[n][1]) n--; return P.slice(n); };
+        const pick = (i, ids) => ids.map((k) => look.marks[i][1][k]);
+        const back = look.robe.slice(0, 12).reverse(), front = look.robe.slice(19).concat([look.robe[0]]);
+        const mk = [2, 4, 6, 8, 9, 7, 5, 3].map(mark);   /* m3 m5 m7 m9 | m10 m8 m6 m4 */
+        const faceL = pick(14, [6, 7, 8, 0, 1]), faceR = pick(14, [5, 4, 3, 2, 1]);
+        const slitR = pick(15, [0, 1, 2, 3, 4, 5]).reverse(), slitL = pick(15, [5, 6, 7, 8, 9, 0]);
+        const split = [[0.045, 1.187], [0.043, 1.349], [0.04, 1.417], [0.027, 1.514]];
+        /* 13 knots across the figure at height ly, back to front */
+        const knots = (ly) => {
+          let L = 0.029, mid = 0.029, R = 0.029;
+          if (ly > 1.187) {
+            mid = L = R = at(split, ly);
+            if (ly <= 1.417) {
+              const t = clamp((ly - 1.187) / 0.006, 0, 1);
+              L = mix(mid, at(faceL, ly), t); R = mix(mid, at(faceR, ly), t);
+            }
+          } else if (ly > 0.469) { L = at(slitL, ly); R = at(slitR, ly); mid = (L + R) / 2; }
+          const O = at(back, ly), P = at(front, ly);
+          /* below 0.509 a mark keeps its fraction between outline and mid, or the hem tears */
+          const Y = 0.509, m = mk.map((Q, i) => {
+            if (ly >= Y) return at(Q, ly);
+            const e = i < 4 ? back : front, mY = (at(slitL, Y) + at(slitR, Y)) / 2, eY = at(e, Y);
+            return mix(i < 4 ? O : P, mid, (at(Q, Y) - eY) / (mY - eY));
+          });
+          return [O, ...m.slice(0, 4), L, mid, R, ...m.slice(4), P];
+        };
+        star = (lx, ly) => {
+          const K = knots(ly);
+          if (lx < K[0]) return K[12] + (K[0] - lx);
+          if (lx > K[12]) return K[0] - (lx - K[12]);
+          const hit = [];   /* segments holding lx; where knots coincide, the first and last are averaged */
+          for (let i = 0; i < 12; i++) {
+            const a = K[i], b = K[i + 1];
+            if (lx >= Math.min(a, b) - 1e-9 && lx <= Math.max(a, b) + 1e-9) {
+              hit.push(mix(K[12 - i], K[11 - i], Math.abs(b - a) > 1e-9 ? clamp((lx - a) / (b - a), 0, 1) : 0.5));
+            }
+          }
+          return hit.length ? (hit[0] + hit[hit.length - 1]) / 2 : lx;
+        };
+        if (tn) {
+          /* each point slides to its mirrored partner: he turns at full width */
+          const turned = (raw) => (lx, ly, w) => {
+            const p = raw(lx, ly, w), m = raw(star(lx, ly), ly, w), wt = (1 - tq(ly)) / 2;
+            return [mix(p[0], 2 * x - m[0], wt), mix(p[1], m[1], wt)];
+          };
+          /* for the folds and the seals: the weight at a height, and two points that are each other's partners */
+          const flat = M, flatS = Ms, wt = (ly) => (1 - tq(ly)) / 2;
+          /* cross: an unturned point p turning into q, its partner's unturned place, mirrored */
+          twin = { wt, flat, flatS, cross: (p, q, ly) => [mix(p[0], 2 * x - q[0], wt(ly)), mix(p[1], q[1], wt(ly))], pair: (a, b, ly) => { const p = flat(a, ly), m = flat(b, ly); return [mix(p[0], 2 * x - m[0], wt(ly)), mix(p[1], m[1], wt(ly))]; } };
+          M = turned(M); Ms = turned(Ms);
+        }
+      }
       if (breeze) {
         /* for the dumps (px, his frame): the float, the hem's lift, the two hem corners and the wave's offset at the front one */
         wm.fy = fy; wm.tl = tl;
@@ -1132,6 +1234,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         };
         /* the same wave runs down the cloak below y 1.0; above it only the line against the face moves (face) */
         cwnd = (lx, ly) => {
+          if (tn) return Math.abs(tn.body) * (ly > 1 ? face(lx, ly) : 0.022 * Math.pow(clamp((Y0 - ly) / Y0, 0, 1), 1.2) * Math.cos(2 * Math.PI * ((Y0 - ly + warp(lx)) / LAM - ph)));
           if (ly > 1) return face(lx, ly);
           return 0.022 * Math.pow(clamp((Y0 - ly) / Y0, 0, 1), 1.2) * Math.cos(2 * Math.PI * ((Y0 - ly + warp(lx)) / LAM - ph));
         };
@@ -1154,7 +1257,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
            DARK: [lx of the path's start, lx at the hem, rest width, the path's start ly, lx at the top, top ly]; the path bends over to its top above ly 0.7.
            The narrow side's fold lives in the strip between the slit's staff-side edge and the outline (edge), so cloth shows on both sides of it:
            centre and width are fractions of that strip. It is darker with a mid-red face beside it, or it would not
-           show on the dark panel. Facing left that panel is the lit one: its fold is less dark (slim), or it cuts the panel in two. Every edge stays within 35 degrees of upright */
+           show on the dark panel. Facing left that panel is the lit one: its fold is less dark (thin), or it cuts the panel in two. Every edge stays within 35 degrees of upright */
         const FY = 0.94, FL = 0.8, pf = 1.3 * G.t + 0.14 * gone + (o.ph || 0) / (2 * Math.PI);
         /* the first fold starts up in the hood, between the face and the back edge: [lx, ly] of its centre down to y 1.0 */
         const HOOD = [[-0.008, 1.41], [-0.035, 1.37], [-0.058, 1.31], [-0.072, 1.23], [-0.088, 1.14], [-0.112, 1.05], [-0.125, 1.0]];
@@ -1169,7 +1272,8 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
           ctx.save();
           ctx.beginPath(); tracePoly(ctx, cloakPts); tracePoly(ctx, hoodPts); ctx.clip();
           DARK.forEach(([x0, x1, W, y0, xt, top], k) => {
-            const l = [], r = [], lit = [], last = k === DARK.length - 1, slim = last && fdr < 0;
+            const l = [], r = [], lit = [], last = k === DARK.length - 1;
+            const thin = !last ? 0 : tn ? (1 - f * tn.body) / 2 : f < 0 ? 1 : 0;   /* 1 facing left, eased through a turn */
             const ys = Array.from({ length: N + 1 }, (_, i) => top - (top + 0.08) * i / N);
             if (!k) ys.splice(0, ys.filter((ly) => ly > 1).length, ...Array.from({ length: 20 }, (_, i) => HOOD[0][1] - (HOOD[0][1] - 1) * i / 20));
             for (const ly of ys) {
@@ -1185,7 +1289,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
                 /* the strip is too thin for three tones (they read as stripes): the shade runs out to the outline and the mid-red face in to
                    the slit, so two broad shapes meet on one waving edge, arm in or out. The raised arm covers the change; with the arm in
                    or part way out nothing does, so it starts at the shoulder and is done by the chest */
-                two = slim ? 0 : sm((mix(1.14, 0.82, slitK * slitK) - ly) / mix(0.36, 0.09, slitK * slitK));
+                two = (1 - thin) * sm((mix(1.14, 0.82, slitK * slitK) - ly) / mix(0.36, 0.09, slitK * slitK));
                 c += two * 0.18 * gap; out = two * (gap + 0.06);
               } else {
                 const u = clamp((y0 - ly) / y0, 0, 1);
@@ -1198,11 +1302,12 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
                 }
               }
               /* the first fold's outer edge runs out past the hem, so no bright sliver is left between it and the outline */
-              l.push(M(c - w - (k ? 0 : 0.052 * sm((0.5 - ly) / 0.42)), ly)); r.push(M(c + w + out, ly));
-              if (last) lit.push(M(mix(Math.min(c - w, Math.max(sL0, c - w - 0.9 * W * open)), Math.min(c - w, sL0), two), ly));
+              const slide = tn ? -(1 - tq(ly)) * (c + out / 2) + f * tn.sw * smo((0.5 - ly) / 0.4) : 0; /* in a turn the fold crosses to its mirrored place */
+              l.push(M(c - w - (k ? 0 : 0.052 * sm((0.5 - ly) / 0.42)) + slide, ly)); r.push(M(c + w + out + slide, ly));
+              if (last) lit.push(M(mix(Math.min(c - w, Math.max(sL0, c - w - 0.9 * W * open)), Math.min(c - w, sL0), two) + slide, ly));
             }
             if (last) fillPoly(ctx, lit.concat(l.slice().reverse()), "#801019");
-            fillPoly(ctx, l.concat(r.reverse()), last ? (slim ? "#4e080e" : "#36040a") : "rgba(62,6,11,0.82)");
+            fillPoly(ctx, l.concat(r.reverse()), last ? "rgb(" + [mix(54, 78, thin), mix(4, 8, thin), mix(10, 14, thin)].map(Math.round) + ")" : "rgba(62,6,11,0.82)");
           });
           ctx.restore();
         };
@@ -1216,6 +1321,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         const sm = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
         const vmv = F.velMove === "pulse";
         const vS = vmv ? (wm.pv || 0) : 0, vSg = Math.sign(wm.vx) * f;
+        const evn = tn ? smo(Math.abs(tn.body)) : 1; /* in a turn, what is lopsided in her own frame eases to even at the front; 1 at rest */
         /* the wind (pulse only): world-space toward screen-left, base 0.35 gusting to 1.0 on two slow sines (3.87 s, 6.27 s), so the lean breathes; wdir is its push along lx, blending to against her travel (her back going forward, her front going backward) as she travels; Wl is the same gust 0.4 s late (leg tips) */
         const gust = (t) => 0.35 + 0.325 * (1 + 0.5 * Math.sin(2 * Math.PI * t / 3.87) + 0.5 * Math.sin(2 * Math.PI * t / 6.27 + 1.3));
         const Wn = gust(G.t), Wl = gust(G.t - 0.4), wdir = mix(-f, -clamp(f * wm.vx / (0.5 * h), -1, 1), vS), wt = 2 * Math.PI * G.t;
@@ -1249,30 +1355,30 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         const Mr0 = (lx, ly) => {
           const up = clamp((ly - 0.9) / 0.5, 0, 1), d = clamp((1.10 - ly) / 1.0, 0, 1), c = clamp((0.36 - ly) / 0.33, 0, 1);
           const belly = ly < 0.5 ? sm((ly - 0.12) / 0.38) : sm((1 - ly) / 0.5);
-          let dx = 0.025 * Math.pow(d, 1.7) * Math.sin(w - 1.4 * d) - 0.010 * up * Math.sin(w);
-          dx += 0.012 * c * c * Math.sin(w - 2.3);
-          dx += 0.016 * belly * clamp(-lx / 0.31, 0, 1) * br;
+          let dx = (0.025 * Math.pow(d, 1.7) * Math.sin(w - 1.4 * d) - 0.010 * up * Math.sin(w)) * evn;
+          dx += 0.012 * c * c * Math.sin(w - 2.3) * evn;
+          dx += 0.016 * belly * clamp(-lx / 0.31, evn - 1, 1) * mix(0.5, 1, evn) * br;
           /* float: 8.5 px of travel at 115 px; the hem follows the shoulders, 0.449 rad being 0.4 s of the 5.6 s period */
           const dy = 0.037 * Math.sin(w + 1.2 - 0.449 * d) + 0.07 * Vr * d * d;
-          dx += 0.05 * C * clamp((ly - 0.6) / 0.8, 0, 1) - 0.05 * C * Math.pow(d, 1.5);
+          dx += (0.05 * C * clamp((ly - 0.6) / 0.8, 0, 1) - 0.05 * C * Math.pow(d, 1.5)) * evn;
           if (vmv) {
             /* the travel pose, eased in by travel speed vS (no swim cycle: in steady travel she holds one streamlined shape), and the cast bell, both below the knees and straight-edged */
             const e = clamp((0.55 - ly) / 0.25, 0, 1), eb = clamp((0.82 - ly) / 0.2, 0, 1), cp = clamp((0.40 - ly) / 0.28, 0, 1), md = clamp(1 - Math.abs(ly - 0.44) / 0.25, 0, 1), t2 = clamp((0.12 - ly) / 0.1, 0, 1);
             const Kc = Math.min(0.6 * vS + (wm.ant || 0), 1.03), sg = vSg || 1;
             dx += 0.05 * Kc * sg;
             dx += wdir * (Wn * 0.03 * clamp((ly - 1.1) / 0.33, 0, 1) + 0.10 * c * c * 0.675); /* the wind pushes the hood point and the low cloth downwind by the gust's mean (a swinging gust would move the outline); the folds' wave is its only ripple */
-            dx += wnd(lx, ly);
+            dx += wnd(lx, ly) * evn;
             /* travelling or gathering to cast (Kc), tips and point lift into the hem and the figure narrows low down and rises; casting (C), the low part spreads */
             const dy2 = dy + 0.12 * Kc * cp + 0.10 * Kc * md + 0.15 * C * cp + ly * (0.11 * Kc);
             const sc = 1 - 0.30 * Kc * eb - 0.20 * Kc * t2 + 0.9 * C * e;
-            return M(-0.06 + (lx + 0.06) * sc * (1 - 0.08 * C * belly) + dx, ly + dy2);
+            return M(-0.06 * evn + (lx + 0.06 * evn) * sc * (1 - 0.08 * C * belly) + dx, ly + dy2);
           }
           return M(lx * (1 - 0.08 * C * belly) + dx, ly + dy);
         };
         /* vel-anim-7b: the whole outline turns rigidly about the thread pivot, so it cannot cross */
-        const pvt = M(-0.04, 1.43), th = 0.20 * clamp(wm.qp || 0, -0.5, 0.5), cT = Math.cos(th), sT = Math.sin(th);
+        const pvt = M(-0.04 * evn, 1.43), th = 0.20 * clamp(wm.qp || 0, -0.5, 0.5), cT = Math.cos(th), sT = Math.sin(th);
         /* vel-anim-7c: the hood turns on its own spring about the neck (weighted so the shoulder line and shared corners stay put) */
-        const thH = wm.th || 0, nk = Mr0(-0.045, 1.05);
+        const thH = wm.th || 0, nk = Mr0(-0.045 * evn, 1.05);
         const Mr = (lx, ly) => {
           const m = Mr0(lx, ly), wH = sm((ly - 1.05) / 0.08);
           if (wH > 0) { const c = Math.cos(thH * wH), s = Math.sin(thH * wH), a0 = m[0] - nk[0], b0 = m[1] - nk[1]; m[0] = nk[0] + a0 * c - b0 * s; m[1] = nk[1] + a0 * s + b0 * c; }
@@ -1303,7 +1409,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         };
         R.forEach((p, i) => {
           const q = R[(i + 1) % R.length], a = adj.get(p[0] + "," + p[1]) || 0, b = adj.get(q[0] + "," + q[1]) || 0, n = steps(p, q);
-          for (let k = 0; k < n; k++) { const v = mix(a, b, k / n); if (v) fix.set(key(mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)), v); }
+          for (let k = 0; k < n; k++) { const v = mix(a, b, k / n) * evn; if (v) fix.set(key(mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)), v); }
         });
         Mf = (lx, ly) => { const m = Mr(lx, ly), a = fix.size && fix.get(key(lx, ly)); if (a) m[0] += a; return m; };
         Mf.robe = dens(R);
@@ -1354,6 +1460,36 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         Mf.crown = look.marks.slice(8).map((m, i) => Rm && i > 1 ? [m[0], dens(m[1], rim(i === 2 ? Rm.crease : 1), true)] : m);
         Mf.base = look.marks.slice(0, 1).map(dm);
         Mf.inner = look.marks.slice(1, 8).filter((m, i) => !(Fd && i + 1 === Fd.replaces)).map(dm).concat(shades);
+        if (tn) {
+          /* her turn: each height of each shape slides across her centre by its own middle (turnPts); 0.2895 is just above her highest hem notch. A slid point keeps its hem-chain fix */
+          const slide = (group) => {
+            const G0 = group.map((P) => dens(P));
+            return turnPts(G0, 0.2895).map((P, i) => P.map((p, j) => { const a = fix.get(key(G0[i][j][0], G0[i][j][1])); if (a) fix.set(key(p[0], p[1]), a); return p; }));
+          };
+          const one = (m) => [m[0], slide([m[1]])[0]];
+          /* shapes that share an edge cross as one: robe, hood, base and hood cloth; the void with its lip */
+          const [robe, hd, base, cloth] = slide([Mf.robe, look.hood, Mf.base[0][1], Mf.crown[1][1]]);
+          const [lip, hole] = slide([Mf.crown[3][1], Mf.crown[4][1]]);
+          Mf.robe = robe; Mf.hood = hd; Mf.base = [[Mf.base[0][0], base]];
+          Mf.crown = [one(Mf.crown[0]), [Mf.crown[1][0], cloth], one(Mf.crown[2]), [Mf.crown[3][0], lip], [Mf.crown[4][0], hole]];
+          Mf.inner = Mf.inner.map(one);
+          if (look.backRigid) {
+            /* her claws and cast legs: the levelled low point crosses by itself; the claws pair by their place in the fan, outer with outer and inner with inner, and each crosses to its partner's mirrored place */
+            const P = look.backRigid[0], y = turnPts([look.robe, [P]], 0.2895)[1][0][1];
+            const A = [P[0] * tq(P[1]) + f * tn.sw * smo((0.5 - P[1]) / 0.4), y], a = fix.get(key(P[0], P[1]));
+            if (a) fix.set(key(A[0], A[1]), a);
+            const marks = [];
+            const mids = [];
+            for (let i = 0; i < look.back.length; i += 3) { const xs = look.back.slice(i, i + 3).flatMap((m) => m[1].map((p) => p[0])); mids.push([(Math.min(...xs) + Math.max(...xs)) / 2 - P[0], i]); }
+            const fan = mids.sort((a, b) => a[0] - b[0]).map((m) => m[1]);
+            look.back.forEach(([c, pts], n) => {
+              const s = n % 3, other = look.back[fan[fan.length - 1 - fan.indexOf(n - s)] + s][1];
+              /* the partner's points in mirrored order (a bone's two edges swap, the knuckle's two sides swap), so the claw keeps its width */
+              marks.push([c, pts.map((p, j) => { const q = other[s < 2 ? 3 - j : (4 - j) % 4], wt = (1 - tq(p[1])) / 2; return [mix(p[0], -q[0], wt) + f * tn.sw * smo((0.5 - p[1]) / 0.4), mix(p[1], q[1], wt)]; })]);
+            });
+            Mf.rig = { P: A, marks };
+          }
+        }
       }
       if (look && look.wind) { wm.wv = cloakWave(look.folds, o); Mf = aelWind(M, x, h, f, o, wm, pose, hot); aelCloth(look, wm, wm.gs); }
       const lookB = style.look === "B", lookC = style.look === "C", lookD = style.look === "D";
@@ -1395,7 +1531,12 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         const hem = Mf ? (p) => Mf(p[0], p[1]) : cadX ? (p) => Mw(p[0], p[1]) : (p) => Ms(p[0], p[1], p[2]);
         cloakPts.length = 0; hoodPts.length = 0;
         if (look.wind) { cloakPts.push(...look.dens.robe.map(hem)); hoodPts.push(...look.dens.hood.map(hem)); }
-        else if (look.flow) { cloakPts.push(...(Mf && Mf.robe || look.robe).map(hem)); hoodPts.push(...look.hood.map(hem)); }
+        else if (look.flow) { cloakPts.push(...(Mf && Mf.robe || look.robe).map(hem)); hoodPts.push(...(Mf && Mf.hood || look.hood).map(hem)); }
+        else if (cadX && tn) {
+          /* robe and hood move as one outline; cwnd goes on top, as in Mw */
+          const [robe, hd] = turnPts([dens(look.robe), dens(look.hood)]);
+          cloakPts.push(...robe.map(hem)); hoodPts.push(...hd.map(hem));
+        }
         else { cloakPts.push(...(breeze ? denseRobe(look.robe) : dens(look.robe)).map(hem)); hoodPts.push(...(breeze ? denseRobe(look.hood) : look.hood).map(hem)); }
       }
       /* F.cadNum: Cadmus's numbers in CSS px for cshot --dump (numbers only); Mordrial, drawn after him in the same frame (t = G.t), writes hid. Only while F.cadWant is set. Cadmus only, null when the cloak is not drawn: slt is the slit's x spread / h over five heights */
@@ -1414,9 +1555,38 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
           cn.hid = Math.min(1, ox * oy / ((2 * cn.hw * (cn.fy - cn.top)) || 1));
         }
       }
+      if (F.cadWant && star) {
+        const T = ctx.getTransform(), pr = (window.Bridge && window.Bridge.dpr) || 1;
+        /* sampled by screen side (facing left a point is read at its partner), so frames compare across the flip */
+        const pts = look.robe.concat(look.hood, look.marks[14][1], look.marks[15][1]).map((p) => {
+          const q = Ms(f < 0 ? star(p[0], p[1]) : p[0], p[1], p[2]);
+          return [(T.a * q[0] + T.c * q[1] + T.e) / pr, (T.b * q[0] + T.d * q[1] + T.f) / pr];
+        });
+        numPt = (q) => [(T.a * q[0] + T.c * q[1] + T.e) / pr, (T.b * q[0] + T.d * q[1] + T.f) / pr];
+        const xs = pts.slice(0, look.robe.length + look.hood.length).map((p) => p[0]);
+        F.mdNum = { t: G.t, w: Math.max(...xs) - Math.min(...xs), pts };
+      }
+      if (look && look.flow && Mf && F.velWant && F.velDbg) {
+        /* her turn's numbers for cshot --dump, in h from her anchor (before the lean): outline edges at the ten NL heights, lowest point's height, the void's centre x, the lean in rad */
+        const P = [cloakPts, hoodPts];
+        const edge = [1.08, 0.96, 0.83, 0.69, 0.56, 0.44, 0.37, 0.30, 0.21, 0.12].map((ly) => {
+          const v = M(0, ly)[1];
+          let lo = Infinity, hi = -Infinity;
+          for (const Q of P) Q.forEach((a, i) => {
+            const b = Q[(i + 1) % Q.length];
+            if (a[1] !== b[1] && (a[1] - v) * (b[1] - v) <= 0) { const u = a[0] + (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1]); lo = Math.min(lo, u); hi = Math.max(hi, u); }
+          });
+          return lo <= hi ? [(lo - x) / h, (hi - x) / h] : null;
+        });
+        const xs = Mf.crown[4][1].map((p) => Mf(p[0], p[1])[0]);
+        F.velDbg.turn = { body: o.turn ? o.turn.body : f, edge, low: (y - Math.max(...cloakPts.concat(hoodPts).map((p) => p[1]))) / h, void: ((Math.min(...xs) + Math.max(...xs)) / 2 - x) / h, lean: tilt * f };
+        const A = Mf.rig ? Mf.rig.P : look.backRigid[0];
+        F.velDbg.turn.claw = (Mf(A[0], A[1])[0] - x) / h;
+        F.velDbg.turn.open = F.velMove === "pulse" ? clamp(wm.cast, 0, 1) * ev : 1;
+      }
       const traceCloak = () => { ctx.beginPath(); tracePoly(ctx, cloakPts); tracePoly(ctx, hoodPts); };
       /* where the light split sits: 0.07 h left of the centre, or the look's own `xs` (a thin body needs it further in) */
-      const xsL = x + (look && look.xsFace ? f : 1) * (look && look.xs != null ? look.xs : -0.07) * h;
+      const xsL = x + ((cadX || (look && look.flow)) && o.turn ? o.turn.body : look && look.xsFace ? f : 1) * (look && look.xs != null ? look.xs : -0.07) * h;
       /* a split outside the body: paint only the colour that shows, so the other never leaks at the edges or through alpha */
       const side = look && look.xsFace && look.xsOut ? (f > 0 ? 0 : 1) : undefined;
       if (look && !lookD && look.back) {
@@ -1424,14 +1594,15 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         /* vel35: rigid back marks (her leg claws) ride the low point as one piece: no bend, they turn with the hem 0.12 s late and fold into it as the cast legs open */
         if (look.backRigid) {
           const [P, Q] = look.backRigid, p0 = M(P[0], P[1]), q0 = M(Q[0], Q[1]), p1 = Mb(P[0], P[1]), q1 = Mb(Q[0], Q[1]);
+          const rig = Mf && Mf.rig, A = rig ? rig.P : P, o0 = M(A[0], A[1]), o1 = Mb(A[0], A[1]);
           let d = Math.atan2(p1[1] - q1[1], p1[0] - q1[0]) - Math.atan2(p0[1] - q0[1], p0[0] - q0[0]);
           d = clamp(Math.atan2(Math.sin(d), Math.cos(d)), -0.35, 0.35);
           const dt = wm.tB === undefined ? -1 : G.t - wm.tB; wm.tB = G.t;
           if (!(dt >= 0 && dt < 0.1) || wm.aB === undefined) wm.aB = d; else wm.aB += (d - wm.aB) * (1 - Math.exp(-dt / 0.12));
-          const k = F.velMove === "pulse" ? 1 - clamp((wm.cast || 0) * 3, 0, 1) : 1, c = Math.cos(wm.aB) * k, sn = Math.sin(wm.aB) * k;
-          Mb = k < 0.02 ? null : (lx, ly) => { const q = M(lx, ly), a = q[0] - p0[0], b = q[1] - p0[1]; return [p1[0] + a * c - b * sn, p1[1] + a * sn + b * c]; };
+          const k = F.velMove === "pulse" ? 1 - clamp((wm.cast || 0) * ev * 3, 0, 1) : 1, c = Math.cos(wm.aB * eu) * k, sn = Math.sin(wm.aB * eu) * k;
+          Mb = k < 0.02 ? null : (lx, ly) => { const q = M(lx, ly), a = q[0] - o0[0], b = q[1] - o0[1]; return [o1[0] + a * c - b * sn, o1[1] + a * sn + b * c]; };
         }
-        if (Mb) warlockMarks(ctx, look.back, Mb, h, style, xsL, side);
+        if (Mb) warlockMarks(ctx, Mf && Mf.rig ? Mf.rig.marks : look.back, Mb, h, style, xsL, side);
       }
       if (o.split) {
         ctx.save();
@@ -1667,11 +1838,16 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         const Mh = cadX ? (lx, ly) => Mw(lx, ly) : Ms;
         if (cadX) {
           const ms = look.marks.map((m, i) => [m[0], i ? dens(i === 2 ? BK.concat(m[1].slice(6)) : m[1]) : dens(m[1]).map(midWave)]); /* 2: the void, its back edge soft */
+          /* in a turn each cloth mark and the void cross on their own; the horn and the patch on its root cross together */
+          if (tn) {
+            const slid = [[0], [1], [2], [3, 4, 5]].flatMap((g) => turnPts(g.map((i) => ms[i][1])));
+            slid.forEach((pts, i) => { ms[i] = [ms[i][0], pts]; });
+          }
           [[0, 3, Mh], [3, 5, M], [5, 6, patch]].forEach(([i, j, P]) => warlockMarks(ctx, ms.slice(i, j), P, h, style, xsL, side)); /* cloth, horn, root patch */
           if (folds) folds();
-          if (look.parts) warlockMarks(ctx, pose === "cast" ? look.parts.cast : look.parts.stand, Mh, h, style, xsL, side);
+          if (look.parts) warlockMarks(ctx, (pose === "cast" ? look.parts.cast : look.parts.stand).map((m) => tn ? [m[0], turnPts([dens(m[1])])[0]] : m), Mh, h, style, xsL, side);
         } else if (look.wind) {
-          const Mh = (lx, ly, w) => { const q = M(lx, ly); if (w) { q[0] += Math.sign(q[0] - x) * hs * w; q[1] -= hemLift * w; } return q; };
+          const Mh = (lx, ly, w) => { const q = M(lx, ly); if (w) { q[0] += sgn(q[0] - x) * hs * w; q[1] -= hemLift * w; } return q; };
           if (!turn) { aelBody(ctx, wm, Mf, h, style, xsL, side, traceCloak); warlockMarks(ctx, wm.cm.face, Mf, h, style, xsL, side); }
           if (look.hands) {
             let pb;
@@ -1700,7 +1876,24 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
           let rc = rgCache.get(hm); if (!rc) rgCache.set(hm, rc = {});
           const rk = f > 0 ? "p" : "n";
           const rg0 = rc[rk] || (rc[rk] = [[wedge(sw, 0.45)], [wedge(sr, 0.55)], [wedge(sr, 0.34)], [cloth]].map((r) => r.map((poly) => densPoly(poly))));
-          let rg = pm.get(rg0); if (!rg) pm.set(rg0, rg = rg0.map((r) => r.map((poly) => poly.map(mp))));
+          let rg;
+          if (twin && !cadX) {
+            /* turning, each corner crosses to the corner of the same role in the other facing's regions, so a tone stays on its screen side; both are cut into the same number of points */
+            const rt = rc[rk + "t"] || (rc[rk + "t"] = (() => {
+              const other = [[wedge(sr, 0.45)], [wedge(sw, 0.55)], [wedge(sw, 0.34)], [cloth.slice().reverse()]];
+              return [[wedge(sw, 0.45)], [wedge(sr, 0.55)], [wedge(sr, 0.34)], [cloth]].map((r, i) => r.map((pa, j) => {
+                const pb = other[i][j], out = [];
+                pa.forEach((a, v) => {
+                  const u = (v + 1) % pa.length, a1 = pa[u], b = pb[v], b1 = pb[u];
+                  const n = Math.max(1, Math.ceil(Math.max(Math.hypot(a1[0] - a[0], a1[1] - a[1]), Math.hypot(b1[0] - b[0], b1[1] - b[1])) / 0.015));
+                  for (let k = 0; k < n; k++) { const t = k / n; out.push([[mix(a[0], a1[0], t), mix(a[1], a1[1], t)], [mix(b[0], b1[0], t), mix(b[1], b1[1], t)]]); }
+                });
+                return out;
+              }));
+            })());
+            const fp = (p) => past(twin.flatS(p[0], p[1], hm.w(p[1])), p[0], p[1]);
+            rg = rt.map((r) => r.map((poly) => poly.map(([a, b]) => twin.cross(fp(a), fp(b), a[1]))));
+          } else { rg = pm.get(rg0); if (!rg) pm.set(rg0, rg = rg0.map((r) => r.map((poly) => poly.map(mp)))); }
           const low = lmarks.filter((m) => m[1].some((p) => p[1] < hm.waist));
           const shadePass = (R) => { for (let k = 1; k <= 3; k++) for (let m = 1; m < 16; m++) {
             let c = 0;
@@ -1719,7 +1912,8 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         if (breeze) {
           /* dark lower cloak; every plane of a side turns on one straight edge, from the slit (0.029, 0.70) to that side's outer edge at ly 0.60 (a shallow inverted V); one lookup per pixel, one clipped repaint */
           const mid = { "#c4b7a8": "#9b9285", "#9b9285": "#6f685f", "#a3101c": "#5c0810", "#801019": "#5c0810" };
-          const e0 = M(0.029, 0.70), ew = M(-f * 0.1701, 0.60), er = M(f * 0.1701, 0.60);
+          const tw = twin && !cadX, e0 = tw ? twin.pair(0.029, 0.029, 0.70) : M(0.029, 0.70);
+          const ew = tw ? twin.pair(-f * 0.1701, f * 0.1701, 0.60) : M(-f * 0.1701, 0.60), er = tw ? twin.pair(f * 0.1701, -f * 0.1701, 0.60) : M(f * 0.1701, 0.60);
           const xw = [e0[0] + (ew[0] - e0[0]) * 3, e0[1] + (ew[1] - e0[1]) * 3], xr = [e0[0] + (er[0] - e0[0]) * 3, e0[1] + (er[1] - e0[1]) * 3];
           lowMap = (c) => (c === "#ece2d4" ? "#9b9285" : mid[c] ?? c);
           ctx.save(); ctx.beginPath(); ctx.moveTo(xw[0], xw[1]); ctx.lineTo(e0[0], e0[1]); ctx.lineTo(xr[0], xr[1]); ctx.lineTo(xr[0], xr[1] + 1e5); ctx.lineTo(xw[0], xw[1] + 1e5); ctx.closePath(); ctx.clip();
@@ -1736,19 +1930,42 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
           /* not on the hood or the face: one clip each, since they overlap */
           [hoodPts, ...voids].forEach(cut);
           ctx.globalCompositeOperation = "multiply";
-          fd.table.forEach(([x0, x1, W, top, lag]) => {
+          const nums = [];   /* each fold's two edges at one row, for F.mdNum */
+          fd.table.forEach(([x0, x1, W, top, lag], fi) => {
             /* red is dark already: its folds step deeper, and on the broad half are wider and open sooner, or they vanish at playing size */
-            const L = [], R = [], red = f * (x0 - 0.029) >= 0, broad = red && x0 < 0.029, wide = broad ? 1.35 : 1;
-            for (let i = 0; i <= 40; i++) {
+            const L = [], R = [], red = f * (x0 - 0.029) >= 0;
+            /* in a turn the fold crosses to its partner on the other side (0-2, 1-3), keeping its colour */
+            const pj = (fi + 2) % 4, tp = twin ? mix(top, fd.table[pj][3], twin.wt(top)) : top;
+            /* the two edges (lx) of a table row at height ly, in this fold's colour */
+            const edges = (x0, x1, W, lag, ly) => {
+              const broad = red && x0 < 0.029, wide = broad ? 1.35 : 1;
               /* the hang below 0.424 is drawn at half height, so the wave runs at half speed there */
-              const ly = top - (top - LYH) * i / 40, an = TAU * ((1.10 - Math.max(ly, (ly + 0.424) / 2)) / fd.len - pf) + lag;
-              const u = clamp((top - ly) / (top - 0.2), 0, 1), open = Math.min(1, (top - ly) / (broad ? 0.2 : 0.35)) ** 1.3;
+              const an = TAU * ((1.10 - Math.max(ly, (ly + 0.424) / 2)) / fd.len - pf) + lag;
+              const u = clamp((tp - ly) / (tp - 0.2), 0, 1), open = Math.min(1, (tp - ly) / (broad ? 0.2 : 0.35)) ** 1.3;
               const amp = (0.018 + 0.022 * ssm((0.8 - ly) / 0.45)) * (1 + 0.35 * gust);
-              const c = mix(x0, x1, u) + ssm((top - ly) / 0.25) * amp * Math.sin(an), w = W / 2 * wide * open * (1.1 + 0.55 * Math.cos(an));
+              const c = mix(x0, x1, u) + ssm((tp - ly) / 0.25) * amp * Math.sin(an), w = W / 2 * wide * open * (1.1 + 0.55 * Math.cos(an));
               /* each fold stays on its own side of the slit; the back ones level off before the band the lean stretches (-0.021 to 0.029) */
-              const own = (v) => (x0 > 0.029 ? Math.max(v, 0.029) : v < -0.05 ? v : -0.02 - 0.03 * Math.exp(-(v + 0.05) / 0.03)), xa = own(c - w), xb = own(c + w);
+              const own = (v) => (x0 > 0.029 ? Math.max(v, 0.029) : v < -0.05 ? v : -0.02 - 0.03 * Math.exp(-(v + 0.05) / 0.03));
+              return [own(c - w), own(c + w)];
+            };
+            for (let i = 0; i <= 40; i++) {
+              const ly = tp - (tp - LYH) * i / 40;
+              let [xa, xb] = edges(x0, x1, W, lag, ly);
+              if (twin && !cadX) {
+                /* each edge crosses to the partner's far edge, as mapped points, so both sides of the flip are the same shape */
+                const [u0, u1, uW, , ulag] = fd.table[pj], [pa, pb] = edges(u0, u1, uW, ulag, ly);
+                const at = (v) => past(twin.flat(v, ly), v, ly);
+                L.push(twin.cross(at(xa), at(pb), ly)); R.push(twin.cross(at(xb), at(pa), ly));
+                continue;
+              }
+              if (twin) {
+                const [u0, u1, uW, , ulag] = fd.table[pj], [pa, pb] = edges(u0, u1, uW, ulag, ly), wt = twin.wt(ly);
+                const c = mix((xa + xb) / 2, star((pa + pb) / 2, ly), wt), w = mix((xb - xa) / 2, (pb - pa) / 2, wt);
+                xa = c - w; xb = c + w;
+              }
               L.push(past(M(xa, ly), xa, ly)); R.push(past(M(xb, ly), xb, ly));
             }
+            nums[fi] = [L[20], R[20]];
             /* past the hem; the clip cuts them on it */
             L.push([L[40][0], L[40][1] + 0.05 * h]); R.push([R[40][0], R[40][1] + 0.05 * h]);
             fillPoly(ctx, L.concat(R.reverse()), red ? "#8c7e7e" : "#bdb5ad");
@@ -1758,19 +1975,30 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
           ctx.save();
           ctx.beginPath(); tracePoly(ctx, cloakPts); ctx.clip(); voids.forEach(cut);
           ctx.globalCompositeOperation = "multiply";
-          fd.hood.forEach((path) => {
+          fd.hood.forEach((path, hi) => {
             /* it narrows to nothing at the shoulder band (ly 1.2) */
-            const L = [], R = [], top = path[0][1], end = 1.2, red = f * (path[0][0] - 0.029) >= 0;
-            for (let i = 0, k = 0; i <= 30; i++) {
-              const ly = top + (end - top) * i / 30; while (k < path.length - 2 && ly < path[k + 1][1]) k++;
-              const [ax, ay] = path[k], [bx, by] = path[k + 1], an = TAU * ((1.10 - ly) / 0.36 - pf) + 0.9;
-              const c = mix(ax, bx, (ay - ly) / (ay - by)) + 0.020 * fly * ssm((top - ly) / 0.12) * Math.sin(an);
+            const L = [], R = [], end = 1.2, red = f * (path[0][0] - 0.029) >= 0;
+            const other = fd.hood[1 - hi], top = twin ? mix(path[0][1], other[0][1], twin.wt(path[0][1])) : path[0][1];
+            const along = (P, ly) => {
+              let k = 0;
+              while (k < P.length - 2 && ly < P[k + 1][1]) k++;
+              const [ax, ay] = P[k], [bx, by] = P[k + 1];
+              return mix(ax, bx, Math.max(0, (ay - ly) / (ay - by)));
+            };
+            for (let i = 0; i <= 30; i++) {
+              const ly = top + (end - top) * i / 30, an = TAU * ((1.10 - ly) / 0.36 - pf) + 0.9;
+              const wave = 0.020 * fly * ssm((top - ly) / 0.12) * Math.sin(an);
+              let c = along(path, ly) + wave;
+              if (twin) c = mix(c, star(along(other, ly) + wave, ly), twin.wt(ly));
               const w = 0.017 * (red ? 1.35 : 1) * ssm(i / 8) * ssm((30 - i) / 10) * (1.1 + 0.55 * Math.cos(an));
               L.push(M(c - w, ly)); R.push(M(c + w, ly));
             }
+            nums[4 + hi] = [L[15], R[15]];
             fillPoly(ctx, L.concat(R.reverse()), red ? "#7a6a6a" : "#bdb5ad");
           });
           ctx.restore();
+          /* by screen side (facing left a fold's place is its partner's, edges swapped), so frames compare across the flip */
+          if (numPt) F.mdNum.pts.push(...[2, 3, 0, 1, 5, 4].flatMap((pj, i) => (f < 0 ? [nums[pj][1], nums[pj][0]] : nums[i])).map(numPt));
           /* the slit line once more on top, cut by the hem: the repaints above leave light seams across it */
           const line = lmarks[lmarks.length - 1];
           ctx.save();
@@ -1780,8 +2008,10 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         }
         if (breeze) {
           /* the seal centres (white screen left, red screen right), tilted with the body: handed back for the beams */
-          sealC = [M(f > 0 ? -0.285 : 0.355, 1.44), M(f > 0 ? 0.355 : -0.285, 1.44)];
-          const ta = tilt * f, cs = Math.cos(ta), sn = Math.sin(ta);
+          const sa = f > 0 ? -0.285 : 0.355, sb = f > 0 ? 0.355 : -0.285;
+          sealC = twin ? [twin.pair(sa, sb, 1.44), twin.pair(sb, sa, 1.44)] : [M(sa, 1.44), M(sb, 1.44)];
+          if (numPt) F.mdNum.pts.push(...sealC.map(numPt));
+          const ta = tilt * f + (o.turn && look && look.hem ? (o.tiltF || 0) * (o.turn.body - f) : 0), cs = Math.cos(ta), sn = Math.sin(ta);
           seals = sealC.map(([px, py]) => [x + (px - x) * cs - (py - y) * sn, y + (px - x) * sn + (py - y) * cs]);
         }
         if (breeze && wm.sl.al > 0.001) {
@@ -1809,7 +2039,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         }
         } else {
           /* Velindra */
-          const Mh = (lx, ly, w) => { const q = M(lx, ly); if (typeof w === "number" && w) { q[0] += Math.sign(q[0] - x) * hs * w; q[1] -= hemLift * w; } return q; };
+          const Mh = (lx, ly, w) => { const q = M(lx, ly); if (typeof w === "number" && w) { q[0] += sgn(q[0] - x) * hs * w; q[1] -= hemLift * w; } return q; };
           /* her shade marks 1-7 move against the cloth, so they are clipped to the cloak: no shade shows past the edge */
           warlockMarks(ctx, Mf ? Mf.base : look.marks.slice(0, 1), Mf || Mh, h, style, xsL, side);
           ctx.save(); traceCloak(); ctx.clip();
@@ -1819,10 +2049,10 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
         if (look.parts) warlockMarks(ctx, pose === "cast" ? look.parts.cast : look.parts.stand, Mf || Mh, h, style, xsL, side);
         if (Mf && F.velMove === "pulse" && wm.cast > 0.02) {
           /* velMove 'pulse', the bloom: the hem opens like a bell on a dark underside wedge; four steel spider legs (femur, shin, needle) root at the lifted low point, the front two reaching forward, the back two splayed for balance; tips stay under the shoulders */
-          const B = wm.cast, R = [-0.128, 0.1195], legs = [], wk = clamp(B * 3, 0, 1), cw = 0.97 * clamp(B * 1.5, 0, 1);
-          const rm = Mf(R[0], R[1]), r0 = M(R[0], R[1]);
+          const B = wm.cast * ev, R = [-0.128, 0.1195], legs = [], wk = clamp(B * 3, 0, 1), cw = 0.97 * clamp(B * 1.5, 0, 1);
+          const Ra = Mf.rig ? Mf.rig.P : R, rm = Mf(Ra[0], Ra[1]), r0 = M(R[0], R[1]);
           const Ml = (lx, ly) => { const q = M(lx, ly); return [q[0] + rm[0] - r0[0] + f * wm.wl * 0.035 * h * clamp(Math.hypot(lx - R[0], ly - R[1]) / 0.6, 0, 1) * B, q[1] + rm[1] - r0[1]]; };
-          warlockMarks(ctx, [["deep", [[-0.244, 0.3743], [-0.192, 0.2983], [-0.128, 0.1195], [-0.004, 0.2447], [0.05, 0.3699]].map((p) => [R[0] + (p[0] - R[0]) * cw, R[1] + (p[1] - R[1]) * cw])]], Mf, h, style, xsL, side);
+          warlockMarks(ctx, [["deep", [[-0.244, 0.3743], [-0.192, 0.2983], [-0.128, 0.1195], [-0.004, 0.2447], [0.05, 0.3699]].map((p) => [Ra[0] + (p[0] - R[0]) * cw, Ra[1] + (p[1] - R[1]) * cw])]], Mf, h, style, xsL, side);
           const seg = (p, q, w0, w1) => {
             const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, s = (dy * 0.5 + dx * 0.8) / l >= 0 ? 1 : -1, nx = -dy / l * s, ny = dx / l * s;
             legs.push(["#aab0c4", [[p[0] + nx * w0, p[1] + ny * w0], [q[0] + nx * w1, q[1] + ny * w1], q, p]]);
@@ -1833,8 +2063,8 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
           const fresh = !wm.lg, lg = wm.lg || (wm.lg =[0, 1, 2, 3].map(() => ({ j: [{ x: 0, v: 0 }, { x: 0, v: 0 }, { x: 0, v: 0 }], h: [] }))), dtL = wm.tL === undefined ? 0 : G.t - wm.tL, DL = [0, 0.04, 0.08], lw = 2 * Math.PI * 1.2, reset = fresh || dtL < 0 || dtL > 0.1;
           wm.tL = G.t;
           /* closing only: the reach shrinks with the width and is gone just before it, so the legs draw into the hem instead of thinning to long whiskers; rate-limited, so a pose change never jumps */
-          const lkT = pose === "cast" ? 1 : clamp((wk - 0.15) / 0.85, 0, 1), lk = wm.lk = reset ? lkT : wm.lk + clamp(lkT - wm.lk, -8 * dtL, 8 * dtL);
-          const KO = [2, 3, 0, 1], dbgL = [];
+          const lkT = pose === "cast" ? 1 : clamp((clamp(wm.cast * 3, 0, 1) - 0.15) / 0.85, 0, 1), lk = wm.lk = reset ? lkT : wm.lk + clamp(lkT - wm.lk, -8 * dtL, 8 * dtL);
+          const KO = [2, 3, 0, 1], dbgL = [], lkv = lk * ev;
           lg.forEach((L, k) => {
             const hv = o.hitT >= 0 && o.hitT - 0.04 * k < 0.15 && o.hitT - 0.04 * k >= 0 ? 0.12 : 0, bk = clamp((wm.cu - 0.10 * k) / 0.70, 0, 1) + hv + (wm.hold || 0) * 0.0075 * Math.sin(2 * Math.PI * G.t / 2.1);
             if (reset) { L.h.length = 0; L.j.forEach((s) => { s.x = bk; s.v = 0; }); }
@@ -1843,11 +2073,11 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
             const at = (td) => { let i = L.h.length - 1; while (i > 0 && L.h[i].t > td) i--; return L.h[i].b; };
             const n2 = Math.max(1, Math.ceil(dtL * 120)), d2 = dtL / n2;
             L.j.forEach((s, j) => { const tg = at(G.t - DL[j]); for (let i = 0; dtL > 0 && i < n2; i++) { s.v += (lw * lw * (tg - s.x) - 2 * 0.85 * lw * s.v) * d2; s.x += s.v * d2; } });
-            dbgL[k] = L.j.map((s) => s.x * lk);
+            dbgL[k] = L.j.map((s) => s.x * lkv);
           });
           if (F.velWant && F.velDbg) F.velDbg.legs = dbgL;
           [[[-0.21, 0.19], [-0.37, 0.03], [-0.41, -0.15]], [[0.19, 0.13], [0.35, 0.0], [0.41, -0.17]], [[0.17, 0.23], [0.55, 0.29], [0.81, 0.39]], [[0.31, 0.33], [0.69, 0.42], [0.93, 0.55]]].forEach((g, gi) => {
-            const jv = lg[KO.indexOf(gi)].j, bK = jv[0].x * lk, bA = jv[1].x * lk, bT = jv[2].x * lk;
+            const jv = lg[KO.indexOf(gi)].j, bK = jv[0].x * lkv, bA = jv[1].x * lkv, bT = jv[2].x * lkv;
             const K = [R[0] + g[0][0] * bK, R[1] + g[0][1] * bK], A = [R[0] + g[1][0] * bA, R[1] + g[1][1] * bA], T = [R[0] + g[2][0] * bT, R[1] + g[2][1] * bT];
             seg(R, K, 0.034 * wk, 0.028 * wk); seg(K, A, 0.028 * wk, 0.019 * wk); seg(A, T, 0.016 * wk, 0);
             legs.push(["#18141f", { c: [K[0], K[1], 0.03 * wk] }], ["#18141f", { c: [A[0], A[1], 0.022 * wk] }]);
@@ -1862,8 +2092,16 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
              rests on the arm and hangs from its underside nearly plumb to the hem notch, so the opening stays open from the arm down to the hem
              (its foot is the hem itself); the other edge stays on its line. Straight edges, never a lens; the staff-side panel's edge runs on sR */
           const sL = [[0.03, 1.06], [0.0275, 0.87], [0.0225, 0.66], [0.0215, 0.585], [0.02, 0.55], [0.0195, 0.52], [0.0185, 0.4], [0.015, 0.0295, 0.686]];
-          const sw = (p) => { const q = [p[0] + bow(p[1]), p[1]]; if (p[2]) q[2] = p[2]; return q; };
+          const sw = (p) => {
+            const q = [p[0] + bow(p[1]), p[1]]; if (p[2]) q[2] = p[2];
+            /* in a turn the slit crosses to its mirrored place, each height by its own middle */
+            if (tn) q[0] += f * tn.sw * smo((0.5 - p[1]) / 0.4) - (1 - tq(p[1])) * ((at(sR, p[1]) + at(sL, p[1])) / 2 + bow(p[1]));
+            return q;
+          };
+          /* in a turn the wedge is clipped to the cloak, so its foot does not hang below the levelled hem */
+          if (tn) { ctx.save(); traceCloak(); ctx.clip(); }
           fillPoly(ctx, dens(sR.concat(sL.slice().reverse())).map((p) => { const b = sw(p); return Mh(b[0], b[1], b[2]); }), "rgba(8,10,12,1)");
+          if (tn) ctx.restore();
           /* r14o: the staff-side edge from y 1.0 to 0.6 through the same bow and Mh, for the arm's clip */
           slitEdge = [1.0, 0.94, 0.885, 0.83, 0.775, 0.7, 0.65, 0.6].map((ly) => { const b = sw([at(sR, ly), ly]); return Mh(b[0], b[1]); });
         }
@@ -1990,7 +2228,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
       if (drawD2) drawD2();
       const glowC = lookD ? "255,138,42" : style.glow;
       gx = tipX; gy = tipY;
-      if (Mf) { const gp = (turn ? Mf.copy(order[1]) : Mf)(0.05, 1.17); gx = gp[0]; gy = gp[1]; faceT = tilt * fe05; } /* her beams start at the middle of her dark face */
+      if (Mf) { const gp = (turn ? Mf.copy(order[1]) : Mf)(0.05 - (tn && look.flow ? (1 - tq(1.17)) * 0.05 : 0), 1.17); gx = gp[0]; gy = gp[1]; faceT = tilt * fe05; } /* her beams start at the middle of her dark face */
       if (pose !== "dead" && !look) {
         flatGlow(ctx, gx, gy, pose === "cast" ? 0.22 * h : 0.16 * h, glowC, pose === "cast" ? 1 : 0.8);
       }
@@ -2069,7 +2307,7 @@ window.GenFig = window.GenFig || {}; window.GenFig.velMove = window.GenFig.velMo
       if (px) { const qx = px - x, qy = py - y; px = x + qx * cs - qy * sn; py = y + qx * sn + qy * cs; }
     }
     const res = { gx, gy, reach: cadX ? clamp((eF - 0.3) / 0.7, 0, 1) : rc }; /* reach: Cadmus's eased arm, 0 inside to 1 out (the saga fades his bolts with it) */
-    if (look && look.flow) res.open = F.velMove === "pulse" ? clamp(wm.cast, 0, 1) : 1;
+    if (look && look.flow) res.open = F.velMove === "pulse" ? clamp(wm.cast, 0, 1) * ev : 1;
     if (seals) res.seals = seals;
     if (look && look.wind) wm.pm = px ? (px - x) / h : 0;   /* aelDump's palm x, known only once the hands are drawn */
     res.px = px; res.py = py; res.ae = wm.fe || 0; res.fe = turn ? aelE(wm, 0.56) : f;

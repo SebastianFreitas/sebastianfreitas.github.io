@@ -55,16 +55,23 @@ window.GenFig = window.GenFig || {};
   F.drawCentihorse = function drawCentihorse(ctx, x, y, h, f, ph, pose, o) {
     o = o || {};
     const X = (lx) => x + f * lx * h, Y = (ly) => y - ly * h;
-    const run = pose === "run", air = clamp(o.air || 0, 0, 1);
+    // run: 0 standing to 1 running; o.run mixes the two gaits, else the pose picks one
+    const run = o.run ?? (pose === "run" ? 1 : 0), air = clamp(o.air || 0, 0, 1);
+    // lunge: 0 to 1; o.lunge eases it, else the pose picks
+    const lunge = o.lunge ?? (pose === "lunge" ? 1 : 0);
     // stroke rate (rad/s), half-sweep from straight down (rad), leg length (h)
-    const gw = run ? 10 : 2.4, swing = run ? 0.95 : 0.55, L = run ? 0.40 : 0.36;
-    const sp = run ? 0.145 : 0.13, bh = run ? 0.42 : 0.46;
+    const gw = mix(2.4, 10, run), swing = mix(0.55, 0.95, run), L = mix(0.36, 0.40, run);
+    const sp = mix(0.13, 0.145, run), bh = mix(0.46, 0.42, run);
+    const legT = o.legPhase ?? (o.clock ?? G.t) * gw;
+    // two waves of different rate cannot be mixed by rate without o.wavePhase: mix their heights
+    const bob = (i) => o.wavePhase != null ? mix(0.03, 0.045, run) * Math.sin(o.wavePhase - i * 0.8)
+      : mix(0.03 * Math.sin(G.t * 2 - i * 0.8), 0.045 * Math.sin(G.t * 9 - i * 0.8), run);
 
     const N = 9;
     const lxs = [], lys = [], rs = [];
     for (let i = 0; i < N; i++) {
       lxs[i] = 0.42 - i * sp;
-      lys[i] = bh + (run ? 0.045 : 0.03) * Math.sin(G.t * (run ? 9 : 2) - i * 0.8);
+      lys[i] = bh + bob(i);
       rs[i] = h * (0.13 - i * 0.008);
     }
 
@@ -72,7 +79,7 @@ window.GenFig = window.GenFig || {};
       // rowing stroke: sw is the sweep (+1 forward, toward the face; -1
       // back), ext is 1 on the power stroke (forward -> back) and 0 on
       // the folded recovery. The wave runs head to tail (-i).
-      const phase = G.t * gw - i * 0.95 + (far ? Math.PI : 0) + ph;
+      const phase = legT - i * 0.95 + (far ? Math.PI : 0) + ph;
       const sw = Math.sin(phase);
       let ext = 0.5 - 0.5 * Math.cos(phase), amp = swing;
       if (air > 0) { amp = mix(amp, 1.15, air); ext = mix(ext, 0.85, air); }   // lifted: spread wide
@@ -80,33 +87,50 @@ window.GenFig = window.GenFig || {};
       const lx = lxs[i], ly = lys[i];
       const col = far ? FAR : OBR.shade;
 
-      if (!far && (i === 0 || i === 1) && pose === "lunge") {
-        const hip = [X(lx + dx), Y(ly - 0.05)];
-        const reach = o.reach || { x: X(1.4), y: Y(0.9) };
-        const ddx = reach.x - hip[0], ddy = reach.y - hip[1], dlen = Math.hypot(ddx, ddy) || 1;
-        const hoof = [hip[0] + ddx / dlen * 0.50 * h, hip[1] + ddy / dlen * 0.50 * h];
-        const knee = [(hip[0] + hoof[0]) / 2, (hip[1] + hoof[1]) / 2 - 0.10 * h];
-        fillPoly(ctx, quad(hip[0], hip[1], knee[0], knee[1], 0.045 * h), col);
-        fillPoly(ctx, quad(knee[0], knee[1], hoof[0], hoof[1], 0.03 * h), col);
-        return;
-      }
-
       const hip = [lx + dx, ly - 0.05];
       const ang = sw * amp;                                   // from straight down, + = forward
       const len = L * (0.55 + 0.45 * ext);
-      const tip = [hip[0] + Math.sin(ang) * len, hip[1] - Math.cos(ang) * len];
+      let tip = [hip[0] + Math.sin(ang) * len, hip[1] - Math.cos(ang) * len];
       // knee off the hip->tip line, on the forward/up side, more when folded
       const fold = 0.05 + 0.12 * (1 - ext);
-      const knee = [(hip[0] + tip[0]) / 2 + Math.cos(ang) * fold, (hip[1] + tip[1]) / 2 + Math.sin(ang) * fold];
+      let knee = [(hip[0] + tip[0]) / 2 + Math.cos(ang) * fold, (hip[1] + tip[1]) / 2 + Math.sin(ang) * fold];
+      // the two near front legs leave the gait for the reach as he lunges
+      const grab = !far && i < 2 ? lunge : 0;
+      if (grab > 0) {
+        const hx = X(hip[0]), hy = Y(hip[1]);
+        const reach = o.reach || { x: X(1.4), y: Y(0.9) };
+        const ddx = reach.x - hx, ddy = reach.y - hy, dlen = Math.hypot(ddx, ddy) || 1;
+        const hoof = [hx + ddx / dlen * 0.50 * h, hy + ddy / dlen * 0.50 * h];
+        const mid = [(hx + hoof[0]) / 2, (hy + hoof[1]) / 2 - 0.10 * h];
+        const toL = (p, q) => [mix(p[0], (q[0] - x) / (f * h), grab), mix(p[1], (y - q[1]) / h, grab)];
+        knee = toL(knee, mid); tip = toL(tip, hoof);
+      }
+      // o.land: a leg that would pass under the ground folds instead, both bones at their length
+      const landed = (p) => {
+        const q = o.land(X(p[0]), Y(p[1]));
+        return [(q[0] - x) / (f * h), (y - q[1]) / h];
+      };
+      const fit = o.land && !grab;
+      if (fit) {
+        const t = landed(tip);
+        if (Math.hypot(t[0] - tip[0], t[1] - tip[1]) > 1e-6) {
+          tip = t;
+          const vx = tip[0] - hip[0], vy = tip[1] - hip[1], d = Math.hypot(vx, vy) || 1;
+          const off = Math.sqrt(Math.max(0, (len / 2) ** 2 + fold ** 2 - (d / 2) ** 2));
+          knee = landed([hip[0] + vx / 2 - vy / d * off, hip[1] + vy / 2 + vx / d * off]);
+        }
+      }
       fillPoly(ctx, quad(X(hip[0]), Y(hip[1]), X(knee[0]), Y(knee[1]), 0.045 * h), col);
       fillPoly(ctx, quad(X(knee[0]), Y(knee[1]), X(tip[0]), Y(tip[1]), 0.03 * h), col);
       // claw: a short blade past the tip, along the shin
       const sx = tip[0] - knee[0], sy = tip[1] - knee[1], sl = Math.hypot(sx, sy) || 1;
-      const ux = sx / sl, uy = sy / sl;
+      const ux = sx / sl, uy = sy / sl, cl = 1 - grab;   // no claw on a reaching leg
+      let point = [tip[0] + ux * 0.07 * cl, tip[1] + uy * 0.07 * cl];
+      if (fit) point = landed(point);
       fillPoly(ctx, [
-        [X(tip[0] - uy * 0.02), Y(tip[1] + ux * 0.02)],
-        [X(tip[0] + uy * 0.02), Y(tip[1] - ux * 0.02)],
-        [X(tip[0] + ux * 0.07), Y(tip[1] + uy * 0.07)],
+        [X(tip[0] - uy * 0.02 * cl), Y(tip[1] + ux * 0.02 * cl)],
+        [X(tip[0] + uy * 0.02 * cl), Y(tip[1] - ux * 0.02 * cl)],
+        [X(point[0]), Y(point[1])],
       ], col);
     }
 
@@ -162,12 +186,12 @@ window.GenFig = window.GenFig || {};
 
     shadedPoly(ctx, headPts, split(headPts), OBR.lit, OBR.shade);
 
-    if (pose === "lunge") {
-      fillPoly(ctx, [[X(0.98), Y(0.72)], [X(0.86), Y(0.72)], [X(0.97), Y(0.60)]], OBR.pupil);
+    if (lunge > 0) {   // the jaw and teeth open with it
+      fillPoly(ctx, [[X(0.98), Y(0.72)], [X(0.86), Y(0.72)], [X(0.97), Y(mix(0.72, 0.60, lunge))]], OBR.pupil);
       for (let t = 0; t < 3; t++) {
         const tlx = mix(0.88, 0.97, t / 2);
         fillPoly(ctx, [
-          [X(tlx - 0.015), Y(0.72)], [X(tlx + 0.015), Y(0.72)], [X(tlx), Y(0.69)],
+          [X(tlx - 0.015), Y(0.72)], [X(tlx + 0.015), Y(0.72)], [X(tlx), Y(mix(0.72, 0.69, lunge))],
         ], TOOTH);
       }
     }
@@ -231,8 +255,9 @@ window.GenFig = window.GenFig || {};
     const f = o.face || 1, pose = o.pose || "stand";
     if (kind === "centihorse") {
       let ex = x + f * 0.80 * h, ey = y - 0.86 * h;
-      if (pose === "lunge") {
-        const ang = -0.22 * f;
+      const lunge = o.lunge ?? (pose === "lunge" ? 1 : 0);
+      if (lunge) {
+        const ang = -0.22 * f * lunge;
         const dx = ex - x, dy = ey - y;
         const cos = Math.cos(ang), sin = Math.sin(ang);
         return { x: x + dx * cos - dy * sin, y: y + dx * sin + dy * cos };

@@ -62,17 +62,20 @@ window.Genesis = (function () {
   let impOn = false;   // the overlay carries .flat: an impact frame or root's one-tone floor is showing
   let roundOn = false;   // the overlay carries .round: from the point to the burst
   let warming = false;   // warm() draws on a throwaway canvas: no caption, no bar
+  /* the Mainland beats show no caption (the screen reader still gets the line); the name labels are canvas text */
+  const UNCAPTIONED = new Set(["landfall", "firstlock", "cadmus", "aelius", "velindra", "four", "fifth", "fall", "return", "now", "eternity"]);
   function paintCopy(immediate) {
     const b = BEATS[G.beat];
     if (warming || !b || !copyEl) return;
     if (overlay) overlay.dataset.beat = b.id || "";
     clearTimeout(copyTimer);
-    if (!b.line || !b.dur) {   // a 0 s beat is passed straight through: its words never reach the DOM
+    const hidden = UNCAPTIONED.has(b.id);
+    if (!b.line || !b.dur || hidden) {   // a 0 s beat is passed straight through: its words never reach the DOM
       copyEl.classList.remove("on");
       copyEl.classList.add("out");
       if (tagEl) tagEl.textContent = "";
       if (lineEl) lineEl.textContent = "";   // an empty caption takes no room: the painters that measure it see none
-      say("");
+      say(hidden && b.line && b.dur ? (b.tag ? b.tag + ". " + b.line : b.line) : "");
       return;
     }
     if (!immediate && copyEl.classList.contains("on") && tagEl && lineEl
@@ -162,12 +165,15 @@ window.Genesis = (function () {
     for (const tg of G.trailG) tg.length = 0;
     G.rings.length = 0;
     G.flash = 0;
+    G.glares.length = 0;
+    G.glareNow = 0;
     G.clashCool = 0;
     G.tickAcc = 0;
     G.tick60 = false;
     G.shakeRX = 0;
     G.shakeRY = 0;
     for (const k in G.nameSeen) delete G.nameSeen[k];
+    if (window.GenVoid && GenVoid.resetNames) GenVoid.resetNames();
   }
 
   /* black veil over the page: segments fade in and out through it (full plays cut) */
@@ -216,6 +222,7 @@ window.Genesis = (function () {
   function finishNow() {
     if (!G.active) return;
     G.active = false;
+    if (window.GenHill) GenHill.free();
     setPause(false);
     removeEventListener("wheel", holdPage, { passive: false });
     removeEventListener("touchmove", holdPage, { passive: false });
@@ -367,6 +374,7 @@ window.Genesis = (function () {
     if (warmSkipped(forced === true)) return false;
     const z = warmSize(), key = z.W + "|" + z.H + "|" + z.dpr;
     if (ws.key !== key) ws = { key: key, point: false, drawn: false, break: false, walk: false, deb: 0, debN: -1, births: false, bir: 0, burst: false, tried: {} };
+    if (window.GenHill && !ws.hill) { ws.hill = true; GenHill.build(); return true; }   // the city's layout, once a load
     for (const b of ["point", "drawn", "break"]) {
       if (ws[b] || ws.tried[b]) continue;
       ws.tried[b] = true;   // a stage that throws is not retried at this size, so neither the gate nor play() loops
@@ -404,11 +412,12 @@ window.Genesis = (function () {
   /* one function per unit, so the gate can run them a frame apart */
   function warmSteps() {
     if (warmSkipped()) return [];
-    const n = 5 + (window.GenRockTitans && GenRockTitans.debrisSteps ? GenRockTitans.debrisSteps().length : 0)
+    const n = 6 + (window.GenRockTitans && GenRockTitans.debrisSteps ? GenRockTitans.debrisSteps().length : 0)
       + (window.GenBirths && GenBirths.warm ? GenOld.ROSTER.length : 0);
     return Array.from({ length: n }, () => warmStep);
   }
   function warm() {
+    if (window.GenHill) GenHill.build();   // also on the screens warmStep skips
     let guard = 4000; while (guard-- > 0 && warmStep(true)); }
   /* after a real resize every stage is cold: re-warm it one unit per idle slot, so play() finds it done and
      does not block its first frame. Stops when warm, when a play starts, or when the tab is hidden. */
@@ -510,6 +519,7 @@ window.Genesis = (function () {
     burst: [1.06, 1.06], shed: [1.06, 1.06], duel: [1.06, 1.06], drop: [1.06, 1.06],
     land: [1.00, 1.00], gods: [1.00, 1.00], calm: [1.00, 1.00], deep: [0.95, 1.00],
     slip: [1.00, 1.05], flee: [1.05, 1.00], war: [1.00, 1.06], stalemate: [1.06, 1.02],
+    landfall: [1.00, 1.02],
     firstlock: [1.02, 1.08], cadmus: [1.08, 1.10], aelius: [1.10, 1.06], velindra: [1.06, 1.10],
     four: [1.10, 1.02], fifth: [1.02, 1.10], fall: [1.10, 1.00],
     return: [1.00, 1.05], eternity: [1.05, 1.00], now: [1.00, 1.00],
@@ -524,6 +534,7 @@ window.Genesis = (function () {
     return t >= 3.4 ? ENTER_ZOOM[3] * (1 + 0.1 * (Math.min(3, Math.floor((t - 3.4) * 8)) + 1)) : ENTER_ZOOM[t < 3.3 ? Math.min(2, enterStep()) : enterStep()];   // camera held back until 3.3 s so the landing shows
   }
 
+  const FALL_END_U = G.MAIN_U + 0.18;   // where the fall leaves the camera
   function camAim() {
     let target = 0;
     const uWalk  = since("walk");
@@ -545,17 +556,21 @@ window.Genesis = (function () {
       /* ride Almur west, a little ahead of him, and lead by exactly
          the smoothing lag so he holds his place in frame all the way
          out */
-      const etP = linear("eternity");
+      /* unclamped into `now`, so he and the camera run on to the cut */
+      const etP = linear("eternity") + Math.max(0, G.secs("now")) / G.beatDur("eternity");
       camRateOverride = mix(1.20, ET_CAM_RATE, smooth(clamp(etP / 0.22, 0, 1)));
-      target = escapeCam(etP) + escapeCamLead(etP, camRateOverride);
+      /* leaves the city over about 1.1 s */
+      target = mix(CITY_U - 0.06, escapeCam(etP) + escapeCamLead(etP, camRateOverride), smooth(clamp(etP / 0.12, 0, 1)));
     }
     else if (uRet > 0.02)
-      target = mix(MAIN_U - 0.04, CITY_U - 0.06, smooth(uRet));
+      target = mix(FALL_END_U, CITY_U - 0.06, smooth(uRet));
     else if (uFall > 0.02) {
-      /* hold on the air fight over the duel ground, then ease back to
-         where the return beat starts */
+      /* hold on the air fight over the duel ground, ease back, and from
+         7 s glide to a stop with Mordrial where he dies; `return`
+         leaves from there */
       const onFight = mix(NEST_U + 0.04, MAIN_U + 0.28, smooth(clamp(uFall / 0.25, 0, 1)));
       target = mix(onFight, MAIN_U - 0.04, smooth(clamp((uFall - 0.80) / 0.20, 0, 1)));
+      target = mix(target, FALL_END_U, G.beat === G.idxOf("fall") ? smooth(clamp((G.local - 7.0) / 0.5, 0, 1)) : 1);
     }
     else if (uFifth > 0.02)
       target = mix(MAIN_U + 0.10, NEST_U + 0.02, smooth(uFifth));
@@ -603,6 +618,7 @@ window.Genesis = (function () {
       target = G.beat > G.idxOf("walk") ? ROOT_U - 0.50
         : 0.10 * smooth(clamp(G.local / 3.5, 0, 1));
     }
+    if (G.beat === G.idxOf("landfall")) target = GenOpen.cam().u;
     let camRate = 1.55;
     if (uWalk > 0.001 && uRoot < 0.02) camRate = 2.25;
     if (uFlee > 0 && uWar < 0.02) camRate = FLEE_CAM_RATE;
@@ -657,7 +673,7 @@ window.Genesis = (function () {
     G.camTarget = aim.target;
     G.zoomTarget = aim.zoom;
     G.zoomKick = Math.max(0, G.zoomKick - dt * 0.16);
-    if (G.beat === G.idxOf("enter") && !G.reduced) {
+    if ((G.beat === G.idxOf("enter") && !G.reduced) || G.beat === G.idxOf("landfall")) {
       /* held steps: snap, never morph */
       G.cam = G.camTarget;
       G.zoom = G.zoomTarget + G.zoomKick;
@@ -693,6 +709,14 @@ window.Genesis = (function () {
     return v;
   }
 
+  /* the blessing camera (aelius only): the whole frame eases in to BLESS.z about one fixed screen point (x, y in fractions, so no edge is ever bared) and back out; exactly 1 at both ends of the beat and in every other beat */
+  const BLESS = { z: 1.7, in: 1.2, out: 6.5, ease: 1.3, x: 0.45, y: 0.21 };
+  function blessZoom() {
+    if (G.reduced || G.beat !== idxOf("aelius")) return 1;
+    const t = G.secs("aelius"), s5 = v => { const k = clamp(v, 0, 1); return k * k * k * (k * (6 * k - 15) + 10); };
+    return 1 + (BLESS.z - 1) * s5((t - BLESS.in) / BLESS.ease) * (1 - s5((t - BLESS.out) / BLESS.ease));
+  }
+
   function draw(ctx, env) {
     if (!G.active) return;
     G.sparks = G.sparks || [];
@@ -713,6 +737,10 @@ window.Genesis = (function () {
     const au = G.beat >= idxOf("burst") && G.beat <= idxOf("land") && window.GenRexOut ? GenRexOut.shake() : null;
     const gtRaw = G.t;
     if (au) { sxh = au.x; syh = au.y; G.t -= au.h; }   // the background layers read the clock held at the tick (restored before Rex draws)   // the Rex stretch: no random shake, the authored offset
+    const bz = G.camZ = blessZoom();   // drawName holds the labels back against it
+    ctx.save();   // closed at the end of draw
+    ctx.translate(BLESS.x * G.W * (1 - bz), BLESS.y * G.H * (1 - bz));
+    ctx.scale(bz, bz);
     ctx.save();
     ctx.translate(sxh, syh);
     const z = G.zoomDraw || G.zoom || 1;
@@ -759,7 +787,8 @@ window.Genesis = (function () {
       if (G.sceneOf(G.beat) !== "birth") drawChaos(ctx, lurched && G.local < 2.5 ? Math.min(1, amt + 0.14) : amt);
       const streak = uWalk * (1 - uRoot) * 52
         + uFlee * (1 - since("war")) * 70
-        + since("eternity") * 84;
+        + since("eternity") * 84
+        + (G.beat === G.idxOf("landfall") ? 70 * Math.abs(GenOpen.camU(G.local + 1 / 60) - GenOpen.camU(G.local)) * 60 / GenOpen.cruise : 0);   /* by camera speed, 70 at cruise */
       drawMotes(ctx, clamp(uBreak * 0.55 + uWalk * 0.45 + uLand * 0.15 + uFlee * 0.2, 0, 1), streak);
       GenElem.drawResidue(ctx);   // what the first waves left in the void, for good
 
@@ -892,8 +921,9 @@ window.Genesis = (function () {
         ctx.fillRect(-20, -20, G.W + 40, G.H + 40);
       }
     }
-    if (G.flash > 0.02) {
-      ctx.fillStyle = `rgba(200,200,205,${0.18 * G.flash})`;
+    const flash = Math.max(G.flash, window.GenSaga ? GenSaga.glareLevel() : 0);
+    if (flash > 0.02) {
+      ctx.fillStyle = `rgba(200,200,205,${0.18 * flash})`;
       ctx.fillRect(-20, -20, G.W + 40, G.H + 40);
     }
     if (tb >= 1.6 && tb < G.BEATS[idxOf("break")].dur) {   // the clots outlast the wash: they hand over to the sea and the air
@@ -948,6 +978,7 @@ window.Genesis = (function () {
         ctx.fillRect(0, 0, G.W, G.H);
       }
     }
+    ctx.restore();
   }
 
   /* undo the camera zoom: the edge-sunk traces are screen-space, so they stay inside the frame */

@@ -230,6 +230,7 @@ window.GenRex = (function () {
   function drawRexHole(ctx) {
     const iF = idxOf("flee");
     if (G.beat < iF) return;
+    if (G.beat >= idxOf("landfall")) return;   // from landfall on GenOpen draws the wound
     const fleeLin = G.beat === iF ? linear("flee") : 1;
     const hx = sx(FLEE_START_U);
     if (hx < -160 || hx > G.W + 160) return;

@@ -394,7 +394,7 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 
 | File | Purpose | Publishes |
 |---|---|---|
-| `genesis-state.js` | `BEATS` (35 beats; `rex` birth beat archived as a comment), `SCENES` + `SCENE_ORDER` (birth point–walk, root root–corrupt, rex burst–land, valkhar gods–stalemate, mainland firstlock–now), `sceneSpan/sceneOf/sceneT`, `?gscene=<id>` (`?gseg` alias) | `window.Gen` |
+| `genesis-state.js` | `BEATS` (36 beats; `rex` birth beat archived as a comment), `SCENES` + `SCENE_ORDER` (birth point–walk, root root–corrupt, rex burst–land, valkhar gods–stalemate, mainland landfall–now), `sceneSpan/sceneOf/sceneT`, `?gscene=<id>` (`?gseg` alias) | `window.Gen` |
 | `genesis-paint.js` | flat-art helpers `flatGlow flatSphere mixHex fillRidge gridXs rexLandHeight mainHeight mainDome eastJag mainSurfY standY` | `window.GenPaint` |
 | `genesis-eldpal.js` | the eldritch palette: 21 named tokens as `{lit, mid, shade}`, tier-3 sky steps, `SEA` (five sea families, read by genesis-elements.js); `tone report contrast swatchSheet` | `window.GenEldPal` |
 | `genesis-ceilkinds.js` | registry of ceiling hanging objects; draws sprout, tuft, fin | `window.GenCeilKinds` (`add list pick deck palette hues`) |
@@ -444,11 +444,14 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 | `genesis-seraphin.js` | the angels as winged beasts of light, no halos: `o.form` `"bird"` (crane) / `"hound"` (sighthound) / `"stag"` (gold antlers), big feathered `wing()`s (far wing a V behind), `o.fly` = flight pose (body around `y - 0.55s`), cast glow at `HAND` | sets `GenHosts.drawAngel` |
 | `genesis-malgrur.js` | the devils: `o.form` `"gaunt"` (tall, thin, crooked, two horns; most of them) / `"bat"` (membrane wings, always flies) / `"fiend"` (delegates to the old `drawDevil`, captured at parse time); cast flame at `HAND` | replaces `GenHosts.drawDevil` |
 | `genesis-vorgath.js` | more vorgath forms pushed onto `GenHosts.ABOM`: `bloat` (swollen sack, eye cluster, maw), `whelp` (segmented crawler after Obrokxus's centipede form), `maw` (walking skull-jaw) | extends `GenHosts.ABOM` |
+| `genesis-landmarks.js` | the warlocks' three buildings for the cutscene: the bridge's redrawn with many small parts, same box and top | `window.GenLandmarks {dawn, gore, accord}` |
+| `genesis-hill.js` | three terraces of baked buildings climbing a hill behind the keep: earth, walls, zigzag street, lanes, spans; u mainland units, rows 1 (near) to 3 | `window.GenHill {lift, drawRow, build, free}` |
 | `genesis-mainland.js` | Mainland bands, spires, city and nest pit | `window.GenMain` |
 | `genesis-armies.js` | the war simulation | `window.GenArmies` |
 | `genesis-orb.js` | `drawRip lightsAt` (titan keyframe paths) `pushTrail drawTrail drawOrb drawRings drawBeam drawTintBeam yWob drawName` | extends `window.GenVoid` |
 | `genesis-rex.js` | Rex chase, fight and the ending | `window.GenRex` |
 | `genesis-valkhar.js` | Valkhar scene beats gods..stalemate inside Rex (rough): five gods from the left, form 2 right, battle, wall + city + meat land, war and stalemate figures, form 2 breaks, form 3 beams out | `window.GenValkhar` |
+| `genesis-open.js` | Mainland opening beat `landfall`: pure `at(t)`, `stage(S)` over sagaAt's state (drawSaga calls it), `under`, `over` | `window.GenOpen {T,cruise,on,at,stage,state,cam,camU,under,over,audit}` |
 | `genesis-depths.js` | `drawDepths`: rock, ribs, stalactites, the pocket, Obrokxus in Rex's grip, three gods (almur, maelu, ulden) striking him (deep and slip; no army, D38), the year counter | `window.GenDepths` |
 | `genesis-saga-state.js` | `sagaAt`; `aMo` (Aelius's `lag`) | extends `window.GenSaga` |
 | `genesis-ritual.js` | the warlock births and the Hound's ritual | `window.GenRitual` |
@@ -457,7 +460,8 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 
 - `genesis-titans.js`: `drawHound` options `pose, aim, vx, vy, gone, bend, shake, shakeLag, whip, shakeLag2, idle, lope`; `F.houndMouth(..., shake)`; `F.houndSole`, `F.houndPlant`, `F.houndReach`, `F.houndGait` (the air gallop only), `F.houndLope` (the gallop home).
   - `F.houndMix` (blends two poses), `F.hdWind` (strength of the cloak and tail wind, 1 = full); `GenSaga.houndDbg` and `GenSaga.birthDbg` hold debug numbers, set in `genesis-saga.js`.
-  - `F.houndNum` (`sole`, `rump`, `sil`, `spineLen`, `root`, `strip`, `rear`, `hemTrail`, `hemLift`, `hood`, `idle`, `nape`); `sil`, `strip`, `rear`, `hemTrail`, `hemLift`, `hood`, `idle` and `nape` only while `F.houndWant` is set. Likewise `F.velDbg` needs `F.velWant`, `F.cadNum` `F.cadWant`, `aelDump` `F.aelWant` (cshot sets them).
+  - `F.houndNum` (`sole`, `rump`, `sil`, `spineLen`, `root`, `strip`, `rear`, `hemTrail`, `hemLift`, `hood`, `idle`, `nape`); `sil`, `strip`, `rear`, `hemTrail`, `hemLift`, `hood`, `idle` and `nape` only while `F.houndWant` is set.
+    Likewise `F.velDbg` needs `F.velWant`, `F.cadNum` `F.cadWant`, `aelDump` `F.aelWant` (cshot sets them).
 - `genesis-state.js`: beat `shed` sits after `burst` (the void Rex's change); its caption and `duel`'s sit in a right column (`css/bridge.css`, `.genesis-copy` by `data-beat`).
 - `genesis-voidforms.js` exports: `drawPlateBreak`, `plateRevealClip`, `drawRexVoid`, `rexVoidPolys`, `rexVoidTable`, `rexVoidAnchors`, `drawRexChange`, `drawRexRubble`, `rexChangeAnchor`, `growK`, `drawObrokVoid`, `voidErodeClip`, `drawVoidErode`, `rexErodeParts`, `VPOSE`.
 - `growK(t0, t1, t)`: pulsed 0..1 (three heaves); `o.g0` makes `drawRexChange` swell womb size to full.
@@ -539,8 +543,18 @@ All share `window.Gen` (`G`). Values that change per frame are read as
 - `genesis-hosts.js`: `drawDevil` (the humanoid devil: horns, tail, hooves, trident; kept as the rare `"fiend"` form),
 - `genesis-hosts.js`: `drawAbom` (bone and flesh, dispatches by `variant` mod length into the `ABOM` registry: 0 `drawBrute` / 1 `drawCrawler` / 2 `drawStalker`, more pushed by genesis-vorgath.js);
 - `genesis-hosts.js`: all `(ctx, x, y, s, o)` with y the foot line, `o = {a, face, walk, pose, down, lunge, cast, ph, variant, form, fly}`; `HAND` = casting-hand offset
+- `genesis-landmarks.js`: gore, dawn and accord `{box, top, paint, live}` in bridge art units; `genesis-mainland.js` prefers them over `LandArt`; the bridge keeps its own
 - `genesis-mainland.js`: mainland bands, the surface cache `surfY(px)`/`surfYAt(wu, rise, scar)` every figure stands on, rooted red spires (`SPIRES`, `spireGeom(k, S)`; spires near the nest shrink to stumps as `S.drain` pulls them into the Hound), the city (roofs, walls, windows, lamps),
+- `genesis-mainland.js`: `frontRise(sp, S)` is a spire's rise while the landfall growth front `S.spikeFront` (set by `genesis-open.js`, `{u0, west, east, age, full, t, wave}`) passes; while it is set `spireGeom(k, S)` takes k past `SPIRES` into `wave`
+- `G.camZ`: the blessing zoom, set every draw in `genesis.js`, read by `drawName` in `genesis-orb.js` to hold name labels back against it
+- `genesis-orb.js`: names drawn between `holdNames` and `flushNames(ctx)` never stack (the lower drops a row, gliding); `resetNames` forgets the offsets, as after a seek or resize
+- `genesis-mainland.js`: `drawCityFront(ctx, S, boxes, troops)`: in `return`, redraws the near buildings that reach into the figures' `boxes`, so the figures walk behind them
+- `genesis-saga-state.js`: `S.cityTau` = seconds into `return`, null in every other beat; times the grown city's build in `genesis-mainland.js` and `genesis-hill.js`
+- `genesis-ritual.js`: `birth(S, k)` = the old-to-new body edge of a warlock birth (`x solid cut old(a)`); `cut(ctx, y, below)` clips to one side of it
+- `genesis-saga.js`: `G.glare(amp)` adds a mainland hit flash (also called from `genesis-ritual.js`); `glareLevel` = this frame's strength, swelling and fading on the scene clock
+- `genesis-obrok.js`: `drawCentihorse` option `o.land(x, y)` returns where a screen point lands on the ground; a leg that would pass under it folds instead, bone lengths kept
 - `genesis-mainland.js`: the nest pit; `cityGeom` — after the war (`S.modern`) a share of each band rises into skyscrapers one by one (glassier walls, setback crown, antenna with a red light), the rampart sinks
+- `genesis-mainland.js`: `LANDMARKS` (from `return`: dawn and gore up on the `GenHill` hill, accord in front; `depth` = band drawn before, -1 = hill; `cityGeom` keeps the city low, `district` adds houses, `quarter` colours them)
 - `genesis-armies.js`: angels (`seraphin`) and devils (`malgrur`) against abominations of bone and flesh (`vorgath`); `step(dt, S)`, `draw(ctx, S)`, `reset()` (march, front tide, melee lunges and sparks, casters loosing `BOLTS` that land as `BURSTS`, deaths, corpses, reinforcements);
 - `genesis-armies.js`: each troop has a `form` and `alt` (flight height in sizes, 0 = grounded; set once in `host()` from `hash1`), `liftOf(T, s)` = bob, swoop in a fight, fall on death; fliers paint after the ground troops, their corpse waits out the fall (`hold`);
 - `genesis-armies.js`: bolts leave from and aim at the lifted height (`dy0`, `dy1`); seeded `rnd` (mulberry 9011), no Math.random; painters from `GenHosts`
@@ -622,7 +636,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `css/art/dirt-a.webp` | Static transparent dirt tile (1440x1280, repeat-y): dry-brush, scratches, big ink marks; tokens `--dirt-a`, `--dirt-size` in style.css `:root`; used by the wall only (veils), never a plate. Gate detail in the bullet below |
 | `wash.webp`, `folder-glow.webp` (were in `css/art/`) | Archived outside the repo under `portfolio-archive/2026-11-18-review/`; no longer used |
 | `llms.txt` | Plain-text summary for LLM tools: roles wanted, one line per game, experience, education, contact; keep it in step with the site |
-| `index.html` | Homepage; JSON-LD Person in the head; `section#about` (facts and links) between the bridge and the Games rows; Experience plate (G.Round, DF Block); footer has the education line; the four Work rows under the bridge (a red line closes the bridge box, css/bridge.css); see bullet below |
+| `index.html` | Homepage; JSON-LD Person in the head; `section#about` (facts and links) between the bridge and the Games rows; Experience plate (G.Round, DF Block); footer has the education line; four Work rows under the bridge (red line closes the bridge box, css/bridge.css); see bullet below |
 | `media/experience/` | Experience pictures: `ground-1..26.webp` (G.Round `.xg-tile` strip), `dfblock-1,3,4,5.webp` (DF Block photos), `ground-brand.webp` (G.ROUND logo bg), `dfblock-brand.webp` (DF Block logo); `CREDITS.md` credits the photos and logo |
 | `ground-certificate.pdf` | G.Round certificate, beside `cv.pdf`; linked as `a.xp-cert` "Certificate (PDF)" in the G.Round Experience row |
 | `section#experience[data-red-line]` | `off` hides the tall red line on the Experience plate (`.xp-shape > .xp-red`); `on` shows it (css/style.css, comment in index.html) |
@@ -642,9 +656,11 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/hudrec.py` | HUD colour census: `py -3 tools/hudrec.py . <run> <hudshot args> [--pair <before run>]`; counts wing draw ops off the HUD palette per shot (`<shot>-census.txt`, JSON beside the PNG), `--pair` stacks before above after |
 | `tools/gframes.py` | Tiles genesis beat frames for review into `snapshots/frames/<run>/<beat>.png`; imports `tools/snap.py` |
 | `tools/gwebm.py` | Records a real-time webm of genesis beats: `py -3 tools/gwebm.py <out_dir> <first_beat> [<last_beat>] [--size 1280x720]`; writes `<out_dir>/genesis-<first>[-<last>].webm` (opens with the loading gate), exits 1 on a console error |
+| `tools/open-check.py` | `py -3 tools/open-check.py`: prints `GenOpen.audit()` and the landfall end vs firstlock start deltas; exits 1 on a console error |
 | `tools/anompat.py` | Makes the anomalies' erosion patterns `art/anom/*.png` (fixed seeds; `--sheet <path>` for review), exits 1 when a pattern's numbers fail |
 | `tools/voidsheet.py` | Void forms sketch sheet: `<out_dir> [--webm]` writes `voidforms.png` (womb vs void forms, a 16:9 mock, the chaos change row), `voidposes.png` (void Rex, 19 poses), `rex-change.png`, `obrok-void-x8.png`; `--webm` records `obrok-change.webm` and `rex-change.webm` |
-| `tools/cshot.py` | Cutscene round capture into `snapshots/cshot/<scene>/r<round>/` (sheet, closeup, data, webm); `--fig <name>` one warlock (`--pair`, `--thin 4`, `--anim body`); `--rebox`, `--sheet <name> --row` pair sheets; `--follow`/`--pair-clip` crop on Velindra; imports `tools/snap.py` |
+| `tools/cshot.py` | Cutscene round capture into `snapshots/cshot/<scene>/r<round>/` (sheet, closeup, data, webm); `--fig <name>` one warlock (`--pair`, `--thin 4`, `--anim body`); `--rebox`, `--sheet <name> --row` pair sheets; imports `tools/snap.py` |
+| `tools/cshot.py` clips | `--follow` crops on Velindra (with `--pair-clip <round>`: `pair_follow.webm`); `--clip --pair-clip <round>` alone writes `pair.webm` (whole frames, before left, after right) |
 | `tools/pairvid.py` | Before/after clip from two `cshot.py` rounds' `frames/`: same crop (`--box --scale`, `--auto <data.json,..>`, `--follow w,h,s` with it: a close crop on his head), labelled strip, `--frames a,b;c,d`; writes webm or mp4 and `_mid.png` |
 | `tools/rexsheet.py` | Rex pose sheet: `<run> [--mix a,b] [--venom N] [--cool N]` draws every pose of `genesis-duo.js` to `snapshots/rexsheet/<run>/poses.png` and prints limb bone-length ratios to `stand` plus `MAX LENGTH DEVIATION` |
 | `tools/banner-lab.html` | Banner lab page (`py -3 serve.py`, `/tools/banner-lab.html`): loads `js/site/shapes.js`, `js/site/banner.js` and `banner-lab.js`; dark tool page; `?sheet=N&seed=S[&set=k:v,..]` renders only the sheet onto `#cv` |
@@ -768,6 +784,8 @@ withTilt` at parse time) and before `genesis-armies`/`genesis-ritual`;
 (they read `GenHosts` at parse time; malgrur captures the old
 `drawDevil` before replacing it); `genesis-vorgath` after `genesis-hosts`
 (it pushes onto `GenHosts.ABOM` at parse time);
+`genesis-landmarks` right before `genesis-mainland`, with `genesis-hill`
+right after `genesis-landmarks` (reads `LandKit` and `GenPaint` at parse time);
 `genesis-mainland` and `genesis-armies` before `genesis-saga-state`/
 `genesis-saga`; `genesis-saga-state` before `genesis-saga`;
 `genesis-gods` after `genesis-figures` (destructures `fillPoly shadedPoly

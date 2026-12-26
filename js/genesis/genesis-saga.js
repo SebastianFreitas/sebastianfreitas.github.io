@@ -5,9 +5,9 @@
    warlocks' births and the Hound's ritual are painted by GenRitual. */
 (function () {
   const G = window.Gen;
-  const { clamp, mix } = Util;
+  const { clamp, mix, smooth } = Util;
   const { ORB_STYLE, sx } = G;
-  const { pushTrail, drawTrail, drawRings, drawBeam, drawTintBeam, drawName } = GenVoid;
+  const { pushTrail, drawTrail, drawRings, drawBeam, drawTintBeam, drawName, holdNames, flushNames } = GenVoid;
   const { sagaAt } = window.GenSaga;
   const lagMemo = new Map();
   let lagW, lagH;
@@ -15,12 +15,10 @@
   let lastT = 0, lastBeat = -1;
   let lashLatch = false, darkLatch = false;
   let mdSealsPrev = null;
-  const cTurn = { f: 0, t: 0, at: -99 };   /* r14a: when Cadmus's facing last changed (G.t) */
-  let cLock = 0, cReach = 0;   /* Cadmus's facing while he casts in the fall: the sign toward Obrokxus's eye, held from cast onset until the arm is back inside */
   /* Aelius's fire heals (ael-m3): who the last lunge struck (0 Mordrial, 1 Cadmus, 2 Aelius, 3 Velindra, 4 the Hound) and when,
      the lash stream's start; the five figures' foot x, y and height, filled each frame */
   let healWho = -1, healT0 = -9, lungeWas = -1, lashT0 = -9, lashHeal = false, fallWas = 0;
-  const HX = new Float64Array(5), HY = new Float64Array(5), HH = new Float64Array(5), RL = new Float64Array(5);
+  const HX = new Float64Array(5), HY = new Float64Array(5), HH = new Float64Array(5), RL = new Float64Array(5), TL = new Float64Array(5);
   /* replaced heals still fading out: who, its own start, when it was replaced (k -1: free slot) */
   const OUT = [{ k: -1, t0: 0, out: 0 }, { k: -1, t0: 0, out: 0 }, { k: -1, t0: 0, out: 0 }];
   /* his held palm's offset from the gem (x along his facing), kept while the lash stream outlasts the cast */
@@ -65,9 +63,29 @@
 
   let hdKept = { lay: "" };   /* the Hound's solved spots and cloak runs for one layout */
 
+  /* the mainland's hit flash: each hit swells in over GLARE_IN s and goes out over GLARE_OUT, all off the scene clock (G.flash, a one-tick jump, is the other scenes') */
+  const GLARE_IN = 0.17, GLARE_OUT = 0.35;
+  G.glares = []; G.glareNow = 0;
+  const glare = G.glare = (amp) => G.glares.push({ t: G.t, amp });   /* genesis-ritual.js hits use it too */
+  function glareLevel() {
+    const soft = (v) => v * v * (3 - 2 * v);
+    G.glares = G.glares.filter((g) => G.t >= g.t && G.t - g.t < GLARE_IN + GLARE_OUT);   /* a jump back drops the later ones */
+    const now = G.glareNow;
+    G.glareNow = 0;   /* the held level is set again by each draw of the mainland */
+    return G.glares.reduce((top, g) => {
+      const age = G.t - g.t;
+      return Math.max(top, g.amp * (age < GLARE_IN ? age / GLARE_IN : 1 - soft((age - GLARE_IN) / GLARE_OUT)));
+    }, now);
+  }
+
+  /* [left, top, right] of each figure walking west, in his own height */
+  const FIG_BOX = { c: [-0.19, 1.52, 0.24], ael: [-0.22, 1.22, 0.29], v: [-0.18, 1.46, 0.35], h: [-1.14, 1.05, 1.45] };
+
   function drawSaga(ctx) {
     const S = sagaAt();
     if (!S) return;
+    if (window.GenOpen && GenOpen.on()) GenOpen.stage(S);
+    if (window.GenOpen) GenOpen.under(ctx, S);
 
     if (G.beat !== lastBeat) { lastBeat = G.beat; lastT = G.t; }
     const dt = clamp(G.t - lastT, 0, 0.05);
@@ -98,7 +116,11 @@
     const oKind = S.oMorph >= 0.5 ? S.oForm : S.oFrom;
     const hO = hOf(oKind), oyFootO = oFootOf(hO);
     const oSpeed = S.etBeat ? 1.6 : 1;
-    const oEyeAt = (pose) => F.obrokEye(oKind, oxS, oyFootO, hO, { face: S.oFace, pose, speed: oSpeed });
+    /* landfall: what GenOpen.at says that sagaAt's state does not carry */
+    const openT = S.open ? clamp(G.secs("landfall"), 0, GenOpen.T) : 0;
+    const open = S.open ? GenOpen.at(openT) : null;
+    let oW;   /* the fall's lunge weight, 0..1; other beats leave it unset and the pose decides */
+    const oEyeAt = (pose) => F.obrokEye(oKind, oxS, oyFootO, hO, { face: S.oFace, pose, speed: oSpeed, lunge: oW });
 
     const hM = G.GOD_H * G.H, mX = sx(S.mu), mYFoot = S.my + 0.45 * hM;
     const hA = G.GOD_H * G.H, aX = sx(S.au), aYFoot = S.ay + 0.45 * hA;
@@ -132,7 +154,9 @@
     const look = nearFoe || { x: oEye0.x, y: oEye0.y };
 
     let oPose = "stand", oReach = null;
-    if (S.war <= 0) {
+    if (open) {
+      oPose = openT >= 1 && openT < 9.9 ? "flee" : "stand";   /* runs in the air and on the ground */
+    } else if (S.war <= 0) {
       oPose = "flee";
     } else if (S.fallBeat) {
       const fallFigs = [
@@ -148,6 +172,54 @@
         oPose = "lunge";
         oReach = S.lashM > 0 ? { x: mdX, y: mdYFoot } : { x: top.x, y: top.y };
       } else if (S.hAmt > 0.01 && S.fall >= 0.335 && S.fall < 0.80) oPose = "flee";   /* held by the Hound: he struggles, legs running */
+      /* the lunge drawn: each strike (rex's ringFightAt, sin(22 fall + 1.9 k)^4) eases it in up to its peak and out after,
+         q seconds from that peak; the reach goes to the nearest peak's figure and slides over SLIDE s between two */
+      const D = G.BEATS[G.idxOf("fall")].dur, t = S.fall * D, RISE = 0.34, HOLD = 0.2, SLIDE = 0.22;
+      const ws = [], score = [];
+      oW = 0;
+      for (let k = 0; k < 5; k++) {
+        ws[k] = 0; score[k] = 9;
+        if (k === 4 && S.hAmt > 0.01) continue;
+        const a = S.fall * 22 + k * 1.9, d = a - Math.PI / 2;
+        const q = (d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) * D / 22;
+        const w = smooth(clamp((q + RISE) / RISE, 0, 1)) * (1 - smooth(clamp((q - HOLD) / RISE, 0, 1)));
+        if (w <= 0) continue;
+        const env = S.fallStrikes[k] / Math.pow(Math.sin(a), 4);   /* the strike without its pulse */
+        ws[k] = w * smooth(clamp((env - 0.1) / 0.3, 0, 1));
+        score[k] = Math.abs(q) + 0.5 * (1 - ws[k]);
+        oW = Math.max(oW, ws[k]);
+      }
+      const near = Math.min(...score);
+      /* slid round his front hips, angle and length, so the legs swing across and never flip through the hip */
+      const px = oxS + S.oFace * 0.36 * hO, py = oyFootO - 0.41 * hO;
+      let sum = 0, ref = 0, da = 0, len = 0;
+      for (let k = 0; k < 5; k++) {
+        const c = ws[k] * smooth(clamp(1 - (score[k] - near) / SLIDE, 0, 1));
+        if (c <= 0) continue;
+        const ang = Math.atan2(fallFigs[k].y - py, fallFigs[k].x - px);
+        if (!sum) ref = ang;
+        sum += c; da += c * Math.atan2(Math.sin(ang - ref), Math.cos(ang - ref)); len += c * Math.hypot(fallFigs[k].x - px, fallFigs[k].y - py);
+      }
+      oReach = sum > 0 ? { x: px + Math.cos(ref + da / sum) * len / sum, y: py + Math.sin(ref + da / sum) * len / sum } : null;
+      const lash = clamp(S.lashM * 4, 0, 1);
+      if (lash > 0) {
+        oReach = oReach ? { x: mix(oReach.x, mdX, lash), y: mix(oReach.y, mdYFoot, lash) } : { x: mdX, y: mdYFoot };
+        oW = Math.max(oW, lash);
+      }
+      /* none in the Hound's jaws: out before he is caught, back in once free */
+      if (S.hAmt > 0.01) oW = Math.min(oW, Math.max(1 - smooth(clamp((t - (0.335 * D - RISE)) / RISE, 0, 1)), smooth(clamp((t - 0.88 * D) / RISE, 0, 1))));
+    }
+    /* the gait drawn: landfall's, or in the Hound's jaws stand to struggle and back, eased EASE s at each end.
+       Each phase is its standing clock plus the added rate summed from the start in closed form, so the legs never skip */
+    let gait = open;
+    if (S.fallBeat && S.hAmt > 0.01) {
+      const D = G.BEATS[G.idxOf("fall")].dur, t = S.fall * D, EASE = 0.3;
+      const up = t - 0.335 * D, down = t - (0.80 * D - EASE);
+      const on = (s) => smooth(clamp(s / EASE, 0, 1));
+      /* seconds of full struggle so far: the integral of on(), smooth's being x^3 - x^4/2 */
+      const sum = (s) => { const x = clamp(s / EASE, 0, 1); return EASE * x * x * x * (1 - x / 2) + Math.max(0, s - EASE); };
+      const held = sum(up) - sum(down);
+      gait = { run: on(up) - on(down), legPhase: 2.4 * G.t + (10 - 2.4) * held, wavePhase: 2 * G.t + (9 - 2) * held };
     }
     /* heals: the struck one (not at the lash) is healed from the lunge's start; she reels 0.4 s, the wrap climbs, a glow lingers */
     HX[0] = mdX; HY[0] = mdYFoot; HH[0] = hMd; HX[1] = cX; HY[1] = cYFoot; HH[1] = hC;
@@ -175,12 +247,14 @@
     const healQ = healWho >= 0 ? G.t - healT0 : 99;
     const lashQ = lashHeal ? G.t - lashT0 : 99;
     for (let k = 0; k < 5; k++) RL[k] = k === healWho && healQ < 0.4 ? Math.sin(Math.PI * healQ / 0.4) : 0;
+    for (let k = 0; k < 5; k++) TL[k] = k === healWho && healQ < 0.9 ? Math.sin(Math.PI * healQ / 0.9) : 0;   /* the hit tint: 0.9 s, so alpha moves under 0.03 a frame */
     HD.sa = HD.wa = HD.ga = HD.n = 0; HD.fo = 1;
     for (const e of OUT) {
       if (e.k < 0) continue;
       if (!S.fallBeat || G.t < e.out || outFade(e) <= 0) { e.k = -1; continue; }
       const q = G.t - e.t0;
       if (q < 0.4) RL[e.k] = Math.max(RL[e.k], Math.sin(Math.PI * q / 0.4));
+      if (q < 0.9) TL[e.k] = Math.max(TL[e.k], Math.sin(Math.PI * q / 0.9));
       HD.n++; HD.fo = Math.min(HD.fo, outFade(e));
     }
     const healCast = S.fallBeat && ((healWho >= 0 && healQ > 0.05 && healQ < 0.9) || (lashQ > 0 && lashQ < 1.0));
@@ -272,6 +346,8 @@
           + jerk(f, 0.41, 0.455) + jerk(f, 0.555, 0.60) + jerk(f, 0.64, 0.675) + (kill ? 13 : 8) * sh;
         return { x, down, lift, rot: deg * rad, shake: sh };
       };
+      /* his belly (centihorse, facing east): the underside of each body segment, from the centre in hP; the legs fold (land) */
+      const LOW = Array.from({ length: 9 }, (_, i) => [0.42 - 0.145 * i, 0.03 + (0.13 - 0.008 * i)]);
       const oAt = (f, still) => {
         if (f >= 0.80) {
           const a = oAt(0.7999, still), r = ease(seg(f, 0.80, 0.92));
@@ -279,7 +355,9 @@
         }
         if (f < 0.335) return { tx: mix(cx0, pinX, ease(seg(f, 0.285, 0.335))), ty: cy0, rr: 0 };
         const p = pathAt(f), tx = pinX + p.x * G.W;
-        const o = { tx, ty: mix(cy0, Math.max(cy0, GenMain.surfY(tx) - 0.30 * hP), p.down) - p.lift * hP, rr: p.rot };
+        const o = { tx, ty: mix(cy0, Math.max(cy0, GenMain.surfY(tx) - 0.30 * hP), p.down), rr: p.rot };
+        /* pinned or hauled, the lowest point of the rotated belly rests on the surface; tosses lift from there */
+        o.ty -= Math.max(0, ...LOW.map(([x, y]) => { const q = movedBy(o, x * hP, y * hP); return q.y - GenMain.surfY(q.x); })) + p.lift * hP;
         /* his neck is never lower than the Hound's mouth can reach with its feet on the ground */
         const nk = still ? movedBy(o, nk0x, nk0y) : movedBy(o, nkLx, nkLy);
         o.ty -= Math.max(0, nk.y + 0.32 * hH - GenMain.surfY(nk.x));
@@ -532,6 +610,19 @@
         const g = F.houndGait(h.x, h.y, hH, hf, 2.2 * G.t, S.air * (1 - ease(seg(hdF, 0.12, 0.20))));   /* still again before he turns to the attack */
         Object.assign(hdPose, { y: g.y, pose: g.pose, bend: g.bend });
       }
+      const hang = ease(seg(hdF, 0.07, 0.13)) * (1 - ease(seg(hdF, 0.25, 0.285)));
+      if (hang > 0) {   /* the hang breathes: head, legs, tail and coat drift, each a beat after the last; drawn only, the path is untouched */
+        const q = F.houndMix(hdPose.pose, hdPose.pose, 0), w = (lag) => hang * Math.sin(2 * Math.PI * (hdF * 8.6 - lag) / 1.6);
+        const drift = (k, x, y) => { q[k] = [(q[k] ? q[k][0] : 0) + x, (q[k] ? q[k][1] : 0) + y]; };
+        q.neck = (q.neck || 0) + 0.16 * w(0);
+        q.tail = (q.tail || 0) + 0.45 * w(0.45);
+        q.cloak = (q.cloak || 0) + 0.05 * w(0.6);
+        drift("foreD", 0.09 * w(0.15), 0.055 * w(0.4));
+        drift("foreFarD", 0.09 * w(0.55), 0.055 * w(0.8));
+        drift("hindD", 0.07 * w(0.3), 0.10 * w(0.55));
+        drift("hindFarD", 0.07 * w(0.7), 0.10 * w(0.95));
+        hdPose.pose = q;
+      }
       if (hdPose) { HX[4] = hdPose.x; HY[4] = hdPose.y; }
       Object.assign(foes[6], { x: hdPose.x, y: hdPose.y });   /* looked at where he is drawn */
       {
@@ -548,7 +639,7 @@
           }
           return own;
         };
-        S.mdFace = side(mdX, S.mdFace); S.cFace = side(cX, S.cFace); S.aelFace = side(aelX, S.aelFace); S.vFace = side(vX, S.vFace);
+        S.aelFace = side(aelX, S.aelFace);
       }
       /* screen kicks: (start, size), each gone in 0.03 */
       for (const [t0, amp] of [[0.335, 0.8], [0.365, 1.0], [0.41, 0.5], [0.60, 0.7], [0.755, 0.8]])
@@ -607,7 +698,7 @@
     /* ---- the cast, back to front: Eldrin, the Hound, the warlocks,
        Almur, Maelu, Obrokxus */
     if (S.elAmt > 0.01) {
-      F.drawMortal(ctx, sx(S.elU), S.elY, 0.09 * G.H, { a: S.elAmt, face: 1, walk: G.t * 7 });
+      F.drawMortal(ctx, sx(S.elU), S.elY, 0.09 * G.H, { a: S.elAmt, face: 1, walk: 6 * Math.PI * smooth(clamp((S.fifthL - 0.08) / 0.34, 0, 1)) });
     }
 
     const drawHd = () => {
@@ -688,14 +779,28 @@
     const hdFront = hdPose ? hdPose.front : aelX > hX && aelX - hX < 2.2 * hH;
     if (!hdFront) drawHd();
 
+    /* a figure turning round (landfall's gods, the warlocks) is squeezed about his centre line and lifts a little; names are drawn apart */
+    const turning = (face, x, draw) => {
+      if (Math.abs(face) >= 1) return draw();
+      ctx.save();
+      ctx.translate(x, -0.008 * G.H * (1 - face * face));
+      ctx.scale(0.35 + 0.65 * Math.abs(face), 1);
+      ctx.translate(-x, 0);
+      draw();
+      ctx.restore();
+    };
     const mdStyle = { lit: "#a3101c", shade: "#5c0810", glow: "170,18,28", core: "#f2e6d8", claw: true, shape: "mordrial" };
     let mdPose = "stand";
     if (S.fallStrikes[0] > 0.05 || S.ritual > 0.1 || S.teach > 0.1) mdPose = "cast";
     else if (S.mdWalk) mdPose = "walk";
     else if (S.mdFall > 0.9) mdPose = "dead";
     let mdG = { gx: 0, gy: 0 };
+    /* the duel beams fade up and down over 0.3 s inside their gate (fall 0.10 to 0.86) */
+    const duelFade = smooth(clamp((S.fall - 0.10) / 0.035, 0, 1)) * (1 - smooth(clamp((S.fall - 0.825) / 0.035, 0, 1)));
     const drawMd = () => {
+      F.mdNum = null;
       if (S.mdAmt <= 0.01) return;
+      const mdF = S.mdTurnM < 0 ? -1 : 1;
       /* floats easily: off for good once his fall begins */
       const mdFl = S.mdFall > 0 || S.mdSlump > 0 ? 0 : S.air * clamp((0.78 - S.fall) / 0.02, 0, 1);
       const mdFy = mdYFoot + 0.03 * hMd * Math.sin(G.t * 2 * Math.PI / 3) * mdFl;
@@ -708,31 +813,25 @@
         };
         if (S.teach > 0.01 && S.mdAmt > 0.1) bm(G.sx(S.cU), S.cY - 0.06 * G.H, S.teach * S.mdAmt * 0.4);
         if (T && S.mdAmt > 0.1) bm(T.x, T.y, S.ritual * S.mdAmt * 0.45);
-        if (S.fall > 0.10 && S.fall < 0.86 && S.oAmt > 0.2 && S.mdAmt >= 0.15) bm(oEyeX, oEyeY, S.fallStrikes[0] * S.mdAmt * S.oAmt * 0.5);
+        if (S.fall > 0.10 && S.fall < 0.86 && S.oAmt > 0.2 && S.mdAmt >= 0.15) bm(oEyeX, oEyeY, S.fallStrikes[0] * S.mdAmt * S.oAmt * 0.5 * duelFade);
       }
       mdG = F.drawWarlock(ctx, mdX, mdFy, hMd, mdStyle, {
-        a: S.mdAmt * (1 - 0.5 * RL[0]), face: S.mdFace, pose: mdPose,
-        tilt: S.mdFall * (Math.PI / 2) * S.mdFace - 0.105 * mdFl - 0.3 * RL[0] * S.mdFace, slump: S.mdSlump, float: 1 - clamp(Math.max(S.mdFall, S.mdSlump), 0, 1), key: "md", ph: 0, air: S.air, wind: mdFl, md: S.md,
+        a: S.mdAmt * (1 - 0.5 * TL[0]), face: mdF, turn: S.mdTurn, tiltF: -0.105 * mdFl, pose: mdPose,
+        tilt: S.mdFall * (Math.PI / 2) * mdF - 0.105 * mdFl - 0.3 * RL[0] * mdF + S.mdLean * mdF, slump: S.mdSlump, float: 1 - clamp(Math.max(S.mdFall, S.mdSlump), 0, 1), key: "md", ph: 0, air: S.air, wind: mdFl, md: S.md,
         reach: T ? T : S.teach > 0.1 ? { x: cX, y: cYFoot - 0.06 * G.H } : undefined,
       });
       mdSealsPrev = mdG.seals || null;
     };
     /* from his drop (the flight cut-off) to the end of the fall beat he is drawn in front of Cadmus */
-    const mdFront = S.fallBeat && S.fall > 0.76;
-    if (!mdFront) drawMd();
+    const mdFront = S.fall > 0.76;   /* and on through the return, while his body fades */
+    /* firstlock: he is born where Almur passes, so there he is drawn after Almur (no other figure draws between the two places in that beat) */
+    const mdOverM = G.beat === G.idxOf("firstlock");
+    if (!mdFront && !mdOverM) drawMd();
 
     /* he casts with his arms out of the cloak's front slit (cCast); the bolt leaves the lead palm */
     let cPose = S.cWalk ? "walk" : "stand";
     const cCast = Math.max(S.fallStrikes[1], S.ritual, S.vHelp);
-    /* in the fall he faces what he strikes: turn only while the arm is inside the cloak (cast < 0.03), hold until it is back */
-    if (!S.fallBeat || cCast < 0.03) { if (cReach < 0.05) cLock = 0; } /* he flips only while the arm is in (reach < 0.05) */
-    else if (cLock === 0) {
-      /* the lock looks ahead: which side the eye will be on at this strike's peak (sin(p*22+1.9) = 1), with him then at his ring spot */
-      const pk = (Math.PI / 2 + 2 * Math.PI * Math.ceil((S.fall * 22 + 1.9 - Math.PI / 2) / (2 * Math.PI)) - 1.9) / 22;
-      const cXpk = mix(cX, sx(window.GenRex.ringFightAt(1, pk, S.ou, S.oy, 1).u), S.air);
-      cLock = oEyeX > cXpk ? 1 : -1;
-    }
-    const cFaceNow = cLock || S.cFace;
+    const cM = S.cM, cFaceNow = S.cFace;
     let cG = { gx: 0, gy: 0 };
     F.cadNum = null; /* filled by the draw, for a capture only */
     if (S.cAmt > 0.01) {
@@ -740,18 +839,24 @@
       const cFl = S.air, mo = S.cMo;
       const cFy = cYFoot - mo.lift * hC;
       if (cFl > 0.01) cPose = "walk";
-      /* turnT: seconds since his facing last changed, signed by the new facing */
-      if (G.t < cTurn.t || G.t - cTurn.t > 0.1) { cTurn.at = -99; cTurn.f = cFaceNow; }
-      else if (cTurn.f !== cFaceNow) { cTurn.at = G.t; cTurn.f = cFaceNow; }
-      cTurn.t = G.t;
-      const turnT = cTurn.at < -90 ? 99 * cFaceNow : (G.t - cTurn.at) * cFaceNow;
+      const cB = R && R.birth(S, "c");   /* birth: only below the passing edge, solid */
+      ctx.save();
+      if (cB && cB.cut != null) R.cut(ctx, cB.cut, true);
       cG = F.drawWarlock(ctx, cX, cFy, hC, ORB_STYLE.cadmus, {
-        a: S.cAmt * (1 - 0.5 * RL[1]), face: cFaceNow, pose: cPose, key: "c", ph: 1.7, air: S.air, cast: cCast, tilt: -0.3 * RL[1] * cFaceNow,
-        lag: mo.lag, lagEnd: mo.lagEnd, turnT, cap: mo.cap,
+        a: (cB && cB.solid ? 1 : S.cAmt) * (1 - 0.5 * TL[1]), face: cFaceNow, pose: cPose, key: "c", ph: 1.7, air: S.air, cast: cCast, tilt: -0.3 * RL[1] * cM + S.cLean * cFaceNow,
+        lag: mo.lag, lagEnd: mo.lagEnd, turn: S.cTurn, cap: mo.cap,
       });
+      ctx.restore();
+      if (S.cLean) {   /* the bolt stays on his palm: the hand points lean with him */
+        const cs = Math.cos(S.cLean), sn = Math.sin(S.cLean);
+        for (const [kx, ky] of [["gx", "gy"], ["px", "py"]]) {
+          if (!cG[kx]) continue;   /* 0: no such point */
+          const dx = cG[kx] - cX, dy = cG[ky] - cFy;
+          cG[kx] = cX + dx * cs - dy * sn; cG[ky] = cFy + dx * sn + dy * cs;
+        }
+      }
     }
     /* his bolts fade in and out with the arm: none from a closed cloak */
-    cReach = cG.reach || 0;
     /* soft gate: his beams fade out while the target is behind him (opposite his facing), so none crosses back through his body;
        full from straight below his hand forward, zero once the target is 0.02 W behind */
     cG.ahead = (tx) => { const t = clamp((cFaceNow * (tx - cG.gx) + 0.02 * G.W) / (0.02 * G.W), 0, 1); return t * t * (3 - 2 * t); };
@@ -763,10 +868,14 @@
     else if (S.aelWalk) aelPose = "walk";
     let aelG = { gx: 0, gy: 0 };
     if (S.aelAmt > 0.01) {
+      const aB = R && R.birth(S, "ael");
+      ctx.save();
+      if (aB && aB.cut != null) R.cut(ctx, aB.cut, true);
       aelG = F.drawWarlock(ctx, aelX, aelYFoot, hAel, ORB_STYLE.aelius, {
-        a: S.aelAmt * (1 - 0.5 * RL[2]), face: S.aelFace, pose: aelPose, key: "ael", ph: 3.4, air: S.air, hit: RL[2], wu: S.aelU, lag: S.aMo.lag, lagEnd: S.aMo.lagEnd,
+        a: (aB && aB.solid ? 1 : S.aelAmt) * (1 - 0.5 * TL[2]), face: S.aelFace, pose: aelPose, key: "ael", ph: 3.4, air: S.air, hit: RL[2], wu: S.aelU, lag: S.aMo.lag, lagEnd: S.aMo.lagEnd,
         reach: T || undefined,
       });
+      ctx.restore();
     }
     /* stream origin: his palm; once the cast lets go, where the palm was held, so it does not jump to the gem */
     if (!S.fallBeat) palmHas = false;
@@ -810,19 +919,38 @@
           return [(p[0] - S.vPath) * pxU / hV, (p[1] + p[2] * Math.min(p[3] + p[4] * wob, p[5]) - S.vY) / hV];
         };
       }
+      const vF = S.vTurnM < 0 ? -1 : 1, vBody = S.vTurn ? S.vTurn.body : vF;
+      /* the painter multiplies tilt by her facing: body * vF makes the lean follow her body, upright at the front */
+      const vB = R && R.birth(S, "v");
+      ctx.save();
+      if (vB && vB.cut != null) R.cut(ctx, vB.cut, true);
       vG = F.drawWarlock(ctx, vX, vYFoot, hV, ORB_STYLE.velindra, {
-        a: S.vAmt * (1 - 0.5 * RL[3]), face: S.vFace, pose: vPose, key: "v", ph: 5.1, air: S.air, tilt: 0.14 * S.air + S.vHit - 0.3 * RL[3] * S.vFace, hitT: S.vHitT,
+        a: (vB && vB.solid ? 1 : S.vAmt) * (1 - 0.5 * TL[3]), face: vF, turn: S.vTurn, pose: vPose, key: "v", ph: 5.1, air: S.air, tilt: (0.14 * S.air + S.vHit) * vBody * vF - 0.3 * RL[3] * vF, hitT: S.vHitT,
         reach: T || undefined, xPrev: vXPrev, camX: G.cam * G.W, lag: vLag, lagEnd: vLagEnd,
       });
+      ctx.restore();
     }
 
-    const inWarArc = S.war > 0 && S.lock <= 0;
-    if (S.war <= 0 && S.mAmt > 0.02) { pushTrail(G.trailM, mX, S.my); drawTrail(ctx, G.trailM, "210,70,48", S.mAmt); }
+    /* `return`: they pass behind the near buildings, and each name goes
+       at its own time; Almur floats in front of them. Boxes in figure heights about the feet */
+    const box = (x, y, h, b) => [x + b[0] * h, y - b[1] * h, x + b[2] * h, y];
+    const boxes = S.cityTau == null ? [] : [box(cX, cYFoot - S.cMo.lift * hC, hC, FIG_BOX.c), box(aelX, aelYFoot, hAel, FIG_BOX.ael),
+      box(vX, vYFoot, hV, FIG_BOX.v), box(hX, hYFoot, hH, FIG_BOX.h)];
+    if (hdFront && boxes.length) drawHd();
+    GenMain.drawCityFront(ctx, S, boxes.filter((b, i) => [S.cAmt, S.aelAmt, S.vAmt, S.hAmt][i] > 0.01), () => GenArmies.draw(ctx, S));
+
+    const inWarArc = S.war > 0 && S.lock <= 0 && !open && G.beat !== G.idxOf("firstlock");
+    if (S.war <= 0 && !open && S.mAmt > 0.02) { pushTrail(G.trailM, mX, S.my); drawTrail(ctx, G.trailM, "210,70,48", S.mAmt); }
     /* firstlock: both gods hold one long cast at Mordrial, strongest at the joined beam's peak */
     const lockP = S.lock > 0 ? clamp(1 - Math.abs(S.lock - 0.58) / 0.30, 0, 1) : 0;
-    const mLean = inWarArc ? 0.06 : 0, mSearch = S.etBeat ? S.etSearch : 0;
+    const mSearch = S.etBeat ? S.etSearch : 0;
+    /* searching, neck and body lean after the beam, 0.3 s behind its sweep: back as it rises, forward as it falls */
+    const mAfter = mSearch * Math.sin(2.0 * (G.t - 0.3));
+    const mLean = (inWarArc ? 0.06 : 0) - 0.05 * mAfter, mTilt = 0.05 * mAfter * S.mFace;
     let mReach, mCyc, mCw;
-    if (S.etBeat) {
+    if (open) {
+      mReach = { x: oEyeX, y: oEyeY, amt: 0 }; mCw = 0;   /* Almur does not strike */
+    } else if (S.etBeat) {
       mReach = { x: oEyeX, y: oEyeY, amt: Math.max(S.etStrike, 0.35 * S.etSearch) }; mCyc = S.etCyc; mCw = S.etCw;
     } else if (S.war <= 0) {
       mReach = { x: oEyeX, y: oEyeY, amt: S.strikeM }; mCyc = S.cycM; mCw = S.fightW;
@@ -832,36 +960,57 @@
       mReach = { x: oEyeX, y: oEyeY, amt: S.etStrike }; mCyc = S.etCyc; mCw = S.etCw;
     }
     const mMo = { reach: mReach, cyc: mCyc, cw: mCw };
-    if (S.mAmt > 0.01) {
+    if (S.mAmt > 0.01) turning(open ? open.face.m : 1, mX, () => {
       F.drawGod(ctx, mX, mYFoot, hM, ORB_STYLE.almur, {
         a: S.mAmt, face: S.mFace, kind: "almur", crown: "bars",
         reach: mReach, cyc: mCyc, cw: mCw, lean: mLean, search: mSearch,
-        tilt: inWarArc ? -0.3 * S.mFace : 0,
+        tilt: open ? open.bank.m * S.mFace : inWarArc ? -0.3 * S.mFace : mTilt,   /* the painter turns tilt by face */
       });
-    }
+    });
+    if (mdOverM) drawMd();
 
-    if (S.war <= 0 && S.aAmt > 0.02) { pushTrail(G.trailA, aX, S.ay); drawTrail(ctx, G.trailA, "255,206,80", S.aAmt); }
-    if (S.aAmt > 0.01) {
+    /* her reach for the bolt rises through the wind-up */
+    const aWind = open ? smooth(clamp((openT - 4.8) / 0.5, 0, 1)) * (1 - smooth(clamp((openT - 5.6) / 0.3, 0, 1))) : 0;
+    if (S.war <= 0 && !open && S.aAmt > 0.02) { pushTrail(G.trailA, aX, S.ay); drawTrail(ctx, G.trailA, "255,206,80", S.aAmt); }
+    if (S.aAmt > 0.01) turning(open ? open.face.a : 1, aX, () => {
       F.drawGod(ctx, aX, aYFoot, hA, ORB_STYLE.maelu, {
         a: S.aAmt, face: S.aFace, kind: "maelu", crown: "rings", wings: true,
-        reach: S.war > 0 && S.lock > 0 ? { x: mdX, y: mdYFoot, amt: lockP } : { x: oEyeX, y: oEyeY, amt: S.war <= 0 ? S.strikeA : 0 },
-        cyc: S.war <= 0 ? S.cycA : undefined, cw: S.war <= 0 ? S.fightW : undefined,
+        reach: S.war > 0 && S.lock > 0 ? { x: mdX, y: mdYFoot, amt: lockP } : { x: oEyeX, y: oEyeY, amt: open ? aWind : S.war <= 0 ? S.strikeA : 0 },
+        cyc: !open && S.war <= 0 ? S.cycA : undefined, cw: !open && S.war <= 0 ? S.fightW : undefined,
+        tilt: open ? open.bank.a * S.aFace : 0,
       });
-    }
+    });
 
-    if (S.war <= 0 && S.oAmt > 0.02) { pushTrail(G.trailR, oxS, S.oy); drawTrail(ctx, G.trailR, "90,12,18", S.oAmt, true); }
+    if (S.war <= 0 && !open && S.oAmt > 0.02) { pushTrail(G.trailR, oxS, S.oy); drawTrail(ctx, G.trailR, "90,12,18", S.oAmt, true); }
     if (S.oAmt > 0.01) {
       const poseOf = (kind) => kind === "worm" ? "swim"
         : kind === "centihorse" ? (oPose === "flee" ? "run" : oPose) : oPose;
       const drawO = (kind, a) => {
         if (a < 0.01) return;
+        let land;
+        if (oMove && kind === "centihorse") {
+          /* a point of his drawing that would show under the ground is put on it; the lunge tilt is drawTitan's */
+          const foot = oFootOf(hOf(kind)), tilt = -0.22 * (oW ?? (poseOf(kind) === "lunge" ? 1 : 0)) * S.oFace;
+          const c = Math.cos(tilt), s = Math.sin(tilt);
+          land = (px, py) => {
+            const dx = px - oxS, dy = py - foot;
+            const mx = oxS + dx * c - dy * s - oMove.cx0, my = foot + dx * s + dy * c - oMove.cy0;
+            const mc = Math.cos(oMove.rr), ms = Math.sin(oMove.rr), q = { x: oMove.tx + mx * mc - my * ms, y: oMove.ty + mx * ms + my * mc };
+            const gy = GenMain.surfY(q.x);
+            if (q.y <= gy) return [px, py];
+            const u = unMove({ x: q.x, y: gy }), ux = u.x - oxS, uy = u.y - foot;
+            return [oxS + ux * c + uy * s, foot - ux * s + uy * c];
+          };
+        }
         if (oMove) {
           ctx.save();
           ctx.translate(oMove.tx, oMove.ty); ctx.rotate(oMove.rr); ctx.translate(-oMove.cx0, -oMove.cy0);
         }
         F.drawTitan(ctx, oxS, oFootOf(hOf(kind)), hOf(kind), kind, {
           a, face: S.oFace, pose: poseOf(kind), reach: oReach || oLook, look: oLook,
-          air: S.oAir, speed: oSpeed,
+          air: S.oAir, speed: oSpeed, lunge: oW,
+          /* landfall and the Hound's jaws: the gait mixes between stand and run, its phases summed */
+          run: gait?.run, legPhase: gait?.legPhase, wavePhase: gait?.wavePhase, land,
         });
         if (oMove) ctx.restore();
       };
@@ -880,13 +1029,18 @@
       drawO(S.oForm, S.oAmt * S.oMorph);
       if (clip) ctx.restore();
     }
-    if (hdFront) drawHd();
+    if (hdFront && !boxes.length) drawHd();
     if (drawChips) drawChips();
+    if (window.GenOpen) GenOpen.over(ctx, S);
 
     /* ---- beams, from hands and staff-gems, not centres --------- */
     if (S.fightW > 0.05 && S.oAmt > 0.05) {
       const mHand = godHand("almur", mX, mYFoot, hM, S.mFace, oEyeX, oEyeY, 0, 0, mMo);
       const aHand = godHand("maelu", aX, aYFoot, hA, S.aFace, oEyeX, oEyeY);
+      if (open) {   /* her hand leans with her, about her painter's pivot */
+        const c = Math.cos(open.bank.a), s = Math.sin(open.bank.a), dx = aHand.x - aX, dy = aHand.y - aYFoot;
+        aHand.x = aX + dx * c - dy * s; aHand.y = aYFoot + dx * s + dy * c;
+      }
       drawBeam(ctx, mHand.x, mHand.y, oEyeX, oEyeY, S.strikeM * S.fightW * S.mAmt);
       drawTintBeam(ctx, aHand.x, aHand.y, oEyeX, oEyeY, "255,206,80", S.strikeA * S.fightW * S.aAmt);
     }
@@ -894,7 +1048,7 @@
     if (S.lock > 0.28 && S.lock < 0.88 && S.mAmt > 0.08 && S.aAmt > 0.08) {
       const p = 1 - Math.abs(S.lock - 0.58) / 0.30;
       if (p > 0) {
-        G.flash = Math.max(G.flash, p * 0.7);
+        G.glareNow = Math.max(G.glareNow, p * 0.35);
         G.shake = Math.max(G.shake, 0.32 * p);
         const mToA = godHand("almur", mX, mYFoot, hM, S.mFace, aX, aYFoot, mLean);
         const aToM = godHand("maelu", aX, aYFoot, hA, S.aFace, mX, mYFoot);
@@ -918,9 +1072,9 @@
       for (const f of five) {
         if (f.amt < 0.15) continue;
         if (hdF >= 0 && f.bx === hX && f.by === hYFoot) continue;   /* the Hound's own beam is off all through his attack: he does not stand at that spot */
-        if (!f.seals) drawTintBeam(ctx, f.gx, f.gy, oEyeX, oEyeY, f.rgb, f.strike * f.amt * S.oAmt);
+        if (!f.seals) drawTintBeam(ctx, f.gx, f.gy, oEyeX, oEyeY, f.rgb, f.strike * f.amt * S.oAmt * duelFade);
         if (G.clashCool <= 0 && Math.hypot(f.bx - oEyeX, f.by - oEyeY) < 44) {
-          G.flash = Math.max(G.flash, 0.4);
+          glare(0.2);
           G.shake = Math.max(G.shake, 0.6);
           G.zoomKick = Math.max(G.zoomKick, 0.03);
           G.clashCool = 0.16;
@@ -929,13 +1083,20 @@
       }
     }
 
+    /* Mordrial's chest wherever the fall has put it: along his topple (drawn toward +x whichever way he faces), sagging with the slump. The lash, Aelius's stream and the rings leave the standing point for it from 7.0 to 7.3 s */
+    const mdTilt = S.mdFall * (Math.PI / 2), mdR = 0.6 * hMd * (1 - 0.35 * S.mdSlump);
+    const bodyK = smooth(clamp((S.fall - 7 / 8.6) / (0.3 / 8.6), 0, 1));
+    const bodyX = mix(mdX, mdX + Math.sin(mdTilt) * mdR, bodyK), bodyY = mdYFoot - Math.max(Math.cos(mdTilt), 0.15) * mdR;
+    const mdChestY = mix(mdYFoot - (0.6 + 0.1745) * hMd - ((GenFig.wkMem && GenFig.wkMem.md && GenFig.wkMem.md.fy) || 0), bodyY, bodyK);
+    for (const r of G.rings) if (r.md) { r.x = bodyX; r.y = mdChestY; }
+
     /* Aelius's heals: stream from his palms, the wrap climbing the struck one, a glow that lingers; the lash stream arrives as Mordrial falls and fades out */
     if (S.fallBeat && S.aelAmt > 0.15 && aelG.gx) {
       for (const e of OUT) if (e.k >= 0 && G.t - e.t0 < 2.0) drawHeal(ctx, e.k, G.t - e.t0, outFade(e), HD.ox, HD.oy, hAel * 1.6, S.aelAmt, S.air);
       if (healWho >= 0 && healQ < 2.0) drawHeal(ctx, healWho, healQ, 1, HD.ox, HD.oy, hAel * 1.6, S.aelAmt, S.air);
       if (S.lashM > 0 && !lashHeal) { lashHeal = true; lashT0 = G.t; }
       if (lashHeal && lashQ < 1.7) {
-        const lx = mdX, ly = mdYFoot - 0.6 * hMd * (1 - 0.8 * S.mdFall);
+        const lx = bodyX, ly = mix(mdYFoot - 0.6 * hMd * (1 - 0.8 * S.mdFall), bodyY, bodyK);
         stream(ctx, HD.ox, HD.oy, lx, ly, clamp(lashQ / 0.9, 0, 1), hAel * 1.6, S.aelAmt * (1 - clamp((lashQ - 0.9) / 0.8, 0, 1)));
       }
     }
@@ -944,6 +1105,10 @@
 
     if (S.et > 0.12 && S.mAmt > 0.2 && (S.oAmt > 0.2 || S.etSearch > 0)) {
       const mHand = godHand("almur", mX, mYFoot, hM, S.mFace, oEyeX, oEyeY, mLean, mSearch, mMo);
+      if (mTilt) {   /* the jaws turn about his foot with the body */
+        const a = mTilt * S.mFace, c = Math.cos(a), s = Math.sin(a), dx = mHand.x - mX, dy = mHand.y - mYFoot;
+        mHand.x = mX + dx * c - dy * s; mHand.y = mYFoot + dx * s + dy * c;
+      }
       // searching, Obrokxus gone: the weak 0.35 beam keeps drawing toward where he slipped away
       // the beam swings with his head sweep about the jaws
       const sw = window.GenFig.almurSweep({ search: mSearch }), sc = Math.cos(sw), ss = Math.sin(sw);
@@ -951,7 +1116,7 @@
       drawBeam(ctx, mHand.x, mHand.y, mHand.x + bdx * sc - bdy * ss, mHand.y + bdx * ss + bdy * sc, Math.max(S.etStrike * Math.min(S.oAmt, S.mAmt), 0.35 * S.etSearch * S.mAmt));
       const dx = mX - oEyeX, dy = S.my - oEyeY;
       if (Math.hypot(dx, dy) < 40 && G.clashCool <= 0) {
-        G.flash = 0.4;
+        glare(0.2);
         G.shake = Math.max(G.shake, 0.45);
         G.zoomKick = Math.max(G.zoomKick, 0.03);
         G.clashCool = 0.2;
@@ -965,29 +1130,28 @@
     if (S.fall < 0.74) lashHeal = false; /* the lash starts at fall 0.74: a scrub back before it heals Mordrial again */
     if (S.fall < 0.1) for (const e of OUT) e.k = -1; /* back before the first lunge */
     if (S.lashM > 0) {
-      const mdChestX = mdX, mdChestY = mdYFoot - (0.6 + 0.1745) * hMd - ((GenFig.wkMem && GenFig.wkMem.md && GenFig.wkMem.md.fy) || 0);
       ctx.save();
       ctx.globalCompositeOperation = "source-over";
       ctx.lineCap = "round";
       ctx.globalAlpha = S.lashM;
       ctx.strokeStyle = "rgba(16,3,5,0.95)";
-      ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(oEyeX, oEyeY); ctx.lineTo(mdChestX, mdChestY); ctx.stroke();
+      ctx.lineWidth = 7 * (1 + 0.6 * S.blow);
+      ctx.beginPath(); ctx.moveTo(oEyeX, oEyeY); ctx.lineTo(bodyX, mdChestY); ctx.stroke();
       ctx.strokeStyle = "rgba(150,18,24,0.9)";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(oEyeX, oEyeY); ctx.lineTo(mdChestX, mdChestY); ctx.stroke();
+      ctx.lineWidth = 2.2 * (1 + S.blow);
+      ctx.beginPath(); ctx.moveTo(oEyeX, oEyeY); ctx.lineTo(bodyX, mdChestY); ctx.stroke();
       ctx.restore();
       if (S.lashM > 0.5 && !lashLatch) {
         lashLatch = true;
-        G.flash = 0.7;
+        glare(0.35);
         G.shake = Math.max(G.shake, 0.9);
         G.zoomKick = Math.max(G.zoomKick, 0.04);
-        G.rings.push({ x: mdChestX, y: mdChestY, r: 10, a: 1 });
+        G.rings.push({ x: bodyX, y: mdChestY, r: 10, a: 1, md: true });
       }
     }
     if (S.mdDark > 0.5 && !darkLatch) {
       darkLatch = true;
-      G.rings.push({ x: mdX, y: mdYFoot, r: 10, a: 1 });
+      G.rings.push({ x: bodyX, y: mdChestY, r: 10, a: 1, md: true });
     }
 
     /* clash: flee's contact test lives apart from its beam draw, as
@@ -997,7 +1161,7 @@
       for (const hit of hits) {
         if (hit[2] < 0.2 || G.clashCool > 0) continue;
         if (Math.hypot(hit[0] - oEyeX, hit[1] - oEyeY) < 42) {
-          G.flash = Math.max(G.flash, 0.5);
+          glare(0.25);
           G.shake = Math.max(G.shake, 0.6);
           G.zoomKick = Math.max(G.zoomKick, 0.03);
           G.clashCool = 0.24;
@@ -1007,25 +1171,30 @@
     }
 
     if (S.fleeLin > 0.08 && S.fleeLin < 0.96) G.shake = Math.max(G.shake, 0.10);
-    if (S.war > 0.05 && S.war < 0.95) G.shake = Math.max(G.shake, 0.14);
+    if (!S.open && S.war > 0.05 && S.war < 0.95) G.shake = Math.max(G.shake, 0.14);
     if (S.ritual > 0.1) G.shake = Math.max(G.shake, 0.22 * S.ritual + 0.25 * S.drain * S.ritual);
     if (S.fallBeat) G.shake = Math.max(G.shake, 0.20 + S.fall * 0.22);
-    if (S.etBeat) G.shake = Math.max(G.shake, 0.20 + S.etLin * 0.22);
+    if (S.etBeat && S.etLin < 1) G.shake = Math.max(G.shake, 0.20 + S.etLin * 0.22);
     if (hdShake > 0) G.shake = Math.max(G.shake, hdShake);
     if (S.dieM > 0.05 && S.dieM < 0.7) G.shake = Math.max(G.shake, 0.55);
 
-    const nameUp = S.et > 0 ? 0 : 1;
-    drawName(ctx, mdX, mdFront && Math.abs(mdX - cX) < 0.12 * G.H && Math.abs(mdYFoot - cYFoot) < 17 ? Math.max(mdYFoot, cYFoot) + 29 : mdYFoot + 12,   /* under Cadmus's 15 px label when they share a spot */
+    /* `return`: each name goes once, at its own time, and stays gone */
+    const seen = (t0) => S.cityTau == null ? 1 : 1 - smooth(clamp((S.cityTau - t0) / 0.3, 0, 1));
+
+    const nameUp = 1 - clamp(S.etLin / 0.12, 0, 1);
+    holdNames();
+    drawName(ctx, mdX, mdYFoot + 12,
       S.mdAmt * (1 - S.dieM) * nameUp, "MORDRIAL", 0);
-    drawName(ctx, cX, cYFoot + 12, Math.max(S.cAmt, S.cMortal || 0) * nameUp, "CADMUS", 0);
-    drawName(ctx, aelX, aelYFoot + 12, Math.max(S.aelAmt, S.aelChild || 0) * nameUp, "AELIUS", 0);
-    drawName(ctx, vX, vYFoot + 12, Math.max(S.vAmt, S.vTaint || 0) * nameUp, "VELINDRA", 0);
+    drawName(ctx, cX, cYFoot + 12, Math.max(S.cAmt, S.cMortal || 0) * nameUp * seen(3.45), "CADMUS", 0);
+    drawName(ctx, aelX, aelYFoot + 12, Math.max(S.aelAmt, S.aelChild || 0) * nameUp * seen(3.80), "AELIUS", 0);
+    drawName(ctx, vX, vYFoot + 12, Math.max(S.vAmt, S.vTaint || 0) * nameUp * seen(3.45), "VELINDRA", 0);
     const oLx = oMove ? oMove.tx : oxS, oLy = (oMove ? Math.min(oMove.ty + 0.45 * hO, GenMain.surfY(oMove.tx)) : mix(oyFootO, oGround, S.oHide)) + 12;
     const hLx = hdPose ? hdPose.x : hX, hLy = (hdPose ? hdPose.y : hYFoot) + 12;
-    drawName(ctx, hLx, hLy, S.hAmt * nameUp, "THE HOUND", 0);
-    drawName(ctx, oLx, oLy + (S.hAmt > 0.01 && Math.abs(oLx - hLx) < 0.12 * G.H && Math.abs(oLy - hLy) < 17 ? 15 : 0), S.oAmt, "OBROKXUS", 0);   /* under the Hound's label when they share a spot */
+    drawName(ctx, hLx, hLy, S.hAmt * nameUp * seen(2.75), "THE HOUND", 0);
+    drawName(ctx, oLx, oLy, S.oAmt, "OBROKXUS", 0);
     drawName(ctx, mX, mYFoot + 12, S.mAmt, "ALMUR", 0);
     drawName(ctx, aX, aYFoot + 12, S.aAmt, "MAELU", 0);
+    flushNames(ctx);
 
     drawRings(ctx);
   }
@@ -1046,5 +1215,5 @@
     ctx.restore();
   }
 
-  window.GenSaga = Object.assign(window.GenSaga || {}, { drawSaga, drawLiveWorld });
+  window.GenSaga = Object.assign(window.GenSaga || {}, { drawSaga, drawLiveWorld, glareLevel });
 })();

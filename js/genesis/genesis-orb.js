@@ -252,6 +252,12 @@
   /* who is who. The lines name them once; the labels keep naming
      them, quietly, for as long as they are on the deck. */
   const NAME_W = new Map();
+  const NAME_GAP = 3, NAME_NEAR = 44, NAME_GLIDE = 120;   // px between rows; px of approach over which one opens; px/s
+  const NAME_UNDER = { MORDRIAL: "CADMUS", OBROKXUS: "THE HOUND" };   // who takes the lower row when they share a spot
+  const nameOff = new Map(), nameOrder = new Map();
+  let held = null, nameT = -1, nameW = 0, nameH = 0;
+  /* forgets where the labels had glided to: the next flush places them afresh */
+  function resetNames() { nameOff.clear(); nameOrder.clear(); }
   function drawName(ctx, x, y, amt, text, drop) {
     if (amt < 0.12 || !text) return;
     if (amt >= 0.5 && G.nameSeen[text] == null) G.nameSeen[text] = G.t;
@@ -261,7 +267,14 @@
     if (late <= 0) return;
     const a = clamp((amt - 0.12) / 0.35, 0, 1) * 0.72 * late;
     const dy = y + (drop == null ? 26 : drop);
+    const cz = G.camZ || 1;
+    const k = cz > 1 ? (1 + (cz - 1) * 3 / 7) / cz : 1;   // under the blessing camera a label grows only to 1.3x
+    if (held) held.push({ x, y: dy, k, a, text });
+    else paintName(ctx, x, dy, k, a, text);
+  }
+  function paintName(ctx, x, dy, k, a, text) {
     ctx.save();
+    if (k !== 1) { ctx.translate(x, dy); ctx.scale(k, k); ctx.translate(-x, -dy); }   // about its own anchor
     ctx.font = '500 10px "IBM Plex Mono", ui-monospace, monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
@@ -274,8 +287,62 @@
     ctx.restore();
   }
 
+  /* Labels drawn between holdNames and flushNames never stack: the lower of
+     two that would overlap drops to the next row, opening as they close in
+     and gliding there. A seek starts afresh; a redraw of the same clock holds. */
+  function holdNames() { held = []; }
+  function flushNames(ctx) {
+    const L = held || [];
+    held = null;
+    const dt = G.t - nameT;
+    nameT = G.t;
+    if (dt < 0 || dt > 0.3 || G.W !== nameW || G.H !== nameH) resetNames();
+    nameW = G.W; nameH = G.H;
+    for (const n of L) {
+      let w = NAME_W.get(n.text);
+      if (w == null) {
+        ctx.save(); ctx.font = '500 10px "IBM Plex Mono", ui-monospace, monospace';
+        w = ctx.measureText(n.text).width; ctx.restore();
+        NAME_W.set(n.text, w);
+      }
+      n.w = (w + 10) * n.k; n.h = 15 * n.k; n.push = 0;
+    }
+    const pairs = [];
+    for (let i = 0; i < L.length; i++) {
+      for (let j = i + 1; j < L.length; j++) {
+        const A = L[i], B = L[j];
+        const gap = Math.abs(A.x - B.x) - (A.w + B.w) / 2;
+        if (gap >= NAME_NEAR) continue;
+        const key = A.text + "/" + B.text, d = B.y - A.y;
+        let under = NAME_UNDER[A.text] === B.text ? A : NAME_UNDER[B.text] === A.text ? B : null;
+        if (!under || Math.abs(d) >= A.h + NAME_GAP) {
+          // near level, the order they already had stands, so a crossing cannot flicker
+          under = Math.abs(d) < 8 && nameOrder.has(key) ? (nameOrder.get(key) === A.text ? A : B) : d < 0 ? A : B;
+        }
+        nameOrder.set(key, under.text);
+        const q = clamp((NAME_NEAR - gap) / (NAME_NEAR - NAME_GAP), 0, 1);
+        pairs.push({ top: under === A ? B : A, under, r: q * q * (3 - 2 * q) });
+      }
+    }
+    for (let pass = 1; pass < L.length; pass++) {
+      for (const p of pairs) {
+        const need = p.top.y + p.top.push + p.top.h + NAME_GAP - p.under.y;
+        p.under.push = Math.max(p.under.push, need * p.r);
+      }
+    }
+    const step = NAME_GLIDE * Math.max(0, dt);
+    for (const n of L) {
+      const was = nameOff.get(n.text);
+      const off = was == null ? n.push : was + clamp(n.push - was, -step, step);
+      nameOff.set(n.text, off);
+      paintName(ctx, n.x, n.y + off, n.k, n.a, n.text);
+    }
+    for (const text of nameOff.keys()) if (!L.some(n => n.text === text)) nameOff.delete(text);
+  }
+
   window.GenVoid = Object.assign(window.GenVoid || {}, {
     drawRip, lightsAt, pushTrail, drawTrail, drawOrb, drawRings, drawBeam,
     drawTintBeam, yWob, drawName,
+    holdNames, flushNames, resetNames,
   });
 })();

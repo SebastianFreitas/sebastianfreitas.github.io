@@ -6,14 +6,15 @@
 (function () {
   const H = window.GenHosts;
   if (!H) return;
+  const { mix } = Util;
   const { circle } = Paint;
   const { fillPoly, shadedPoly, quad } = GenFig;
   const { B_LIT, B_SHADE, FL_LIT, FL_SHADE, EYE_SOCK, EYE } = H.ABOM_PAL;
 
   // ---- BLOAT: swollen round flesh sack on stubby legs ----
-  function drawBloat(ctx, x, y, s, f, walk, lunge, pose) {
-    const sway = pose === "march" ? 0.03 * s * Math.sin(walk) : 0;
-    const bob = pose === "march" ? 0.02 * s * Math.sin(walk * 2) : 0;
+  function drawBloat(ctx, x, y, s, f, walk, lunge, pose, g = pose === "march" ? 1 : 0) {
+    const sway = 0.03 * s * Math.sin(walk) * g;
+    const bob = 0.02 * s * Math.sin(walk * 2) * g;
     const cx = x + sway, cy = y - 0.42 * s + bob;
     const rx = 0.35 * s, ry = 0.32 * s;
     const body = [];
@@ -66,7 +67,7 @@
   }
 
   // ---- WHELP: segmented crawler after Obrokxus's centipede form ----
-  function drawWhelp(ctx, x, y, s, f, walk, lunge, pose) {
+  function drawWhelp(ctx, x, y, s, f, walk, lunge, pose, g = pose === "march" ? 1 : 0) {
     const by = y - 0.20 * s;
     const nSeg = 4, L = 1.1 * s;
     for (let k = 0; k < nSeg; k++) {
@@ -90,7 +91,7 @@
       ], B_LIT);
 
       [-1, 1].forEach((side) => {
-        const step = pose === "march" ? Math.sin(walk + k * 0.9) * side : side * 0.3;
+        const step = mix(side * 0.3, Math.sin(walk + k * 0.9) * side, g);
         const hipY = cy + rh * 0.6;
         const footX = cx + step * 0.06 * s, footY = y;
         fillPoly(ctx, quad(cx, hipY, footX, footY, 0.02 * s), B_SHADE);
@@ -115,10 +116,10 @@
   }
 
   // ---- MAW: walking giant skull-jaw ----
-  function drawMaw(ctx, x, y, s, f, walk, lunge, pose) {
+  function drawMaw(ctx, x, y, s, f, walk, lunge, pose, g = pose === "march" ? 1 : 0) {
     // two thick backward-knee flesh legs
     [-1, 1].forEach((side, idx) => {
-      const swing = pose === "march" ? 0.08 * s * Math.sin(walk + idx * Math.PI) : 0;
+      const swing = 0.08 * s * Math.sin(walk + idx * Math.PI) * g;
       const hipX = x + 0.10 * s * side, hipY = y - 0.55 * s;
       const kneeX = x + 0.14 * s * side - f * 0.06 * s, kneeY = y - 0.26 * s;
       const footX = x + 0.04 * s * side + swing, footY = y;

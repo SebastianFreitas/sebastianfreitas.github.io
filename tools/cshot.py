@@ -54,8 +54,12 @@ Scene mode, --follow [--pair-clip <round>]: also crops each frame on Velindra (G
   to 0.5 h below her anchor, to 736x552 nearest; writes follow/f_<t*60>.png (and with --clip clip_follow.webm), prints her
   screen h min/max; frames before she is first drawn are skipped. --pair-clip <round> (needs --follow --clip): pair_follow.webm,
   that round's clip_follow.webm left, this one right, 8 px dark gap (read before this round replaces its files).
+Scene mode, --clip --pair-clip <round> (no --follow): pair.webm after clip.webm, every frame whose name (.jpg or .png) is in
+  both r<round>/frames/ and this round's: that round left, this one right (the old one scaled to the new one's size), 8 px dark
+  gap, a 28 px label strip on top, clip.webm's ffmpeg settings and rate; prints the paired and unpartnered counts. The two
+  rounds must differ.
 Exits 1 on a console error, an unknown beat, a bad time, a time past the end of the cutscene, or --follow with Velindra never drawn."""
-import sys, atexit, json, math, time, shutil, subprocess, importlib.util
+import sys, atexit, json, math, time, shutil, subprocess, tempfile, importlib.util
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageChops
 ROOT = Path(__file__).resolve().parent.parent
@@ -552,7 +556,8 @@ elif opt("--t") is not None:
 grid, against = "--grid" in argv, opt("--against", opt("--pair"))
 follow, pairclip = "--follow" in argv, opt("--pair-clip")
 if "--pair-clip" in argv and (pairclip is None or pairclip.startswith("--")): die("--pair-clip needs a round")
-if pairclip is not None and not (follow and "--clip" in argv): die("--pair-clip needs --follow and --clip")
+if pairclip is not None and "--clip" not in argv: die("--pair-clip needs --clip")
+if pairclip is not None and not follow and pairclip == rnd: die(f"--pair-clip {pairclip}: that is this round, whose frames are replaced; name an older round")
 if grid:
     if at is not None: die("--grid takes --t a,b, not --at")
     if "--fps" in argv: die("--grid shoots two frames per 1/12 s tick, not --fps")
@@ -691,12 +696,15 @@ try:
                 of = ROOT / "snapshots" / "cshot" / scene / f"r{against}" / "frames" / nm
                 if of.exists(): olds[nm] = Image.open(of).convert("RGB")
         oldclip = None
-        if pairclip is not None:                         # the older round's follow clip, kept aside before this round replaces its files
+        if pairclip is not None and not follow:          # the older round's frames must be there before anything is shot
+            oldframes = ROOT / "snapshots" / "cshot" / scene / f"r{pairclip}" / "frames"
+            if not oldframes.is_dir(): die(f"--pair-clip {pairclip}: {oldframes} does not exist")
+        if pairclip is not None and follow:              # the older round's follow clip, kept aside before this round replaces its files
             oc = ROOT / "snapshots" / "cshot" / scene / f"r{pairclip}" / "clip_follow.webm"
             if not oc.exists(): die(f"--pair-clip {pairclip}: {oc} does not exist")
             oldclip = out / "_old_follow.webm"; out.mkdir(parents=True, exist_ok=True); shutil.copyfile(oc, oldclip)
             atexit.register(oldclip.unlink, missing_ok=True)   # also when the run dies
-        for old in ("sheet.png", "closeup.png", "data.json", "clip.webm", "clip_follow.webm", "pair_follow.webm"): (out / old).unlink(missing_ok=True)
+        for old in ("sheet.png", "closeup.png", "data.json", "clip.webm", "clip_follow.webm", "pair_follow.webm", "pair.webm"): (out / old).unlink(missing_ok=True)
         shutil.rmtree(out / "frames", ignore_errors=True); shutil.rmtree(out / "follow", ignore_errors=True)
         (out / "frames").mkdir(parents=True)
         for t in times:
@@ -796,11 +804,31 @@ if "--clip" in argv:
     lst.write_text("".join(f"file 'frames/{f.name}'\nduration {clipdt:.5f}\n" for _, f in frames), encoding="utf-8")
     vf = ["crop=%d:%d:%d:%d" % (crop[2] - crop[0], crop[3] - crop[1], crop[0], crop[1])] if crop else []
     vf.append("crop=trunc(iw/2)*2:trunc(ih/2)*2")
+    enc = ["-r", f"{1 / clipdt:.5f}", "-c:v", "libvpx-vp9", *(["-deadline", "realtime", "-cpu-used", "5", "-row-mt", "1", "-b:v", "8M"] if fast else []), "-pix_fmt", "yuv420p"]
     r = subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", ",".join(vf),
-                        "-r", f"{1 / clipdt:.5f}", "-c:v", "libvpx-vp9", *(["-deadline", "realtime", "-cpu-used", "5", "-row-mt", "1", "-b:v", "8M"] if fast else []), "-pix_fmt", "yuv420p", str(out / "clip.webm")], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                        *enc, str(out / "clip.webm")], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     lst.unlink()
     if r.returncode: die("ffmpeg failed: " + r.stderr[-300:])
     written.append(out / "clip.webm")
+    if pairclip is not None and not follow:
+        old, new = ({f.stem: f for f in d.iterdir() if f.suffix in (".jpg", ".png")} for d in (oldframes, out / "frames"))
+        names = sorted(old.keys() & new.keys())
+        if not names: die(f"--pair-clip {pairclip}: no frame of this round has a partner in {oldframes}")
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, nm in enumerate(names):
+                a, b = Image.open(old[nm]).convert("RGB"), Image.open(new[nm]).convert("RGB")
+                if a.size != b.size: a = a.resize(b.size, Image.LANCZOS)
+                pr = Image.new("RGB", (b.width * 2 + 8, b.height + 28), "#0e1215"); d = ImageDraw.Draw(pr)
+                pr.paste(a, (0, 28)); pr.paste(b, (b.width + 8, 28))
+                d.text((3, 9), f"before {pairclip}", fill=(255, 220, 120)); d.text((b.width + 11, 9), f"after {rnd}", fill=(255, 220, 120))
+                pr.save(Path(tmp) / f"{i:05d}.png", compress_level=1)
+            plst = Path(tmp) / "pair.txt"
+            plst.write_text("".join(f"file '{i:05d}.png'\nduration {clipdt:.5f}\n" for i in range(len(names))), encoding="utf-8")
+            r = subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(plst), "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2",
+                                *enc, str(out / "pair.webm")], capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if r.returncode: die("ffmpeg failed: " + r.stderr[-300:])
+        written.append(out / "pair.webm")
+        print(f"pair: {len(names)} frames paired; without a partner: {len(old) - len(names)} in r{pairclip}, {len(new) - len(names)} in r{rnd}")
     if made:
         lst.write_text("".join(f"file 'follow/{f.name}'\nduration {clipdt:.5f}\n" for f in made), encoding="utf-8")
         def ffrun(args):
