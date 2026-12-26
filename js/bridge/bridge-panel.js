@@ -38,14 +38,15 @@
   B.saveView = saveView;
   addEventListener("pagehide", saveView);
 
-  /* The Data Archive: lore (every read beacon note, in the order read), then
-     cutscenes ("Full intro" always, a scene once its seen flag is set).
-     Rebuilt on every claim and when a cutscene ends. The header folds it at
-     every width; it starts open wide and folded under the narrow query, and
-     crossing the query resets it. A row pick folds it only when narrow. */
+  /* The ship's record: the HUD paints a row of scene triangles, category tabs
+     and the open category's lore (HudC25.setRec), and #hrec lays one blank
+     button over each box it publishes. Rebuilt on every claim, when a cutscene
+     ends and when the boxes change. The list is closed at load. */
   const SCENE_NAMES = { birth: "Birth", root: "Root", rex: "Rex", valkhar: "Valkhar", mainland: "Mainland" };
-  const arch = document.getElementById("arch");
-  const narrow = matchMedia("(max-width: 900px), (max-height: 520px) and (pointer: coarse)");
+  const CATS = ["mainland", "rex", "void"];
+  const hrec = document.getElementById("hrec");
+  /* pinned and showAll are recShow's: a held hover, and every triangle lit on screen only */
+  let open = null, hov = null, pinned = false, showAll = false, rec = null, read = [];
   /* reopen a read beacon's note: no XP, no cutscene, no log line; the ship stops at the beacon */
   function reopenReading(m) {
     if (!window.Genesis || Genesis.active) return;
@@ -59,80 +60,111 @@
     B.camX = m.cam;
     B.showNote(m);
   }
-  function buildArchive() {
-    if (!arch || !window.XP || !B.MARKS) return;
-    const read = B.MARKS.filter(m => XP.has("beacon-" + m.id));
+  function buildRec() {
+    if (!hrec || !window.XP || !B.MARKS) return;
     const ord = XP.readOrder;
     const rank = m => ord.indexOf("beacon-" + m.id);
-    read.sort((a, b) => rank(a) - rank(b));
-    /* a rebuild destroys the focused button: remember which, and refocus its twin below */
-    const fa = document.activeElement;
-    const focusKey = fa && arch.contains(fa) ? fa.dataset.key : null;
-    arch.textContent = "";
-    const el = (tag, cls, text) => {
-      const e = document.createElement(tag);
-      if (cls) e.className = cls;
-      if (text != null) e.textContent = text;
-      return e;
-    };
-    const head = el("button", "arch-head hud-click", "archive");
-    head.type = "button";
-    head.dataset.key = "head";
-    head.addEventListener("pointerdown", e => e.stopPropagation());
-    head.addEventListener("click", () => setShut(!arch.classList.contains("shut")));
-    arch.appendChild(head);
-    const row = (key, label, go) => {
-      const b = el("button", "arch-row hud-click", label);
-      b.type = "button";
-      b.dataset.key = key;
-      b.addEventListener("pointerdown", e => e.stopPropagation());
-      b.addEventListener("click", () => {
-        if (!window.Genesis || Genesis.active) return;
-        if (narrow.matches) setShut(true);
-        go();
-      });
-      return b;
-    };
-    arch.appendChild(el("div", "arch-gh", "lore"));
-    const list = el("div", "arch-list");
-    if (!read.length) list.appendChild(el("span", "arch-empty", "no readings yet"));
-    read.forEach(m => list.appendChild(row("lore-" + m.id, m.name, () => reopenReading(m))));
-    arch.appendChild(list);
-    arch.appendChild(el("div", "arch-gh", "cutscenes"));
-    const cuts = el("div", "arch-scenes");
-    cuts.appendChild(row("intro", "Full intro", () => Genesis.play({ thenMode: "void", thenCamX: LAND.bridge })));
+    read = B.MARKS.filter(m => XP.has("beacon-" + m.id)).sort((a, b) => rank(a) - rank(b));
     const order = (window.Gen && Gen.SCENE_ORDER) || Object.keys(SCENE_NAMES);
-    order.forEach(id => {
-      if (window.Genesis && Genesis.segmentSeen(id))
-        cuts.appendChild(row("scene-" + id, SCENE_NAMES[id] || id, () => Genesis.playScene(id)));
+    const catOf = m => m.cat || "void";
+    rec = {
+      tris: [{ key: "intro", name: "full intro", on: true }].concat(order.map(id => ({
+        key: "scene-" + id,
+        name: (SCENE_NAMES[id] || id).toLowerCase(),
+        on: showAll || !!(window.Genesis && Genesis.segmentSeen(id)),
+      }))),
+      tabs: CATS.map(c => ({ key: "cat-" + c, name: c, n: read.filter(m => catOf(m) === c).length })),
+      open,
+      rows: read.filter(m => catOf(m) === open)
+        .map(m => ({ key: "lore-" + m.id, label: m.name.replace(/^the\s+/i, "").toLowerCase() })),
+      hov,
+    };
+    if (window.HudC25 && HudC25.setRec) HudC25.setRec(rec);
+    syncButtons();
+    return rec;
+  }
+  /* buttons are kept by key, so a rebuild under the pointer or the focus does not replace them */
+  function syncButtons() {
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const labels = {};
+    rec.tris.forEach(t => { if (t.on) labels[t.key] = "Play " + (t.key === "intro" ? t.name : cap(t.name)); });
+    rec.tabs.forEach(t => { if (t.n > 0) labels[t.key] = cap(t.name) + ", " + t.n + " read"; });
+    rec.rows.forEach(r => { labels[r.key] = read.find(m => "lore-" + m.id === r.key).name; });
+    const boxes = ((window.HudC25 && HudC25.recBoxes && HudC25.recBoxes()) || []).filter(x => labels[x.key]);
+    const twin = key => Array.prototype.find.call(hrec.children, b => b.dataset.key === key);
+    const fa = document.activeElement;
+    const focusKey = fa && hrec.contains(fa) ? fa.dataset.key : null;
+    Array.from(hrec.children).forEach(b => { if (!boxes.some(x => x.key === b.dataset.key)) b.remove(); });
+    boxes.forEach((box, i) => {
+      let b = twin(box.key);
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button";
+        b.className = "hrec-b";
+        b.dataset.key = box.key;
+        b.addEventListener("pointerdown", e => e.stopPropagation());
+        b.addEventListener("click", () => pick(box.key));
+        b.addEventListener("pointerenter", () => setHov(box.key));
+        b.addEventListener("focus", () => setHov(box.key));
+        b.addEventListener("pointerleave", () => setHov(null));
+        b.addEventListener("blur", () => setHov(null));
+        hrec.insertBefore(b, hrec.children[i] || null);
+      }
+      b.setAttribute("aria-label", labels[box.key]);
+      if (box.key.startsWith("cat-")) b.setAttribute("aria-expanded", String(box.key === "cat-" + open));
+      Object.assign(b.style, { left: box.l + "px", top: box.t + "px", width: box.w + "px", height: box.h + "px" });
     });
-    arch.appendChild(cuts);
-    syncHead();
     if (focusKey != null) {
-      const t = Array.prototype.find.call(arch.querySelectorAll("button"), b => b.dataset.key === focusKey);
-      if (t && !t.disabled) t.focus({ preventScroll: true });
+      const t = twin(focusKey);
+      if (t && t !== document.activeElement) t.focus({ preventScroll: true });
     }
   }
-  function syncHead() {
-    const head = arch && arch.querySelector(".arch-head");
-    if (!head) return;
-    head.setAttribute("aria-expanded", arch.classList.contains("shut") ? "false" : "true");
+  function setHov(key) {
+    if (pinned || key === hov) return;
+    hov = key;
+    buildRec();
   }
-  function setShut(on) {
-    arch.classList.toggle("shut", on);
-    syncHead();
+  function close() {
+    if (open === null) return;
+    open = null;
+    if (hov && hov.startsWith("lore-")) { hov = null; pinned = false; }
+    buildRec();
   }
-  if (arch) {
-    /* .narrow tells bridge-marks.js which rect the cues clear */
-    const start = () => { arch.classList.toggle("narrow", narrow.matches); setShut(narrow.matches); };
-    start();
-    narrow.addEventListener("change", start);
+  function pick(key) {
+    if (!window.Genesis || Genesis.active) return;
+    if (key === "intro") Genesis.play({ thenMode: "void", thenCamX: LAND.bridge });
+    else if (key.startsWith("scene-")) Genesis.playScene(key.slice(6));
+    else if (key.startsWith("cat-")) {
+      open = open === key.slice(4) ? null : key.slice(4);
+      buildRec();
+    } else {
+      const m = read.find(r => "lore-" + r.id === key);
+      close();
+      if (m) reopenReading(m);
+    }
   }
-  document.addEventListener("xp:award", buildArchive);
-  document.addEventListener("site:genesis-done", buildArchive);
-  addEventListener("load", buildArchive);
-  addEventListener("pageshow", buildArchive);
-  addEventListener("storage", e => { if (!e.key || e.key === Util.KEYS.PROFILE) buildArchive(); });
+  B.recShow = (cat, key) => {
+    open = cat || null;
+    hov = key || null;
+    pinned = true;
+    showAll = true;
+    return buildRec();
+  };
+  ["pointerover", "pointermove", "pointerdown"].forEach(type => addEventListener(type, e => {
+    if (!pinned || !e.isTrusted) return;
+    pinned = false;
+    hov = null;
+    buildRec();
+  }, true));
+  addEventListener("pointerdown", e => { if (hrec && !hrec.contains(e.target)) close(); }, true);
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  document.addEventListener("site:genesis-start", close);
+  document.addEventListener("hud:rec", buildRec);
+  document.addEventListener("xp:award", buildRec);
+  document.addEventListener("site:genesis-done", buildRec);
+  addEventListener("load", buildRec);
+  addEventListener("pageshow", buildRec);
+  addEventListener("storage", e => { if (!e.key || e.key === Util.KEYS.PROFILE) buildRec(); });
 
   document.addEventListener("site:genesis-start", () => {
     begin();

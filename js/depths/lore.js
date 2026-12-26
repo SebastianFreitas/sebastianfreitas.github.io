@@ -14,6 +14,7 @@
     nodes: [
       {
         id: "bnote-rex-surface",
+        cat: "rex",
         after: ["bnote-rex"],
         name: "The Surface",
         sub: "Where the void still falls",
@@ -26,6 +27,7 @@
       },
       {
         id: "bnote-rex-under",
+        cat: "rex",
         after: ["bnote-rex"],
         at: [377837, 0.30],
         name: "The Underground",
@@ -39,6 +41,7 @@
       },
       {
         id: "bnote-rex-hell",
+        cat: "rex",
         after: ["bnote-rex"],
         at: [392889, 0.25],
         name: "Hell",
@@ -52,6 +55,7 @@
       },
       {
         id: "bnote-rex-firstlight",
+        cat: "rex",
         after: ["bnote-rex-surface"],
         at: [358041, 0.48],
         name: "The Kingdom of First Light",
@@ -65,6 +69,7 @@
       },
       {
         id: "bnote-rex-crimson",
+        cat: "rex",
         after: ["bnote-rex-surface"],
         at: [364671, 0.38],
         name: "The Crimson Court",
@@ -78,6 +83,7 @@
       },
       {
         id: "bnote-rex-bonespire",
+        cat: "rex",
         after: ["bnote-rex-surface"],
         at: [371857, 0.25],
         name: "The Bone Spire",
@@ -91,6 +97,7 @@
       },
       {
         id: "bnote-rex-titans",
+        cat: "rex",
         after: ["bnote-rex-under"],
         at: [379543, 0.18],
         name: "The Kingdom of Titans",
@@ -104,6 +111,7 @@
       },
       {
         id: "bnote-rex-valkhar",
+        cat: "rex",
         after: ["bnote-rex-hell"],
         at: [387467, 0.44],
         name: "The Lost City of Valkhar",
@@ -117,6 +125,7 @@
       },
       {
         id: "bnote-rex-seal",
+        cat: "rex",
         after: ["bnote-rex-hell"],
         at: [395393, 0.35],
         name: "The Great Seal",
@@ -130,6 +139,7 @@
       },
       {
         id: "bnote-rex-law",
+        cat: "rex",
         after: ["bnote-rex-hell"],
         at: [393803, 0.30],
         name: "The City of Law",
@@ -157,6 +167,7 @@
     nodes: [
       {
         id: "bnote-watcher-redstar",
+        cat: "void",
         after: ["bnote-watcher"],
         at: [334257, 0.40],
         name: "The Red Star",
@@ -170,6 +181,7 @@
       },
       {
         id: "bnote-watcher-serus",
+        cat: "void",
         after: ["bnote-watcher"],
         at: [335882, 0.52],
         name: "Serus",
@@ -199,6 +211,7 @@
     nodes: [
       {
         id: "bnote-bridge-nephilim",
+        cat: "void",
         after: ["bnote-void"],
         at: [45357, 0.40],
         name: "The Nephilim",
@@ -211,6 +224,7 @@
       },
       {
         id: "bnote-bridge-admin",
+        cat: "void",
         after: ["bnote-void"],
         at: [128000, 0.34],
         name: "The Administration",
@@ -223,6 +237,7 @@
       },
       {
         id: "bnote-bridge-vikings",
+        cat: "void",
         after: ["bnote-void"],
         at: [292000, 0.30],
         name: "The Void Vikings",
@@ -250,6 +265,7 @@
     nodes: [
       {
         id: "bnote-land-shattered",
+        cat: "mainland",
         after: ["bnote-land"],
         at: [58400, 0.30],
         name: "The Shattered",
@@ -263,6 +279,7 @@
       },
       {
         id: "bnote-land-libertech",
+        cat: "mainland",
         after: ["bnote-land"],
         at: [62300, 0.26],
         name: "LiberTech",
@@ -276,6 +293,7 @@
       },
       {
         id: "bnote-land-dawn",
+        cat: "mainland",
         after: ["bnote-land"],
         at: [65800, 0.20],
         name: "The Sigil of the First Dawn",
@@ -289,6 +307,7 @@
       },
       {
         id: "bnote-land-accord",
+        cat: "mainland",
         after: ["bnote-land"],
         at: [73400, 0.22],
         name: "The Divine Accord",
@@ -302,6 +321,7 @@
       },
       {
         id: "bnote-land-gore",
+        cat: "mainland",
         after: ["bnote-land"],
         at: [77900, 0.30],
         name: "The Gore-Engine Legion",

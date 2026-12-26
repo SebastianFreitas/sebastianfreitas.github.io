@@ -268,7 +268,7 @@ window.HudModels = (function () {
     });
   }
 
-  /* the span label's distance, shared by the top span line and the bridge archive panel: AU inside one landmass,
+  /* the span label's distance, shared by the top span line and the bridge record rows: AU inside one landmass,
      Gly in open space, unknown across Rex/Mainland or to the ends. Plain numbers in: the mark's id and cam,
      the ship's cam, the camera span, the landmass cams (land {mainland, rex, unnamed}) and the slot width */
   const AU_SPAN = 120, GLY_SPAN = 90, EDGE_SLOTS = 0.7, UNKNOWN_IDS = ["bnote-future", "bnote-root"];

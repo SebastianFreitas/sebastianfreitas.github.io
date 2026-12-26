@@ -20,6 +20,7 @@ window.HudC25 = (function () {
   let cv = null, c = null, W = 0, H = 0, dpr = 1, s = 1, sB = 1, ts = 1, barB = BAR_B;
   let stat = null, ph = "d", D = null, LF = null, RF = null, dirty = false, lastSpan = null, lastLog = null, beadSig = "", lay = "s", cvF = null, cF = null, lastSlow = -1e9, fN = null, fB = [], fE = {};
   let painted = false;   // true once a frame has painted since mount
+  let rec = null, recB = [], recSig = "[]";   // SKETCH rec-a: the record row's state (setRec), its clickable boxes and their rounded signature
   let probe = false;   // true only while report() repaints the live layer to record text boxes
   let txS = [], txD = [], shS = [], shD = [], spanLine = null;   // every drawn text with its screen box (static kept, live per frame), and the span line's screen extent, for report().textMin / textHits / paint
   let rbS = [], rbD = [], busEnd = null;   // right-wing text boxes (static, live) and the bus rail / split row end x, for report().right.boxes
@@ -1228,6 +1229,7 @@ window.HudC25 = (function () {
         else { const room = 1206 - 806; c.font = `500 ${10 * k}px "IBM Plex Mono", monospace`; c.letterSpacing = (0.4 * k) + "px";
           let cu = false; if (c.measureText(pt).width > room) { cu = true; while (pt.length > 1 && c.measureText(pt + "…").width > room) pt = pt.slice(0, -1); pt += "…"; }
           c.letterSpacing = "0px"; pcut[i] = cu; if (l.typing !== true) { if (cutC.size > 200) cutC.clear(); cutC.set(key, { t: pt, cut: cu }); } }
+        if (rec && rec.open) return;   // SKETCH rec-a: the open list takes these slots; lastLog still reports the lines
         c.save(); c.beginPath(); c.rect(780, y - 14, 1214 - 780, 20); c.clip();
         text(mark(l), 792, y, { size: 10, col: mark(l) === "!" ? CREAM : GOLD, a }); text(pt, 806, y, { size: 10, col: GREY, a, ls: 0.4 }); c.restore(); });
       const nowLeft = 1208 - W_(D.now, LBL());
@@ -1242,15 +1244,63 @@ window.HudC25 = (function () {
           c.letterSpacing = "0px";
           if (nwC.size > 200) nwC.clear(); nwC.set(nk, { t: nt, cut });
         }
-        glow(CREAM, () => { text(mark(nw), 792, 986, { size: 13, col: mark(nw) === "!" ? CREAM : GOLD, a: 1 });
-          const w = text(nt, 808, 986, { size: 13, col: CREAM, a: 1, ls: 0.3 });
-          if (nw.typing) line(810 + w, 988.5, 818 + w, 988.5, CREAM, 0.9, STRONG);
+        glow(CREAM, () => { text(mark(nw), 792, 988, { size: 13, col: mark(nw) === "!" ? CREAM : GOLD, a: 1 });
+          const w = text(nt, 808, 988, { size: 13, col: CREAM, a: 1, ls: 0.3 });
+          if (nw.typing) line(810 + w, 990.5, 818 + w, 990.5, CREAM, 0.9, STRONG);
           end = 818 + w; });
       }
       const X = x => W / 2 - 1000 * s + x * s;
       if (ph === "d") lastLog = { lines: all.map((l, i) => ({ text: l.text, kind: l.kind || "", shown: l.shown == null ? l.text.length : l.shown, cut: i === all.length - 1 ? cut : !!pcut[i] })),
         end: end == null ? null : X(end), nowLeft: X(nowLeft) };
-      mic(D.now, 1208, 986, { a: NORMAL, align: "right" });   // shares the typed line's baseline
+      mic(D.now, 1208, 988, { a: NORMAL, align: "right" });   // shares the typed line's baseline
+      /* the record row under the floor line (tabs left, play triangles right) and the open tab's rows */
+      const boxes = [], hit = (key, l, t, r, b) => { const q = scrBox(l, t, r, b); boxes.push({ key, l: q[0], t: q[1], w: q[2] - q[0], h: q[3] - q[1] }); };
+      if (rec) {
+        const cxOf = i => 1208 - 3.5 * k - (5 - i) * 15 * k;
+        const ht = rec.tris.find(t => t.key === rec.hov);
+        let skip = Infinity;   // tabs reaching past this x give way to the hovered triangle's name
+        if (ht) {
+          const xr = cxOf(0) - 13.5 * k, xm = xr - tw(`500 ${10 * k}px "IBM Plex Mono", monospace`, (0.4 * k) + "px", ht.name) - 14 * k;
+          skip = xm - 10 * k;
+          text(">", xm, 971, { size: 10, col: GOLD, a: 0.8 });
+          text(ht.name, xr, 971, { size: 10, col: C_TOP, a: BRIGHT, ls: 0.4, align: "right" });
+        }
+        let l = 792;
+        rec.tabs.forEach(t => {
+          const num = String(t.n), wn = W_(t.name, LBL()), r = l + wn + 4 * k + W_(num, 10), x0 = l;
+          l = r + 14 * k;
+          if (t.n > 0) hit(t.key, x0 - 4 * k, 960, r + 4 * k, 975);   // before the skip: a hidden tab keeps its button (focus, Shift+Tab)
+          if (r > skip) return;
+          const open = rec.open === t.name, lit = open || rec.hov === t.key;   // rec.open is the category name; keys are "cat-<name>"
+          mic(t.name, x0, 971, t.n ? (lit ? { col: GOLD, a: BRIGHT } : {}) : { a: 0.55 });
+          text(num, x0 + wn + 4 * k, 971, { size: 10, col: C_TOP, a: t.n ? BRIGHT : 0.55 });
+          if (open) glow(GOLD, () => line(x0, FL + 0.5, r, FL + 0.5, GOLD, BRIGHT, 2));
+        });
+        rec.tris.forEach((t, i) => {
+          const cx = cxOf(i), pts = [[cx - 3.5 * k, 967 - 4 * k], [cx - 3.5 * k, 967 + 4 * k], [cx + 3.5 * k, 967]];
+          if (!t.on) { poly(pts, GOLD, QUIET, HAIR, true); return; }
+          const fill = a => { c.fillStyle = rgba(GOLD, a); c.beginPath(); pts.forEach((p, j) => j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fill(); };
+          if (rec.hov === t.key) glow(GOLD, () => fill(BRIGHT)); else fill(NORMAL);
+          hit(t.key, cx - 7.5 * k, 960, cx + 7.5 * k, 975);
+        });
+        if (rec.open) {
+          const two = rec.rows.length > 4, R = two ? Math.min(6, Math.ceil(rec.rows.length / 2)) : rec.rows.length;
+          rec.rows.slice(0, two ? 2 * R : R).forEach((o, i) => {
+            const col = Math.floor(i / R), y = 950 - 15 * (R - 1 - i % R), xm = col ? 1002 : 792, xt = col ? 1016 : 806, room = (col ? 1206 : 990) - xt, hv = rec.hov === o.key;
+            let pt = o.label; const ck = pt + "|" + k + "|" + room, ch = cutC.get(ck);
+            if (ch) pt = ch.t;
+            else { c.font = `500 ${10 * k}px "IBM Plex Mono", monospace`; c.letterSpacing = (0.4 * k) + "px";
+              if (c.measureText(pt).width > room) { while (pt.length > 1 && c.measureText(pt + "…").width > room) pt = pt.slice(0, -1); pt += "…"; }
+              c.letterSpacing = "0px"; if (cutC.size > 200) cutC.clear(); cutC.set(ck, { t: pt }); }
+            text(">", xm, y, { size: 10, col: GOLD, a: 0.8 });
+            text(pt, xt, y, { size: 10, col: hv ? GOLD : C_TOP, a: hv ? BRIGHT : NORMAL, ls: 0.4 });
+            hit(o.key, col ? 998 : 788, y - 11, col ? 1210 : 996, y + 4);
+          });
+        }
+      }
+      recB = boxes;
+      const sig = JSON.stringify(boxes.map(b => [b.key, Math.round(b.l), Math.round(b.t), Math.round(b.w), Math.round(b.h)]));
+      if (sig !== recSig) { recSig = sig; document.dispatchEvent(new CustomEvent("hud:rec")); }
     });
   }
 
@@ -1315,7 +1365,7 @@ window.HudC25 = (function () {
     if (!best) return null;
     return Object.assign({ mark: best, dir: best.cam < B.camX ? "west" : "east" }, spanDist(B.camX, best));
   }
-  /* the span label's distance comes from HudModels.dist (shared with the bridge archive panel) */
+  /* the span label's distance comes from HudModels.dist (shared with the bridge record rows) */
   function spanDist(camX, mark) {
     const B = window.Bridge;
     return window.HudModels.dist(mark.id, mark.cam, camX, B.CAM.max - B.CAM.min, B.LAND, B.SLOT);
@@ -1725,6 +1775,7 @@ window.HudC25 = (function () {
     const sc = sizeChecks();
     return { phone: phone(), painted, W, H, dpr, s, ts, barBottom: barB, span: Object.assign({ y: barB + 29.8 * s, x0, x1: x0 + 1600 * s }, lastSpan, { box: sc.spanBox }), log: lastLog, left: LF && LF.rep, right: RF && RF.rep, textMin: sc.textMin, textHits: sc.textHits, paint: sc.paint };
   }
-  const api = { mount, draw, resize, report, sampleData, nearestUnread, wing: () => wk, k: () => Math.max(1, sB) * wk };
+  const api = { mount, draw, resize, report, sampleData, nearestUnread, wing: () => wk, k: () => Math.max(1, sB) * wk,
+    setRec: r => { rec = r; }, recBoxes: () => phone() ? [] : recB.map(b => Object.assign({}, b)) };
   return api;
 })();

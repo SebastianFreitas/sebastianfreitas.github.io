@@ -185,6 +185,7 @@ window.Depths = (function () {
             par: cluster.par,
             xp: node.xp || 1,
             name: node.name,
+            cat: node.cat,
             sub: node.sub,
             art: node.art,
             wide: !!node.wide,

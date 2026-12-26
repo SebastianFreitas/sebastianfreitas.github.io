@@ -256,42 +256,19 @@ html[data-hud="violet"] {
 .hud-click:hover, .hud-click:focus-visible { color: rgb(var(--hud-gold-rgb)); }
 .hud-click:hover::before, .hud-click:focus-visible::before { background: rgb(var(--hud-gold-rgb)); }
 .hud-click:focus-visible { outline: var(--hud-hair) solid rgb(var(--hud-gold-rgb) / 0.75); outline-offset: 3px; }
-/* the archive: a header, the lore list, the cutscenes list. The header folds it (.shut) */
-.arch {
-  position: absolute; z-index: 10; left: var(--gutter); top: 7.5rem;
-  display: flex; flex-direction: column; width: 11rem; max-width: calc(100vw - 2 * var(--gutter));
-  padding: 0.2rem 0 0.2rem 0.8rem;
-  border-left: var(--hud-hair) solid rgb(var(--hud-gold-rgb) / 0.42);
-  font-family: var(--type-mono); text-transform: lowercase;
-  text-shadow: 0 1px 8px rgba(0,0,0,0.95);
-  opacity: 0; transition: opacity 0.6s;
-}
-.bridge-hero.live .arch { opacity: 1; }
-.arch-head { padding: 0 0 6px; font-size: var(--hud-label-size); letter-spacing: 0.08em; }
-/* the header's marker is a filled gold triangle: down when open, right when folded (.shut) */
-.arch-head::before {
-  border: 0; transform: scale(1.4); background: rgb(var(--hud-gold-rgb) / 0.75);
-  clip-path: polygon(0 0, 100% 0, 50% 100%); transition: none;
-}
-.arch.shut .arch-head::before { clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.arch-gh { margin: 6px 0 2px; font-size: var(--hud-label-size); line-height: 1; letter-spacing: 0.08em; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
-.arch-list { max-height: min(30vh, 10rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--hud-gold-rgb) / 0.5) transparent; }
-.arch-row { width: 100%; padding: 4px 0; white-space: nowrap; font-size: var(--hud-label-size); text-align: left; }
-.arch-empty { display: block; padding: 4px 0; font-size: var(--hud-label-size); line-height: 1; color: rgb(var(--hud-cream-rgb) / var(--hud-quiet-a)); }
-.arch.shut > :not(.arch-head) { display: none; }
-.arch.shut { padding-top: 0; padding-bottom: 0; }
-.arch.shut .arch-head { padding: 0.2rem 0; }
-@media (max-width: 900px) { .arch { top: 5.6rem; } }
-@media (max-width: 640px) { .arch { top: 8.2rem; } }
-@media (max-height: 520px) and (pointer: coarse) { .arch { top: 2.4rem; left: 3.5rem; } }
+/* the ship's record: no look of its own, hit boxes over the row the HUD paints */
+.hrec { position: absolute; left: 0; top: 0; z-index: 11; }
+.hrec-b { position: absolute; padding: 0; background: none; border: 0; cursor: pointer; pointer-events: none; }
+.bridge-hero.live .hrec-b { pointer-events: auto; }
+.hrec-b:focus-visible { outline: var(--hud-hair) solid rgb(var(--hud-gold-rgb) / 0.75); outline-offset: 3px; }
 /* "the work" a bare label with no rail on phone layouts */
 @media (max-width: 760px), (max-height: 520px) and (pointer: coarse) {
   .bridge-scroll.hud-click { border-right: 0; }
   .bridge-scroll.hud-click::before { display: none; }
 }
-/* the HUD's size factor (--hud-k, set by hud-c25.js on resize and size steps): the archive and "the work" grow with the wings; zoom re-lays out, so the text stays crisp. Not on phone and narrow layouts. */
+/* the HUD's size factor (--hud-k, set by hud-c25.js on resize and size steps): "the work" grows with the wings; zoom re-lays out, so the text stays crisp. Not on phone and narrow layouts. */
 @media (min-width: 901px) and (not ((max-height: 520px) and (pointer: coarse))) {
-  .arch, .bridge-scroll { zoom: var(--hud-k, 1); }
+  .bridge-scroll { zoom: var(--hud-k, 1); }
 }
 /* ---- cursor ----
    left/top must be set: a fixed element with no offsets keeps its
@@ -364,7 +341,7 @@ footer .rights {
    canvas itself; the HUD just steps out of its way */
 .bridge-hero.warping { cursor: default; }
 .bridge-hero.warping .bnote { opacity: 0 !important; visibility: hidden !important; }
-.bridge-hero.warping .arch { opacity: 0.35; pointer-events: none; }
+.bridge-hero.warping .hrec-b { pointer-events: none; }
 
 /* ---- genesis: first Void visit, or Intro Cutscene ------------
    HUD steps out. Copy sits at the top so it never covers the
@@ -391,7 +368,7 @@ html.bar-peek .topbar { transform: none; pointer-events: auto; z-index: 99; tran
 }
 
 .bridge-hero.is-cinematic { cursor: default; }
-.bridge-hero.is-cinematic .arch,
+.bridge-hero.is-cinematic .hrec-b,
 .bridge-hero.is-cinematic .bridge-scroll,
 .bridge-hero.is-cinematic .bnote {
   opacity: 0 !important; visibility: hidden !important; pointer-events: none;

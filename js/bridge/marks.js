@@ -18,18 +18,25 @@ window.Marks = (function () {
 
   const MARKS = [
     { id: "bnote-future",  cam: LAND.future,   off: -0.20, oy: 0.26, par: 0.30, xp: 1,
+      cat: "void",
       name: "The Unwritten",  sub: "West of the last recorded thing" },
     { id: "bnote-land",    cam: LAND.mainland, off:  0.22, oy: 0.40, par: 0.66, xp: 1,
+      cat: "mainland",
       name: "The Mainland",   sub: "Born of a war between souls" },
     { id: "bnote-void",    cam: LAND.voidmark, off:  0.125, oy: 0.20, par: 0.30, xp: 1,
+      cat: "void",
       name: "The Void",       sub: "The uncertainty of reality itself" },
     { id: "bnote-bridge",  cam: LAND.bridge - SLOT * 1.5, off:  0.16, oy: 0.46, par: 0.30, xp: 1,
+      cat: "void",
       name: "The Bridge",     sub: "First law. It holds because it must" },
     { id: "bnote-watcher", cam: LAND.watcher,  off:  0.23, oy: 0.30, par: 0.24, xp: 1,
+      cat: "void",
       name: "The Watcher",    sub: "It holds the void off Rex" },
     { id: "bnote-rex",     cam: LAND.rex,      off: -0.21, oy: 0.42, par: 0.62, xp: 1,
+      cat: "rex",
       name: "Rex",            sub: "Three masses, three layers, one war" },
     { id: "bnote-root",    cam: CAM.max,       off: -0.10, oy: 0.24, par: 0.70, xp: 1,
+      cat: "void",
       name: "The Root",       sub: "Every arm of it is still climbing" },
   ];
   MARKS.forEach((m, i) => {

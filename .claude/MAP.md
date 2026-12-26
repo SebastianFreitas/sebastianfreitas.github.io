@@ -25,7 +25,7 @@ Owner's words → code names. Add a line when the owner uses a word the code doe
 - beacon (the code says lamp): js/bridge/lamp.js (adblockers drop "beacon"); beacon claims in bridge-marks.js; roster js/bridge/marks.js
 - the gate (loading screen once per tab: name, line and one centred progress bar, opens by itself): js/site/entry.js (load kind), js/site/intro.js (bar, steps, exit), css/gate.css
 - the level chip, rank card, level burst: js/site/xp.js (chip, ranks), js/site/surge.js (burst, card), css/beacon.css
-- the archive (lore and cutscenes panel, `#arch`): js/bridge/bridge-panel.js
+- the record (lore tabs and cutscene triangles under the HUD log; no panel element): js/bridge/bridge-panel.js
 - the readout, the log, the voice: js/bridge/bridge-log.js (typed queue), bridge-voice.js (what it says), bridge-readout.js (HUD glue)
 - the places that bend the instruments: js/bridge/bridge-sites.js (SITES, GD_SITES), bridge-env.js
 - depth nodes, lore beacons: js/depths/ (depths.js core, one file per cluster), js/depths/lore.js (Rex, Watcher, Void, Mainland notes)
@@ -161,7 +161,7 @@ shares `Gen`:
 | `instruments.js` | The HUD's clock, alarms and sys-model host (tiles gone) | `window.Instruments {draw, alarmLevel, registerTiles, alert, impact, setRepair, now}` |
 | `tiles-sys.js` | The ship-systems model (no painters) | registers `{tickSys, impact, setRepair, sys, repairState}` |
 | `hud-models.js` | Wing readings as shared functions (old tiles and hud-c25 call the same); exports listed below | `window.HudModels` |
-| `hud-c25.js` | C25 HUD line art on one canvas, values from one data object | `window.HudC25` `{mount, draw, resize, report, nearestUnread, wing, k}` |
+| `hud-c25.js` | C25 HUD line art on one canvas, values from one data object | `window.HudC25` `{mount, draw, resize, report, nearestUnread, wing, k, setRec, recBoxes}`; event `hud:rec` |
 
 - `instruments.js`: `draw` ticks `t` (`now`), the sys model and `tickAlarms` (env rules) → `arbitrate` (one warning at a time); `alert` crit sets `HudModels.critUntil`; `registerTiles` holds the sys model's factory
 - `hud-models.js` left: `dist, contacts, blipAngle, bearingOf, strength, signal, resF, RES_LO, ce, sc, driftOf, leftLamps, live, sys`.
@@ -192,7 +192,7 @@ does not — it is pure data, no dependency on `B`.
 | `bridge-motifs.js` | The four motif drawers lifted from `archive/gamedev` | `window.BridgeMotifs {draw}` |
 | `bridge-marks.js` | `drawCue`/`drawCueLine`/`drawMarks`, `marksSettled`; debug `beaconReport` | `B.drawMarks marksSettled` |
 | `bridge-poi.js` | Beacon detect-then-scan beat: brackets + POINT OF INTEREST label at range, 1 s SCANNING plate (name, percent, fill) above the ship on contact, then `fileMark` awards; cancels if the ship leaves; colour from `--hud-lamp-rgb` | `B.poiScan poiStep drawPoi` |
-| `bridge-panel.js` | Archive panel (`#arch`, `buildArchive`: lore list, cutscenes list, header folds it), Instruments scale, view persistence | `B.applyPendingView saveView`; `window.__bridgeRefit` |
+| `bridge-panel.js` | Record state for the HUD's log rail (`buildRec`, `#hrec` hit buttons), view persistence; `B.recShow` | `B.applyPendingView saveView`; `window.__bridgeRefit` |
 | `bridge-depths.js` | `spawnDepth`, `revealDepths` (runs once at load, again on `pageshow`/`storage`); debug `depthsReport`, `depthsReveal`, `depthAlpha` (read by `js/world`) | `B.spawnDepth revealDepths`; `window.depthAlpha` |
 | `bridge-env.js` | The environment model | `B.env stepEnv`; `window.envReport` |
 | `bridge-readout.js` | `B.voice = BridgeVoice.create` (voice state carries `env`) | `B.takeDamage runRepair checkRegion reportFiled updateHUD drawInstruments` |
@@ -637,7 +637,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 | `tools/bump.py` | Sets every `?v=` across the HTML pages; works from any cwd |
 | `tools/merge-cachebust.py` | Git merge driver for `*.html`: merges with every `?v=` number treated as equal, then writes the highest back, so bumps never conflict; installed by `try.py` |
 | `tools/pagecheck.py` | Lighthouse stand-in: `py -3 tools/pagecheck.py <page> [--phone] [--reduced-motion]` prints bytes by type, LCP/CLS/long tasks, sideways scroll, hidden, clipped, bare text, tilted `::before`; exit 1 on scroll/hidden/clipped/bare |
-| `tools/hudshot.py` | Bridge HUD shots into `snapshots/<run>/`, prints `HudC25.report()`: `--c25` (no-op), `--size WxH`, `--at <mark>`, `--x`, `--site`, `--claimed`, `--read`, `--burn`, `--wait <s>`, `--hurt [parts]`, `--sev`, `--touch` (phone check); exits 1 on a console error |
+| `tools/hudshot.py` | Bridge HUD shots into `snapshots/<run>/`, prints `HudC25.report()`: `--c25` (no-op), `--size WxH`, `--at <mark>`, `--x`, `--site`, `--claimed`, `--read`, `--burn`, `--wait <s>`, `--hurt [parts]`, `--sev`, `--touch`, `--rec`, `--wing`; exits 1 on a console error |
 | `tools/anomshot.py` | Void anomaly shots into `snapshots/<run>/`: `<ids|all>`, `--size`, `--t`, `--phone`, `--webm`, `--seeds`; exits 1 on a console error or, with `--seeds`, footprints too alike |
 | `tools/hudrec.py` | HUD colour census: `py -3 tools/hudrec.py . <run> <hudshot args> [--pair <before run>]`; counts wing draw ops off the HUD palette per shot (`<shot>-census.txt`, JSON beside the PNG), `--pair` stacks before above after |
 | `tools/gframes.py` | Tiles genesis beat frames for review into `snapshots/frames/<run>/<beat>.png`; imports `tools/snap.py` |
@@ -699,6 +699,7 @@ Data read by both the bridge and a case page. No drawing, no state.
 - `tools/board.py` state: `.claude/board.json` / `board.md` (gitignored; `board.md` always full), `BOARD_FILE` overrides
 - `index.html`: `.obj-ghost` is a hidden measuring copy of main's layout. div.stage holds the Work rows (own zoom by --stage-s); each Work row has its hover clip (`video.obj-clip`) and button (`span.obj-go`). Inline head script is only the service-worker purge
 - `hudshot.py`: `--x <world x>`, `--site <SITES id>` (implies `--claimed`), `--read <n>`, `--burn <s>`, `--hurt [parts]` / `--sev <0..1>` (damage via `Bridge.takeDamage`, shot name gains `-hurt`), `--touch` (phone check, no shot); imports `tools/snap.py`
+- `hudshot.py`: `--rec <cat>[,<sceneKey>]` (opens a record tab through `Bridge.recShow`, after `--read`), `--wing <step>` (HUD wing 1 / 1.25 / 1.5 / 1.75, stored before the reload)
 
 - `tools/snap.py`: `capture`, `compare`, `list`; `page-<name>-toy` scenes shoot each case-page stage canvas in the viewport at three scroll stops (`TOY_STOPS`; `toy_frame`, `toy_ink`, whose `TOY_INK` counts the stage canvas);
 - `tools/snap.py`: `page-<name>-desktop`/`-phone` full-page shots first switch every `img[loading=lazy]` to eager and wait up to 15 s for it (`EAGER_SET`/`EAGER_DONE`/`EAGER_BAD`); a broken picture fails the scene before any PNG is written

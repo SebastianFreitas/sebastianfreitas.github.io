@@ -79,6 +79,8 @@ def run(a):
                 print(f"unknown mark or site {a.at or a.site!r}")
                 return 2
             snap.set_view(page, "void", x)
+            if a.wing:
+                page.evaluate("v => localStorage.setItem('arcanis.hudwing.v1', v)", a.wing)
             page.reload()
             page.wait_for_load_state("load")
             snap.press_gate(page)
@@ -99,6 +101,9 @@ def run(a):
             if a.read:
                 print("read:", page.evaluate(READ_NEAREST, a.read))
                 snap.settle(page, 3000)
+            if a.rec:
+                page.evaluate("args => Bridge.recShow(...args)", a.rec.split(",", 1))
+                snap.settle(page, 500)
             if a.sweep:
                 for b in (0, 90, 180, 270, 350):
                     page.evaluate("b => { HudC25._forceBrg = b; }", b)
@@ -162,6 +167,8 @@ def main():
     ap.add_argument("--site")
     ap.add_argument("--claimed", action="store_true")
     ap.add_argument("--read", type=int, default=0)
+    ap.add_argument("--rec")   # <cat>[,<sceneKey>]: Bridge.recShow after --read
+    ap.add_argument("--wing")   # HUD wing step (1, 1.25, 1.5, 1.75), stored before the reload
     ap.add_argument("--burn", type=float, default=0)
     ap.add_argument("--aim", type=float, default=0.8)   # with --burn: the held pointer x as a fraction of the width
     ap.add_argument("--turn", type=float, default=0)   # with --burn: after this many seconds swing the held aim down (about 90 degrees off) for real sideways slip

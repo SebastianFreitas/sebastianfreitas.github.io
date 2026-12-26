@@ -18,20 +18,16 @@
     + ` bridgeReady=${B.bridgeReady} hidden=${document.hidden} markDebug=${markDebug.toFixed(2)}\n`
     + (window.pacingReport ? JSON.stringify(pacingReport()) : "");
 
-  /* the boxes the cues keep clear of: the Data Archive panel (left) and "The
-     Work" tab (right), as bottoms in canvas pixels. Measured on resize, load
-     and whenever either resizes or shows/hides, never per frame. */
-  let archBot = 0, tabBot = 0;   // 0 = not showing
+  /* the box the right cues keep clear of: "The Work" tab, as a bottom in
+     canvas pixels. Measured on resize, load and whenever it resizes or
+     shows/hides, never per frame. */
+  let tabBot = 0;   // 0 = not showing
   function bottomOf(el) {
     const host = ctx.canvas.getBoundingClientRect();
     const r = el && el.getBoundingClientRect();
     return r && r.width > 0 ? r.bottom - host.top : 0;
   }
   function measureBoxes() {
-    /* the cues clear the whole panel while it is open on wide; folded, or narrow (a brief overlay), only its header, so they do not jump when it opens */
-    const arch = document.getElementById("arch");
-    const head = arch && arch.querySelector(".arch-head");
-    archBot = bottomOf(arch && (arch.classList.contains("shut") || arch.classList.contains("narrow")) && head ? head : arch);
     tabBot = bottomOf(document.querySelector(".bridge-scroll"));
   }
   addEventListener("resize", measureBoxes);
@@ -39,15 +35,8 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureBoxes);
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(measureBoxes);
-    for (const el of [document.getElementById("arch"), document.querySelector(".bridge-scroll")]) if (el) ro.observe(el);
-  }
-  /* shut/narrow flipping changes which box the cues clear even when the panel's size does not */
-  const archEl = document.getElementById("arch");
-  if (archEl && window.MutationObserver) {
-    const fold = () => archEl.classList.contains("shut") + "" + archEl.classList.contains("narrow");
-    let lastFold = fold();
-    new MutationObserver(() => { const f = fold(); if (f !== lastFold) { lastFold = f; measureBoxes(); } })
-      .observe(archEl, { attributes: true, attributeFilter: ["class"] });
+    const tab = document.querySelector(".bridge-scroll");
+    if (tab) ro.observe(tab);
   }
   measureBoxes();
 
@@ -59,7 +48,7 @@
   function layCues(list, right, dt) {
     const n0 = list.length;
     if (!n0) return;
-    const top = (right ? tabBot : archBot) ? (right ? tabBot : archBot) + 14 : 100;
+    const top = right && tabBot ? tabBot + 14 : 100;
     const bot = (World.DECK || 0.64) * B.H - 14;
     const cap = Math.max(0, Math.floor((bot - top) / CUE_GAP) + 1);
     // drop the farthest beacons until the rest fit
